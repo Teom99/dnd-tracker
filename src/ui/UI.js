@@ -674,7 +674,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
           <span>init</span>
         </div>
         ${canEdit
-          ? `<button class="btn btn--ghost btn--sm btn--icon" data-id="${c.id}" data-action="remove" aria-label="Rimuovi" title="Rimuovi">${icon('close', { size: 16 })}</button>`
+          ? `<button class="btn btn--ghost btn--sm btn--icon" data-id="${c.id}" data-action="remove" aria-label="Rimuovi dalla sessione" title="Rimuovi dalla sessione">${icon('trash', { size: 16 })}</button>`
           : `<span></span>`}
       </div>
 

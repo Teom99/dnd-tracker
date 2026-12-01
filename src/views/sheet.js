@@ -325,7 +325,20 @@ function _renderCombatantLists() {
 function _makeCallbacks() {
   return {
     onEndTurn:          async ()                          => { const s = state.tracker.sortedCombatants(state.snapshot.combatants); await state.tracker.nextTurn(s, state.snapshot.currentTurnId ?? null); },
+    // Mai senza conferma: l'icona stava accanto alla X "Chiudi pannello" e un giocatore che
+    // rimuoveva per sbaglio il proprio personaggio veniva buttato fuori dalla sessione.
     onRemove: async (id) => {
+      const c    = state.snapshot?.combatants?.[id];
+      const mine = id === state.myCombatantId && !state.session?.isMaster;
+      const ok = await askConfirm({
+        title: mine ? 'Lasciare la sessione?' : `Rimuovere ${c?.name ?? 'il combattente'}?`,
+        text: mine
+          ? 'Il tuo personaggio viene tolto dall\'incontro e torni alla schermata iniziale. La scheda resta nella tua libreria.'
+          : 'Sparisce dall\'iniziativa e dalla mappa, per tutti.',
+        confirmLabel: mine ? 'Lascia la sessione' : 'Rimuovi',
+        danger: true,
+      });
+      if (!ok) return;
       await removeCombatant(id);
       await state.ship?.removeToken(id);
     },
