@@ -5,9 +5,13 @@ cd "$(dirname "$0")/.."
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 curl -s -o /dev/null http://localhost:8000/index.html || { (python3 -m http.server 8000 >/dev/null 2>&1 &); sleep 1; }
 pages=("$@"); [ ${#pages[@]} -eq 0 ] && pages=($(cd test && ls *.html | grep -v componenti))
+# Profilo temporaneo e pulito: con quello predefinito Chrome teneva in cache moduli vecchi appena
+# modificati e la pagina risultava "modulo non caricato" a intermittenza
+PROFILE=$(mktemp -d)
+trap 'rm -rf "$PROFILE"' EXIT
 rc=0
 for p in "${pages[@]}"; do
-  dom=$("$CHROME" --headless=new --disable-gpu --virtual-time-budget=8000 --dump-dom "http://localhost:8000/test/$p" 2>/dev/null)
+  dom=$("$CHROME" --headless=new --disable-gpu --user-data-dir="$PROFILE" --no-first-run --virtual-time-budget=8000 --dump-dom "http://localhost:8000/test/$p" 2>/dev/null)
   s=$(echo "$dom" | grep -o '<div id="summary"[^>]*>[^<]*' | sed 's/.*>//')
   echo "$p: ${s:-NESSUN RISULTATO}"
   echo "$dom" | grep -o 'class="t ko">[^<]*' | sed 's/.*>/  FAIL: /'

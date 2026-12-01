@@ -29,7 +29,7 @@ import * as DiceUI from './src/ui/DiceUI.js';
 import * as SpellBookUI from './src/ui/SpellBookUI.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
 import { toolTransition, toolFromState, nextInTurnOrder } from './src/logic/combatChrome.js';
-import { trajectoryClearButtons } from './src/logic/trajectory.js';
+import { trajectoryClearButtons, trajectoryKeysOf } from './src/logic/trajectory.js';
 import { updateHomeAuthUI, loadCharacterLibrary, populateJoinPicker, populateCreaturePicker, saveUserSession, loadUserSessions } from './src/views/home.js';
 
 // --- Tema chiaro/notte ---
@@ -1335,7 +1335,7 @@ function _applyTrajControlsUI() {
 document.getElementById('btn-traj-cancel')?.addEventListener('click', () => {
   state.trajectoryFrom = null; _syncGridModeUI(); _rerenderGridFromSnapshot();
 });
-document.getElementById('btn-traj-clear')?.addEventListener('click', () => state.session.clearTrajectory(state.myUid));
+document.getElementById('btn-traj-clear')?.addEventListener('click', () => state.session.clearTrajectories(trajectoryKeysOf(state.snapshot?.trajectories, state.myUid)));
 document.getElementById('btn-traj-clear-all')?.addEventListener('click', () => state.session.clearAllTrajectories());
 
 // Clic su uno dei quattro strumenti. Cambiando strumento si annulla ciò che

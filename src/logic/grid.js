@@ -2,6 +2,7 @@ import * as GridUI from '../ui/GridUI.js';
 import { state }   from '../utils/state.js';
 import { playerColor } from '../utils/presence.js';
 import { myDiceColor } from './dice.js';
+import { findSameTrajectory, trajectoriesToDrop } from './trajectory.js';
 import { esc }     from '../views/core.js';
 import { icon }    from '../ui/icons.js';
 import { attr }    from '../utils/sanitize.js';
@@ -170,8 +171,7 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
     state.drawShape,
     (changes) => recordPaintChange(changes),
     state.drawFill,
-    // la freccia del master è rossa: si segna qui (la chiave è l'uid di chi l'ha tracciata)
-    Object.fromEntries(Object.entries(state.snapshot?.trajectories ?? {}).map(([uid, t]) => [uid, { ...t, byMaster: uid === state.session?.masterUid }])),
+    state.snapshot?.trajectories ?? {},
     state.trajectoryFrom,
     state.ui.tool === 'traj',
     (pick) => {
@@ -186,7 +186,10 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
       }
       const data = { fromId: state.trajectoryFrom };
       if (pick.tokenId) data.toId = pick.tokenId; else { data.toCol = pick.col; data.toRow = pick.row; }
-      state.session.setTrajectory(state.myUid, data);
+      const all = state.snapshot?.trajectories;
+      if (!findSameTrajectory(all, state.myUid, data)) {   // la stessa freccia due volte non si raddoppia
+        state.session.addTrajectory(state.myUid, data, trajectoriesToDrop(all, state.myUid));
+      }
       state.trajectoryFrom = null;
       reRender();
       document.dispatchEvent(new CustomEvent('dnd:grid-mode-changed'));

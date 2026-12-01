@@ -616,9 +616,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   _totalW = PAD * 2 + cols * CELL;
   _totalH = PAD * 2 + rows * CELL;
 
-  let defs  = '<pattern id="tpl-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--c-foe)" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--c-foe)" stroke-opacity=".45" stroke-width="1.5"/></pattern>'
-    + '<marker id="traj-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--c-ally)"/></marker>'
-    + '<marker id="traj-arrow-master" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--c-foe)"/></marker>';
+  let defs  = '<pattern id="tpl-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--c-foe)" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--c-foe)" stroke-opacity=".45" stroke-width="1.5"/></pattern>';
   let inner = '';
 
   // 1) Celle di sfondo + muri + raggio di movimento
@@ -733,9 +731,19 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   });
 
   // 2b) Traiettorie: freccia tratteggiata da chi attacca al bersaglio, con la distanza in metri
+  // Frecce tra gli stessi due punti (anche in versi opposti: A→B e B→A) si affiancano invece di sovrapporsi
+  const _pairKey = (ep) => [`${ep.from.col},${ep.from.row}`, `${ep.to.col},${ep.to.row}`].sort().join('|');
+  const _pairTotal = new Map(), _pairSeen = new Map();
+  for (const traj of Object.values(trajectories || {})) {
+    const ep = trajectoryEndpoints(traj, pos, comb);
+    if (ep) _pairTotal.set(_pairKey(ep), (_pairTotal.get(_pairKey(ep)) || 0) + 1);
+  }
   for (const traj of Object.values(trajectories || {})) {
     const ep = trajectoryEndpoints(traj, pos, comb);
     if (!ep) continue;   // attaccante/bersaglio rimosso o tolto dalla mappa: non si disegna
+    const pk = _pairKey(ep), idx = _pairSeen.get(pk) || 0;
+    _pairSeen.set(pk, idx + 1);
+    const shift = (idx - ((_pairTotal.get(pk) || 1) - 1) / 2) * 12;   // px lungo la perpendicolare, 0 se è sola
     const a = cellXY(ep.from.col, ep.from.row), b = cellXY(ep.to.col, ep.to.row);
     const ax = a.x + ep.from.n * CELL / 2, ay = a.y + ep.from.n * CELL / 2;
     const bx = b.x + ep.to.n * CELL / 2,   by = b.y + ep.to.n * CELL / 2;
@@ -745,12 +753,26 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     // la freccia parte dal bordo di chi attacca e si ferma al bordo del bersaglio (o a metà casella)
     const r0 = ep.from.n * CELL / 2 - 2, r1 = (traj.toId != null) ? ep.to.n * CELL / 2 + 3 : 6;
     if (len <= r0 + r1) continue;
-    const x1 = ax + ux * r0, y1 = ay + uy * r0, x2 = bx - ux * r1, y2 = by - uy * r1;
+    // perpendicolare comune alla coppia (stesso asse qualunque sia il verso), per affiancare le frecce
+    const flip = `${ep.from.col},${ep.from.row}` === pk.split('|')[0] ? 1 : -1;
+    const ox = -uy * shift * flip, oy = ux * shift * flip;
+    const x1 = ax + ux * r0 + ox, y1 = ay + uy * r0 + oy, x2 = bx - ux * r1 + ox, y2 = by - uy * r1 + oy;
     const label = fmtM(trajectoryDistance(ep));
-    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, lw = label.length * 7 + 12;
-    const tc = traj.byMaster ? 'var(--c-foe)' : 'var(--c-ally)';   // master = rosso, giocatori = azzurro
-    inner += `<g pointer-events="none"><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${tc}" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#${traj.byMaster ? 'traj-arrow-master' : 'traj-arrow'})"/>`
-           + `<rect x="${(mx - lw / 2).toFixed(1)}" y="${(my - 9).toFixed(1)}" width="${lw}" height="18" rx="3" fill="var(--c-paper-hi)" stroke="${tc}"/>`
+    // etichetta a metà; tra frecce affiancate si sfalsa anche lungo la linea (35% / 65%), così non si toccano
+    const lt = Math.min(0.75, Math.max(0.25, 0.5 + (idx - ((_pairTotal.get(pk) || 1) - 1) / 2) * 0.3 * flip));
+    const mx = x1 + (x2 - x1) * lt, my = y1 + (y2 - y1) * lt, lw = label.length * 7 + 12;
+    const tc = 'var(--c-ally)';   // un solo colore per tutte le traiettorie
+    // punta piena disegnata a mano, in tinta con la linea
+    const hl = 11, hw = 6.5;
+    const hx = x2 - ux * hl, hy = y2 - uy * hl;   // base della punta; la linea si ferma lì
+    const head = `${x2.toFixed(1)},${y2.toFixed(1)} ${(hx - uy * hw).toFixed(1)},${(hy + ux * hw).toFixed(1)} ${(hx + uy * hw).toFixed(1)},${(hy - ux * hw).toFixed(1)}`;
+    const lx2 = (len - r0 - r1 > hl) ? hx : x2;
+    inner += `<g pointer-events="none">`
+           + `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${lx2.toFixed(1)}" y2="${(lx2 === hx ? hy : y2).toFixed(1)}" stroke="var(--c-paper-hi)" stroke-opacity=".6" stroke-width="5.5" stroke-linecap="round"/>`
+           + `<polygon points="${head}" fill="var(--c-paper-hi)" fill-opacity=".6" stroke="var(--c-paper-hi)" stroke-opacity=".6" stroke-width="3" stroke-linejoin="round"/>`
+           + `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${lx2.toFixed(1)}" y2="${(lx2 === hx ? hy : y2).toFixed(1)}" stroke="${tc}" stroke-width="2.5" stroke-dasharray="7 5"/>`
+           + `<polygon points="${head}" fill="${tc}"/>`
+           + `<rect x="${(mx - lw / 2).toFixed(1)}" y="${(my - 9).toFixed(1)}" width="${lw}" height="18" rx="3" fill="var(--c-paper-hi)" stroke="${tc}" stroke-width="1.5"/>`
            + `<text x="${mx.toFixed(1)}" y="${(my + 4.5).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--c-text)">${esc(label)}</text></g>`;
   }
 

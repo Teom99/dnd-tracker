@@ -262,20 +262,34 @@ export class Session {
     await this.clearAllTrajectories();
   }
 
-  // Traiettorie: una per giocatore, { fromId, toId | toCol+toRow, ownerUid }.
+  // Traiettorie: più per giocatore, sessions/{code}/trajectories/{chiave push}:
+  // { fromId, toId | toCol+toRow, ownerUid, createdAt }. Le voci vecchie hanno per chiave l'uid.
   // Si scrivono solo da azioni utente (tracciare, cambio turno, reset), mai dal listener.
-  async setTrajectory(uid, data) {
-    if (!this.code || !uid || !data?.fromId) return;
-    const clean = { fromId: String(data.fromId), ownerUid: uid };
+  // `dropKeys`: le più vecchie del giocatore da togliere nella stessa scrittura (limite per giocatore).
+  async addTrajectory(uid, data, dropKeys = []) {
+    if (!this.code || !uid || !data?.fromId) return null;
+    const clean = { fromId: String(data.fromId), ownerUid: uid, createdAt: Date.now() };
     if (data.toId != null) clean.toId = String(data.toId);
     else if (Number.isInteger(data.toCol) && Number.isInteger(data.toRow)) { clean.toCol = data.toCol; clean.toRow = data.toRow; }
-    else return;
-    await set(ref(this._db, `sessions/${this.code}/trajectories/${uid}`), clean);
+    else return null;
+    const key = push(ref(this._db, `sessions/${this.code}/trajectories`)).key;
+    const updates = { [`trajectories/${key}`]: clean };
+    for (const k of dropKeys) updates[`trajectories/${k}`] = null;
+    await update(ref(this._db, `sessions/${this.code}`), updates);
+    return key;
   }
 
-  async clearTrajectory(uid) {
-    if (!this.code || !uid) return;
-    await set(ref(this._db, `sessions/${this.code}/trajectories/${uid}`), null);
+  async clearTrajectory(key) {
+    if (!this.code || !key) return;
+    await set(ref(this._db, `sessions/${this.code}/trajectories/${key}`), null);
+  }
+
+  // Più traiettorie in una sola scrittura
+  async clearTrajectories(keys) {
+    if (!this.code || !keys?.length) return;
+    const updates = {};
+    for (const k of keys) updates[`trajectories/${k}`] = null;
+    await update(ref(this._db, `sessions/${this.code}`), updates);
   }
 
   async clearAllTrajectories() {

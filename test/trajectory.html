@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { trajectoryEndpoints, trajectoryDistance } from '../src/logic/trajectory.js';
+import { trajectoryEndpoints, trajectoryDistance, trajectoryOwner, trajectoryKeysOf, findSameTrajectory, trajectoriesToDrop, trajectoryClearButtons } from '../src/logic/trajectory.js';
 import { squareDistance } from '../src/ui/GridUI.js';
 
 const out = document.getElementById('out');
@@ -76,6 +76,28 @@ check('diagonale 5-10-5 (3 + floor(3/2))', trajectoryDistance(ep(0, 0, 1, 3, 3, 
 check('stessa casella → 0', trajectoryDistance(ep(2, 2, 1, 2, 2, 1)), 0);
 check('caselle adiacenti → 1', trajectoryDistance(ep(2, 2, 1, 3, 2, 1)), 1);
 check('footprint sovrapposti → 0', trajectoryDistance(ep(2, 2, 2, 3, 3, 2)), 0);
+
+group('più traiettorie per giocatore');
+const T = {
+  old1: { fromId: 'a', toId: 'b' },                          // voce vecchia: chiave = uid, senza ownerUid
+  k1: { fromId: 'a', toId: 'b', ownerUid: 'u1', createdAt: 30 },
+  k2: { fromId: 'a', toCol: 4, toRow: 5, ownerUid: 'u1', createdAt: 10 },
+  k3: { fromId: 'b', toId: 'a', ownerUid: 'u2', createdAt: 20 },
+};
+check('proprietario da ownerUid', trajectoryOwner('k1', T.k1), 'u1');
+check('proprietario: fallback alla chiave', trajectoryOwner('old1', T.old1), 'old1');
+check('chiavi di un giocatore', trajectoryKeysOf(T, 'u1'), ['k1', 'k2']);
+check('chiavi: voce vecchia per uid', trajectoryKeysOf(T, 'old1'), ['old1']);
+check('stessa freccia verso segnalino', findSameTrajectory(T, 'u1', { fromId: 'a', toId: 'b' }), 'k1');
+check('stessa freccia verso casella', findSameTrajectory(T, 'u1', { fromId: 'a', toCol: 4, toRow: 5 }), 'k2');
+check('casella diversa → nessun doppione', findSameTrajectory(T, 'u1', { fromId: 'a', toCol: 4, toRow: 6 }), null);
+check('altro giocatore → non è la stessa', findSameTrajectory(T, 'u2', { fromId: 'a', toId: 'b' }), null);
+check('sotto il limite non si toglie nulla', trajectoriesToDrop(T, 'u1', 6), []);
+check('al limite si toglie la più vecchia', trajectoriesToDrop(T, 'u1', 2), ['k2']);
+check('oltre di due, le due più vecchie', trajectoriesToDrop(T, 'u1', 1), ['k2', 'k1']);
+check('pulsanti: mie e tutte (master)', trajectoryClearButtons(T, 'u1', true), { mine: true, all: true });
+check('pulsanti: giocatore senza traiettorie', trajectoryClearButtons(T, 'u9', false), { mine: false, all: false });
+check('pulsanti: solo mie, master', trajectoryClearButtons({ k1: T.k1 }, 'u1', true), { mine: true, all: false });
 
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;

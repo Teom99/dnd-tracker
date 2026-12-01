@@ -30,12 +30,51 @@ export function trajectoryDistance({ from, to }) {
   return squareDistance(from.col, from.row, from.n, to.col, to.row, to.n);
 }
 
-// Quali pulsanti di rimozione mostrare: "la mia" a chi ne ha una; "tutte" al master
+// Massimo di traiettorie per giocatore: oltre, si toglie la più vecchia.
+export const MAX_TRAJECTORIES_PER_PLAYER = 6;
+
+// Il proprietario si legge da ownerUid; le voci vecchie (chiave = uid) non l'hanno sempre.
+export function trajectoryOwner(key, t) {
+  return (t && t.ownerUid) || key;
+}
+
+// Chiavi delle traiettorie di un giocatore.
+export function trajectoryKeysOf(trajectories, uid) {
+  return Object.entries(trajectories || {})
+    .filter(([k, t]) => trajectoryOwner(k, t) === uid)
+    .map(([k]) => k);
+}
+
+// Chiave di una traiettoria dello stesso giocatore con stessa partenza e stesso bersaglio
+// (stesso segnalino, o stessa casella), oppure null: tracciare due volte la stessa freccia
+// non crea un doppione.
+export function findSameTrajectory(trajectories, uid, data) {
+  if (!data) return null;
+  for (const [k, t] of Object.entries(trajectories || {})) {
+    if (!t || trajectoryOwner(k, t) !== uid || t.fromId !== data.fromId) continue;
+    if (data.toId != null) { if (t.toId === data.toId) return k; }
+    else if (t.toId == null && t.toCol === data.toCol && t.toRow === data.toRow) return k;
+  }
+  return null;
+}
+
+// Chiavi da togliere prima di aggiungerne una nuova, perché il giocatore resti entro `max`
+// (le più vecchie per prime; le voci senza createdAt valgono 0).
+export function trajectoriesToDrop(trajectories, uid, max = MAX_TRAJECTORIES_PER_PLAYER) {
+  const mine = trajectoryKeysOf(trajectories, uid)
+    .map(k => [k, Number(trajectories[k]?.createdAt) || 0])
+    .sort((a, b) => a[1] - b[1]);
+  const excess = mine.length - (max - 1);
+  return excess > 0 ? mine.slice(0, excess).map(([k]) => k) : [];
+}
+
+// Quali pulsanti di rimozione mostrare: "le mie" a chi ne ha almeno una; "tutte" al master
 // non appena c'è almeno una traiettoria che non è sua (altrimenti non potrebbe toglierla).
 export function trajectoryClearButtons(trajectories, myUid, isMaster) {
   const t = trajectories || {};
+  const owners = Object.entries(t).map(([k, v]) => trajectoryOwner(k, v));
   return {
-    mine: !!t[myUid],
-    all:  !!isMaster && Object.keys(t).some(uid => uid !== myUid),
+    mine: owners.some(o => o === myUid),
+    all:  !!isMaster && owners.some(o => o !== myUid),
   };
 }

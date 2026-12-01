@@ -39,7 +39,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/logic/conditionLog.js` | Voce del diario per una condizione (pura): `conditionLogMessage` ("Lyra ha messo Prono a Orco", "… a sé"), `splitOnCondition` (dove colorare il nome) — test in `test/conditionLog.html` |
 | `src/logic/actionLink.js` | Azione dichiarata ↔ scheda (pura): `attackNumbers` (formula unica di scheda ed export), `actionOptions`, `matchAction`, `slotChoices`, `applySlotUse`, `spellDetail`, `attackDetail`, `foldText`, `pickerGroups` (gruppi e filtro del selettore) — test in `test/actionLink.html` |
 | `src/ui/ActionPicker.js` | Selettore dell'azione (combobox a mano, niente `<datalist>`): `attach`, `reattach`, `refresh`, `close`, `openKey` |
-| `test/run.sh` | Esegue le pagine di test in Chrome headless (senza argomenti: tutte tranne componenti) |
+| `test/run.sh` | Esegue le pagine di test in Chrome headless (senza argomenti: tutte tranne componenti), con un profilo temporaneo pulito a ogni lancio: col profilo predefinito Chrome teneva in cache moduli vecchi e dava "modulo non caricato" a intermittenza |
 | `src/logic/LevelUp.js` | Logica XP/milestone, calcolo livello, feature di classe disponibili |
 | `src/logic/grid.js` | `renderGrid`, `renderTokenBar` — orchestrazione render griglia |
 | `src/utils/DndApi.js` | Fetch mostri/incantesimi/condizioni da api.open5e.com |
@@ -90,7 +90,7 @@ sessions/{code}/
                     size (tiny|small|medium|large|huge|gargantuan)
   grid/{combatantId}/  col, row            (angolo top-left del footprint)
   walls/{col_row}: true
-  trajectories/{uid}/  fromId, toId | toCol+toRow, ownerUid   (una per giocatore: freccia con distanza dal segnalino di chi attacca al bersaglio; durano un turno — le cancella CombatTracker.nextTurn/reset, "Svuota mappa" e chi la rimuove; mai dal listener)
+  trajectories/{chiave}/  fromId, toId | toCol+toRow, ownerUid, createdAt   (chiave push; più per giocatore, max 6: oltre, si toglie la più vecchia; il proprietario si legge da ownerUid, le voci vecchie hanno per chiave l'uid; tutte dello stesso colore (`--c-ally`); frecce tra gli stessi due punti, anche in versi opposti, si affiancano con le etichette sfalsate (`GridUI.renderGrid`); freccia con distanza dal segnalino di chi attacca al bersaglio; durano un turno — le cancella CombatTracker.nextTurn/reset, "Svuota mappa" e chi la rimuove; mai dal listener)
   paint/{col_row}: "#rrggbb"               (colore libero sulla mappa, disegnabile da chiunque)
   template/  shape (circle|cone|line), originCol, originRow, size (metri), angleDeg, ownerUid
              (un solo template attivo per sessione; null se nessuno)
@@ -208,7 +208,7 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 - Rework "Manuale", tappa 1 (fondamenta): identità carta/inchiostro in due temi (chiaro e notte, interruttore sole/luna in topbar), nuovo vocabolario di variabili, componenti di base rifatti, modulo icone. Layout e logica invariati. Design in `docs/superpowers/specs/2026-11-10-rework-manuale-design.md`; le tappe 2-5 (combattimento, scheda, home, resto) rifanno le schermate una alla volta
 - Fix rientro in sessione: un combattente rimosso non viene più ricreato (a 0 HP) dalla sincronizzazione della scheda di chi rientra con il vecchio id, e chi entra col segnaposto 1/1 parte a piena vita quando la scheda porta l'HP max al valore vero
 
-- Rework "Manuale", tappa 2 (schermata di combattimento): iniziativa a destra della mappa (compatta o con dettagli, per client), mappa che riempie il rettangolo (pulsante "Adatta allo spazio" nel menu muri), quattro strumenti con nome (Muovi · Area · Traiettoria · Disegna) e una riga di opzioni per strumento, area incantesimo guidata a passi, Traiettoria (nuova), dock con Incantesimi (popover con slot e preparati), tutto il resto nel menu, layout telefono (striscia del turno, foglio iniziativa, "Altro" del dock)
+- Rework "Manuale", tappa 2 (schermata di combattimento): iniziativa a destra della mappa (compatta o con dettagli, per client), mappa che riempie il rettangolo (pulsante "Adatta allo spazio" nel menu muri), quattro strumenti con nome (Muovi · Area · Traiettoria · Disegna) e una riga di opzioni per strumento, area incantesimo guidata a passi, Traiettoria (nuova; più frecce per giocatore, max 6, tutte dello stesso colore, ognuno rimuove le proprie, il master tutte), dock con Incantesimi (popover con slot e preparati), tutto il resto nel menu, layout telefono (striscia del turno, foglio iniziativa, "Altro" del dock)
 
 - Rework "Manuale", tappa 3 (scheda): testata con ritratto/anello XP, fascia vitale, cinque schede, slot a rombi, XP unica tra scheda e combattimento (vince sempre l'XP più alto, `Session.raiseXpTo`; si sincronizza solo se la scheda aperta è quella del proprio combattente, `sheetMatchesCombatant`)
 - Rework "Manuale", tappa 4 (home e libreria): "Riprendi" (ultima sessione, un solo bottone pieno) + altre sessioni, schede Entra/Crea, scelta del personaggio a chip, libreria a carte con filtro Tutti/Personaggi/Creature, ingresso rapido dalla carta, eliminazione con conferma nella carta, crediti icone in fondo; nessuna emoji. Il bottone pieno è "Rientra" se c'è una sessione, altrimenti "Varca la soglia" (`_setJoinPrimary` in `home.js`)
