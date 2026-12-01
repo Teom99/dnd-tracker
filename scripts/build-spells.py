@@ -877,6 +877,9 @@ def suspects(spells):
         if s['it']['desc'].count('|') != s['en']['desc'].count('|') and \
                 (s['it']['desc'].count('\n|') == 0) != (s['en']['desc'].count('\n|') == 0):
             out.append('%s: tabella presente in una sola lingua' % s['key'])
+        for lang in ('en', 'it'):
+            if s['components']['m'] != bool(s[lang]['material']):
+                out.append('%s [%s]: componente M e testo del materiale non coerenti' % (s['key'], lang))
         if bool(s['it']['higher']) != bool(s['en']['higher']):
             out.append('%s: higher presente in una sola lingua' % s['key'])
         if dice_of(no_tables(s['it']['desc']), s['it']['higher']) != \
@@ -1006,6 +1009,9 @@ def merge_en_pdf(en, en_pdf):
         d = e['en']
         if r['castingTime'].lower().startswith(d['castingTime'].split(',')[0].lower()):
             d['castingTime'] = r['castingTime']          # col testo dell'innesco, come l'italiano
+        if not e['en']['material'] and e['components']['m'] and r['material']:
+            e['en']['material'] = r['material']          # open5e lo lascia vuoto (es. Jump)
+            notes.append('%s: material dal PDF inglese' % key)
         if 'Table:' in d['desc']:
             d['desc'] = fix_inline_tables(d['desc'])
             notes.append('%s: tabelle su una riga riscritte' % key)
