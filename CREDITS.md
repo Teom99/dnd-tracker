@@ -34,6 +34,16 @@ segue il tema) e private dello sfondo.
 | `sun` | sun | Lorc |
 | `crescent` | moon | Lorc |
 | `dragon` | dragon-head | Lorc |
+| `sch-abjuration` | magic-shield | Lorc |
+| `sch-conjuration` | magic-portal | Lorc |
+| `sch-divination` | crystal-ball | Lorc |
+| `sch-enchantment` | charm | Lorc |
+| `sch-evocation` | fire-ray | Lorc |
+| `sch-illusion` | domino-mask | Lorc |
+| `sch-necromancy` | shambling-zombie | Delapouite |
+| `sch-transmutation` | cauldron | Lorc |
+| `concentration` | meditation | Lorc |
+| `ritual` | candle-flame | Lorc |
 
 Le icone di servizio (annulla, cestino, zoom, menu, gomma, …) sono disegnate per questo progetto.
 
