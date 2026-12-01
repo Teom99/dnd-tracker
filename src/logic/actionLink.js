@@ -6,11 +6,13 @@
 // un attacco, il testo dichiarato torna libero, senza dati da tenere allineati su Firebase.
 //
 //   attackNumbers(attack, sheetData)  → { hit, dmg }  stessa formula della scheda (SheetUI) e dell'export
-//   actionOptions(sheetData)          → voci per il datalist [{ kind, id, level, name, label, … }]
+//   actionOptions(sheetData)          → voci del selettore [{ kind, id, level, name, label, … }]
 //   matchAction(text, options)        → la voce collegata, o null
 //   slotChoices(spellSlots, level)    → livelli ≥ level con slot liberi [{ level, free, max }]
 //   applySlotUse(node, delta)         → updater della transazione su spellSlots/{lv} (0..max)
 //   spellDetail(record)               → "Azione · 18 metri · Istantanea · TS DES"
+//   foldText(s)                       → testo senza accenti né maiuscole (per cercare)
+//   pickerGroups(options, query, {filter}) → gruppi del selettore [{ title, items: [{ opt, match }] }]
 
 const ABILITY_LABEL = { str: 'FOR', dex: 'DES', con: 'COS', int: 'INT', wis: 'SAG', cha: 'CAR' };
 export const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
@@ -113,4 +115,61 @@ export function spellDetail(record) {
 export function attackDetail(o) {
   if (!o || o.kind !== 'attack') return '';
   return [o.hit && `${o.hit} colpire`, o.dmg, o.damageType].filter(Boolean).join(' · ');
+}
+
+// Testo "piegato" per la ricerca: senza accenti, senza maiuscole, spazi uniti
+export function foldText(s) {
+  return String(s ?? '').normalize('NFD').replace(/\p{M}+/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+// Come foldText ma sul nome, conservando per ogni carattere piegato l'indice nell'originale
+// (serve a evidenziare la parte trovata nel testo con gli accenti)
+function foldWithMap(s) {
+  let folded = '';
+  const map = [];
+  Array.from(String(s ?? '')).reduce((idx, ch) => {
+    const f = ch.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
+    for (const c of f) { folded += c; map.push(idx); }
+    return idx + ch.length;
+  }, 0);
+  return { folded, map };
+}
+
+// Gruppi del selettore: Attacchi, Trucchetti, Incantesimi per livello.
+// `filter` false: tutte le voci (match null). `filter` true: solo quelle che contengono `query`
+// (senza accenti né maiuscole), prima quelle che iniziano col testo; `match` = [inizio, fine) nel nome.
+export function pickerGroups(options, query, { filter = false } = {}) {
+  const q = filter ? foldText(query) : '';
+  const buckets = new Map();   // chiave gruppo → { order, title, items }
+  const bucket = (order, title) => {
+    if (!buckets.has(order)) buckets.set(order, { order, title, items: [] });
+    return buckets.get(order);
+  };
+  for (const opt of options || []) {
+    let match = null;
+    let starts = false;
+    if (q) {
+      const { folded, map } = foldWithMap(opt.name);
+      const at = folded.indexOf(q);
+      if (at < 0) continue;
+      const last = at + q.length - 1;
+      const endOrig = (map[last] ?? 0) + (Array.from(String(opt.name))[0] ? 1 : 1);
+      match = [map[at], Math.min(String(opt.name).length, endOrig)];
+      starts = at === 0;
+    }
+    let g;
+    if (opt.kind === 'attack') g = bucket(0, 'Attacchi');
+    else if (opt.kind === 'cantrip') g = bucket(1, 'Trucchetti');
+    else {
+      const lv = Math.min(9, Math.max(1, Number(opt.level) || 1));
+      g = bucket(1 + lv, `Incantesimi · livello ${ROMAN[lv - 1]}`);
+    }
+    g.items.push({ opt, match, starts });
+  }
+  return [...buckets.values()].sort((a, b) => a.order - b.order).map(g => ({
+    title: g.title,
+    // sort stabile: chi inizia col testo passa avanti, gli altri restano nell'ordine della scheda
+    items: g.items.map((x, i) => ({ x, i })).sort((a, b) => (b.x.starts - a.x.starts) || (a.i - b.i))
+      .map(({ x }) => ({ opt: x.opt, match: x.match })),
+  }));
 }
