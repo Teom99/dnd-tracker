@@ -444,7 +444,7 @@ Nessuno al momento.
 
 **Cosa fa:** oltre agli SRD (`data/spells-2024.json`), chiunque sia in sessione può aggiungere incantesimi copiati dal proprio manuale. Sono visibili a tutta la sessione e li modifica o elimina chiunque (l'eliminazione chiede conferma); ognuno mostra chi l'ha aggiunto e chi l'ha modificato.
 
-**File:** `src/data/SpellBookStore.js` (`constructor(db, code)`: `saveCustom`, `removeCustom`), `src/ui/SpellBookUI.js` (modulo, `refreshCustom`), `src/utils/spellData.js`, `src/logic/spellBook.js` (`sanitizeCustomSpell`), `app.js` (listener di sessione).
+**File:** `src/data/SpellBookStore.js` (`constructor(db, code)`: `saveCustom`, `removeCustom`), `src/ui/SpellBookUI.js` (finestra a libro aperto, `refreshCustom`), `src/ui/SpellFormUI.js` (modulo Aggiungi/Modifica e eliminazione: `renderForm`, `isDirty`, `discard`, `deleteCustomSpell`; chi lascia un modulo modificato passa da `askConfirm`), `src/utils/spellData.js`, `src/logic/spellBook.js` (`sanitizeCustomSpell`), `app.js` (listener di sessione).
 
 **Firebase paths:** `sessions/{code}/customSpells/{id}` (dato di gioco a bassa frequenza: sta sotto `sessions/`, nessuna regola in più).
 

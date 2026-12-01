@@ -10,7 +10,7 @@ import {
 import { sheetMatchesCombatant } from '../logic/sheetView.js';
 import { askConfirm } from './dialogs.js';
 import { loadSpellData, allSpells } from '../utils/spellData.js';
-import { SpellBookStore } from '../data/SpellBookStore.js';
+import * as SpellFormUI from './SpellFormUI.js';
 
 const PREFS_KEY = 'dnd-spellbook';
 const MOBILE = '(max-width: 720px)';
@@ -43,14 +43,7 @@ const T = {
     byline: (a, u) => `${a ? `Aggiunto da ${a}` : 'Aggiunto a mano'}${u && u !== a ? ` · modificato da ${u}` : ''}`,
     addSpell: 'Aggiungi incantesimo', editSpell: 'Modifica', delSpell: 'Elimina',
     noSession: 'Gli incantesimi aggiunti si condividono con la sessione: entra in una sessione per aggiungerne.',
-    shareNote: 'Lo vedranno i giocatori di questa sessione.',
-    fNew: 'Nuovo incantesimo', fEdit: 'Modifica incantesimo',
-    fName: (l) => `Nome (${l})`, fNameOther: (l) => `Nome in ${l} (facoltativo)`, fLevel: 'Livello', fSchool: 'Scuola',
-    fClasses: 'Classi', fCast: 'Tempo di lancio', fCastText: 'Tempo di lancio, a parole', fRange: 'Gittata', fComps: 'Componenti',
-    fMat: 'Materiale', fDur: 'Durata', fDesc: 'Descrizione', fHigher: 'Ai livelli superiori (facoltativo)',
-    langName: { it: 'italiano', en: 'inglese' },
-    save: 'Salva', saving: 'Salvo…', cancel: 'Annulla', nameReq: 'Serve almeno il nome.', delTitle: 'Eliminare l\'incantesimo?',
-    delText: 'Sparirà per tutti i giocatori della sessione.', delOk: 'Elimina',
+    discTitle: 'Scartare le modifiche?', discText: 'Le modifiche non salvate andranno perse.', discOk: 'Scarta',
   },
   en: {
     title: 'Spell Book', search: 'Search a spell', searchPh: 'Search (press /)',
@@ -78,14 +71,7 @@ const T = {
     byline: (a, u) => `${a ? `Added by ${a}` : 'Added by hand'}${u && u !== a ? ` · edited by ${u}` : ''}`,
     addSpell: 'Add a spell', editSpell: 'Edit', delSpell: 'Delete',
     noSession: 'Added spells are shared with the session: join a session to add one.',
-    shareNote: 'The players of this session will see it.',
-    fNew: 'New spell', fEdit: 'Edit spell',
-    fName: (l) => `Name (${l})`, fNameOther: (l) => `Name in ${l} (optional)`, fLevel: 'Level', fSchool: 'School',
-    fClasses: 'Classes', fCast: 'Casting time', fCastText: 'Casting time, in words', fRange: 'Range', fComps: 'Components',
-    fMat: 'Material', fDur: 'Duration', fDesc: 'Description', fHigher: 'At Higher Levels (optional)',
-    langName: { it: 'Italian', en: 'English' },
-    save: 'Save', saving: 'Saving…', cancel: 'Cancel', nameReq: 'A name is required.', delTitle: 'Delete the spell?',
-    delText: 'It will disappear for all the players of the session.', delOk: 'Delete',
+    discTitle: 'Discard your changes?', discText: 'Unsaved changes will be lost.', discOk: 'Discard',
   },
 };
 
@@ -104,7 +90,7 @@ let _starsShown = false;
 let _sig = '';          // firma di scheda e preferiti dell'ultimo disegno della lista
 const _busy = new Set();  // chiavi con una scrittura in corso (anti doppio clic)
 let _debounce = null;
-let _form = null;       // modulo "Aggiungi/Modifica" aperto: { id, lang, saving } (il testo vive nel DOM)
+let _leaving = false;   // conferma "Scartare le modifiche?" aperta
 const _f = () => ({ q: '', classes: new Set(), levels: new Set(), schools: new Set(), castTypes: new Set(), conc: false, ritual: false, onSheet: false, favorites: false, custom: false });
 let f = _f();
 
@@ -147,16 +133,7 @@ function activeCharacter() {
   return { sheet, data, name: data.characterName || 'il personaggio' };
 }
 
-// Gli incantesimi aggiunti vivono nella sessione: senza una sessione attiva non si aggiungono né si modificano.
-const inSession = () => !!(state.session?.code && state.snapshot);
-
-// Chi firma un incantesimo: il proprio combattente, altrimenti la scheda, altrimenti il ruolo.
-function authorName() {
-  const snap = state.snapshot;
-  const n = snap?.combatants?.[state.myCombatantId]?.name || state.sheetData?.characterName;
-  if (typeof n === 'string' && n.trim()) return n.trim().slice(0, 80);
-  return snap?.masterUid && snap.masterUid === state.myUid ? 'Master' : 'Giocatore';
-}
+const inSession = SpellFormUI.inSession;
 
 const favKeys = (data) => new Set(Object.entries(data?.spellFavorites || {}).filter(([, v]) => v).map(([k]) => k));
 
@@ -173,28 +150,35 @@ function build() {
   const m = modal();
   m.innerHTML = `
     <div class="modal-frame sb-frame" data-view="list" data-filters="">
-      <header class="sb-head rule-double">
-        <h2 id="spellbook-title" class="sb-title">${icon('spellbook', { size: 22 })}<span id="sb-title-text"></span></h2>
-        <label class="sb-search">${icon('search', { size: 16 })}<input type="text" id="sb-q" autocomplete="off" spellcheck="false"></label>
-        <div class="sb-lang" role="group" id="sb-lang">
-          <button type="button" data-lang="it" aria-pressed="false">IT</button>
-          <button type="button" data-lang="en" aria-pressed="false">EN</button>
-        </div>
-        <button type="button" id="sb-filter-open" class="btn btn--sm sb-filter-open" aria-controls="sb-filters">${icon('filter', { size: 16 })}<span class="lbl"></span></button>
-        <button type="button" id="sb-close" class="btn btn--ghost btn--sm btn--icon">${icon('close')}</button>
-      </header>
-      <div class="sb-body">
-        <aside class="sb-filters" id="sb-filters"></aside>
-        <section class="sb-list" id="sb-list" aria-label="Incantesimi">
-          <div class="sb-listbar">
-            <div class="sb-count" id="sb-count" role="status" aria-live="polite"></div>
-            <button type="button" class="btn btn--sm" id="sb-add-custom" data-act="add-custom">${icon('plus', { size: 16 })}<span class="lbl"></span></button>
+      <div class="sb-pages">
+        <div class="sb-page sb-page--left">
+          <div class="sb-head">
+            <h2 id="spellbook-title" class="sb-title">${icon('spellbook', { size: 22 })}<span id="sb-title-text"></span></h2>
+            <label class="sb-search">${icon('search', { size: 16 })}<input type="text" id="sb-q" autocomplete="off" spellcheck="false"></label>
+            <button type="button" id="sb-filter-open" class="sb-ribbon sb-filter-open" aria-controls="sb-filters" aria-expanded="false">${icon('filter', { size: 16 })}<span class="lbl"></span></button>
           </div>
-          <div id="sb-rows"></div>
-        </section>
-        <section class="sb-detail" id="sb-detail"></section>
+          <aside class="sb-filters" id="sb-filters"></aside>
+          <section class="sb-list" id="sb-list" aria-label="Incantesimi">
+            <div class="sb-listbar">
+              <div class="sb-count" id="sb-count" role="status" aria-live="polite"></div>
+              <button type="button" class="btn btn--sm" id="sb-add-custom" data-act="add-custom">${icon('plus', { size: 16 })}<span class="lbl"></span></button>
+            </div>
+            <div id="sb-rows"></div>
+          </section>
+        </div>
+        <div class="sb-page sb-page--right">
+          <div class="sb-tools">
+            <div class="sb-fslot" id="sb-fav-slot" hidden></div>
+            <div class="sb-lang" role="group" id="sb-lang">
+              <button type="button" data-lang="it" aria-pressed="false">IT</button>
+              <button type="button" data-lang="en" aria-pressed="false">EN</button>
+            </div>
+            <button type="button" id="sb-close" class="btn btn--ghost btn--sm btn--icon">${icon('close')}</button>
+          </div>
+          <section class="sb-detail" id="sb-detail"></section>
+          <footer class="sb-foot">${esc(ATTRIBUTION)}</footer>
+        </div>
       </div>
-      <footer class="sb-foot rule-double--top">${esc(ATTRIBUTION)}</footer>
     </div>`;
   _built = true;
   buildFilters();
@@ -209,7 +193,6 @@ function buildFilters() {
   const sec = (title, body) => `<section class="sb-fsec"><h3 class="rule-head">${title}</h3><div class="sb-chips">${body}</div></section>`;
   $('sb-filters').innerHTML = `
     <div class="sb-fhead"><h3 class="rule-head">${tt.filters}</h3><button type="button" class="btn btn--ghost btn--sm btn--icon" id="sb-filter-close" aria-label="${tt.close}" title="${tt.close}">${icon('close')}</button></div>
-    <div class="sb-fslot" id="sb-fav-slot" hidden></div>
     ${sec(tt.cls, Object.keys(CLASSES).map((k) => chip('classes', k, esc(CLASSES[k][L]))).join(''))}
     ${sec(tt.lvl, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => chip('levels', n, n === 0 ? esc(levelLabel(0, L)) : String(n))).join(''))}
     ${sec(tt.sch, Object.keys(SCHOOLS).map((k) => chip('schools', k, `${icon('sch-' + k, { size: 15 })}${esc(SCHOOLS[k][L])}`, ` style="--sb-school:${SCHOOLS[k].color}"`)).join(''))}
@@ -271,11 +254,17 @@ function activeCount() {
   return f.classes.size + f.levels.size + f.schools.size + f.castTypes.size + (f.conc ? 1 : 0) + (f.ritual ? 1 : 0) + (f.onSheet ? 1 : 0) + (f.custom ? 1 : 0);
 }
 
+// La striscia dei filtri si apre dal nastro (sul telefono è un foglio sopra la lista).
+function setFilters(open) {
+  frame().dataset.filters = open ? 'open' : '';
+  $('sb-filter-open')?.setAttribute('aria-expanded', String(open));
+}
+
 function syncFilters(visibleCount, cx) {
   paintFavSlot();
   const counts = facetCounts(_all, f, cx);
   const flagCount = (k) => filterSpells(_all, { ...f, [k]: true }, cx).length;
-  $('sb-filters').querySelectorAll('.sb-chip').forEach((b) => {
+  modal().querySelectorAll('.sb-chip[data-f]').forEach((b) => {
     const facet = b.dataset.f, v = b.dataset.v;
     let on, n;
     if (facet === 'flag') { on = f[v]; n = flagCount(v); }
@@ -352,7 +341,7 @@ function markCurrent() {
 // ── dettaglio ────────────────────────────────────────────────────────────
 
 function renderDetail() {
-  _form = null;
+  SpellFormUI.discard();
   const el = $('sb-detail'), tt = t();
   const s = _all.find((x) => x.key === _sel);
   if (!s) { el.innerHTML = `<div class="sb-placeholder">${icon('spellbook', { size: 40 })}<p>${tt.pick}</p></div>`; return; }
@@ -506,135 +495,70 @@ function selectSpell(key, { focusDetail = false } = {}) {
 }
 
 // ── incantesimi aggiunti: modulo, modifica, eliminazione ─────────────────
+// Il modulo vive in SpellFormUI; qui si decide quando aprirlo e cosa fare dei suoi esiti.
 
 function showNotice(text) {
-  _form = null;
+  SpellFormUI.discard();
   $('sb-detail').innerHTML = `<button type="button" class="btn btn--sm sb-back" data-act="back">${icon('back', { size: 16 })}<span class="lbl">${esc(t().back)}</span></button>
     <div class="sb-placeholder" role="status">${icon('quill', { size: 40 })}<p>${esc(text)}</p></div>`;
   $('sb-detail').scrollTop = 0;
   if (isMobile()) frame().dataset.view = 'detail';
 }
 
+// Lasciare un modulo modificato chiede conferma; uno intatto si chiude senza domande. true = si può procedere.
+async function leaveForm() {
+  if (!SpellFormUI.isOpen()) return true;
+  if (!SpellFormUI.isDirty()) { SpellFormUI.discard(); return true; }
+  if (_leaving) return false;
+  _leaving = true;
+  try {
+    const tt = t();
+    const ok = await askConfirm({ title: tt.discTitle, text: tt.discText, confirmLabel: tt.discOk, danger: true });
+    if (ok) SpellFormUI.discard();
+    return ok;
+  } finally { _leaving = false; }
+}
+
+// Esegue `fn` subito se non c'è un modulo aperto, altrimenti dopo l'esito di leaveForm.
+function guarded(fn) {
+  if (!SpellFormUI.isOpen()) return fn();
+  return leaveForm().then((ok) => (ok ? fn() : undefined));
+}
+
 function openForm(spell) {
   if (!inSession()) { showNotice(t().noSession); return; }
-  const lang = _lang, tt = T[lang], o = lang === 'it' ? 'en' : 'it';
-  _form = { id: spell ? spell.key.slice('custom_'.length) : null, lang, saving: false };
-  const L = spell?.[lang] || {}, O = spell?.[o] || {};
-  const fld = (id, label, body) => `<div class="field"><label for="${id}">${esc(label)}</label>${body}</div>`;
-  const txt = (id, val, max = 120, extra = '') => `<input class="input" type="text" id="${id}" name="${id}" maxlength="${max}" value="${esc(val || '')}" autocomplete="off"${extra}>`;
-  const sel = (id, opts, cur) => `<select class="select" id="${id}" name="${id}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
-  const chk = (id, label, on) => `<label class="sb-check"><input type="checkbox" id="${id}" name="${id}"${on ? ' checked' : ''}><span>${esc(label)}</span></label>`;
-  const cls = new Set(spell?.classes || []);
-  $('sb-detail').innerHTML = `
-    <button type="button" class="btn btn--sm sb-back" data-act="back">${icon('back', { size: 16 })}<span class="lbl">${esc(tt.back)}</span></button>
-    <form class="sb-form" id="sb-form" novalidate aria-labelledby="sb-form-title">
-      <h3 class="sb-dname" id="sb-form-title" tabindex="-1">${esc(spell ? tt.fEdit : tt.fNew)}</h3>
-      <p class="sb-note">${icon('quill', { size: 15 })}<span>${esc(tt.shareNote)}</span></p>
-      <div class="sb-grid2">
-        ${fld('sf-name', tt.fName(tt.langName[lang]), txt('sf-name', L.name, 80, ' required'))}
-        ${fld('sf-name2', tt.fNameOther(tt.langName[o]), txt('sf-name2', O.name, 80))}
-        ${fld('sf-level', tt.fLevel, sel('sf-level', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [n, levelLabel(n, lang)]), spell?.level ?? 0))}
-        ${fld('sf-school', tt.fSchool, sel('sf-school', Object.keys(SCHOOLS).map((k) => [k, SCHOOLS[k][lang]]), spell?.school || 'evocation'))}
-      </div>
-      <div class="field"><span class="sb-flabel" id="sf-cls-l">${esc(tt.fClasses)}</span>
-        <div class="sb-chips" role="group" aria-labelledby="sf-cls-l">${Object.keys(CLASSES).map((k) =>
-          `<button type="button" class="sb-chip" data-fc="${k}" aria-pressed="${cls.has(k)}">${esc(CLASSES[k][lang])}</button>`).join('')}</div></div>
-      <div class="sb-grid2">
-        ${fld('sf-cast', tt.fCast, sel('sf-cast', Object.keys(CAST_TYPES).map((k) => [k, CAST_TYPES[k][lang]]), spell?.castType || 'action'))}
-        ${fld('sf-casttext', tt.fCastText, txt('sf-casttext', L.castingTime))}
-        ${fld('sf-range', tt.fRange, txt('sf-range', L.range))}
-        ${fld('sf-dur', tt.fDur, txt('sf-dur', L.duration))}
-      </div>
-      <div class="sb-checks">
-        ${chk('sf-ritual', tt.ritual, spell?.ritual)}${chk('sf-conc', tt.concentration, spell?.concentration)}
-        <span class="sb-flabel">${esc(tt.fComps)}</span>
-        ${chk('sf-v', 'V', spell?.components?.v)}${chk('sf-s', 'S', spell?.components?.s)}${chk('sf-m', 'M', spell?.components?.m)}
-      </div>
-      ${fld('sf-mat', tt.fMat, txt('sf-mat', L.material))}
-      ${fld('sf-desc', tt.fDesc, `<textarea class="input" id="sf-desc" name="sf-desc" rows="8" maxlength="8000">${esc(L.desc || '')}</textarea>`)}
-      ${fld('sf-higher', tt.fHigher, `<textarea class="input" id="sf-higher" name="sf-higher" rows="3" maxlength="8000">${esc(L.higher || '')}</textarea>`)}
-      <p class="sb-formerr" id="sf-err" role="alert"></p>
-      <div class="sb-formact">
-        <button type="submit" class="btn btn--primary" id="sf-save">${esc(tt.save)}</button>
-        <button type="button" class="btn" data-act="form-cancel">${esc(tt.cancel)}</button>
-      </div>
-    </form>`;
-  $('sb-detail').scrollTop = 0;
+  SpellFormUI.renderForm($('sb-detail'), { spell, lang: _lang, onSaved: onFormSaved, onCancel: cancelForm, onLostSession: () => showNotice(t().noSession) });
   if (isMobile()) frame().dataset.view = 'detail';
-  $('sf-name').focus({ preventScroll: true });
 }
 
-function setFormBusy(on) {
-  if (!_form) return;
-  _form.saving = on;
-  const b = $('sf-save');
-  if (b) { b.disabled = on; b.textContent = on ? T[_form.lang].saving : T[_form.lang].save; }
-  $('sb-form')?.querySelectorAll('input, select, textarea, button[data-fc], [data-act="form-cancel"]').forEach((el) => { el.disabled = on; });
-}
-
-// Tutto ciò che il modulo non mostra (attacco, tiro salvezza, danni, testi dell'altra lingua) si conserva.
-function formPayload(base) {
-  const lang = _form.lang, o = lang === 'it' ? 'en' : 'it', g = (id) => $(id).value;
-  const lg = { name: g('sf-name').trim(), castingTime: g('sf-casttext').trim(), range: g('sf-range').trim(), duration: g('sf-dur').trim(), material: g('sf-mat').trim(), desc: g('sf-desc').trim(), higher: g('sf-higher').trim() };
-  const other = { name: '', castingTime: '', range: '', duration: '', material: '', desc: '', higher: '', ...(base?.[o] || {}), name: g('sf-name2').trim() };
-  const p = {
-    level: Number(g('sf-level')), school: g('sf-school'),
-    classes: [...document.querySelectorAll('#sb-form [data-fc][aria-pressed="true"]')].map((b) => b.dataset.fc),
-    castType: g('sf-cast'), ritual: $('sf-ritual').checked, concentration: $('sf-conc').checked,
-    components: { v: $('sf-v').checked, s: $('sf-s').checked, m: $('sf-m').checked },
-    [lang]: lg, [o]: other,
-  };
-  if (base) {
-    p.attack = !!base.attack;
-    if (base.save) p.save = base.save;
-    if (base.damageTypes?.length) p.damageTypes = base.damageTypes;
-  }
-  return p;
-}
-
-async function submitForm() {
-  if (!_form || _form.saving) return;
-  const err = $('sf-err');
-  if (!$('sf-name').value.trim()) { err.textContent = T[_form.lang].nameReq; $('sf-name').focus(); return; }
-  const code = state.session?.code;
-  if (!inSession()) { showNotice(t().noSession); return; }
-  err.textContent = '';
-  const id = _form.id;
-  const base = id ? _all.find((x) => x.key === `custom_${id}`) : null;
-  const raw = id ? (state.customSpells?.[id] || {}) : {};
-  const payload = formPayload(base);
-  // `set` sostituisce il record: chi l'ha aggiunto non si perde nella modifica
-  if (id) {
-    if (typeof raw.createdByUid === 'string') payload.createdByUid = raw.createdByUid;
-    if (typeof raw.createdByName === 'string') payload.createdByName = raw.createdByName;
-  } else if (state.myUid) payload.createdByUid = state.myUid;
-  setFormBusy(true);
-  try {
-    const newId = await new SpellBookStore(state.db, code).saveCustom(id, payload, authorName());
-    if (!state.customSpells?.[newId]) {   // l'eco locale di Firebase non è ancora arrivata: la anticipo
-      state.customSpells = { ...state.customSpells, [newId]: { ...payload, createdByName: payload.createdByName ?? authorName(), updatedByName: authorName() } };
-      refreshCustom();
-    }
-    _form = null;
-    const key = `custom_${newId}`;
-    if (_all.some((x) => x.key === key)) {
-      selectSpell(key);
-      $('sb-rows').querySelector(`.sb-row[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'nearest' });
-    } else renderDetail();
-  } catch (e) {
-    console.error(e);
-    setFormBusy(false);
-    $('sf-err').textContent = T[_form?.lang || _lang].writeErr;
-  }
+function onFormSaved(newId, select) {
+  refreshCustom();
+  if (!select) return;
+  const key = `custom_${newId}`;
+  if (_all.some((x) => x.key === key)) {
+    selectSpell(key);
+    $('sb-rows').querySelector(`.sb-row[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'nearest' });
+  } else renderDetail();
 }
 
 function cancelForm() {
-  if (!_form) return;
-  const id = _form.id;
-  _form = null;
-  if (id && _all.some((x) => x.key === `custom_${id}`)) { selectSpell(`custom_${id}`); return; }
-  renderDetail();
-  if (isMobile()) frame().dataset.view = 'list';
+  if (!SpellFormUI.isOpen()) return;
+  const id = SpellFormUI.editingId();
+  guarded(() => {
+    SpellFormUI.discard();
+    if (id && _all.some((x) => x.key === `custom_${id}`)) { selectSpell(`custom_${id}`); return; }
+    renderDetail();
+    if (isMobile()) frame().dataset.view = 'list';
+  });
+}
+
+function goBack() {
+  const hadForm = SpellFormUI.isOpen();
+  guarded(() => {
+    if (hadForm) renderDetail();
+    frame().dataset.view = 'list';
+    $('sb-rows').querySelector('.sb-row[aria-current]')?.focus({ preventScroll: true });
+  });
 }
 
 async function deleteCustom(key) {
@@ -642,17 +566,8 @@ async function deleteCustom(key) {
   const bk = `del:${key}`;
   if (!sp || !sp.custom || _busy.has(bk) || !inSession()) return;
   _busy.add(bk);
-  const tt = t();
   try {
-    const ok = await askConfirm({ title: tt.delTitle, text: tt.delText, confirmLabel: tt.delOk, danger: true });
-    if (!ok || !inSession()) return;
-    const id = key.slice('custom_'.length);
-    await new SpellBookStore(state.db, state.session.code).removeCustom(id);
-    if (state.customSpells?.[id]) {   // l'eco locale non è ancora arrivata
-      const { [id]: _gone, ...rest } = state.customSpells;
-      state.customSpells = rest;
-      refreshCustom();
-    }
+    if (await SpellFormUI.deleteCustomSpell(key.slice('custom_'.length), _lang)) refreshCustom();
   } catch (e) { console.error(e); flashError(); }
   finally { _busy.delete(bk); }
 }
@@ -667,7 +582,7 @@ export async function open({ spellKey, from } = {}) {
   if (!_built) { readPrefs(); build(); init(); }
   if (state.ui.spellbookOpen) {
     if (_loading) { if (spellKey) _pendingKey = spellKey; return; }   // si mostra appena il libro è caricato
-    if (spellKey && _all.some((s) => s.key === spellKey)) selectSpell(spellKey);
+    if (spellKey && _all.some((s) => s.key === spellKey)) guarded(() => selectSpell(spellKey));
     return;
   }
   _opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -675,7 +590,7 @@ export async function open({ spellKey, from } = {}) {
   m.dataset.from = from || '';
   m.classList.remove('hidden');
   frame().dataset.view = 'list';
-  frame().dataset.filters = '';
+  setFilters(false);
   if (!_all.length) { $('sb-rows').innerHTML = `<div class="sb-empty"><p>${t().loading}</p></div>`; renderDetail(); }
   _loading = true;
   try {
@@ -706,9 +621,18 @@ export async function open({ spellKey, from } = {}) {
   (target || $('sb-close')).focus({ preventScroll: true });
 }
 
-export function close() {
+// Chiude il libro. Con un modulo modificato chiede prima conferma (per questo può restituire una Promise);
+// `force` chiude comunque, per chi esce dalla sessione.
+export function close({ force = false } = {}) {
+  if (!state.ui.spellbookOpen) { modal()?.classList.add('hidden'); return; }
+  if (force) { SpellFormUI.discard(); closeNow(); return; }
+  return guarded(closeNow);
+}
+
+function closeNow() {
   const m = modal();
-  if (!m || !state.ui.spellbookOpen) { m?.classList.add('hidden'); return; }
+  if (!m || !state.ui.spellbookOpen) return;
+  SpellFormUI.discard();
   state.ui.spellbookOpen = false;
   m.classList.add('hidden');
   const o = _opener; _opener = null;
@@ -748,7 +672,7 @@ export function refreshCustom() {
   const same = before.size === after.size && [...after].every(([k, v]) => before.get(k) === v);
   if (same) return;
   redrawList();
-  if (_form) return;   // chi sta scrivendo non perde il modulo
+  if (SpellFormUI.isOpen()) return;   // chi sta scrivendo non perde il modulo
   if (_sel && _sel.startsWith('custom_')) {
     if (!after.has(_sel)) {   // eliminato da qualcuno: si torna alla lista
       _sel = null;
@@ -804,17 +728,20 @@ function onClick(e) {
   const tgt = e.target.closest('button');
   if (!tgt || !m.contains(tgt)) return;
   if (tgt.id === 'sb-close') { close(); return; }
-  if (tgt.id === 'sb-filter-open') { frame().dataset.filters = 'open'; $('sb-filter-close').focus(); return; }
-  if (tgt.id === 'sb-filter-close' || tgt.id === 'sb-filter-apply') { frame().dataset.filters = ''; $('sb-filter-open').focus(); return; }
+  if (tgt.id === 'sb-filter-open') {
+    const open = frame().dataset.filters !== 'open';
+    setFilters(open);
+    if (open && isMobile()) $('sb-filter-close').focus();   // il foglio del telefono copre la lista: il focus entra
+    return;
+  }
+  if (tgt.id === 'sb-filter-close' || tgt.id === 'sb-filter-apply') { setFilters(false); $('sb-filter-open').focus(); return; }
   if (tgt.dataset.lang) {
     if (tgt.dataset.lang === _lang) return;
     _lang = tgt.dataset.lang; savePrefs(); applyLang(); buildFilters(); renderList();
-    if (!_form) renderDetail();   // il modulo aperto resta nella lingua in cui è nato
+    if (!SpellFormUI.isOpen()) renderDetail();   // il modulo aperto resta nella lingua in cui è nato
     return;
   }
-  if (tgt.dataset.fc) { tgt.setAttribute('aria-pressed', String(tgt.getAttribute('aria-pressed') !== 'true')); return; }
-  if (tgt.dataset.act === 'add-custom') { openForm(null); return; }
-  if (tgt.dataset.act === 'form-cancel') { cancelForm(); return; }
+  if (tgt.dataset.act === 'add-custom') { guarded(() => openForm(null)); return; }
   if (tgt.dataset.act === 'edit-custom') { const sp = _all.find((x) => x.key === _sel); if (sp?.custom) openForm(sp); return; }
   if (tgt.dataset.act === 'del-custom') { if (_sel) deleteCustom(_sel); return; }
   if (tgt.dataset.fav) { f.favorites = tgt.dataset.fav === 'fav'; renderList(); $('sb-list').scrollTop = 0; return; }
@@ -835,12 +762,14 @@ function onClick(e) {
   }
   if (tgt.dataset.act === 'reset') { resetFilters(); return; }
   if (tgt.dataset.act === 'retry') {
-    $('sb-rows').innerHTML = `<div class="sb-empty"><p>${t().loading}</p></div>`;
-    loadData().then((b) => { _failed = false; mergeAll(b); renderList(); renderDetail(); }).catch(() => { _failed = true; renderList(); });
+    guarded(() => {
+      $('sb-rows').innerHTML = `<div class="sb-empty"><p>${t().loading}</p></div>`;
+      loadData().then((b) => { _failed = false; mergeAll(b); renderList(); renderDetail(); }).catch(() => { _failed = true; renderList(); });
+    });
     return;
   }
-  if (tgt.dataset.act === 'back') { if (_form) cancelForm(); frame().dataset.view = 'list'; $('sb-rows').querySelector('.sb-row[aria-current]')?.focus({ preventScroll: true }); return; }
-  if (tgt.classList.contains('sb-row')) selectSpell(tgt.dataset.key);
+  if (tgt.dataset.act === 'back') { goBack(); return; }
+  if (tgt.classList.contains('sb-row')) guarded(() => selectSpell(tgt.dataset.key));
 }
 
 function focusables() {
@@ -855,7 +784,7 @@ function onKey(e) {
   if (e.key === 'Escape') {
     e.stopPropagation();
     if (e.target?.matches?.('input, textarea, select')) { e.target.blur(); return; }
-    if (frame().dataset.filters === 'open') { frame().dataset.filters = ''; $('sb-filter-open').focus(); return; }
+    if (frame().dataset.filters === 'open') { setFilters(false); $('sb-filter-open').focus(); return; }
     close();
     return;
   }
@@ -869,7 +798,7 @@ function onKey(e) {
     return;
   }
   if (e.key === '/' && !e.target?.matches?.('input, textarea, select') && !e.ctrlKey && !e.metaKey) {
-    e.preventDefault(); frame().dataset.filters = ''; $('sb-q').focus(); $('sb-q').select(); return;
+    e.preventDefault(); setFilters(false); $('sb-q').focus(); $('sb-q').select(); return;
   }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     const rows = [...$('sb-rows').querySelectorAll('.sb-row')];
@@ -895,6 +824,5 @@ export function init() {
   m._sbBound = true;
   m.addEventListener('click', onClick);
   m.addEventListener('input', onInput);
-  m.addEventListener('submit', (e) => { e.preventDefault(); submitForm(); });
   document.addEventListener('keydown', onKey, true);
 }

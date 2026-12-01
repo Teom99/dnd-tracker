@@ -7,6 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,600;0,700;1,500&family=Alegreya+SC:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../styles/base.css">
 <link rel="stylesheet" href="../styles/combat.css">
+<link rel="stylesheet" href="../styles/spellbook.css">
 <style>
   /* Solo impaginazione del campionario: i componenti arrivano da styles/ */
   body { display: block; }
@@ -119,6 +120,25 @@
   </section>
 
   <section>
+    <h2 class="rule-head">Libro (copertina e due pagine)</h2>
+    <div class="sb-frame" style="height:250px;max-width:620px;--sb-cover:12px;--sb-gutter:22px" data-view="list" data-filters="">
+      <div class="sb-pages" style="grid-template-columns:1fr 1fr">
+        <div class="sb-page sb-page--left">
+          <div class="sb-head">
+            <h2 class="sb-title" style="font-size:15px;min-height:36px">Libro degli incantesimi</h2>
+            <button type="button" class="sb-ribbon" aria-expanded="false"><span class="lbl">Filtri (2)</span></button>
+          </div>
+          <div class="sb-list"><div class="sb-group"><h3 class="rule-head">Trucchetto</h3><div class="sb-row" style="display:block"><span class="sb-nm">Dardo di fuoco</span></div></div></div>
+        </div>
+        <div class="sb-page sb-page--right">
+          <div class="sb-detail"><h3 class="sb-dname" style="font-size:22px">Palla di fuoco</h3><p class="sb-kind">Invocazione di 3° livello</p></div>
+          <footer class="sb-foot">Piè di pagina</footer>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
     <h2 class="rule-head">Colori</h2>
     <div class="swatches" id="swatches"></div>
   </section>
@@ -128,7 +148,7 @@
 import { toggleTheme } from '../src/utils/theme.js';
 document.getElementById('toggle').addEventListener('click', toggleTheme);
 
-const names = ['paper','paper-hi','paper-lo','track','text','mute','rule','heading','accent','gold','pc','foe','ally','map','map-edge','wall'];
+const names = ['paper','paper-hi','paper-lo','track','text','mute','rule','heading','accent','gold','pc','foe','ally','map','map-edge','wall','binding','binding-edge'];
 document.getElementById('swatches').innerHTML = names.map(n =>
   `<div class="sw"><i style="background:var(--c-${n})"></i><span>--c-${n}</span></div>`).join('');
 

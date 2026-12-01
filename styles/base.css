@@ -20,6 +20,9 @@
   --c-accent:  #6b1d10;
   --c-on-accent: #f6ecd6;
   --c-gold:    #b8892b;
+  /* rilegatura (copertina del Libro degli incantesimi) */
+  --c-binding:      #6a3b24;   /* cuoio */
+  --c-binding-edge: #3a2112;   /* bordo, ombra e piega del cuoio */
   /* significato */
   --c-pc:   #3f6b3a;
   --c-foe:  #9a2a1c;
@@ -55,6 +58,8 @@
   --c-accent:  #b5452f;
   --c-on-accent: #fbf1dc;
   --c-gold:    #c9a24a;
+  --c-binding:      #4a2e1d;
+  --c-binding-edge: #170d07;
   --c-pc:   #7fb26f;
   --c-foe:  #d9604c;
   --c-ally: #6fa8c9;
