@@ -173,3 +173,22 @@ export async function undoLastHpAction() {
     _undoing = false;
   }
 }
+
+// ── Turno successivo ───────────────────────────────────────────────────────
+// Chiunque nella sessione può far avanzare il turno, anche se non è il suo: dal bottone in topbar
+// ("Turno successivo") o da "Fine turno" del dock/card. La transazione (nextTurnAtomic con il turno
+// atteso) impedisce di avanzare due volte se due persone cliccano insieme: vince il primo, l'altro non fa nulla.
+export async function advanceTurn() {
+  if (!state.snapshot || !state.tracker) return false;
+  const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
+  const active = sorted.filter(c => c.hpCurrent > 0 || c.type === 'player');
+  if (active.length === 0) return false;
+  const currentId  = state.snapshot.currentTurnId ?? null;
+  const currentIdx = active.findIndex(c => c.id === currentId);
+  const nextActive = currentIdx === -1 ? active[0] : active[(currentIdx + 1) % active.length];
+  const advanced = await state.tracker.nextTurn(sorted, currentId);
+  if (advanced && nextActive) {
+    await state.session.addLogEvent(`È il turno di ${nextActive.name}!`, 'turn', { actor: nextActive.name });
+  }
+  return advanced;
+}

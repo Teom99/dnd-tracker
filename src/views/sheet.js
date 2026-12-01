@@ -3,7 +3,7 @@ import * as UI           from '../ui/UI.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
 import { CharacterSheet } from '../data/CharacterSheet.js';
 import { state }          from '../utils/state.js';
-import { openConditionModal, removeCombatant, rememberHpAction } from './core.js';
+import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn } from './core.js';
 import { askConfirm } from '../ui/dialogs.js';
 import * as SpellBookUI from '../ui/SpellBookUI.js';
 import { preloadSpellData } from '../utils/spellData.js';
@@ -325,7 +325,7 @@ function _renderCombatantLists() {
 
 function _makeCallbacks() {
   return {
-    onEndTurn:          async ()                          => { const s = state.tracker.sortedCombatants(state.snapshot.combatants); await state.tracker.nextTurn(s, state.snapshot.currentTurnId ?? null); },
+    onEndTurn:          ()                                => advanceTurn(),
     // Mai senza conferma: l'icona stava accanto alla X "Chiudi pannello" e un giocatore che
     // rimuoveva per sbaglio il proprio personaggio veniva buttato fuori dalla sessione.
     onRemove: async (id) => {

@@ -9,7 +9,7 @@ import { CharacterLibrary }  from './src/data/CharacterLibrary.js';
 import * as UI               from './src/ui/UI.js';
 import * as GridUI           from './src/ui/GridUI.js';
 import { state }             from './src/utils/state.js';
-import { initCombatManagers, exitToHome, esc, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction } from './src/views/core.js';
+import { initCombatManagers, exitToHome, esc, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction, advanceTurn } from './src/views/core.js';
 import { renderGrid, toggleTemplatePlacement, clearTemplate, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint } from './src/logic/grid.js';
 import { initSheet, makeCallbacks, refreshSpellLinks } from './src/views/sheet.js';
 import { importNewCharacter } from './src/views/sheetImport.js';
@@ -782,19 +782,7 @@ setTimeout(async () => {
 
 // ─── COMBAT: Turno, Reset, Copia, Esci ───────────────────────────────────────
 
-document.getElementById('btn-next-turn').addEventListener('click', async () => {
-  if (!state.snapshot) return;
-  const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-  const active = sorted.filter(c => c.hpCurrent > 0 || c.type === 'player');
-  if (active.length === 0) return;
-  const currentId  = state.snapshot.currentTurnId ?? null;
-  const currentIdx = active.findIndex(c => c.id === currentId);
-  const nextActive = currentIdx === -1 ? active[0] : active[(currentIdx + 1) % active.length];
-  const advanced = await state.tracker.nextTurn(sorted, currentId);
-  if (advanced && nextActive) {
-    await state.session.addLogEvent(`È il turno di ${nextActive.name}!`, 'turn', { actor: nextActive.name });
-  }
-});
+document.getElementById('btn-next-turn').addEventListener('click', () => advanceTurn());
 
 document.getElementById('btn-reset').addEventListener('click', async () => {
   if (!await askConfirm({ title: 'Resettare l\'incontro?', text: 'Tutti i combattenti verranno rimossi dall\'incontro.', confirmLabel: 'Resetta', danger: true })) return;
@@ -1235,6 +1223,8 @@ function _enterCombatView(code, isMaster) {
   state._selectedShipToken = null;
   document.body.classList.add('in-combat');
   document.body.classList.toggle('is-master', isMaster);
+  // Un solo bottone pieno per schermata: per i giocatori lo è "Fine turno" del dock
+  document.getElementById('btn-next-turn')?.classList.toggle('btn--primary', isMaster);
   _startListening();
   _bindShipEvents();
   GridUI.initGridControls(async () => {

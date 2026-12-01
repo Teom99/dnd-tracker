@@ -614,6 +614,8 @@ body.is-master .player-only { display: none; }
   .topbar-more { position: fixed; top: 56px; left: 10px; right: 10px; width: auto; }
   #btn-menu .lbl { display: none; }
   #btn-next-turn .lbl { display: inline; }
+  /* i giocatori hanno anche "Fine turno" nel dock: in topbar basta l'icona */
+  body:not(.is-master) #btn-next-turn .lbl { display: none; }
 }
 
 
