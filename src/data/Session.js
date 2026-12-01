@@ -1,4 +1,4 @@
-import { applyNextTurn, applyPrevTurn } from '../logic/combatantRules.js';
+import { applyNextTurn, applyPrevTurn, applyJumpTurn } from '../logic/combatantRules.js';
 import { applyDiceColorClaim } from '../logic/dice.js';
 import { ref, set, get, update, remove, onValue, onDisconnect, runTransaction, push, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import {
@@ -163,6 +163,15 @@ export class Session {
       (session) => applyPrevTurn(session, aliveIds, expectedTurnId)
     );
     return committed;   // false = già cambiato da un altro, o si era al primo turno del round 1
+  }
+
+  // Porta il turno su un combattente preciso ("Il mio turno"), stessa transazione e garanzie di nextTurnAtomic
+  async jumpTurnAtomic(aliveIds, targetId, expectedTurnId) {
+    const { committed } = await runTransaction(
+      ref(this._db, `sessions/${this.code}`),
+      (session) => applyJumpTurn(session, aliveIds, targetId, expectedTurnId)
+    );
+    return committed;
   }
 
   async setGridPosition(combatantId, col, row) {

@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { applyMaxHp, applyFields, applyNextTurn, applyPrevTurn, applyHpDelta, hpChange, applyHpRevert } from '../src/logic/combatantRules.js';
+import { applyMaxHp, applyFields, applyNextTurn, applyPrevTurn, applyJumpTurn, applyHpDelta, hpChange, applyHpRevert } from '../src/logic/combatantRules.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -97,6 +97,16 @@ check('corrente non più tra i vivi: annullata', applyPrevTurn({ currentTurnId: 
 r = applyNextTurn(applyPrevTurn({ currentTurnId: 'a', round: 2 }, alive, 'a'), alive, 'c');
 check('indietro e avanti torna al punto di partenza', [r.currentTurnId, r.round], ['a', 2]);
 check('sessione nulla: invariata', applyPrevTurn(null, alive, 'a'), null);
+
+group('applyJumpTurn (Il mio turno)');
+r = applyJumpTurn({ currentTurnId: 'a', round: 3 }, alive, 'c', 'a');
+check('porta il turno sul combattente, round invariato', [r.currentTurnId, r.round], ['c', 3]);
+check('turno già cambiato da un altro: annullata', applyJumpTurn({ currentTurnId: 'b', round: 1 }, alive, 'c', 'a'), undefined);
+check('già il suo turno: annullata', applyJumpTurn({ currentTurnId: 'c', round: 1 }, alive, 'c', 'c'), undefined);
+check('combattente fuori dal turno (creatura KO, rimosso): annullata', applyJumpTurn({ currentTurnId: 'a', round: 1 }, alive, 'z', 'a'), undefined);
+r = applyJumpTurn({}, alive, 'b', null);
+check('combattimento non iniziato: parte da lui, round 1', [r.currentTurnId, r.round], ['b', 1]);
+check('sessione nulla: invariata', applyJumpTurn(null, alive, 'a', 'a'), null);
 
 group('applyHpDelta (danno e cura)');
 const hpt = (c) => c && [c.hpCurrent, c.tempHp ?? 0];

@@ -37,6 +37,15 @@ export class CombatTracker {
     return true;
   }
 
+  // Salto diretto a un combattente ("Il mio turno"): come gli altri cambi di turno, cancella le traiettorie
+  async jumpTo(combatants, targetId, expectedTurnId) {
+    const active = combatants.filter(c => c.hpCurrent > 0 || c.type === 'player');
+    const went = await this._session.jumpTurnAtomic(active.map(c => c.id), targetId, expectedTurnId);
+    if (!went) return false;
+    await this._session.clearAllTrajectories();
+    return true;
+  }
+
   async reset() {
     await this._session.setRound(1);
     await this._session.setCurrentTurnId(null);

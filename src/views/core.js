@@ -212,3 +212,27 @@ export async function previousTurn() {
   }
   return went;
 }
+
+// "Il mio turno": il giocatore porta il turno sul proprio personaggio (il round non cambia).
+export async function takeMyTurn() {
+  const myId = state.myCombatantId;
+  if (!state.snapshot || !state.tracker || !myId) return false;
+  const me = state.snapshot.combatants?.[myId];
+  if (!me) return false;
+  const currentId = state.snapshot.currentTurnId ?? null;
+  if (currentId === myId) return false;
+  const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
+  const went = await state.tracker.jumpTo(sorted, myId, currentId);
+  if (went) await state.session.addLogEvent(`${me.name} prende il turno`, 'turn', { actor: me.name });
+  return went;
+}
+
+// Il bottone si vede solo a un giocatore con un personaggio in sessione, e non quando il turno è già suo
+export function refreshMyTurnButton() {
+  const btn = document.getElementById('btn-my-turn');
+  if (!btn) return;
+  const myId = state.myCombatantId;
+  const show = !!myId && !state.session?.isMaster && !!state.snapshot?.combatants?.[myId]
+    && state.snapshot?.currentTurnId !== myId;
+  btn.hidden = !show;
+}

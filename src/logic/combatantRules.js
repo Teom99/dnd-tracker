@@ -65,6 +65,19 @@ export function applyPrevTurn(session, aliveIds, expectedTurnId) {
   return session;
 }
 
+// Updater della transazione "Il mio turno": porta il turno su targetId senza toccare il round.
+// Annullata (undefined) se il turno è già cambiato rispetto a quello che chi clicca vedeva, se è già di
+// targetId, o se targetId non è tra chi può avere il turno (vivi + PG a terra, come per l'avanzamento).
+export function applyJumpTurn(session, aliveIds, targetId, expectedTurnId) {
+  if (session == null) return session;
+  const currentId = session.currentTurnId ?? null;
+  if (expectedTurnId !== undefined && currentId !== expectedTurnId) return undefined;
+  if (!targetId || currentId === targetId || !aliveIds.includes(targetId)) return undefined;
+  session.currentTurnId = targetId;
+  if (session.round == null) session.round = 1;
+  return session;
+}
+
 // Danno (delta < 0) o cura (delta > 0): il danno consuma prima gli HP temporanei, la cura
 // non supera il massimo e niente scende sotto 0. Usato da Combatant.updateHp.
 export function applyHpDelta(current, delta) {
