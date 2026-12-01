@@ -36,6 +36,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/ui/dialogs.js` | Fogli "Manuale" al posto di `confirm()`/`prompt()`: `askConfirm`, `askText`, `askChoice`, `openSheet` (Promise, uno alla volta in coda, testo sempre via `textContent`) — test in `test/dialogs.html` |
 | `src/logic/sceneView.js` | `safeSceneUrl` (solo https/data:image) e `sceneAction` (quando la scena si apre da sola) — test in `test/sceneView.html` |
 | `src/logic/sheetView.js` | Logica pura della scheda: `XP_THRESHOLDS`, `xpProgress`, `levelUpReady`, `sheetSubtitle`, `effectiveXp`, `xpSyncAction`, schede (`SHEET_TABS`, `readSheetTab`/`saveSheetTab`) — test in `test/sheetView.html` |
+| `src/logic/actionLink.js` | Azione dichiarata ↔ scheda (pura): `attackNumbers` (formula unica di scheda ed export), `actionOptions`, `matchAction`, `slotChoices`, `applySlotUse`, `spellDetail`, `attackDetail` — test in `test/actionLink.html` |
 | `test/run.sh` | Esegue le pagine di test in Chrome headless (senza argomenti: tutte tranne componenti) |
 | `src/logic/LevelUp.js` | Logica XP/milestone, calcolo livello, feature di classe disponibili |
 | `src/logic/grid.js` | `renderGrid`, `renderTokenBar` — orchestrazione render griglia |
@@ -220,6 +221,8 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 
 - Import/export della scheda in Excel (.xlsx): import dalla scheda aperta (sovrascrive tutto, dopo un'anteprima "adesso → diventa" e la conferma del giocatore, con possibilità di scaricare prima una copia) o dalla libreria (personaggio nuovo); "Scarica in Excel" nella scheda, nello stesso formato rileggibile dall'import (andata e ritorno testati); modello di riferimento `docs/examples/DND_SCHEDA_THEOMIR.xlsx` (in `.gitignore`: è la scheda di un giocatore, il test sul file vero si salta se manca)
 
+- Arma/incantesimo collegati alla scheda: l'azione dichiarata (card propria) e il campo "Arma o incantesimo" della finestra Attacca suggeriscono attacchi, trucchetti e incantesimi preparati della scheda (`<datalist id="dl-my-actions">`), mostrano i dettagli sotto l'input (`.action-detail`) e, per gli incantesimi di livello 1+, le pillole dello slot da consumare; "Annulla" restituisce anche lo slot
+
 ### Bug noti non ancora risolti
 Nessuno al momento.
 
@@ -343,6 +346,7 @@ Nessuno al momento.
 - Visibilità HP: master vede tutto · player vede tutti i PG · creature mostrano solo hint opzionale
 - Death saves inline: 3 successi = revive a 1 HP (scritto via `Combatant.updateHp`)
 - **Annulla ultimo danno/cura** (`undoLastHpAction` in `src/views/core.js`): locale a ciascun client, mai su Firebase (`state.lastHpAction`, azzerato in `exitToHome`), un solo livello, niente redo. Un'applicazione (`onApplyToTargets`, anche multi-bersaglio) registra per ogni bersaglio il cambio **reale** restituito da `Combatant.updateHp` (`hpChange`: 10 danni su 4 HP valgono −4; HP temporanei inclusi). `Combatant.revertHp` lo annulla in modo **relativo** (`applyHpRevert`, testato): i colpi dati da altri nel frattempo restano, limiti 0..max, combattente rimosso non rinasce, death saves non toccati. Scrive una voce di log `type: 'undo'` (gli altri la vedono come notifica). Copre solo danno/cura applicati a bersagli, non riposi, death saves o modifiche inline degli HP
+- **Azione collegata alla scheda** (`src/logic/actionLink.js`, `UI.updateActionDetail`): nessun dato nuovo su Firebase, `currentAction` resta una stringa; il collegamento è per nome (senza maiuscole/spazi) e si ricalcola a ogni render, dal VALORE dell'input. Vale solo per il proprio combattente (non master) con la scheda giusta (`isLinkedAction`, `sheetMatchesCombatant`); per master, famigli e creature l'input resta libero. Lo slot si consuma solo alla conferma (Danno/Cura o Conferma del dock) con `CharacterSheet.useSpellSlot` (transazione relativa, `applySlotUse`, annulla se il livello non esiste) e il log dice "(slot III)"; `Annulla` lo restituisce se la scheda aperta è ancora quella (`slot: {level, charId}` in `lastHpAction`). Senza slot liberi l'azione si applica comunque, senza consumo
 - `Combatant.restParty(kind)`: `'short'` cura PG+famigli di metà `hpMax` (cap al massimo, additivo); `'long'` li porta a piena vita e azzera `tempHp` (regola 5e: gli HP temporanei si perdono al riposo lungo); scrittura multi-path in un'unica `update()`, non tocca creature/NPC né `deathSaves` (coerente con le cure normali)
 
 ---

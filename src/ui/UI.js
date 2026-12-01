@@ -2,10 +2,11 @@ import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { combatantView, healthHintKey, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { icon } from './icons.js';
 import { state } from '../utils/state.js';
-import { spellKeyLookup, preloadSpellData } from '../utils/spellData.js';
+import { spellKeyLookup, preloadSpellData, allSpells } from '../utils/spellData.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 
-import { XP_THRESHOLDS } from '../logic/sheetView.js';
+import { XP_THRESHOLDS, sheetMatchesCombatant } from '../logic/sheetView.js';
+import { actionOptions, matchAction, slotChoices, spellDetail, attackDetail, ROMAN } from '../logic/actionLink.js';
 import { safeSceneUrl, sceneAction } from '../logic/sceneView.js';
 
 let _prevSceneUrl = null;   // ultima scena vista da questo client (vedi renderScene)
@@ -368,6 +369,136 @@ export function renderMasterPanel(isMaster) {
 }
 
 // Stato modulo: flag anti-blur, tracking turno attivo per-lista, selezioni bersagli
+
+// ─── Azione dichiarata collegata alla scheda ─────────────────────────────────
+// Arma/incantesimo dell'azione dichiarata (card propria e finestra Attacca del dock): se il testo coincide
+// con una voce della scheda si mostrano i dettagli e, per gli incantesimi di livello 1+, il livello di slot.
+// Nessun dato su Firebase: tutto si ricalcola dal testo dell'input. Vale solo per chi gioca il proprio
+// combattente con la scheda giusta; per master, famigli e creature l'input resta libero.
+const _slotPick = new Map();   // soggetto ('dock' o id combattente) → livello di slot scelto; sopravvive ai rebuild
+
+export function refreshActionDatalist(sheetData) {
+  const dl = document.getElementById('dl-my-actions');
+  if (!dl) return;
+  dl.textContent = '';
+  if (!sheetData) return;
+  for (const o of actionOptions(sheetData)) {
+    const opt = document.createElement('option');
+    opt.value = o.name;
+    opt.label = o.label;
+    dl.append(opt);
+  }
+}
+
+// true se `combatantId` è il mio combattente e la scheda aperta è la sua
+export function isLinkedAction(combatantId) {
+  const snap = state.snapshot;
+  if (!snap || !state.sheet || !state.sheetData || !combatantId) return false;
+  if (state.myUid === state.session?.masterUid || combatantId !== state.myCombatantId) return false;
+  return sheetMatchesCombatant({ combatantCharId: snap.combatants?.[combatantId]?.charId, sheetCharId: state.myCurrentCharId });
+}
+
+function _resolveAction(text, subject, combatantId) {
+  if (!isLinkedAction(combatantId)) return { opt: null, choices: [], slotLevel: null };
+  const opt = matchAction(text, actionOptions(state.sheetData));
+  if (!opt || opt.kind !== 'spell') return { opt, choices: [], slotLevel: null };
+  const choices = slotChoices(state.sheetData.spellSlots, opt.level);
+  if (!choices.length) return { opt, choices, slotLevel: null };
+  const want = _slotPick.get(subject);
+  const slotLevel = choices.some(c => c.level === want) ? want : choices[0].level;
+  return { opt, choices, slotLevel };
+}
+
+// Livello di slot da consumare per il testo dato (null = niente slot)
+export function selectedSlotLevel(text, subject, combatantId) {
+  return _resolveAction(text, subject, combatantId).slotLevel;
+}
+
+// Riscrive la riga dei dettagli sotto `input` dentro `box`
+export function updateActionDetail(input, box, subject, combatantId) {
+  if (!input || !box) return;
+  box._ctx = { input, subject, combatantId };
+  if (!box._bound) {
+    box._bound = true;
+    // Le pillole non rubano il focus all'input: niente blur, niente salvataggio a metà
+    box.addEventListener('mousedown', (e) => { if (e.target.closest('.slot-pick')) e.preventDefault(); });
+    box.addEventListener('click', (e) => {
+      const ctx = box._ctx;
+      const pick = e.target.closest('.slot-pick');
+      if (pick && ctx) {
+        _slotPick.set(ctx.subject, Number(pick.dataset.slotLv));
+        updateActionDetail(ctx.input, box, ctx.subject, ctx.combatantId);
+        return;
+      }
+      const link = e.target.closest('.spell-link');
+      if (link?.dataset.spellKey) {
+        document.dispatchEvent(new CustomEvent('dnd:open-spell', { detail: { key: link.dataset.spellKey, from: 'combat' } }));
+      }
+    });
+  }
+  const { opt, choices, slotLevel } = _resolveAction(input.value, subject, combatantId);
+  box.textContent = '';
+  if (!opt) return;
+  const line = document.createElement('div');
+  line.className = 'ad-line';
+  const txt = document.createElement('span');
+  if (opt.kind === 'attack') {
+    txt.textContent = attackDetail(opt);
+    line.append(txt);
+    box.append(line);
+    if (opt.notes) { const n = document.createElement('small'); n.className = 'ad-notes'; n.textContent = opt.notes; box.append(n); }
+    return;
+  }
+  // Incantesimo o trucchetto: dettagli dal libro, se i dati sono già caricati
+  preloadSpellData();
+  const key = spellKeyLookup(state.sheetData)(opt.level, opt.id);
+  const rec = key ? (allSpells() || []).find(r => r.key === key) : null;
+  const base = opt.level === 0 ? 'Trucchetto' : `Livello ${opt.level}`;
+  txt.textContent = rec ? `${base} · ${spellDetail(rec)}` : base;
+  line.append(txt);
+  if (key) {
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.className = 'spell-link';
+    link.dataset.spellKey = key;
+    link.title = 'Apri nel libro degli incantesimi';
+    link.innerHTML = icon('spellbook', { size: 13 });   // icona fissa (nessun dato); il testo resta textContent
+    link.append(' Libro');
+    line.append(' ', link);
+  }
+  box.append(line);
+  if (opt.kind === 'spell') {
+    const row = document.createElement('div');
+    row.className = 'ad-slots';
+    if (!choices.length) {
+      row.textContent = 'Nessuno slot libero: nessun consumo';
+    } else {
+      const lab = document.createElement('span');
+      lab.textContent = 'Slot';
+      row.append(lab);
+      for (const c of choices) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'slot-pick' + (c.level === slotLevel ? ' on' : '');
+        b.dataset.slotLv = String(c.level);
+        b.setAttribute('aria-pressed', c.level === slotLevel ? 'true' : 'false');
+        b.title = `${c.free} liberi su ${c.max}`;
+        b.textContent = ROMAN[c.level - 1];
+        row.append(b);
+      }
+    }
+    box.append(row);
+  }
+}
+
+// I dettagli degli incantesimi arrivano col JSON del libro: appena caricato si ridisegnano le righe aperte
+document.addEventListener('dnd:spells-loaded', () => {
+  document.querySelectorAll('.action-detail').forEach(box => {
+    const c = box._ctx;
+    if (c?.input?.isConnected) updateActionDetail(c.input, box, c.subject, c.combatantId);
+  });
+});
+
 let _rendering = false;
 const _lastActiveTurn  = {};
 const _selectedTargets = new Map(); // combatantId (owner) → Set<targetId>
@@ -583,7 +714,9 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
         <input type="text" class="action-input input input--sm" data-id="${c.id}"
           placeholder="Arma o incantesimo (es. Ascia da guerra)"
           value="${escapeHtml(c.currentAction || '')}"
+          ${isLinkedAction(c.id) ? 'list="dl-my-actions"' : ''}
           autocomplete="off" style="width:100%;">
+        ${isLinkedAction(c.id) ? `<div class="action-detail" data-id="${c.id}"></div>` : ''}
         <div class="target-chips" data-id="${c.id}">${targetChips}</div>
         ${isActive ? `
         <div class="fc-controls">
@@ -634,6 +767,8 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
     if (actionInput) {
       actionInput.addEventListener('blur',    () => { if (_rendering) return; callbacks.onSetAction(c.id, actionInput.value.trim()); });
       actionInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') actionInput.blur(); });
+      const detailBox = li.querySelector('.action-detail');
+      if (detailBox) actionInput.addEventListener('input', () => updateActionDetail(actionInput, detailBox, c.id, c.id));
     }
 
     // scrollIntoView solo al cambio di turno, non ad ogni re-render
@@ -659,6 +794,12 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
   // ── Ripristina scroll e focus ─────────────────────────────────────────────
   window.scrollTo(0, savedScrollY);
   restoreFocusState(list, focusSnap);
+
+  // Righe dei dettagli dell'azione: dal VALORE attuale dell'input (può essere a metà, non ancora salvato)
+  list.querySelectorAll('.action-detail[data-id]').forEach(box => {
+    const inp = list.querySelector(`.action-input[data-id="${box.dataset.id}"]`);
+    updateActionDetail(inp, box, box.dataset.id, box.dataset.id);
+  });
 
   list.onclick = (e) => {
     const btn = e.target.closest('[data-action]');
@@ -701,7 +842,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
       
       if (!sel || sel.size === 0) { _flashError(btn, 'Scegli un bersaglio'); return; }
       if (!amt || amt <= 0)       { _flashError(btn, 'Inserisci una quantità'); return; }
-      callbacks.onApplyToTargets(id, [...sel], action === 'apply-damage' ? -amt : amt, actionText);
+      callbacks.onApplyToTargets(id, [...sel], action === 'apply-damage' ? -amt : amt, actionText, { slotLevel: selectedSlotLevel(actionText, id, id) });
       _selectedTargets.delete(id);
       if (input) input.value = '';
       return;
@@ -1041,8 +1182,13 @@ export function openDockActionModal(mode, myId, combatants, callbacks) {
   document.getElementById('dock-action-targets').innerHTML = chips.join('');
   document.getElementById('dock-action-text').value   = me?.currentAction || '';
   document.getElementById('dock-action-amount').value = '';
+  const dockInput = document.getElementById('dock-action-text');
+  const dockBox   = document.getElementById('dock-action-detail');
+  if (isLinkedAction(myId)) dockInput.setAttribute('list', 'dl-my-actions'); else dockInput.removeAttribute('list');
+  updateActionDetail(dockInput, dockBox, 'dock', myId);
 
   if (!modal._bound) {
+    dockInput.addEventListener('input', () => updateActionDetail(dockInput, dockBox, 'dock', _dockActionMyId));
     modal._bound = true;
     document.getElementById('dock-action-targets').addEventListener('click', (e) => {
       const c = e.target.closest('.target-chip');
@@ -1059,7 +1205,7 @@ export function openDockActionModal(mode, myId, combatants, callbacks) {
       if (_dockActionSel.size === 0) { _flashError(confirmBtn, 'Scegli un bersaglio'); return; }
       if (!amt || amt <= 0)          { _flashError(confirmBtn, 'Inserisci una quantità'); return; }
       const delta = _dockActionMode === 'damage' ? -amt : amt;
-      _dockActionCb?.onApplyToTargets(_dockActionMyId, [..._dockActionSel], delta, actionText);
+      _dockActionCb?.onApplyToTargets(_dockActionMyId, [..._dockActionSel], delta, actionText, { slotLevel: selectedSlotLevel(actionText, 'dock', _dockActionMyId) });
       modal.classList.add('hidden');
     });
   }

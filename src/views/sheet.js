@@ -7,6 +7,7 @@ import { askConfirm } from '../ui/dialogs.js';
 import * as SpellBookUI from '../ui/SpellBookUI.js';
 import { preloadSpellData } from '../utils/spellData.js';
 import { importIntoCurrentSheet, downloadCurrentSheet } from './sheetImport.js';
+import { ROMAN } from '../logic/actionLink.js';
 import { LevelUp }   from '../logic/LevelUp.js';
 import { LevelUpUI } from '../ui/LevelUpUI.js';
 import { readSheetTab, saveSheetTab, SHEET_TABS, xpSyncAction, sheetMatchesCombatant, tempHpSource } from '../logic/sheetView.js';
@@ -59,6 +60,7 @@ export function setupSheetListener() {
   let prevAvatarThumb = undefined;
   state._sheetUnsub = state.sheet.listen((snap) => {
     state.sheetData = snap.val() || {};
+    UI.refreshActionDatalist(state.sheetData);
 
     // Sincronizza AC al combattente solo se effettivamente cambiata
     const ac = state.sheetData.armorClass ?? null;
@@ -331,9 +333,19 @@ function _makeCallbacks() {
     onOpenConditions:   (id)                              => openConditionModal(id, state.snapshot.combatants?.[id]?.conditions),
     onSetAction:        (id, text)                        => state.combatantManager.setAction(id, text),
     // Un'applicazione = uno o più bersagli con la stessa quantità; diventa l'ultima azione annullabile.
-    onApplyToTargets:   async (sourceId, targetIds, delta, actionText) => {
+    onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null } = {}) => {
       const actor  = state.snapshot.combatants?.[sourceId]?.name ?? 'Qualcuno';
-      const using  = actionText || state.snapshot.combatants?.[sourceId]?.currentAction || null;
+      let using    = actionText || state.snapshot.combatants?.[sourceId]?.currentAction || null;
+      // Incantesimo collegato alla scheda: lo slot si consuma qui, alla conferma (transazione relativa)
+      let slot = null;
+      if (slotLevel && state.sheet) {
+        try {
+          if (await state.sheet.useSpellSlot(slotLevel, +1)) {
+            slot = { level: slotLevel, charId: state.myCurrentCharId };
+            using = `${using ?? 'Incantesimo'} (slot ${ROMAN[slotLevel - 1]})`;
+          }
+        } catch (err) { UI.showError('Slot non scalato: ' + (err?.message ?? err), 'error-message-combat'); }
+      }
       const amount = Math.abs(delta);
       const entries = [];
       for (const targetId of targetIds) {
@@ -350,7 +362,7 @@ function _makeCallbacks() {
         });
       }
       const me = state.session.isMaster ? 'Il master' : (state.snapshot.combatants?.[state.myCombatantId]?.name ?? actor);
-      rememberHpAction({ delta, actorName: me, entries });
+      rememberHpAction({ delta, actorName: me, entries, slot });
     },
     onToggleHealthHint: (id, current)                     => state.combatantManager.setHealthHint(id, !current),
     onToggleShowAC:     (id, current)                     => state.combatantManager.setShowAC(id, !current),

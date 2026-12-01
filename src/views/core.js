@@ -7,6 +7,7 @@ import * as GridUI       from '../ui/GridUI.js';
 import * as DiceUI       from '../ui/DiceUI.js';
 import * as SpellBookUI  from '../ui/SpellBookUI.js';
 import { state }         from '../utils/state.js';
+import { ROMAN }         from '../logic/actionLink.js';
 
 export function initCombatManagers(code) {
   state.combatantManager = new Combatant(state.db, code);
@@ -115,11 +116,13 @@ export function closeConditionModal() {
 
 function _hpActionSummary(a) {
   const names = a.entries.map(e => e.name).join(', ');
-  return `${Math.abs(a.delta)} ${a.delta < 0 ? 'danni a' : 'PF di cura a'} ${names}`;
+  const slot  = a.slot ? ` · slot di livello ${ROMAN[a.slot.level - 1]}` : '';
+  if (!a.entries.length) return `slot di livello ${ROMAN[a.slot.level - 1]}`;
+  return `${Math.abs(a.delta)} ${a.delta < 0 ? 'danni a' : 'PF di cura a'} ${names}${slot}`;
 }
 
 export function rememberHpAction(action) {
-  state.lastHpAction = action?.entries?.length ? action : null;
+  state.lastHpAction = (action?.entries?.length || action?.slot) ? action : null;
   refreshUndoHpButton();
   if (!state.lastHpAction) return;
   UI.showNotification(`Applicati ${_hpActionSummary(state.lastHpAction)}`, state.lastHpAction.delta < 0 ? 'damage' : 'heal',
@@ -147,10 +150,17 @@ export async function undoLastHpAction() {
     for (const e of a.entries) {
       if (await state.combatantManager.revertHp(e.id, e.change)) done.push(e.name);
     }
-    if (!done.length) { UI.showNotification('Niente da annullare: i bersagli non sono più in sessione.', 'info', 'undo'); return; }
+    // Lo slot torna solo se la scheda aperta è ancora quella che lo ha speso
+    let slotBack = false;
+    if (a.slot && state.sheet && state.myCurrentCharId === a.slot.charId) {
+      slotBack = await state.sheet.useSpellSlot(a.slot.level, -1);
+    }
+    const slotTxt = slotBack ? ` e restituito lo slot di livello ${ROMAN[a.slot.level - 1]}` : '';
+    if (!done.length && !slotBack) { UI.showNotification('Niente da annullare: i bersagli non sono più in sessione.', 'info', 'undo'); return; }
     const what = a.delta < 0 ? 'il danno' : 'la cura';
-    await state.session.addLogEvent(`${a.actorName} ha annullato ${what} su ${done.join(', ')}`, 'undo', { actor: a.actorName });
-    UI.showNotification(`Annullato: ${what} su ${done.join(', ')}`, 'info', 'undo');
+    const onWho = done.length ? ` su ${done.join(', ')}` : '';
+    await state.session.addLogEvent(`${a.actorName} ha annullato ${what}${onWho}${slotTxt}`, 'undo', { actor: a.actorName });
+    UI.showNotification(`Annullato: ${what}${onWho}${slotTxt}`, 'info', 'undo');
   } catch (err) {
     state.lastHpAction = a;   // non è andato: si può riprovare
     refreshUndoHpButton();

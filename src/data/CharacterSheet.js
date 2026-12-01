@@ -3,6 +3,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { resizeToBase64 } from '../utils/imageUtils.js';
 import { buildImportUpdate } from '../logic/sheetImport.js';
+import { applySlotUse } from '../logic/actionLink.js';
 
 export class CharacterSheet {
   constructor(db, uid, charId) {
@@ -53,6 +54,12 @@ export class CharacterSheet {
       const max  = node.max ?? 0;
       return { ...node, used: Math.max(0, Math.min(max, count)) };
     });
+  }
+
+  // Usa (+1) o restituisce (−1) uno slot in modo relativo; annulla se il livello non esiste. true = scritto
+  async useSpellSlot(level, delta) {
+    const result = await runTransaction(this._ref(`spellSlots/${level}`), (cur) => applySlotUse(cur, delta), { applyLocally: false });
+    return result.committed;
   }
 
   async setSpellSlotsMax(level, max) {

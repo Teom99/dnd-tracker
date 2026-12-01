@@ -5,6 +5,7 @@
 //   characterToSheet(d) → { name, cells, merges, cols, rowHeights }   (d = forma di characterFromSheetData)
 //   exportFileName(d)   → "Theomir.xlsx"
 
+import { attackNumbers } from './actionLink.js';
 import { ABILITY_LABEL, SKILL_LABEL, SKILL_ABILITY, CLASS_OF, isHeading } from './sheetImport.js';
 
 const ABILITY_IT = { str: 'Forza', dex: 'Destrezza', con: 'Costituzione', int: 'Intelligenza', wis: 'Saggezza', cha: 'Carisma' };
@@ -23,17 +24,6 @@ function safe(v) {
   if (typeof v !== 'string') return v;
   const t = v.trim();
   return isHeading(t) ? t.toLowerCase().replace(/^\p{L}/u, c => c.toUpperCase()) : t;
-}
-
-// Bonus per colpire e danni come li mostra la scheda (SheetUI.attackBonusCalc/damageBonusCalc)
-function attackNumbers(a, d) {
-  if (a.ability === 'manual' || !ABILITY_LABEL[a.ability]) {
-    return { hit: a.attackBonusOverride || '', dmg: a.damageFormula || '' };
-  }
-  const m = mod(d.abilities[a.ability]);
-  const hit = a.attackBonusOverride || signed(m + (a.proficient ? d.proficiencyBonus : 0));
-  const bonus = a.damageBonusOverride || signed(m);
-  return { hit, dmg: a.damageFormula ? `${a.damageFormula}${bonus}` : '' };
 }
 
 export function characterToSheet(d) {

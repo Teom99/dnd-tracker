@@ -2,6 +2,7 @@ import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { num } from '../utils/sanitize.js';
 import { icon } from './icons.js';
 import { spellKeyLookup, preloadSpellData } from '../utils/spellData.js';
+import { attackNumbers } from '../logic/actionLink.js';
 
 // ─── Calculation helpers ───────────────────────────────────────────────────
 
@@ -44,21 +45,6 @@ function spellcastingMod(data) {
   const ab = data?.spellcastingAbility;
   if (!ab) return null;
   return abilityMod(data, ab);
-}
-
-function attackBonusCalc(attack, data) {
-  if (attack.attackBonusOverride) return attack.attackBonusOverride;
-  if (attack.ability === 'manual') return '—';
-  const pb   = profBonus(data);
-  const abMod = abilityMod(data, attack.ability);
-  const total = abMod + (attack.proficient ? pb : 0);
-  return signed(total);
-}
-
-function damageBonusCalc(attack, data) {
-  if (attack.damageBonusOverride) return attack.damageBonusOverride;
-  if (attack.ability === 'manual') return '';
-  return signed(abilityMod(data, attack.ability));
 }
 
 // ─── Populate all static inputs from Firebase data ────────────────────────
@@ -237,9 +223,9 @@ export function renderAttacks(attacks, data, onRemove) {
     return;
   }
   container.innerHTML = entries.map(([id, atk]) => {
-    const atkBonus = attackBonusCalc(atk, data);
-    const dmgBonus = damageBonusCalc(atk, data);
-    const dmgStr   = dmgBonus ? `${escapeHtml(atk.damageFormula || '')}${dmgBonus}` : escapeHtml(atk.damageFormula || '—');
+    const nums = attackNumbers(atk, data);
+    const atkBonus = escapeHtml(nums.hit || '—');
+    const dmgStr   = escapeHtml(nums.dmg || '—');
     const meta = [
       atk.damageType,
       atk.ability === 'manual' ? 'manuale' : ABILITY_LABELS[atk.ability],

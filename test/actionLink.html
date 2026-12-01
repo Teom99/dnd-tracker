@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — azione e scheda</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>actionLink.js — azione dichiarata e scheda</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/actionLink.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { normName, attackNumbers, actionOptions, matchAction, slotChoices, applySlotUse, spellDetail, attackDetail, ROMAN } from "../src/logic/actionLink.js";
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+const finish = () => {
+  document.getElementById('summary').textContent =
+    fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+  document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+};
+
+try {
+  const sheet = {
+    abilities: { str: 18, dex: 14, con: 12, int: 10, wis: 8, cha: 16 },
+    proficiencyBonus: 3,
+    attacks: {
+      a1: { name: 'Martello', ability: 'str', proficient: true, damageFormula: '1d8', damageType: 'contundente', notes: 'Pesante' },
+      a2: { name: 'Pugnale', ability: 'dex', proficient: false, damageFormula: '1d4' },
+      a3: { name: 'Fiala', ability: 'manual', damageFormula: '2d6' },
+    },
+    cantrips: { c1: 'Dardo di fuoco', c2: 'Martello' },
+    spells: {
+      1: { s1: { name: 'Dardo incantato', prepared: true }, s2: { name: 'Scudo', prepared: false } },
+      3: { s3: { name: 'Palla di fuoco', prepared: true } },
+    },
+    spellSlots: { 1: { max: 4, used: 4 }, 2: { max: 3, used: 1 }, 3: { max: 2, used: 0 } },
+  };
+
+  group('opzioni dalla scheda');
+  let o = actionOptions(sheet);
+  check('attacchi, trucchetti, preparati; "Scudo" non preparato escluso',
+    o.map(x => `${x.kind}:${x.name}`), ['attack:Martello', 'attack:Pugnale', 'attack:Fiala', 'cantrip:Dardo di fuoco', 'spell:Dardo incantato', 'spell:Palla di fuoco']);
+  check('dedup per nome: il trucchetto "Martello" cede all\'attacco', o.filter(x => normName(x.name) === 'martello').length, 1);
+  check('etichette', o.map(x => x.label).slice(3), ['Dardo di fuoco — trucchetto', 'Dardo incantato — liv. I', 'Palla di fuoco — liv. III']);
+  const none = { spells: { 1: { a: { name: 'Uno' }, b: { name: 'Due' } } } };
+  check('nessun preparato: li prende tutti', actionOptions(none).map(x => x.name), ['Uno', 'Due']);
+  check('scheda assente o sporca', [actionOptions(null), actionOptions('x'), actionOptions({ attacks: { a: null, b: { name: 5 } } })], [[], [], []]);
+
+  group('match');
+  check('senza maiuscole né spazi', matchAction('  palla   DI fuoco ', o)?.id, 's3');
+  check('testo libero', matchAction('Spada laser', o), null);
+  check('vuoto', matchAction('   ', o), null);
+  check('opzioni assenti', matchAction('x', null), null);
+
+  group('slotChoices');
+  check('da liv. 1: solo livelli con liberi', slotChoices(sheet.spellSlots, 1), [{ level: 2, free: 2, max: 3 }, { level: 3, free: 2, max: 2 }]);
+  check('da liv. 3', slotChoices(sheet.spellSlots, 3), [{ level: 3, free: 2, max: 2 }]);
+  check('used > max: nessun libero', slotChoices({ 1: { max: 2, used: 7 } }, 1), []);
+  check('valori sporchi', slotChoices({ 1: { max: 'x', used: -3 }, 2: { max: '2', used: 'a' } }, 1), [{ level: 2, free: 2, max: 2 }]);
+  check('senza slot', [slotChoices(null, 1), slotChoices({}, 1)], [[], []]);
+
+  group('applySlotUse');
+  check('usa uno slot', applySlotUse({ max: 3, used: 1 }, 1), { max: 3, used: 2 });
+  check('limite al massimo', applySlotUse({ max: 3, used: 3 }, 1), { max: 3, used: 3 });
+  check('restituisce', applySlotUse({ max: 3, used: 2 }, -1), { max: 3, used: 1 });
+  check('limite a zero', applySlotUse({ max: 3, used: 0 }, -1), { max: 3, used: 0 });
+  check('used oltre il massimo: si limita a max, poi restituisce uno slot', applySlotUse({ max: 2, used: 9 }, -1), { max: 2, used: 1 });
+  check('nodo assente: annulla (undefined)', [applySlotUse(null, 1), applySlotUse(undefined, -1), applySlotUse('x', 1)], [undefined, undefined, undefined]);
+  check('conserva gli altri campi', applySlotUse({ max: 3, used: 0, extra: 1 }, 1), { max: 3, used: 1, extra: 1 });
+
+  group('attackNumbers (stessa formula della scheda)');
+  check('forza + competenza', attackNumbers(sheet.attacks.a1, sheet), { hit: '+7', dmg: '1d8+4' });
+  check('destrezza senza competenza', attackNumbers(sheet.attacks.a2, sheet), { hit: '+2', dmg: '1d4+2' });
+  check('manuale: colpire vuoto, solo formula', attackNumbers(sheet.attacks.a3, sheet), { hit: '', dmg: '2d6' });
+  check('override', attackNumbers({ ability: 'str', attackBonusOverride: '+11', damageBonusOverride: '+9', damageFormula: '2d6' }, sheet), { hit: '+11', dmg: '2d6+9' });
+  check('manuale con override', attackNumbers({ ability: 'manual', attackBonusOverride: '+5', damageBonusOverride: ' +1', damageFormula: '1d6' }, sheet), { hit: '+5', dmg: '1d6 +1' });
+  check('modificatore negativo', attackNumbers({ ability: 'wis', damageFormula: '1d6' }, sheet), { hit: '-1', dmg: '1d6-1' });
+  check('competenza di default 2', attackNumbers({ ability: 'str', proficient: true }, { abilities: { str: 10 } }), { hit: '+2', dmg: '+0' });
+
+  group('dettagli');
+  check('attacco', attackDetail(o[0]), '+7 colpire · 1d8+4 · contundente');
+  check('non attacco', attackDetail(o[3]), '');
+  const rec = { it: { castingTime: 'Azione', range: '45 metri', duration: 'Istantanea' }, concentration: false, save: 'dex' };
+  check('incantesimo con TS', spellDetail(rec), 'Azione · 45 metri · Istantanea · TS DES');
+  check('concentrazione e attacco', spellDetail({ it: { castingTime: 'Azione' }, concentration: true, attack: true }), 'Azione · concentrazione · tiro per colpire');
+  check('record assente o TS sconosciuto', [spellDetail(null), spellDetail({ it: {}, save: 'xxx' })], ['', '']);
+  check('numeri romani', [ROMAN[0], ROMAN[8]], ['I', 'IX']);
+} catch (err) {
+  check('eccezione: ' + err.message, false, true);
+}
+finish();
+</script>
+</body>
+</html>
