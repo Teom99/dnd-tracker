@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — libro incantesimi</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>spellBook.js — libro degli incantesimi</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/spellBook.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import * as SB from '../src/logic/spellBook.js';
+const { SCHOOLS, CLASSES, CAST_TYPES, levelLabel, normalize, spellName, otherName, filterSpells, facetCounts, groupSpells, sheetSpellIndex, sanitizeCustomSpell, textFor, formatDesc } = SB;
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+
+const mk = (key, level, school, classes, itN, enN, o = {}) => ({
+  key, level, school, classes, castType: o.castType || 'action', ritual: !!o.ritual, concentration: !!o.concentration,
+  components: { v: true, s: true, m: false }, attack: false, save: null, damageTypes: [],
+  it: { name: itN, castingTime: '', range: '', duration: '', material: '', desc: 'x', higher: '' },
+  en: { name: enN, castingTime: '', range: '', duration: '', material: '', desc: 'x', higher: '' },
+});
+const fx = [
+  mk('srd-2024_fireball', 3, 'evocation', ['sorcerer', 'wizard'], 'Palla di Fuoco', 'Fireball'),
+  mk('srd-2024_magic-missile', 1, 'evocation', ['sorcerer', 'wizard'], 'Dardo incantato', 'Magic Missile'),
+  mk('srd-2024_guidance', 0, 'divination', ['cleric', 'druid'], 'Guida', 'Guidance', { concentration: true }),
+  mk('srd-2024_alarm', 1, 'abjuration', ['ranger', 'wizard'], 'Allarme', 'Alarm', { castType: 'minute', ritual: true }),
+  mk('srd-2024_arcane-sword', 7, 'evocation', ['bard', 'wizard'], 'Spada arcana', 'Arcane Sword', { concentration: true }),
+];
+const F = (o = {}) => ({ q: '', classes: new Set(), levels: new Set(), schools: new Set(), castTypes: new Set(),
+  conc: false, ritual: false, onSheet: false, favorites: false, custom: false, ...o });
+const S = (...a) => new Set(a);
+const ctx = { onSheetKeys: S(), favoriteKeys: S('srd-2024_fireball') };
+const keys = (l) => l.map(s => s.key.replace('srd-2024_', '')).sort();
+
+group('normalize');
+check('accenti, maiuscole, spazi', normalize('  Spada ARCÀNA '), 'spada arcana');
+check('apostrofo tipografico', normalize("Mordenkainen’s"), "mordenkainen's");
+
+group('filterSpells');
+check('q IT', keys(filterSpells(fx, F({ q: 'palla' }), ctx)), ['fireball']);
+check('q EN', keys(filterSpells(fx, F({ q: 'fireb' }), ctx)), ['fireball']);
+check('q con accento', keys(filterSpells(fx, F({ q: 'spada arcàna' }), ctx)), ['arcane-sword']);
+check('livello + scuola', keys(filterSpells(fx, F({ levels: S(1), schools: S('abjuration') }), ctx)), ['alarm']);
+check('livelli OR', keys(filterSpells(fx, F({ levels: S(0, 1) }), ctx)), ['alarm', 'guidance', 'magic-missile']);
+check('concentrazione', keys(filterSpells(fx, F({ conc: true }), ctx)), ['arcane-sword', 'guidance']);
+check('rituale', keys(filterSpells(fx, F({ ritual: true }), ctx)), ['alarm']);
+check('preferiti', keys(filterSpells(fx, F({ favorites: true }), ctx)), ['fireball']);
+check('classe', keys(filterSpells(fx, F({ classes: S('ranger') }), ctx)), ['alarm']);
+check('tipo di lancio', keys(filterSpells(fx, F({ castTypes: S('minute') }), ctx)), ['alarm']);
+check('sulla scheda', keys(filterSpells(fx, F({ onSheet: true }), { onSheetKeys: S('srd-2024_guidance'), favoriteKeys: S() })), ['guidance']);
+check('nessun risultato', filterSpells(fx, F({ q: 'zzz' }), ctx), []);
+check('filtri vuoti: tutti', fx.length, filterSpells(fx, F(), ctx).length);
+
+group('facetCounts');
+const fc = facetCounts(fx, F({ levels: S(1) }), ctx);
+check('livelli ignorano il proprio filtro', fc.levels, { 0: 1, 1: 2, 3: 1, 7: 1 });
+check('scuole contano solo livello 1', fc.schools, { evocation: 1, abjuration: 1 });
+check('classi sul livello 1', fc.classes, { sorcerer: 1, wizard: 2, ranger: 1 });
+check('castTypes sul livello 1', fc.castTypes, { action: 1, minute: 1 });
+
+group('groupSpells');
+const gl = groupSpells(fx, 'level', 'it');
+check('id gruppi per livello', gl.map(g => g.id), [0, 1, 3, 7]);
+check('prima etichetta', gl[0].label, 'Trucchetto');
+check('ordine nel gruppo', gl[1].spells.map(s => s.it.name), ['Allarme', 'Dardo incantato']);
+const gc = groupSpells(fx, 'class', 'it');
+const under = (lbl) => (gc.find(g => g.label === lbl) || { spells: [] }).spells.map(s => s.en.name);
+check('Fireball sotto Stregone', under('Stregone').includes('Fireball'), true);
+check('Fireball sotto Mago', under('Mago').includes('Fireball'), true);
+check('Arcane Sword sotto Bardo e Mago', [under('Bardo').includes('Arcane Sword'), under('Mago').includes('Arcane Sword')], [true, true]);
+const gs = groupSpells(fx, 'school', 'it').map(g => g.label);
+check('Abiurazione prima di Divinazione', gs.indexOf('Abiurazione') < gs.indexOf('Divinazione') && gs.indexOf('Abiurazione') >= 0, true);
+const gn = groupSpells(fx, 'none', 'it');
+check('none: un gruppo, etichetta vuota', [gn.length, gn[0].label, gn[0].spells.length], [1, '', 5]);
+
+group('sheetSpellIndex');
+const idx = sheetSpellIndex({ cantrips: { a: 'guidance' }, spells: { 3: { x: { name: 'Fireball ' } }, 1: { y: { name: 'Fulmine di Gino' } } } }, fx);
+check('size 2', idx.size, 2);
+check('Guidance livello 0', idx.get('srd-2024_guidance').level, 0);
+check('Fireball livello 3', idx.get('srd-2024_fireball').level, 3);
+check('Fireball id scheda', idx.get('srd-2024_fireball').id, 'x');
+const idx2 = sheetSpellIndex({ spells: { 3: { x: { name: 'palla di fuoco' } } } }, fx);
+check('nome IT riconosciuto', idx2.has('srd-2024_fireball'), true);
+check('scheda vuota/null', [sheetSpellIndex(null, fx).size, sheetSpellIndex({}, fx).size], [0, 0]);
+
+group('sanitizeCustomSpell');
+check('livello non valido', sanitizeCustomSpell('p1', { level: 'abc', school: 'evocation', it: { name: 'X' } }), null);
+check('scuola non valida', sanitizeCustomSpell('p1', { level: 2, school: 'nope', it: { name: 'X' } }), null);
+check('senza nomi', sanitizeCustomSpell('p1', { level: 2, school: 'evocation' }), null);
+check('raw null', sanitizeCustomSpell('p1', null), null);
+const cs = sanitizeCustomSpell('p1', { level: 2, school: 'evocation', classes: { wizard: true, hacker: true }, it: { name: '<b>X</b>', desc: 'a'.repeat(9000) } });
+check('key', cs.key, 'custom_p1');
+check('custom', cs.custom, true);
+check('classi filtrate', cs.classes, ['wizard']);
+check('desc tagliata', cs.it.desc.length, 8000);
+check('nome non escapato', cs.it.name, '<b>X</b>');
+check('castType di ripiego', cs.castType, 'other');
+check('en completo anche se assente', typeof cs.en.name, 'string');
+
+group('formatDesc');
+check('niente tag iniettati', formatDesc('<img src=x onerror=alert(1)>').includes('<img'), false);
+check('paragrafi e grassetto', formatDesc('A **b**\n\nC'), '<p>A <strong>b</strong></p><p>C</p>');
+check('lista', formatDesc('- uno\n- due'), '<ul><li>uno</li><li>due</li></ul>');
+const tb = formatDesc('| A | B |\n|---|---|\n| 1 | 2 |');
+check('tabella', [(tb.match(/<th>/g) || []).length, (tb.match(/<td>/g) || []).length, tb.includes('---')], [2, 2, false]);
+check('stringa vuota/non stringa', [formatDesc(''), formatDesc(null)], ['', '']);
+
+group('levelLabel e textFor');
+check('cantrip IT', levelLabel(0, 'it'), 'Trucchetto');
+check('cantrip EN', levelLabel(0, 'en'), 'Cantrip');
+check('livello EN', levelLabel(3, 'en'), 'Level 3');
+check('livello IT', levelLabel(3, 'it'), '3° livello');
+check('textFor fallback', textFor({ it: { desc: '' }, en: { desc: 'hi' } }, 'it'), { lang: 'en', fallback: true });
+check('textFor normale', textFor({ it: { desc: 'ciao' }, en: { desc: 'hi' } }, 'it'), { lang: 'it', fallback: false });
+check('spellName/otherName', [spellName(fx[0], 'en'), otherName(fx[0], 'en'), otherName({ it: { name: 'A' }, en: { name: 'A' } }, 'it')], ['Fireball', 'Palla di Fuoco', null]);
+check('etichette', [SCHOOLS.abjuration.it, CLASSES.sorcerer.it, CAST_TYPES.bonus.it, Object.keys(CAST_TYPES).length], ['Abiurazione', 'Stregone', 'Azione bonus', 6]);
+
+group('dati reali');
+try {
+  const data = await (await fetch('../data/spells-2024.json')).json();
+  const sp = data.spells;
+  check('339 record', sp.length, 339);
+  check('scuole e classi note', sp.every(s => SCHOOLS[s.school] && s.classes.every(c => CLASSES[c]) && CAST_TYPES[s.castType]), true);
+  check('nomi IT ed EN non vuoti', sp.every(s => s.it.name && s.en.name), true);
+  check('sanitize accetta tutti i reali', sp.every(s => sanitizeCustomSpell('k', s) !== null), true);
+} catch (e) { check('fetch dati reali: ' + e.message, false, true); }
+
+document.getElementById('summary').textContent =
+  fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+</script>
+</body>
+</html>

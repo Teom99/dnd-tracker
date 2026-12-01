@@ -1,0 +1,232 @@
+// Logica pura del Libro degli incantesimi: etichette, filtri, gruppi, abbinamento con la scheda,
+// sanificazione degli incantesimi personali, formattazione del testo. Niente DOM, niente Firebase.
+// I colori delle scuole sono dati (eccezione ai letterali), a tono medio: leggibili su carta e su notte.
+
+export const SCHOOLS = {
+  abjuration:    { it: 'Abiurazione',   en: 'Abjuration',    color: '#4f7fb8' },
+  conjuration:   { it: 'Evocazione',    en: 'Conjuration',   color: '#b8893a' },
+  divination:    { it: 'Divinazione',   en: 'Divination',    color: '#8a6fb5' },
+  enchantment:   { it: 'Ammaliamento',  en: 'Enchantment',   color: '#c0668f' },
+  evocation:     { it: 'Invocazione',   en: 'Evocation',     color: '#c1553f' },
+  illusion:      { it: 'Illusione',     en: 'Illusion',      color: '#5aa0a8' },
+  necromancy:    { it: 'Necromanzia',   en: 'Necromancy',    color: '#5f9a63' },
+  transmutation: { it: 'Trasmutazione', en: 'Transmutation', color: '#a0803f' },
+};
+
+export const CLASSES = {
+  bard:     { it: 'Bardo',     en: 'Bard' },
+  cleric:   { it: 'Chierico',  en: 'Cleric' },
+  druid:    { it: 'Druido',    en: 'Druid' },
+  paladin:  { it: 'Paladino',  en: 'Paladin' },
+  ranger:   { it: 'Ranger',    en: 'Ranger' },
+  sorcerer: { it: 'Stregone',  en: 'Sorcerer' },
+  warlock:  { it: 'Warlock',   en: 'Warlock' },
+  wizard:   { it: 'Mago',      en: 'Wizard' },
+};
+
+export const CAST_TYPES = {
+  action:   { it: 'Azione',        en: 'Action' },
+  bonus:    { it: 'Azione bonus',  en: 'Bonus action' },
+  reaction: { it: 'Reazione',      en: 'Reaction' },
+  minute:   { it: '1 minuto',      en: '1 minute' },
+  hour:     { it: '1 ora o più',   en: '1 hour or more' },
+  other:    { it: 'Altro',         en: 'Other' },
+};
+
+const L = (lang) => (lang === 'en' ? 'en' : 'it');
+
+export function levelLabel(level, lang) {
+  if (L(lang) === 'en') return level === 0 ? 'Cantrip' : `Level ${level}`;
+  return level === 0 ? 'Trucchetto' : `${level}° livello`;
+}
+
+export function normalize(s) {
+  return String(s ?? '')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[‘’ʼ`´]/g, "'")
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+export function spellName(spell, lang) {
+  const a = spell[L(lang)]?.name, b = spell[L(lang) === 'it' ? 'en' : 'it']?.name;
+  return a || b || '';
+}
+
+export function otherName(spell, lang) {
+  const other = spell[L(lang) === 'it' ? 'en' : 'it']?.name || '';
+  const main = spellName(spell, lang);
+  return other && normalize(other) !== normalize(main) ? other : null;
+}
+
+// ── filtri ──────────────────────────────────────────────────────────────
+
+const has = (set, v) => !set || set.size === 0 || set.has(v);
+
+function matches(s, f, ctx, skip) {
+  if (skip !== 'classes' && f.classes?.size && !(s.classes || []).some(c => f.classes.has(c))) return false;
+  if (skip !== 'levels' && !has(f.levels, s.level)) return false;
+  if (skip !== 'schools' && !has(f.schools, s.school)) return false;
+  if (skip !== 'castTypes' && !has(f.castTypes, s.castType)) return false;
+  if (f.conc && !s.concentration) return false;
+  if (f.ritual && !s.ritual) return false;
+  if (f.onSheet && !ctx?.onSheetKeys?.has(s.key)) return false;
+  if (f.favorites && !ctx?.favoriteKeys?.has(s.key)) return false;
+  if (f.custom && !s.custom) return false;
+  const q = normalize(f.q);
+  if (q && !normalize(s.it?.name).includes(q) && !normalize(s.en?.name).includes(q)) return false;
+  return true;
+}
+
+export function filterSpells(spells, f, ctx) {
+  return spells.filter(s => matches(s, f, ctx, null));
+}
+
+export function facetCounts(spells, f, ctx) {
+  const out = { classes: {}, levels: {}, schools: {}, castTypes: {} };
+  const bump = (o, k) => { o[k] = (o[k] || 0) + 1; };
+  for (const s of spells) {
+    if (matches(s, f, ctx, 'classes')) (s.classes || []).forEach(c => bump(out.classes, c));
+    if (matches(s, f, ctx, 'levels')) bump(out.levels, s.level);
+    if (matches(s, f, ctx, 'schools')) bump(out.schools, s.school);
+    if (matches(s, f, ctx, 'castTypes')) bump(out.castTypes, s.castType);
+  }
+  return out;
+}
+
+export function groupSpells(list, by, lang) {
+  const l = L(lang);
+  const byName = (a, b) => spellName(a, l).localeCompare(spellName(b, l), l);
+  const map = new Map();
+  const add = (id, label, s) => {
+    if (!map.has(id)) map.set(id, { id, label, spells: [] });
+    map.get(id).spells.push(s);
+  };
+  for (const s of list) {
+    if (by === 'level') add(s.level, levelLabel(s.level, l), s);
+    else if (by === 'school') add(s.school, SCHOOLS[s.school]?.[l] || s.school, s);
+    else if (by === 'class') (s.classes || []).forEach(c => add(c, CLASSES[c]?.[l] || c, s));
+    else add('all', '', s);
+  }
+  const groups = [...map.values()];
+  if (by === 'level') groups.sort((a, b) => a.id - b.id);
+  else groups.sort((a, b) => a.label.localeCompare(b.label, l));
+  groups.forEach(g => g.spells.sort(byName));
+  return groups;
+}
+
+// ── scheda e personali ──────────────────────────────────────────────────
+
+export function sheetSpellIndex(sheetData, spells) {
+  const byName = new Map();
+  for (const s of spells) {
+    for (const n of [s.it?.name, s.en?.name]) {
+      const k = normalize(n);
+      if (k && !byName.has(k)) byName.set(k, s.key);
+    }
+  }
+  const out = new Map();
+  const put = (name, level, id) => {
+    const key = byName.get(normalize(name));
+    if (key && !out.has(key)) out.set(key, { level, id: id ?? null });
+  };
+  const d = sheetData || {};
+  for (const [id, name] of Object.entries(d.cantrips || {})) {
+    if (typeof name === 'string') put(name, 0, id);
+  }
+  for (const [lvl, group] of Object.entries(d.spells || {})) {
+    const level = parseInt(lvl, 10);
+    if (!Number.isInteger(level) || !group || typeof group !== 'object') continue;
+    for (const [id, sp] of Object.entries(group)) {
+      if (sp && typeof sp.name === 'string') put(sp.name, level, id);
+    }
+  }
+  return out;
+}
+
+const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+
+function sanitizeLang(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  return {
+    name: str(r.name, 80).trim(),
+    castingTime: str(r.castingTime, 120),
+    range: str(r.range, 120),
+    duration: str(r.duration, 120),
+    material: str(r.material, 120),
+    desc: str(r.desc, 8000),
+    higher: str(r.higher, 8000),
+  };
+}
+
+export function sanitizeCustomSpell(id, raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const level = typeof raw.level === 'string' && raw.level.trim() !== '' ? Number(raw.level) : raw.level;
+  if (!Number.isInteger(level) || level < 0 || level > 9) return null;
+  if (!Object.prototype.hasOwnProperty.call(SCHOOLS, raw.school)) return null;
+  const it = sanitizeLang(raw.it), en = sanitizeLang(raw.en);
+  if (!it.name && !en.name) return null;
+  const cls = Array.isArray(raw.classes) ? raw.classes
+    : (raw.classes && typeof raw.classes === 'object' ? Object.keys(raw.classes).filter(k => raw.classes[k]) : []);
+  const c = raw.components && typeof raw.components === 'object' ? raw.components : {};
+  return {
+    key: 'custom_' + id,
+    custom: true,
+    level,
+    school: raw.school,
+    classes: cls.filter(k => Object.prototype.hasOwnProperty.call(CLASSES, k)),
+    castType: Object.prototype.hasOwnProperty.call(CAST_TYPES, raw.castType) ? raw.castType : 'other',
+    ritual: !!raw.ritual,
+    concentration: !!raw.concentration,
+    components: { v: !!c.v, s: !!c.s, m: !!c.m },
+    attack: !!raw.attack,
+    save: typeof raw.save === 'string' ? raw.save.slice(0, 120) : null,
+    damageTypes: Array.isArray(raw.damageTypes) ? raw.damageTypes.filter(x => typeof x === 'string').map(x => x.slice(0, 40)).slice(0, 20) : [],
+    it, en,
+  };
+}
+
+export function textFor(spell, lang) {
+  const l = L(lang), o = l === 'it' ? 'en' : 'it';
+  if (!spell[l]?.desc && spell[o]?.desc) return { lang: o, fallback: true };
+  return { lang: l, fallback: false };
+}
+
+// ── testo ───────────────────────────────────────────────────────────────
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+const inline = (s) => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+const cells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+
+export function formatDesc(text) {
+  if (typeof text !== 'string' || !text.trim()) return '';
+  const blocks = escapeHtml(text).replace(/\r\n?/g, '\n').split(/\n{2,}/);
+  const html = [];
+  for (const block of blocks) {
+    const lines = block.split('\n').filter(l => l.trim() !== '');
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (/^\s*- /.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*- /.test(lines[i])) items.push(lines[i++].replace(/^\s*- /, ''));
+        html.push('<ul>' + items.map(t => `<li>${inline(t)}</li>`).join('') + '</ul>');
+      } else if (/^\s*\|/.test(line)) {
+        const rows = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+        const data = rows.filter(r => !/^\s*\|[\s:|-]+\|?\s*$/.test(r) || !/-/.test(r)).map(cells);
+        const [head, ...rest] = data;
+        html.push('<table><tr>' + head.map(c => `<th>${inline(c)}</th>`).join('') + '</tr>'
+          + rest.map(r => '<tr>' + r.map(c => `<td>${inline(c)}</td>`).join('') + '</tr>').join('') + '</table>');
+      } else {
+        const para = [];
+        while (i < lines.length && !/^\s*(- |\|)/.test(lines[i])) para.push(lines[i++]);
+        html.push(`<p>${inline(para.join(' '))}</p>`);
+      }
+    }
+  }
+  return html.join('');
+}
