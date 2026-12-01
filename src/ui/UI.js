@@ -1,6 +1,7 @@
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { combatantView, healthHintKey, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { icon } from './icons.js';
+import * as ActionPicker from './ActionPicker.js';
 import { state } from '../utils/state.js';
 import { spellKeyLookup, preloadSpellData, allSpells } from '../utils/spellData.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
@@ -377,19 +378,6 @@ export function renderMasterPanel(isMaster) {
 // combattente con la scheda giusta; per master, famigli e creature l'input resta libero.
 const _slotPick = new Map();   // soggetto ('dock' o id combattente) → livello di slot scelto; sopravvive ai rebuild
 
-export function refreshActionDatalist(sheetData) {
-  const dl = document.getElementById('dl-my-actions');
-  if (!dl) return;
-  dl.textContent = '';
-  if (!sheetData) return;
-  for (const o of actionOptions(sheetData)) {
-    const opt = document.createElement('option');
-    opt.value = o.name;
-    opt.label = o.label;
-    dl.append(opt);
-  }
-}
-
 // true se `combatantId` è il mio combattente e la scheda aperta è la sua
 export function isLinkedAction(combatantId) {
   const snap = state.snapshot;
@@ -711,11 +699,13 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
       ${xpSectionHtml}
 
       ${canEdit && !isMaster ? `
-        <input type="text" class="action-input input input--sm" data-id="${c.id}"
-          placeholder="Arma o incantesimo (es. Ascia da guerra)"
-          value="${escapeHtml(c.currentAction || '')}"
-          ${isLinkedAction(c.id) ? 'list="dl-my-actions"' : ''}
-          autocomplete="off" style="width:100%;">
+        <div class="ap-wrap">
+          <input type="text" class="action-input input input--sm" data-id="${c.id}"
+            placeholder="Arma o incantesimo (es. Ascia da guerra)"
+            value="${escapeHtml(c.currentAction || '')}"
+            autocomplete="off" style="width:100%;">
+          ${isLinkedAction(c.id) ? `<button type="button" class="ap-toggle" tabindex="-1" aria-label="Scegli dalla scheda" title="Scegli dalla scheda" aria-expanded="false"></button>` : ''}
+        </div>
         ${isLinkedAction(c.id) ? `<div class="action-detail" data-id="${c.id}"></div>` : ''}
         <div class="target-chips" data-id="${c.id}">${targetChips}</div>
         ${isActive ? `
@@ -765,9 +755,22 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
     // Salva l'azione dichiarata su blur — skip durante re-render per non triggerare Firebase
     const actionInput = li.querySelector('.action-input');
     if (actionInput) {
+      const detailBox = li.querySelector('.action-detail');
+      // Prima del keydown di Invio: se il selettore ha una voce attiva la sceglie e ferma l'evento
+      ActionPicker.attach(actionInput, {
+        key: 'card:' + c.id,
+        isLinked: () => isLinkedAction(c.id),
+        onPick: (name, inp) => {
+          inp.value = name;
+          const box = inp.closest('li')?.querySelector('.action-detail');
+          if (box) updateActionDetail(inp, box, c.id, c.id);
+          inp.focus();   // prima della scrittura: il rebuild che ne segue ripristina il focus
+          try { inp.setSelectionRange(name.length, name.length); } catch { /* ignora */ }
+          callbacks.onSetAction(c.id, name.trim());
+        },
+      });
       actionInput.addEventListener('blur',    () => { if (_rendering) return; callbacks.onSetAction(c.id, actionInput.value.trim()); });
       actionInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') actionInput.blur(); });
-      const detailBox = li.querySelector('.action-detail');
       if (detailBox) actionInput.addEventListener('input', () => updateActionDetail(actionInput, detailBox, c.id, c.id));
     }
 
@@ -794,6 +797,13 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
   // ── Ripristina scroll e focus ─────────────────────────────────────────────
   window.scrollTo(0, savedScrollY);
   restoreFocusState(list, focusSnap);
+
+  // Selettore dell'azione aperto su una card: la card è stata ricostruita, il pannello passa al nuovo input
+  const pickerKey = ActionPicker.openKey();
+  if (pickerKey?.startsWith('card:')) {
+    const id = pickerKey.slice(5);
+    ActionPicker.reattach(pickerKey, [...list.querySelectorAll('.action-input')].find(el => el.dataset.id === id) || null);
+  }
 
   // Righe dei dettagli dell'azione: dal VALORE attuale dell'input (può essere a metà, non ancora salvato)
   list.querySelectorAll('.action-detail[data-id]').forEach(box => {
@@ -1185,7 +1195,16 @@ export function openDockActionModal(mode, myId, combatants, callbacks) {
   document.getElementById('dock-action-amount').value = '';
   const dockInput = document.getElementById('dock-action-text');
   const dockBox   = document.getElementById('dock-action-detail');
-  if (isLinkedAction(myId)) dockInput.setAttribute('list', 'dl-my-actions'); else dockInput.removeAttribute('list');
+  ActionPicker.close();
+  ActionPicker.attach(dockInput, {
+    key: 'dock',
+    isLinked: () => isLinkedAction(_dockActionMyId),
+    onPick: (name, inp) => {
+      inp.value = name;
+      updateActionDetail(inp, dockBox, 'dock', _dockActionMyId);
+      document.getElementById('dock-action-amount')?.focus();   // il passo successivo
+    },
+  });
   updateActionDetail(dockInput, dockBox, 'dock', myId);
 
   if (!modal._bound) {
@@ -1198,8 +1217,8 @@ export function openDockActionModal(mode, myId, combatants, callbacks) {
       if (_dockActionSel.has(tid)) _dockActionSel.delete(tid); else _dockActionSel.add(tid);
       c.classList.toggle('selected');
     });
-    document.getElementById('btn-dock-action-cancel').addEventListener('click', () => modal.classList.add('hidden'));
-    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+    document.getElementById('btn-dock-action-cancel').addEventListener('click', () => { ActionPicker.close(); modal.classList.add('hidden'); });
+    modal.addEventListener('click', (e) => { if (e.target === modal) { ActionPicker.close(); modal.classList.add('hidden'); } });
     confirmBtn.addEventListener('click', () => {
       const amt        = parseInt(document.getElementById('dock-action-amount').value);
       const actionText = document.getElementById('dock-action-text').value.trim() || null;
@@ -1207,6 +1226,7 @@ export function openDockActionModal(mode, myId, combatants, callbacks) {
       if (!amt || amt <= 0)          { _flashError(confirmBtn, 'Inserisci una quantità'); return; }
       const delta = _dockActionMode === 'damage' ? -amt : amt;
       _dockActionCb?.onApplyToTargets(_dockActionMyId, [..._dockActionSel], delta, actionText, { slotLevel: selectedSlotLevel(actionText, 'dock', _dockActionMyId) });
+      ActionPicker.close();
       modal.classList.add('hidden');
     });
   }

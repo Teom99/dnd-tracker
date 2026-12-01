@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { normName, attackNumbers, actionOptions, matchAction, slotChoices, applySlotUse, spellDetail, attackDetail, ROMAN } from "../src/logic/actionLink.js";
+import { normName, attackNumbers, actionOptions, matchAction, slotChoices, applySlotUse, spellDetail, attackDetail, ROMAN, foldText, pickerGroups } from "../src/logic/actionLink.js";
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -117,6 +117,38 @@ try {
   check('concentrazione e attacco', spellDetail({ it: { castingTime: 'Azione' }, concentration: true, attack: true }), 'Azione · concentrazione · tiro per colpire');
   check('record assente o TS sconosciuto', [spellDetail(null), spellDetail({ it: {}, save: 'xxx' })], ['', '']);
   check('numeri romani', [ROMAN[0], ROMAN[8]], ['I', 'IX']);
+
+  group('foldText');
+  check('accenti, maiuscole, spazi', foldText('  Dardo   di FUOCO è Già '), 'dardo di fuoco e gia');
+  check('vuoto/null', [foldText(''), foldText(null)], ['', '']);
+
+  group('pickerGroups');
+  const titles = (g) => g.map(x => x.title);
+  const names = (g) => g.map(x => x.items.map(i => i.opt.name));
+  let g = pickerGroups(o, '', { filter: false });
+  check('ordine dei gruppi', titles(g), ['Attacchi', 'Trucchetti', 'Incantesimi · livello I', 'Incantesimi · livello III']);
+  check('senza filtro: tutto, match null', [names(g).flat().length, g.every(x => x.items.every(i => i.match === null))], [6, true]);
+  g = pickerGroups(o, 'Martello', { filter: false });
+  check('filtro spento ignora il testo', names(g).flat().length, 6);
+  g = pickerGroups(o, 'di', { filter: true });
+  check('"di" → Dardo di fuoco e Palla di fuoco', names(g).flat(), ['Dardo di fuoco', 'Palla di fuoco']);
+  g = pickerGroups(o, 'AR', { filter: true });
+  check('contiene, senza maiuscole', names(g), [['Martello'], ['Dardo di fuoco'], ['Dardo incantato']]);
+  g = pickerGroups(o, 'dar', { filter: true });
+  check('gruppi vuoti omessi', titles(g), ['Trucchetti', 'Incantesimi · livello I']);
+  const acc = [{ kind: 'spell', id: 'a', level: 2, name: 'È già Lì' }, { kind: 'spell', id: 'b', level: 2, name: 'Mano di Già' }];
+  g = pickerGroups(acc, 'gia', { filter: true });
+  check('senza accenti', names(g), [['È già Lì', 'Mano di Già']]);
+  check('evidenziazione sul testo originale', g[0].items.map(i => i.match), [[2, 5], [8, 11]]);
+  g = pickerGroups(acc, 'e gia', { filter: true });
+  check('"e gia" trova "È già"', names(g), [['È già Lì']]);
+  const two = [{ kind: 'attack', name: 'Bastone ferrato' }, { kind: 'attack', name: 'Scarica' }, { kind: 'attack', name: 'Arco corto' }, { kind: 'attack', name: 'Arma' }];
+  g = pickerGroups(two, 'ar', { filter: true });
+  check('chi inizia col testo prima, poi gli altri in ordine', names(g), [['Arco corto', 'Arma', 'Scarica']]);
+  check('match [inizio, fine)', g[0].items.map(i => i.match), [[0, 2], [0, 2], [2, 4]]);
+  check('nessun risultato: nessun gruppo', pickerGroups(o, 'zzz', { filter: true }), []);
+  check('opzioni assenti', pickerGroups(null, 'x', { filter: true }), []);
+  check('livello 9 e livello sporco', titles(pickerGroups([{ kind: 'spell', name: 'A', level: 9 }, { kind: 'spell', name: 'B', level: 'x' }], '', {})), ['Incantesimi · livello I', 'Incantesimi · livello IX']);
 } catch (err) {
   check('eccezione: ' + err.message, false, true);
 }

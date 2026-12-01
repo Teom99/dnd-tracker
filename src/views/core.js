@@ -6,6 +6,7 @@ import { closeAllSheets } from '../ui/dialogs.js';
 import * as GridUI       from '../ui/GridUI.js';
 import * as DiceUI       from '../ui/DiceUI.js';
 import * as NotesPop     from '../ui/NotesPop.js';
+import * as ActionPicker from '../ui/ActionPicker.js';
 import * as SpellBookUI  from '../ui/SpellBookUI.js';
 import { state }         from '../utils/state.js';
 import { ROMAN }         from '../logic/actionLink.js';
@@ -30,6 +31,7 @@ export function detachSessionListeners() {
 export function exitToHome(errorMessage) {
   NotesPop.flush();   // prima di staccare la scheda: l'ultimo pezzo scritto non va perso
   closeAllSheets();
+  ActionPicker.close();
   SpellBookUI.close({ force: true });
   document.dispatchEvent(new CustomEvent('dnd:reset-draw-history'));   // la pila undo vive in logic/grid.js (niente import circolare)
   state.gridEditMode = false;

@@ -1,5 +1,6 @@
 import * as SheetUI      from '../ui/SheetUI.js';
 import * as UI           from '../ui/UI.js';
+import * as ActionPicker from '../ui/ActionPicker.js';
 import { CharacterSheet } from '../data/CharacterSheet.js';
 import { state }          from '../utils/state.js';
 import { openConditionModal, removeCombatant, rememberHpAction } from './core.js';
@@ -60,7 +61,7 @@ export function setupSheetListener() {
   let prevAvatarThumb = undefined;
   state._sheetUnsub = state.sheet.listen((snap) => {
     state.sheetData = snap.val() || {};
-    UI.refreshActionDatalist(state.sheetData);
+    ActionPicker.refresh();   // pannello dell'azione aperto: ridisegnato con la scheda nuova
 
     // Sincronizza AC al combattente solo se effettivamente cambiata
     const ac = state.sheetData.armorClass ?? null;
