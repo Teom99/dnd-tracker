@@ -1010,7 +1010,7 @@ def merge_en_pdf(en, en_pdf):
         if r['castingTime'].lower().startswith(d['castingTime'].split(',')[0].lower()):
             d['castingTime'] = r['castingTime']          # col testo dell'innesco, come l'italiano
         if not e['en']['material'] and e['components']['m'] and r['material']:
-            e['en']['material'] = r['material']          # open5e lo lascia vuoto (es. Jump)
+            e['en']['material'] = r['material'].replace('\u2019', "'")          # open5e lo lascia vuoto (es. Jump)
             notes.append('%s: material dal PDF inglese' % key)
         if 'Table:' in d['desc']:
             d['desc'] = fix_inline_tables(d['desc'])
