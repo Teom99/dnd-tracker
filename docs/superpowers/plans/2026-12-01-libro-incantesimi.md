@@ -403,52 +403,57 @@
 
 ---
 
-### Task 7: Incantesimi personali
+### Task 7: Incantesimi aggiunti, condivisi nella sessione
+
+> Sostituisce la versione per utente. Vedi l'"Emendamento" in fondo alla spec.
 
 **Files:**
-- Modify: `src/ui/SpellBookUI.js`
-- Modify: `styles/spellbook.css`
+- Modify: `src/data/SpellBookStore.js`: punta alla sessione e perde `listen`
+- Modify: `src/utils/state.js`, `src/views/core.js` (`exitToHome`): togliere `_spellbookUnsub`; `customSpells` resta, con reset in `exitToHome`
+- Modify: `app.js`: nel listener di sessione, `state.customSpells = data.customSpells || {}` e, solo se il JSON è cambiato, `SpellBookUI.refreshCustom()`
+- Modify: `src/ui/SpellBookUI.js`, `styles/spellbook.css`
+- Modify: `CLAUDE.md`: togliere la regola `spellbook/$uid` e il nodo `spellbook/` dal modello dati; aggiungere `sessions/{code}/customSpells/{id}`
 
 **Interfaces:**
-- Consumes: `SpellBookStore` (Task 4), `sanitizeCustomSpell`/`textFor` (Task 2), `askConfirm` (`src/ui/dialogs.js`).
-- Produces: nessuna interfaccia nuova verso altri moduli.
+- Consumes:
+  - `sanitizeCustomSpell` e `textFor` (Task 2);
+  - `askConfirm` (`src/ui/dialogs.js`);
+  - `state.session` (il codice di sessione: verificare il campo in `src/utils/state.js` / `Session.js`);
+  - `state.myUid`, e il nome del proprio combattente o personaggio per `createdByName`.
+- Produces:
+  - `class SpellBookStore { constructor(db, code); saveCustom(id|null, data, byName): Promise<string>; removeCustom(id): Promise<void> }` su `sessions/{code}/customSpells`. Un nuovo record riceve `createdByUid`/`createdByName`; ogni salvataggio aggiorna `updatedByName` e `updatedAt: serverTimestamp()`. `set` sostituisce il record, quindi i campi `createdBy*` vanno conservati nella modifica.
+  - `SpellBookUI.refreshCustom() => void`: ricalcola l'elenco unito (SRD + personali sanificati) e ridisegna la lista conservando ricerca, filtri, scroll e dettaglio. Se il dettaglio aperto era un personale ora eliminato, torna alla lista.
 
-- [ ] **Step 1: Listener**
-  - Alla prima apertura, con `state.myUid`: `state._spellbookUnsub = new SpellBookStore(state.db, state.myUid).listen(m => { state.customSpells = m || {}; ricalcola lista })`.
-  - Se `state._spellbookUnsub` c'è già, non si ri-attacca. Se l'uid è cambiato, prima si stacca.
-  - L'elenco unito è `[...srd, ...Object.entries(customSpells).map(([id, r]) => sanitizeCustomSpell(id, r)).filter(Boolean)]`.
-  - Lo snapshot ricalcola la lista conservando scroll e dettaglio. Arriva solo dalle scritture dell'utente stesso.
+- [ ] **Step 1: Store e collegamento alla sessione**
+  - Riscrivere `SpellBookStore` come nelle Interfaces.
+  - Togliere `_spellbookUnsub` da `state` e `exitToHome`.
+  - Nel listener di sessione, confronto JSON con l'ultimo `customSpells` visto; chiamare `refreshCustom` solo se è diverso.
+  - Aggiornare `CLAUDE.md` (modello dati, regole, nota "unica reazione del libro al listener di sessione").
 
-- [ ] **Step 2: Modulo "Aggiungi incantesimo"**
-  - Bottone con `icon('plus')` in testata, che apre una vista modulo dentro la colonna del dettaglio (sul telefono a schermo intero), non `openSheet`.
-  - **Campi**:
-    - nome (lingua attiva, obbligatorio) e nome nell'altra lingua (facoltativo);
-    - livello `<select>` 0–9 e scuola `<select>`;
-    - classi come chip;
-    - tempo di lancio `<select>` con `CAST_TYPES` più un testo libero;
-    - rituale e concentrazione;
-    - gittata, componenti V/S/M e materiale, durata;
-    - descrizione e livelli superiori come `<textarea>` (con `maxlength` 8000).
-  - Avviso sotto il titolo: "Resta privato nel tuo account: lo vedi solo tu." Se `state.isAnon`, aggiungere: "Sei in modalità ospite: accedi con Google per non perderlo."
-  - **Salva**: `saveCustom(id|null, data)`, scrivendo i testi nella lingua attiva in `it` o `en`. Poi apre il dettaglio del nuovo incantesimo. Il bottone è disabilitato durante la scrittura.
-  - **Annulla** torna indietro senza scrivere.
+- [ ] **Step 2: Modulo "Aggiungi incantesimo"**, come nella versione precedente, con queste differenze:
+  - **Campi**: nome nella lingua attiva (obbligatorio) e nome nell'altra lingua (facoltativo); livello 0–9 e scuola come `<select>`; classi come chip; tempo di lancio con `<select>` di `CAST_TYPES` più un testo libero; rituale e concentrazione; gittata, componenti V/S/M, materiale, durata; descrizione e livelli superiori come `<textarea maxlength=8000>`.
+  - **Avviso**: "Lo vedranno i giocatori di questa sessione."
+  - **Salva** è disabilitato durante la scrittura e poi apre il dettaglio del nuovo incantesimo. **Annulla** non scrive nulla.
+  - **Fuori sessione** (nessun `state.session`): il bottone apre solo il messaggio "Gli incantesimi aggiunti si condividono con la sessione: entra in una sessione per aggiungerne."
 
 - [ ] **Step 3: Nella lista e nel dettaglio**
-  - Nella lista: icona `quill` con `title` "Incantesimo personale" e un chip filtro "Personali" (`f.custom`).
-  - Nel dettaglio: "Modifica" (`icon('edit')`), che riapre il modulo precompilato, ed "Elimina" (`icon('trash')`), con `askConfirm({ danger:true })` e poi `removeCustom`.
-  - **Eliminando un personale** la scheda si gestisce così:
-    - le voci sulla scheda restano: sono solo nomi;
-    - la stella resta orfana e viene ignorata, perché `filterSpells` lavora sugli incantesimi esistenti;
-    - nessuna pulizia automatica.
+  - Nella lista: icona `quill` con `title` "Aggiunto da {createdByName}" e filtro "Aggiunti" (`f.custom`).
+  - Nel dettaglio:
+    - riga "Aggiunto da X · modificato da Y";
+    - "Modifica" per chiunque sia nella sessione;
+    - "Elimina" con `askConfirm({ danger:true, text:'Sparirà per tutti i giocatori della sessione.' })`.
+  - Se manca il testo nella lingua attiva, etichetta "testo in inglese" o "testo in italiano" (`textFor`).
 
-- [ ] **Step 4: Verifica nel browser** (dopo che l'utente ha aggiunto la regola `spellbook` in Console):
-  - creare un personale con solo testo IT, passare a EN e vedere l'etichetta "testo in italiano";
-  - filtrarlo, metterlo tra i preferiti, aggiungerlo alla scheda;
-  - modificarlo ed eliminarlo;
-  - ricaricare: il libro riparte pulito, senza listener duplicati. Dopo apri/chiudi ripetuti, `state._spellbookUnsub` deve restare una funzione sola.
-  - Run: `test/run.sh`: tutte le pagine `✓`.
+- [ ] **Step 4: Verifica**
+  - Dove possibile, con una pagina di prova o con due client nel browser:
+    - creare un incantesimo da A e vederlo comparire da B senza riaprire il libro;
+    - mentre B ha ricerca e scroll aperti, A ne aggiunge un altro: B non perde nulla;
+    - B lo modifica e A vede la modifica;
+    - A lo elimina mentre B ha il dettaglio aperto: B torna alla lista;
+    - fuori sessione compare il messaggio.
+  - Run: `test/run.sh`, tutte `✓`.
 
-- [ ] **Step 5: Commit**, con messaggio `feat(incantesimi): incantesimi personali privati (crea, modifica, elimina)`.
+- [ ] **Step 5: Commit**, messaggio `feat(incantesimi): incantesimi aggiunti condivisi nella sessione (crea, modifica, elimina)`.
 
 ---
 

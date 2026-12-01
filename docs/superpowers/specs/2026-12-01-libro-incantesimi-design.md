@@ -175,3 +175,14 @@ Modificati:
    - creare un incantesimo personale, filtrarlo, aggiungerlo alla scheda, modificarlo ed eliminarlo;
    - dopo aver aggiunto la regola `spellbook` in Console, verificare che un altro uid non possa leggerli.
 5. `grep` dei blocchi emoji = 0.
+
+## Emendamento (2026-12-01): incantesimi aggiunti condivisi nella sessione
+Decisione dell'utente, che sostituisce la parte "Incantesimi personali: nel proprio account" della sezione 4:
+- **Visibilità**: gli incantesimi aggiunti a mano sono visibili a **tutti i giocatori della stessa sessione**. Restano legati a quella sessione: una sessione nuova parte senza.
+- **Modifica**: **chiunque sia nella sessione** può modificarli o eliminarli. L'eliminazione chiede conferma. Ogni incantesimo mostra chi l'ha aggiunto e chi l'ha modificato per ultimo.
+- **Dove**: `sessions/{code}/customSpells/{pushId}/ { …stessi campi…, createdByUid, createdByName, updatedByName, updatedAt }`. È un dato di gioco a bassa frequenza, quindi può stare sotto `sessions/`, e lo coprono le regole esistenti. **Non serve più la regola `spellbook/$uid`.**
+- **Lettura**: arriva con lo snapshot di sessione già ascoltato, senza un listener nuovo. Il listener di sessione passa al libro solo quel sottoalbero, e solo quando cambia (confronto JSON). Il libro ricalcola la lista conservando ricerca, filtri, scroll e dettaglio. È l'unica reazione del libro al listener di sessione.
+- **Fuori sessione** (libro aperto da una scheda della libreria in home): solo gli SRD. "Aggiungi incantesimo" mostra: "Gli incantesimi aggiunti si condividono con la sessione: entra in una sessione per aggiungerne."
+- **Sicurezza**: chiunque sia autenticato può scrivere sotto `sessions/{code}`, quindi `sanitizeCustomSpell` resta obbligatorio in lettura.
+- **Preferiti**: una stella su `custom_{id}` resta sulla scheda. In un'altra sessione quell'incantesimo non esiste, e la stella viene ignorata.
+- **Avviso legale nel modulo**: "Lo vedranno i giocatori di questa sessione."
