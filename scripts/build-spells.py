@@ -852,6 +852,11 @@ def no_tables(text):
     return '\n'.join(l for l in text.split('\n') if not l.startswith('|'))
 
 
+def lead_number(text):
+    m = re.match(r'\s*(\d+)', text or '')
+    return m.group(1) if m else None
+
+
 def suspects(spells):
     out = []
     for s in spells:
@@ -880,6 +885,9 @@ def suspects(spells):
         for lang in ('en', 'it'):
             if s['components']['m'] != bool(s[lang]['material']):
                 out.append('%s [%s]: componente M e testo del materiale non coerenti' % (s['key'], lang))
+        if lead_number(s['it']['castingTime']) != lead_number(s['en']['castingTime']):
+            out.append('%s: tempo di lancio diverso tra IT (%s) e EN (%s)'
+                       % (s['key'], s['it']['castingTime'], s['en']['castingTime']))
         if bool(s['it']['higher']) != bool(s['en']['higher']):
             out.append('%s: higher presente in una sola lingua' % s['key'])
         if dice_of(no_tables(s['it']['desc']), s['it']['higher']) != \
@@ -1007,8 +1015,10 @@ def merge_en_pdf(en, en_pdf):
         if r is None:
             die('incantesimo %s non trovato nel PDF inglese' % e['en']['name'])
         d = e['en']
-        if r['castingTime'].lower().startswith(d['castingTime'].split(',')[0].lower()):
-            d['castingTime'] = r['castingTime']          # col testo dell'innesco, come l'italiano
+        if r['castingTime']:
+            # open5e codifica i 10 minuti come '1minute' e 8/12/24 ore come '1hour':
+            # il tempo del PDF inglese vince sempre (e porta il testo dell'innesco, come l'italiano)
+            d['castingTime'] = r['castingTime']
         if not e['en']['material'] and e['components']['m'] and r['material']:
             e['en']['material'] = r['material'].replace('\u2019', "'")          # open5e lo lascia vuoto (es. Jump)
             notes.append('%s: material dal PDF inglese' % key)

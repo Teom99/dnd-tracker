@@ -4927,7 +4927,7 @@
    "damageTypes": [],
    "en": {
     "name": "Prayer of Healing",
-    "castingTime": "1 minute",
+    "castingTime": "10 minutes",
     "range": "30 feet",
     "duration": "Instantaneous",
     "material": "",
@@ -5752,7 +5752,7 @@
    "damageTypes": [],
    "en": {
     "name": "Clairvoyance",
-    "castingTime": "1 minute",
+    "castingTime": "10 minutes",
     "range": "1 mile",
     "duration": "Concentration, up to 10 minutes",
     "material": "a focus worth 100+ GP, either a jeweled horn for hearing or a glass eye for seeing",
@@ -6545,7 +6545,7 @@
    "damageTypes": [],
    "en": {
     "name": "Plant Growth",
-    "castingTime": "1 hour",
+    "castingTime": "Action (Overgrowth) or 8 hours (Enrichment)",
     "range": "150 feet",
     "duration": "Instantaneous",
     "material": "",
@@ -7809,7 +7809,7 @@
    "damageTypes": [],
    "en": {
     "name": "Fabricate",
-    "castingTime": "1 minute",
+    "castingTime": "10 minutes",
     "range": "120 feet",
     "duration": "Instantaneous",
     "material": "",
@@ -8087,7 +8087,7 @@
    "damageTypes": [],
    "en": {
     "name": "Hallucinatory Terrain",
-    "castingTime": "1 minute",
+    "castingTime": "10 minutes",
     "range": "300 feet",
     "duration": "24 hours",
     "material": "a mushroom",
@@ -8288,7 +8288,7 @@
    "damageTypes": [],
    "en": {
     "name": "Private Sanctum",
-    "castingTime": "1 minute",
+    "castingTime": "10 minutes",
     "range": "120 feet",
     "duration": "24 hours",
     "material": "a thin sheet of lead",
@@ -8676,7 +8676,7 @@
    "damageTypes": [],
    "en": {
     "name": "Awaken",
-    "castingTime": "1 hour",
+    "castingTime": "8 hours",
     "range": "Touch",
     "duration": "Instantaneous",
     "material": "an agate worth 1,000+ GP, which the spell consumes",
@@ -9267,7 +9267,7 @@
    "damageTypes": [],
    "en": {
     "name": "Hallow",
-    "castingTime": "1 hour",
+    "castingTime": "24 hours",
     "range": "Touch",
     "duration": "Until dispelled",
     "material": "incense worth 1,000+ GP, which the spell consumes",
@@ -9387,7 +9387,7 @@
    "damageTypes": [],
    "en": {
     "name": "Legend Lore",
-    "castingTime": "1 minute",
+    "castingTime": "10 minutes",
     "range": "Self",
     "duration": "Instantaneous",
     "material": "incense worth 250+ GP, which the spell consumes, and four ivory strips worth 50+ GP each",
@@ -9698,7 +9698,7 @@
    "damageTypes": [],
    "en": {
     "name": "Scrying",
-    "castingTime": "1 minute",
+    "castingTime": "10 minutes",
     "range": "Self",
     "duration": "Concentration, up to 10 minutes",
     "material": "a focus worth 1,000+ GP, such as a crystal ball, mirror, or water-filled font",
@@ -10202,7 +10202,7 @@
    "damageTypes": [],
    "en": {
     "name": "Contingency",
-    "castingTime": "1 minute",
+    "castingTime": "10 minutes",
     "range": "Self",
     "duration": "10 days",
     "material": "a gem-encrusted statuette of yourself worth 1,500+ GP",
@@ -10672,7 +10672,7 @@
    ],
    "en": {
     "name": "Heroes' Feast",
-    "castingTime": "1 minute",
+    "castingTime": "10 minutes",
     "range": "Self",
     "duration": "Instantaneous",
     "material": "a gem-encrusted bowl worth 1,000+ GP, which the spell consumes",
@@ -10899,7 +10899,7 @@
    "damageTypes": [],
    "en": {
     "name": "Planar Ally",
-    "castingTime": "1 minute",
+    "castingTime": "10 minutes",
     "range": "60 feet",
     "duration": "Instantaneous",
     "material": "",
@@ -11609,7 +11609,7 @@
    "damageTypes": [],
    "en": {
     "name": "Mirage Arcane",
-    "castingTime": "1 minute",
+    "castingTime": "10 minutes",
     "range": "Sight",
     "duration": "10 days",
     "material": "",
@@ -11923,7 +11923,7 @@
    "damageTypes": [],
    "en": {
     "name": "Simulacrum",
-    "castingTime": "1 hour",
+    "castingTime": "12 hours",
     "range": "Touch",
     "duration": "Until dispelled",
     "material": "powdered ruby worth 1,500+ GP, which the spell consumes",
@@ -12234,7 +12234,7 @@
    "damageTypes": [],
    "en": {
     "name": "Control Weather",
-    "castingTime": "1 minute",
+    "castingTime": "10 minutes",
     "range": "Self",
     "duration": "Concentration, up to 8 hours",
     "material": "burning incense",
