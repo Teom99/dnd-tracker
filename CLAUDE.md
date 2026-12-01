@@ -52,7 +52,15 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/logic/trajectory.js` | `trajectoryEndpoints`, `trajectoryDistance` — freccia di attacco |
 | `src/ui/CombatChrome.js` | Applica `state.ui` a `#view-combat` (attributi `data-*`), menu, pannello laterale, popover; `hydrateIcons` per `data-icon` nel markup statico |
 | `src/logic/combatantRules.js` | Updater puri delle transazioni sul combattente (`applyMaxHp`, `applyFields`) |
-| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit` + campionario `componenti.html`; servire con `python3 -m http.server` |
+| `src/logic/spellBook.js` | Logica pura del libro: `SCHOOLS` (colori delle scuole), `CLASSES`, `filterSpells`/`facetCounts`/`groupSpells`, `sheetSpellIndex`, `sanitizeCustomSpell`, `formatDesc` — test in `test/spellBook.html` |
+| `src/ui/SpellBookUI.js` | Libro degli incantesimi a libro aperto (`#spellbook-modal`): `open`, `close`, `refreshCustom`, `refreshMarks`, `activeCharacter` |
+| `src/ui/SpellFormUI.js` | Modulo Aggiungi/Modifica/Elimina incantesimo aggiunto (chi lascia un modulo sporco passa da `askConfirm`) |
+| `src/data/SpellBookStore.js` | `saveCustom`/`removeCustom` su `sessions/{code}/customSpells` |
+| `src/utils/spellData.js` | Cache condivisa di `data/spells-2024.json` e ricerca nome→chiave (`spellKeyLookup`); emette `dnd:spells-loaded` |
+| `styles/spellbook.css` | Libro aperto, cornice in cuoio (`--c-binding`/`--c-binding-edge`), elenco, dettaglio, modulo |
+| `data/spells-2024.json` | 339 incantesimi SRD 5.2.1 bilingui IT/EN (solo SRD nel repo) |
+| `scripts/build-spells.py` | Rigenera il JSON (serve rete e `pypdf`; completa i buchi di open5e dal PDF EN; usa `scripts/spell-names-it-en.json`) |
+| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook` + campionario `componenti.html`; servire con `python3 -m http.server` |
 | `src/utils/presence.js` | `playerColor(uid)` — colore deterministico per giocatore (hash su palette fissa), usato per lock note e cursori live |
 | `src/logic/homeView.js` | Logica pura della home: `splitSessions` (la più recente = "Riprendi"), `filterLibrary`, `libraryMeta`, `lastSeenLabel` — test in `test/homeView.html` |
 | `src/views/home.js` | Auth UI, libreria personaggi (carte, filtro, conferma di eliminazione in pagina, ingresso rapido), picker join a chip/creature, sessioni utente salvate |
@@ -203,6 +211,7 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 
 - Annulla ultimo danno/cura: notifica con "Annulla" dopo ogni applicazione + voce di menu `#btn-undo-hp` (vedi Combat tracker)
 - PV temporanei nella barra della vita: segmento azzurro (`--c-ally`) ancorato all'estremità destra, lungo quanto i PV temporanei, su card, dock e iniziativa. La scala della barra è HP max e si allarga a vita + temporanei solo se li superano, così l'azzurro non copre mai la vita: una sola funzione pura, `hpBarSegments` in `visibility.js` (testata). Visibile solo a chi vede gli HP (`showFullHp`)
+- Libro degli incantesimi (rework "Manuale", tappa 7): finestra a libro aperto con i 339 incantesimi SRD 5.2.1 IT/EN, filtri e raggruppamenti, ricerca, dettaglio; aggiunta alla scheda con un clic, nomi della scheda e del dock collegati al libro, preferiti per personaggio; incantesimi aggiunti a mano condivisi nella sessione (crea, modifica, elimina con conferma, autore e ultimo modificatore); dati rigenerabili con `scripts/build-spells.py`; test in `test/spellBook.html`
 
 ### Bug noti non ancora risolti
 Nessuno al momento.
@@ -217,7 +226,7 @@ Nessuno al momento.
 - **Aggiungere uno strumento alla mappa**: bottone `[data-tool]` in `#grid-tools`, riga `.opt-<nome>` in `#grid-options` (visibile con `#view-combat[data-tool="nome"]`), nome in `TOOLS` e nelle tabelle di `src/logic/combatChrome.js` (`RESET_ON_EXIT`, `toolFromState`), clic gestito da `_selectTool` in `app.js`. Cambiando strumento si annulla ciò che il precedente aveva a metà (`toolTransition`).
 - **Pannello laterale** (`#panel-side`): dettaglio, diario o cronache secondo `data-drawer`. Il dettaglio mostra una sola card tramite una regola CSS generata (`#detail-style`) sul `data-combatant-id`; si chiude da solo se il combattente sparisce.
 - **Clic dentro un popover che si ridisegna**: i controlli "clic fuori" usano `e.composedPath()` (helper `inPath` in `CombatChrome.js`), mai `e.target.closest`: la scrittura su Firebase scatta i listener in modo sincrono e il bersaglio del clic può essere già stato ricostruito.
-- **Eventi tra moduli** (come `dnd:dock-select`): `dnd:initiative-change`, `dnd:toggle-inspiration`, `dnd:rerender-grid`, `dnd:grid-mode-changed`, `dnd:sheet-changed` — evitano import circolari tra `GridUI`/`logic/grid.js`/`app.js`.
+- **Eventi tra moduli** (come `dnd:dock-select`): `dnd:initiative-change`, `dnd:toggle-inspiration`, `dnd:rerender-grid`, `dnd:grid-mode-changed`, `dnd:sheet-changed`, `dnd:open-spell` (detail `{key}`: apre il libro sul dettaglio), `dnd:spells-loaded` — evitano import circolari tra `GridUI`/`logic/grid.js`/`app.js`.
 - **Dock**: `_renderMyDock()` in `app.js`; si ridisegna a ogni snapshot di sessione **e** a ogni cambio della scheda (i tiri salvezza contro la morte stanno nella scheda).
 - **Visibilità**: una sola fonte, `combatantView` in `src/logic/visibility.js` (ha test). Dei nemici i giocatori non vedono vita né CA a meno che il master non attivi "Mostra HP" / "Mostra CA".
 - **Transazioni sul combattente avviate dalla scheda** usano `{ applyLocally: false }` (`NO_OPTIMISTIC` in `Combatant.js`): senza, la prima esecuzione su un nodo non ancora in cache applicava un `null` locale e i listener vedevano "combattente rimosso" (il rientro tornava alla home).
@@ -225,11 +234,11 @@ Nessuno al momento.
 ## Tema e variabili (rework "Manuale")
 
 - **Due temi, una identità**: chiaro (default) e notte, scelti da `<html data-theme="light|night">`. Lo imposta uno script inline in `<head>` di `index.html` prima del primo paint (niente lampo), che **duplica** `resolveTheme` di `src/utils/theme.js`: vanno tenuti allineati. Scelta salvata in `localStorage['dnd-theme']`; senza scelta si segue il sistema. I vecchi temi (viola, `theme-old`) e il pannello "Aspetto" (palette/decorazioni/font) non esistono più.
-- **Solo variabili nei componenti**: i colori stanno in `styles/base.css` come `--c-*` (carta `--c-paper*`, testo `--c-text`/`--c-mute`, filetti `--c-rule`, titoli `--c-heading`, azione principale `--c-accent`, oro `--c-gold`, significato `--c-pc`/`--c-foe`/`--c-ally`, mappa `--c-map*`/`--c-wall`/`--c-reach`), i caratteri come `--f-display` (Alegreya SC) e `--f-body` (Alegreya). **Nessun colore letterale** in CSS o negli stili scritti dal JS: un letterale è leggibile in un tema solo. Negli attributi SVG generati dal JS `var(--c-…)` funziona (vedi i segnalini in `GridUI.renderGrid`).
+- **Solo variabili nei componenti**: i colori stanno in `styles/base.css` come `--c-*` (carta `--c-paper*`, testo `--c-text`/`--c-mute`, filetti `--c-rule`, titoli `--c-heading`, azione principale `--c-accent`, oro `--c-gold`, significato `--c-pc`/`--c-foe`/`--c-ally`, mappa `--c-map*`/`--c-wall`/`--c-reach`, copertina del libro `--c-binding`/`--c-binding-edge`), i caratteri come `--f-display` (Alegreya SC) e `--f-body` (Alegreya). **Nessun colore letterale** in CSS o negli stili scritti dal JS: un letterale è leggibile in un tema solo. Negli attributi SVG generati dal JS `var(--c-…)` funziona (vedi i segnalini in `GridUI.renderGrid`).
 - **Nessun alias**: i vocabolari vecchi (`--gold`, `--bone`, `--bg0`, `--line`…) non esistono più. Una variabile non definita vale "nessun valore" in silenzio: se ne aggiungi una nuova, definiscila in `:root` e nel tema notte di `base.css`.
 - **Un solo `.btn--primary` per schermata**; titoli di sezione con `.rule-head`, testate e dock con `.rule-double` / `.rule-double--top`. Campionario in `test/componenti.html`.
 - **Icone**: sempre `icon('nome')` da `src/ui/icons.js`, mai emoji. Nessuna emoji nel progetto (`grep` dei blocchi Unicode emoji = 0 fuori dai commenti). Ogni bottone solo-icona ha `aria-label` e `title`.
-- **Eccezioni note ai letterali**: colori delle condizioni (`CONDITIONS` in `UI.js`), stanze della nave (`ShipUI.js`), palette del disegno sulla mappa e dei dadi (`DICE_COLORS` in `src/logic/dice.js`) (sono dati, non tema) e logo Google.
+- **Eccezioni note ai letterali**: colori delle condizioni (`CONDITIONS` in `UI.js`), stanze della nave (`ShipUI.js`), palette del disegno sulla mappa e dei dadi (`DICE_COLORS` in `src/logic/dice.js`), colori delle scuole di magia (`SCHOOLS` in `src/logic/spellBook.js`) (sono dati, non tema) e logo Google.
 
 ## Pattern ricorrenti da rispettare
 
@@ -437,6 +446,24 @@ Nessuno al momento.
 - Scrivere log solo nelle azioni utente (mai nel listener Firebase) per evitare duplicati multi-client
 - Nel listener fare solo `UI.renderLogs(snapshot)`, mai `addLogEvent`
 - `clientTimestamp` è usato per ordinamento locale quando il server timestamp non è ancora disponibile
+
+---
+
+### Libro degli incantesimi
+
+**Cosa fa:** finestra a libro aperto (`#spellbook-modal`, voce di menu `#btn-open-spellbook` nel gruppo "Sessione") con i 339 incantesimi SRD 5.2.1 in italiano e inglese: ricerca, filtri (livello, scuola, classe, tipo), raggruppamento, dettaglio. Dalla scheda si aggiunge un incantesimo con un clic e il suo nome nella scheda e nel dock apre il libro sul dettaglio (`dnd:open-spell`). Preferiti per personaggio. Gli incantesimi aggiunti a mano sono descritti nella sezione successiva. Le variabili `--c-binding`/`--c-binding-edge` colorano la copertina.
+
+**File:** `src/logic/spellBook.js`, `src/ui/SpellBookUI.js`, `src/utils/spellData.js`, `styles/spellbook.css`, `data/spells-2024.json`, `scripts/build-spells.py`, `test/spellBook.html`; `CharacterSheet.toggleSpellFavorite`; `src/views/sheet.js` (chiama `refreshMarks`).
+
+**Firebase paths:** `characters/{uid}/{charId}/spellFavorites/{key}: true`. Il libro non ha altri nodi propri (gli incantesimi aggiunti stanno in `sessions/{code}/customSpells`).
+
+**Invarianti:**
+- Il libro non viene mai ridisegnato dal listener di sessione: l'unica reazione è `refreshCustom` (vedi sotto). Il listener di scheda chiama solo `refreshMarks`, che tocca soltanto le classi (stelle, "sulla scheda"), mai l'innerHTML: ricerca, scroll e dettaglio restano.
+- Personaggio attivo secondo `activeCharacter` (`SpellBookUI.js`): vale solo se il libro è aperto dalla scheda, o dal combattimento con una scheda che corrisponde al proprio combattente (`sheetMatchesCombatant`); altrimenti niente stelle né "aggiungi alla scheda" (es. master senza scheda, libreria in home).
+- I preferiti sono della scheda (per personaggio, non per utente): personaggi diversi dello stesso uid hanno stelle separate.
+- Nel repo stanno solo gli incantesimi SRD (CC-BY, attribuzione in `CREDITS.md`); i testi non-SRD si aggiungono come incantesimi aggiunti.
+- Per rigenerare i dati si rilancia `python3 scripts/build-spells.py <pdf-it> [<pdf-en>]` (esce con codice diverso da 0 se gli abbinati non sono 339); il JSON è un artefatto committato.
+- Colori delle scuole in `SCHOOLS` (dati, non tema).
 
 ---
 
