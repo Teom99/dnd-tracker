@@ -49,6 +49,8 @@ const SOLID = {
   'square': 'M144 144h224v224H144z',
   'circle': 'M256 256m-120 0a120 120 0 1 0 240 0a120 120 0 1 0-240 0',
   'fill':   'M96 96h320v320H96z',
+  // freccia piena e spessa verso l'alto (Sali di livello)
+  'level-up': 'M256 40L456 248H344v224H168V248H56z',
 };
 
 // Di servizio: tracciati a tratto (stroke 40, estremità tonde)
