@@ -81,6 +81,10 @@ check('HP max: il proprietario del famiglio', combatantView(fiuto, P1, M).canEdi
 check('CA: il master di una creatura sì', combatantView(goblin, M, M).canEditAc, true);
 check('CA: il proprietario di un PG no (viene dalla scheda)', combatantView(lyra, P1, M).canEditAc, false);
 check('CA: il proprietario del famiglio sì', combatantView(fiuto, P1, M).canEditAc, true);
+check('condizioni: un altro giocatore sul PG altrui', combatantView(lyra, P2, M).canEditConditions, true);
+check('condizioni: un giocatore su una creatura', combatantView(goblin, P1, M).canEditConditions, true);
+check('condizioni: il master', combatantView(lyra, M, M).canEditConditions, true);
+check('condizioni non aprono il resto: ispirazione/HP restano del proprietario', combatantView(lyra, P2, M).canEdit, false);
 
 group('accenni sulla salute');
 check('senza PV temp la barra è la vita su HP max', hpBarSegments(20, 40, 0), { hp: 0.5, temp: 0 });

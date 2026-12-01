@@ -303,6 +303,7 @@ export class Session {
       target: meta.target ?? null,
       amount: Number.isFinite(meta.amount) ? meta.amount : null,
       roll: meta.roll ?? null,
+      condition: typeof meta.condition === 'string' ? meta.condition : null,   // solo type 'condition'
       createdByUid: this.currentUid,
       timestamp: serverTimestamp(),
       clientTimestamp: Date.now()

@@ -756,6 +756,10 @@ body.is-master .fight-card { cursor: pointer; }
 .log-ico { display: inline-flex; vertical-align: -.2em; margin-right: 5px; color: var(--c-mute); }
 .log-entry--dmg .log-ico  { color: var(--c-foe); }
 .log-entry--heal .log-ico { color: var(--c-pc); }
+/* Condizione messa/tolta: icona e chip nel colore della condizione (--c sul contenitore, dalla tabella CONDITIONS) */
+.log-entry--cond .log-ico { color: var(--c); }
+.log-cond { display: inline-flex; vertical-align: .05em; margin: 0 1px; padding: 0 7px; font-size: 12.5px; line-height: 1.55; }
+.log-cond--off { opacity: .6; text-decoration: line-through; text-decoration-color: var(--c); }
 .log-entry--turn { background: var(--c-paper-lo); padding-inline: 8px; border-radius: 3px; font-weight: 700; color: var(--c-heading); }
 .log-entry--turn .log-ico { color: var(--c-gold); }
 

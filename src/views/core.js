@@ -9,6 +9,7 @@ import * as NotesPop     from '../ui/NotesPop.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
 import * as SpellBookUI  from '../ui/SpellBookUI.js';
 import { state }         from '../utils/state.js';
+import { conditionLogMessage } from '../logic/conditionLog.js';
 import { ROMAN }         from '../logic/actionLink.js';
 
 export function initCombatManagers(code) {
@@ -96,7 +97,15 @@ export function openConditionModal(combatantId, conditionsObj) {
   UI.renderConditionModal(
     combatantId,
     active,
-    (id, cond) => state.combatantManager.toggleCondition(id, cond)
+    async (id, cond) => {
+      const added = await state.combatantManager.toggleCondition(id, cond);
+      if (added === null) return;
+      // Chiunque cambia le condizioni di chiunque: il diario dice chi ha cambiato cosa (scritto qui, nell'azione,
+      // mai nel listener). Il colore lo mette chi disegna il diario, dal nome della condizione.
+      const actor  = state.session?.isMaster ? 'Il master' : (state.snapshot?.combatants?.[state.myCombatantId]?.name ?? 'Qualcuno');
+      const target = state.snapshot?.combatants?.[id]?.name ?? 'qualcuno';
+      await state.session.addLogEvent(conditionLogMessage({ actor, target, condition: cond, added }), 'condition', { actor, target, condition: cond });
+    }
   );
 }
 

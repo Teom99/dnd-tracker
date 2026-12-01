@@ -9,6 +9,7 @@ import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 import { XP_THRESHOLDS, sheetMatchesCombatant } from '../logic/sheetView.js';
 import { actionOptions, matchAction, slotChoices, spellDetail, attackDetail, ROMAN } from '../logic/actionLink.js';
 import { safeSceneUrl, sceneAction } from '../logic/sceneView.js';
+import { splitOnCondition } from '../logic/conditionLog.js';
 
 let _prevSceneUrl = null;   // ultima scena vista da questo client (vedi renderScene)
 
@@ -296,6 +297,7 @@ const LOG_KINDS = {
   turn:   { icon: 'd20',    cls: 'log-entry--turn' },
   roll:   { icon: 'd20',    cls: 'log-entry--roll' },
   undo:   { icon: 'undo',   cls: '' },
+  condition: { icon: 'star', cls: 'log-entry--cond' },
   other:  { icon: 'scroll', cls: '' },
 };
 
@@ -330,7 +332,16 @@ export function renderLogs(logsObj) {
     const d  = new Date(log.timestamp);
     const ts = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
-    entry.innerHTML = `<time>${ts}</time><div><span class="log-ico">${icon(kind.icon, { size: 14 })}</span>${escapeHtml(log.message)}</div>`;
+    // Condizione: icona e nome nel colore della condizione (dalla tabella CONDITIONS, mai dal log: il nome
+    // si accetta solo se è uno di quelli noti). Tolta = chip spenta.
+    const cond = log.type === 'condition' ? CONDITIONS.find(x => x.name === log.condition) : null;
+    const parts = cond ? splitOnCondition(log.message, cond.name, log.actor) : null;
+    if (cond && parts) {
+      const off = / ha tolto $/.test(parts[0]) ? ' log-cond--off' : '';
+      entry.innerHTML = `<time>${ts}</time><div style="--c:${cond.color};"><span class="log-ico">${icon(kind.icon, { size: 14 })}</span>${escapeHtml(parts[0])}<span class="chip log-cond${off}" style="--c:${cond.color};"><i></i>${escapeHtml(parts[1])}</span>${escapeHtml(parts[2])}</div>`;
+    } else {
+      entry.innerHTML = `<time>${ts}</time><div><span class="log-ico">${icon(kind.icon, { size: 14 })}</span>${escapeHtml(log.message)}</div>`;
+    }
     logContainer.appendChild(entry);
   });
 
@@ -548,7 +559,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
     const isKO          = c.hpCurrent === 0;
     // Cosa può vedere/modificare questo utente: stesse regole della riga dell'iniziativa
     const { isMaster, isCreature, isPet, isOwnCard, isOwnPet, canEdit,
-            showFullHp, showHint, canEditMaxHp, canEditAc, ac, acVisible } = combatantView(c, myUid, masterUid, acMap);
+            showFullHp, showHint, canEditMaxHp, canEditAc, canEditConditions, ac, acVisible } = combatantView(c, myUid, masterUid, acMap);
     const hpPercent     = c.hpMax > 0 ? (c.hpCurrent / c.hpMax) * 100 : 0;
     const conditions    = c.conditions ? Object.keys(c.conditions) : [];
     const hpClass       = hpPercent <= 25 ? 'hp-critical' : hpPercent <= 50 ? 'hp-low' : '';
@@ -730,7 +741,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
 
       <div class="fc-controls">
         <button class="btn btn--ghost btn--sm insp-btn${c.inspiration ? ' active' : ''}" data-id="${c.id}" data-action="toggle-inspiration" title="${canEdit ? (c.inspiration ? 'Rimuovi ispirazione' : 'Concedi ispirazione') : (c.inspiration ? 'Ha ispirazione' : 'Nessuna ispirazione')}"${canEdit ? '' : ' disabled'}>${icon('star', { size: 14 })}<span class="lbl">Ispirazione</span></button>
-        ${canEdit ? `<button class="btn btn--ghost btn--sm" data-id="${c.id}" data-action="open-conditions" style="font-size:9.5px;">${icon(conditions.length > 0 ? 'edit' : 'plus', { size: 14 })}<span class="lbl">Condizioni</span></button>` : ''}
+        ${canEditConditions ? `<button class="btn btn--ghost btn--sm" data-id="${c.id}" data-action="open-conditions" style="font-size:9.5px;">${icon(conditions.length > 0 ? 'edit' : 'plus', { size: 14 })}<span class="lbl">Condizioni</span></button>` : ''}
         ${isMaster && isCreature ? `
           <div class="faction-switch">
             <button class="faction-btn evil ${(c.faction || 'evil') === 'evil' ? 'active' : ''}" data-id="${c.id}" data-action="set-faction" data-faction="evil">Avv.</button>
