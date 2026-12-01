@@ -1,6 +1,7 @@
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { combatantView, healthHintKey, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { icon } from './icons.js';
+import { state } from '../utils/state.js';
 import { spellKeyLookup, preloadSpellData } from '../utils/spellData.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 
@@ -120,7 +121,15 @@ export function renderScene(sceneImageUrl, sceneImageName) {
   if (url.startsWith('data:')) link.removeAttribute('href');   // Chrome blocca la navigazione verso data:
   else link.href = url;
   if (title) title.textContent = sceneImageName ? `Scena · ${sceneImageName}` : 'Scena';
-  if (action === 'open') { modal.classList.remove('hidden'); document.getElementById('btn-close-scene')?.focus(); }
+  if (action === 'open') {
+    modal.classList.remove('hidden');
+    // Non rubare il fuoco a chi sta scrivendo nel libro o in un foglio: solo se il fuoco è libero o nella mappa
+    const ae = document.activeElement;
+    const free = !ae || ae === document.body || !!ae.closest?.('#view-combat');
+    if (free && !state.ui?.spellbookOpen && !document.querySelector('.sheet-dialog')) {
+      document.getElementById('btn-close-scene')?.focus();
+    }
+  }
 }
 
 export function openSceneLocally()  {

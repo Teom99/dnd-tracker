@@ -5,20 +5,24 @@ import { state } from '../utils/state.js';
 import { icon } from './icons.js';
 import {
   SCHOOLS, CLASSES, CAST_TYPES, levelLabel, spellName, otherName, filterSpells, facetCounts,
-  groupSpells, textFor, formatDesc, sheetSpellIndex,
+  groupSpells, textFor, formatDesc, sheetSpellIndex, bookCharacter,
 } from '../logic/spellBook.js';
-import { sheetMatchesCombatant } from '../logic/sheetView.js';
 import { askConfirm } from './dialogs.js';
 import { loadSpellData, allSpells } from '../utils/spellData.js';
 import * as SpellFormUI from './SpellFormUI.js';
 
 const PREFS_KEY = 'dnd-spellbook';
 const MOBILE = '(max-width: 720px)';
-const ATTRIBUTION = 'Contiene materiale del System Reference Document 5.2.1 di Wizards of the Coast LLC, licenza CC-BY-4.0';
+const LINK = (href, txt) => `<a href="${href}" target="_blank" rel="noopener">${txt}</a>`;
+const CC = 'https://creativecommons.org/licenses/by/4.0/', SRD = 'https://www.dndbeyond.com/srd';
+// Attribuzione CC-BY-4.0: testo fisso (nessun dato esterno), con i link alla licenza e al documento
+const attribution = (lang) => (lang === 'en'
+  ? `Contains material from the ${LINK(SRD, 'System Reference Document 5.2.1')} by Wizards of the Coast LLC, licensed ${LINK(CC, 'CC-BY-4.0')}. Texts reformatted.`
+  : `Contiene materiale del ${LINK(SRD, 'System Reference Document 5.2.1')} di Wizards of the Coast LLC, licenza ${LINK(CC, 'CC-BY-4.0')}. Testi riformattati.`);
 
 const T = {
   it: {
-    title: 'Libro degli incantesimi', search: 'Cerca un incantesimo', searchPh: 'Cerca (premi /)',
+    theChar: 'il personaggio', title: 'Libro degli incantesimi', search: 'Cerca un incantesimo', searchPh: 'Cerca (premi /)',
     filters: 'Filtri', cls: 'Classe', lvl: 'Livello', sch: 'Scuola', cast: 'Tempo di lancio', props: 'Proprietà',
     conc: 'Concentrazione', rit: 'Rituale', group: 'Raggruppa per', reset: 'Azzera filtri',
     gLevel: 'Livello', gSchool: 'Scuola', gClass: 'Classe', gNone: 'Nessuno',
@@ -46,6 +50,7 @@ const T = {
     discTitle: 'Scartare le modifiche?', discText: 'Le modifiche non salvate andranno perse.', discOk: 'Scarta',
   },
   en: {
+    theChar: 'the character',
     title: 'Spell Book', search: 'Search a spell', searchPh: 'Search (press /)',
     filters: 'Filters', cls: 'Class', lvl: 'Level', sch: 'School', cast: 'Casting time', props: 'Properties',
     conc: 'Concentration', rit: 'Ritual', group: 'Group by', reset: 'Clear filters',
@@ -121,16 +126,12 @@ export function loaded() { return allSpells(); }
 // (il master, o chi è rimasto con una scheda vecchia, non ha un personaggio attivo).
 function activeCharacter() {
   const sheet = state.sheet;
-  if (!sheet) return null;
-  const from = modal()?.dataset.from;
-  const ok = from === 'sheet'
-    || (from === 'combat' && sheetMatchesCombatant({
-      combatantCharId: state.snapshot?.combatants?.[state.myCombatantId]?.charId,
-      sheetCharId: sheet._charId,
-    }));
-  if (!ok) return null;
+  if (!bookCharacter({
+    from: modal()?.dataset.from, hasSheet: !!sheet, sheetCharId: sheet?._charId,
+    combatantCharId: state.snapshot?.combatants?.[state.myCombatantId]?.charId,
+  })) return null;
   const data = state.sheetData || {};
-  return { sheet, data, name: data.characterName || 'il personaggio' };
+  return { sheet, data, name: data.characterName || t().theChar };
 }
 
 const inSession = SpellFormUI.inSession;
@@ -176,7 +177,7 @@ function build() {
             <button type="button" id="sb-close" class="btn btn--ghost btn--sm btn--icon">${icon('close')}</button>
           </div>
           <section class="sb-detail" id="sb-detail"></section>
-          <footer class="sb-foot">${esc(ATTRIBUTION)}</footer>
+          <footer class="sb-foot" id="sb-foot">${attribution(_lang)}</footer>
         </div>
       </div>
     </div>`;
@@ -246,6 +247,7 @@ function applyLang() {
   $('sb-add-custom').querySelector('.lbl').textContent = tt.addSpell;
   const close = $('sb-close'); close.setAttribute('aria-label', tt.close); close.title = tt.close;
   $('sb-list').setAttribute('aria-label', tt.title);
+  $('sb-foot').innerHTML = attribution(_lang);
 }
 
 // ── filtri ───────────────────────────────────────────────────────────────
@@ -286,8 +288,12 @@ function syncFilters(visibleCount, cx) {
 
 // ── lista ────────────────────────────────────────────────────────────────
 
+// Azione/bonus/reazione hanno un'etichetta propria; minuti, ore e "altro" mostrano il tempo vero dell'incantesimo
+// (il filtro raggruppa per "Minuti"/"Ore", ma una riga da 10 minuti non deve dire "1 minuto").
 function castShort(s) {
-  return s.castType === 'other' ? (s[_lang]?.castingTime || s[_lang === 'it' ? 'en' : 'it']?.castingTime || CAST_TYPES.other[_lang]) : CAST_TYPES[s.castType]?.[_lang] || '';
+  if (['action', 'bonus', 'reaction'].includes(s.castType)) return CAST_TYPES[s.castType][_lang];
+  const own = (s[_lang]?.castingTime || s[_lang === 'it' ? 'en' : 'it']?.castingTime || '').split(',')[0].trim();
+  return own || CAST_TYPES[s.castType]?.[_lang] || '';
 }
 
 const starIcon = (on) => icon(on ? 'star' : 'star-outline', { size: 20 });
@@ -303,7 +309,7 @@ function rowHtml(s, cx, withStar) {
     + (s.ritual ? `<span class="sb-flag">${icon('ritual', { size: 15, title: tt.ritual })}</span>` : '');
   return `<div class="sb-item${withStar ? ' has-star' : ''}" data-key="${esc(s.key)}"${onSheet ? ' data-onsheet' : ''}>
   <button type="button" class="sb-row" data-key="${esc(s.key)}" style="--sb-school:${sch?.color || 'currentColor'}"${s.key === _sel ? ' aria-current="true"' : ''}>
-    <span class="sb-ico">${sch ? icon('sch-' + s.school, { size: 22 }) : ''}</span>
+    <span class="sb-ico">${sch ? icon('sch-' + s.school, { size: 22, title: sch[_lang] }) : ''}</span>
     <span class="sb-name"><span class="sb-nm">${esc(spellName(s, _lang))}</span>${sub ? `<span class="sb-sub">${esc(sub)}</span>` : ''}</span>
     <span class="sb-meta"><span class="sb-lv">${esc(tt.levelShort(s.level))}</span><span class="sb-ct">${esc(castShort(s))}</span></span>
     <span class="sb-flags">${flags}</span>
@@ -470,7 +476,10 @@ async function removeFromSheet(key) {
     const cur = activeCharacter();
     const idx = cur && sheetSpellIndex(cur.data, _all).get(key);   // ricontrolla: nel frattempo può essere cambiata
     if (!idx) return;
-    if (idx.level === 0) await cur.sheet.removeCantrip(idx.id); else await cur.sheet.removeSpell(idx.level, idx.id);
+    // tutte le copie: la stessa magia può comparire due volte sulla scheda e "Sulla scheda" non deve restare acceso
+    for (const e of idx.entries) {
+      if (e.level === 0) await cur.sheet.removeCantrip(e.id); else await cur.sheet.removeSpell(e.level, e.id);
+    }
   } catch (e) { console.error(e); flashError(); }
   finally { _busy.delete(key); paintActions(); refocusActions(); }
 }
@@ -582,7 +591,7 @@ export async function open({ spellKey, from } = {}) {
   if (!_built) { readPrefs(); build(); init(); }
   if (state.ui.spellbookOpen) {
     if (_loading) { if (spellKey) _pendingKey = spellKey; return; }   // si mostra appena il libro è caricato
-    if (spellKey && _all.some((s) => s.key === spellKey)) guarded(() => selectSpell(spellKey));
+    if (spellKey && _all.some((s) => s.key === spellKey)) guarded(() => { setFilters(false); selectSpell(spellKey); });
     return;
   }
   _opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -720,11 +729,18 @@ function resetFilters() {
   $('sb-q').value = '';
   renderList();
   $('sb-list').scrollTop = 0;
+  // il bottone "Azzera" si disabilita (o sparisce con la lista vuota): il fuoco passa alla ricerca,
+  // o al "Mostra" del foglio filtri sul telefono, dove la tastiera coprirebbe la lista
+  (isMobile() && frame().dataset.filters === 'open' ? $('sb-filter-apply') : $('sb-q'))?.focus({ preventScroll: true });
 }
+
+let _downOnVeil = false;
 
 function onClick(e) {
   const m = modal();
-  if (e.target === m) { close(); return; }
+  // il velo chiude solo se anche il mousedown è partito dal velo (come dialogs.js): un trascinamento
+  // di selezione che finisce fuori dal foglio non deve chiudere il libro
+  if (e.target === m) { const ok = _downOnVeil; _downOnVeil = false; if (ok) close(); return; }
   const tgt = e.target.closest('button');
   if (!tgt || !m.contains(tgt)) return;
   if (tgt.id === 'sb-close') { close(); return; }
@@ -822,6 +838,7 @@ export function init() {
   const m = modal();
   if (!m || m._sbBound) return;
   m._sbBound = true;
+  m.addEventListener('mousedown', (e) => { _downOnVeil = e.target === m; });
   m.addEventListener('click', onClick);
   m.addEventListener('input', onInput);
   document.addEventListener('keydown', onKey, true);

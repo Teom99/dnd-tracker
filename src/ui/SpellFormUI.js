@@ -175,6 +175,10 @@ async function submit() {
   setBusy(true);
   try {
     const newId = await new SpellBookStore(state.db, state.session.code).saveCustom(id, payload, authorName());
+    if (newId == null) {   // eliminato da un altro giocatore mentre si modificava: la transazione non l'ha fatto rinascere
+      if (_form === fm) { setBusy(false); $('sf-err').textContent = tt.gone; }
+      return;
+    }
     if (!state.customSpells?.[newId]) {   // l'eco locale di Firebase non è ancora arrivata: la anticipo
       state.customSpells = { ...state.customSpells, [newId]: { ...payload, createdByName: payload.createdByName ?? authorName(), updatedByName: authorName() } };
     }

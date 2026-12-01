@@ -5,6 +5,7 @@ import { state }          from '../utils/state.js';
 import { openConditionModal, removeCombatant, rememberHpAction } from './core.js';
 import { askConfirm } from '../ui/dialogs.js';
 import * as SpellBookUI from '../ui/SpellBookUI.js';
+import { preloadSpellData } from '../utils/spellData.js';
 import { LevelUp }   from '../logic/LevelUp.js';
 import { LevelUpUI } from '../ui/LevelUpUI.js';
 import { readSheetTab, saveSheetTab, SHEET_TABS, xpSyncAction, sheetMatchesCombatant, tempHpSource } from '../logic/sheetView.js';
@@ -407,6 +408,7 @@ export function openCharacterSheet() {
   applySheetTab(readSheetTab());
   refreshSessionDerived();
   document.body.classList.add('sheet-only');
+  preloadSpellData();   // la scheda ora si vede: i nomi degli incantesimi diventano link appena arriva il JSON
   UI.showView('view-combat');
 }
 
@@ -428,6 +430,7 @@ export async function openLibrarySheet(charId) {
     setupSheetListener();
     state.sheetReturnView = 'view-home';
     document.body.classList.add('has-sheet', 'sheet-only');
+    preloadSpellData();
     SheetUI.populateSheet(state.sheetData);
     SheetUI.renderSpellSlots(state.sheetData?.spellSlots, (lvl, count) => state.sheet.setSpellSlotsUsed(lvl, count), (lvl, val) => state.sheet.setSpellSlotsMax(lvl, val));
     SheetUI.renderAttacks(state.sheetData?.attacks, state.sheetData, (id) => state.sheet.removeAttack(id));

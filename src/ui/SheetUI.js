@@ -323,13 +323,17 @@ function openSpellFrom(e) {
   return true;
 }
 
+// Il JSON degli incantesimi serve solo a chi vede la scheda (body.sheet-only): in combattimento la scheda
+// nascosta si ridisegna a ogni snapshot ma non deve scaricarlo. All'apertura precarica sheet.js.
+const preloadIfVisible = () => { if (document.body.classList.contains('sheet-only')) preloadSpellData(); };
+
 // ─── Cantrips ────────────────────────────────────────────────────────────────
 
 export function renderCantrips(cantrips, onRemove) {
   const container = document.getElementById('cantrips-list');
   if (!container) return;
   const entries = Object.entries(cantrips || {});
-  preloadSpellData();
+  preloadIfVisible();
   const keyOf = spellKeyLookup({ cantrips });
   if (entries.length === 0) {
     container.innerHTML = '<p class="empty-hint">Nessun trucchetto.</p>';
@@ -355,7 +359,7 @@ export function renderSpellsByLevel(spells, onRemove, onTogglePrepared, onAddSpe
   const container = document.getElementById('spells-by-level');
   if (!container) return;
   const focusSnap = captureFocusState(container);   // il form "Aggiungi" si ricrea a ogni snapshot della scheda
-  preloadSpellData();
+  preloadIfVisible();
   const keyOf = spellKeyLookup({ spells });
   container.innerHTML = SPELL_LEVELS.map(lvl => {
     const levelSpells = spells?.[lvl] || {};

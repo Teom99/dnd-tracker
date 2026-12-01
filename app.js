@@ -1645,7 +1645,7 @@ function _startListening() {
       const custom = data.customSpells || {};
       const json = JSON.stringify(custom);
       state.customSpells = custom;
-      if (json !== _lastCustomSpellsJson) { _lastCustomSpellsJson = json; SpellBookUI.refreshCustom(); }
+      if (json !== _lastCustomSpellsJson) { _lastCustomSpellsJson = json; SpellBookUI.refreshCustom(); refreshSpellLinks(); }
     }
 
     UI.renderLogs(data.logs || {});

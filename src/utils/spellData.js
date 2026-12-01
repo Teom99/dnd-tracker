@@ -41,6 +41,8 @@ export function spellKeyLookup(sheetData) {
   const all = allSpells();
   if (!all) return () => null;
   const rev = new Map();
-  for (const [key, v] of sheetSpellIndex(sheetData, all)) if (v.id != null) rev.set(`${v.level}/${v.id}`, key);
+  for (const [key, v] of sheetSpellIndex(sheetData, all)) {
+    for (const e of v.entries) if (e.id != null) rev.set(`${e.level}/${e.id}`, key);
+  }
   return (level, id) => rev.get(`${Number(level)}/${id}`) || null;
 }

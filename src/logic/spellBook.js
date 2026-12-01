@@ -1,16 +1,18 @@
 // Logica pura del Libro degli incantesimi: etichette, filtri, gruppi, abbinamento con la scheda,
 // sanificazione degli incantesimi personali, formattazione del testo. Niente DOM, niente Firebase.
-// I colori delle scuole sono dati (eccezione ai letterali), a tono medio: leggibili su carta e su notte.
+// I colori delle scuole sono dati (eccezione ai letterali), a tono medio: almeno 3:1 sulla carta chiara e sulla notte (verificato col contrasto WCAG).
+
+import { sheetMatchesCombatant } from './sheetView.js';
 
 export const SCHOOLS = {
   abjuration:    { it: 'Abiurazione',   en: 'Abjuration',    color: '#4f7fb8' },
-  conjuration:   { it: 'Evocazione',    en: 'Conjuration',   color: '#b8893a' },
+  conjuration:   { it: 'Evocazione',    en: 'Conjuration',   color: '#a17833' },
   divination:    { it: 'Divinazione',   en: 'Divination',    color: '#8a6fb5' },
-  enchantment:   { it: 'Ammaliamento',  en: 'Enchantment',   color: '#c0668f' },
+  enchantment:   { it: 'Ammaliamento',  en: 'Enchantment',   color: '#be618b' },
   evocation:     { it: 'Invocazione',   en: 'Evocation',     color: '#c1553f' },
-  illusion:      { it: 'Illusione',     en: 'Illusion',      color: '#5aa0a8' },
-  necromancy:    { it: 'Necromanzia',   en: 'Necromancy',    color: '#5f9a63' },
-  transmutation: { it: 'Trasmutazione', en: 'Transmutation', color: '#a0803f' },
+  illusion:      { it: 'Illusione',     en: 'Illusion',      color: '#4c8990' },
+  necromancy:    { it: 'Necromanzia',   en: 'Necromancy',    color: '#568c5a' },
+  transmutation: { it: 'Trasmutazione', en: 'Transmutation', color: '#997a3c' },
 };
 
 export const CLASSES = {
@@ -28,8 +30,8 @@ export const CAST_TYPES = {
   action:   { it: 'Azione',        en: 'Action' },
   bonus:    { it: 'Azione bonus',  en: 'Bonus action' },
   reaction: { it: 'Reazione',      en: 'Reaction' },
-  minute:   { it: '1 minuto',      en: '1 minute' },
-  hour:     { it: '1 ora o più',   en: '1 hour or more' },
+  minute:   { it: 'Minuti',        en: 'Minutes' },
+  hour:     { it: 'Ore',           en: 'Hours' },
   other:    { it: 'Altro',         en: 'Other' },
 };
 
@@ -125,9 +127,13 @@ export function sheetSpellIndex(sheetData, spells) {
     }
   }
   const out = new Map();
+  // `level`/`id` = la prima voce; `entries` = tutte (la stessa magia può comparire due volte sulla scheda)
   const put = (name, level, id) => {
     const key = byName.get(normalize(name));
-    if (key && !out.has(key)) out.set(key, { level, id: id ?? null });
+    if (!key) return;
+    const e = { level, id: id ?? null };
+    if (out.has(key)) out.get(key).entries.push(e);
+    else out.set(key, { ...e, entries: [e] });
   };
   const d = sheetData || {};
   for (const [id, name] of Object.entries(d.cantrips || {})) {
@@ -158,6 +164,10 @@ function sanitizeLang(raw) {
   };
 }
 
+const SAVE_KEYS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing',
+  'poison', 'psychic', 'radiant', 'slashing', 'thunder'];
+
 export function sanitizeCustomSpell(id, raw) {
   if (!raw || typeof raw !== 'object') return null;
   const level = typeof raw.level === 'string' && raw.level.trim() !== '' ? Number(raw.level) : raw.level;
@@ -179,10 +189,10 @@ export function sanitizeCustomSpell(id, raw) {
     concentration: !!raw.concentration,
     components: { v: !!c.v, s: !!c.s, m: !!c.m },
     attack: !!raw.attack,
-    save: typeof raw.save === 'string' ? raw.save.slice(0, 120) : null,
+    save: typeof raw.save === 'string' && SAVE_KEYS.includes(raw.save) ? raw.save : null,
     createdByName: str(raw.createdByName, 80),
     updatedByName: str(raw.updatedByName, 80),
-    damageTypes: Array.isArray(raw.damageTypes) ? raw.damageTypes.filter(x => typeof x === 'string').map(x => x.slice(0, 40)).slice(0, 20) : [],
+    damageTypes: Array.isArray(raw.damageTypes) ? raw.damageTypes.filter(x => typeof x === 'string' && DAMAGE_TYPES.includes(x)).slice(0, 20) : [],
     it, en,
   };
 }
@@ -245,4 +255,19 @@ export function formLang(spell, preferred) {
   if (!spell || hasLangText(spell, preferred)) return preferred;
   const other = preferred === 'it' ? 'en' : 'it';
   return hasLangText(spell, other) ? other : preferred;
+}
+
+// Updater della transazione di modifica di un incantesimo aggiunto: undefined (= annulla) se il record non c'è
+// più, perché la modifica non deve far rinascere ciò che un altro giocatore ha eliminato.
+export function applyCustomEdit(current, next) {
+  if (current === null || current === undefined || typeof current !== 'object') return undefined;
+  return next;
+}
+
+// Il libro agisce su un personaggio? Dalla scheda: se ce n'è una aperta. Dal combattimento: solo se la scheda
+// aperta è quella del PROPRIO combattente (il master, o chi è rimasto con una scheda vecchia, non ce l'ha).
+export function bookCharacter({ from, hasSheet, sheetCharId, combatantCharId } = {}) {
+  if (!hasSheet) return false;
+  if (from === 'sheet') return true;
+  return from === 'combat' && sheetMatchesCombatant({ combatantCharId, sheetCharId });
 }
