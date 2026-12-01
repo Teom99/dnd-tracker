@@ -36,3 +36,22 @@ segue il tema) e private dello sfondo.
 | `dragon` | dragon-head | Lorc |
 
 Le icone di servizio (annulla, cestino, zoom, menu, gomma, …) sono disegnate per questo progetto.
+
+## Incantesimi
+
+I testi degli incantesimi (`data/spells-2024.json`) provengono dal System Reference Document 5.2.1
+di Wizards of the Coast, nelle edizioni inglese e italiana, e sono usati secondo i termini della
+licenza [Creative Commons Attribution 4.0 International (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/).
+
+Quest'opera include materiale tratto dal System Reference Document 5.2.1 ("SRD 5.2.1") di Wizards of the
+Coast LLC, disponibile all'indirizzo https://www.dndbeyond.com/srd. Il SRD 5.2.1 è concesso in licenza ai
+sensi della licenza di attribuzione 4.0 Internazionale di Creative Commons, disponibile all'indirizzo
+https://creativecommons.org/licenses/by/4.0/legalcode.
+
+This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the
+Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative
+Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+I dati inglesi sono passati da [open5e](https://open5e.com) (API v2, documento `srd-2024`) e, dove
+open5e ha dei buchi, completati col PDF inglese ufficiale; il testo italiano è estratto dal PDF
+italiano ufficiale. Il file si rigenera con `scripts/build-spells.py`.
