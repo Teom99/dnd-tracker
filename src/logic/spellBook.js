@@ -199,6 +199,7 @@ function escapeHtml(s) {
 }
 
 const inline = (s) => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+const SEP_ROW = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
 const cells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
 
 export function formatDesc(text) {
@@ -217,7 +218,8 @@ export function formatDesc(text) {
       } else if (/^\s*\|/.test(line)) {
         const rows = [];
         while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
-        const data = rows.filter(r => !/^\s*\|[\s:|-]+\|?\s*$/.test(r) || !/-/.test(r)).map(cells);
+        const data = rows.filter(r => !SEP_ROW.test(r)).map(cells);
+        if (!data.length) continue;
         const [head, ...rest] = data;
         html.push('<table><tr>' + head.map(c => `<th>${inline(c)}</th>`).join('') + '</tr>'
           + rest.map(r => '<tr>' + r.map(c => `<td>${inline(c)}</td>`).join('') + '</tr>').join('') + '</table>');

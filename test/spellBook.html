@@ -114,6 +114,7 @@ check('Fireball livello 3', idx.get('srd-2024_fireball').level, 3);
 check('Fireball id scheda', idx.get('srd-2024_fireball').id, 'x');
 const idx2 = sheetSpellIndex({ spells: { 3: { x: { name: 'palla di fuoco' } } } }, fx);
 check('nome IT riconosciuto', idx2.has('srd-2024_fireball'), true);
+check('FIREBALL maiuscolo', sheetSpellIndex({ spells: { 3: { x: { name: 'FIREBALL' } } } }, fx).has('srd-2024_fireball'), true);
 check('scheda vuota/null', [sheetSpellIndex(null, fx).size, sheetSpellIndex({}, fx).size], [0, 0]);
 
 group('sanitizeCustomSpell');
@@ -136,6 +137,10 @@ check('paragrafi e grassetto', formatDesc('A **b**\n\nC'), '<p>A <strong>b</stro
 check('lista', formatDesc('- uno\n- due'), '<ul><li>uno</li><li>due</li></ul>');
 const tb = formatDesc('| A | B |\n|---|---|\n| 1 | 2 |');
 check('tabella', [(tb.match(/<th>/g) || []).length, (tb.match(/<td>/g) || []).length, tb.includes('---')], [2, 2, false]);
+check('iniezione escapata', formatDesc('<img src=x onerror=alert(1)>').includes('&lt;img'), true);
+check('tabella di soli separatori: nessun errore', [formatDesc('|---|'), formatDesc('|---|---|')], ['', '']);
+const td = formatDesc('| a | - |');
+check('riga con trattino resta dato', [(td.match(/<th>/g) || []).length, td.includes('<th>-</th>')], [2, true]);
 check('stringa vuota/non stringa', [formatDesc(''), formatDesc(null)], ['', '']);
 
 group('levelLabel e textFor');
