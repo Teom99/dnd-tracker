@@ -27,7 +27,7 @@ export function detachSessionListeners() {
 
 export function exitToHome(errorMessage) {
   closeAllSheets();
-  SpellBookUI.close();
+  SpellBookUI.close({ force: true });
   document.dispatchEvent(new CustomEvent('dnd:reset-draw-history'));   // la pila undo vive in logic/grid.js (niente import circolare)
   state.gridEditMode = false;
   state.drawMode     = false;

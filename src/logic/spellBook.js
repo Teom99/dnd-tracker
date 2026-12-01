@@ -234,3 +234,15 @@ export function formatDesc(text) {
   }
   return html.join('');
 }
+
+// Il modulo di modifica si apre nella lingua attiva, salvo che l'incantesimo non abbia testo in quella lingua:
+// allora si apre nella sua, così i campi non risultano vuoti.
+export function hasLangText(spell, lang) {
+  const l = spell?.[lang];
+  return !!l && Object.values(l).some((v) => typeof v === 'string' && v.trim() !== '');
+}
+export function formLang(spell, preferred) {
+  if (!spell || hasLangText(spell, preferred)) return preferred;
+  const other = preferred === 'it' ? 'en' : 'it';
+  return hasLangText(spell, other) ? other : preferred;
+}

@@ -27,7 +27,7 @@
 
 <script type="module">
 import * as SB from '../src/logic/spellBook.js';
-const { SCHOOLS, CLASSES, CAST_TYPES, levelLabel, normalize, spellName, otherName, filterSpells, facetCounts, groupSpells, sheetSpellIndex, sanitizeCustomSpell, textFor, formatDesc } = SB;
+const { SCHOOLS, CLASSES, CAST_TYPES, levelLabel, normalize, spellName, otherName, filterSpells, facetCounts, groupSpells, sheetSpellIndex, sanitizeCustomSpell, textFor, formatDesc, formLang, hasLangText } = SB;
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
 const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
@@ -157,6 +157,13 @@ check('textFor fallback', textFor({ it: { desc: '' }, en: { desc: 'hi' } }, 'it'
 check('textFor normale', textFor({ it: { desc: 'ciao' }, en: { desc: 'hi' } }, 'it'), { lang: 'it', fallback: false });
 check('spellName/otherName', [spellName(fx[0], 'en'), otherName(fx[0], 'en'), otherName({ it: { name: 'A' }, en: { name: 'A' } }, 'it')], ['Fireball', 'Palla di Fuoco', null]);
 check('etichette', [SCHOOLS.abjuration.it, CLASSES.sorcerer.it, CAST_TYPES.bonus.it, Object.keys(CAST_TYPES).length], ['Abiurazione', 'Stregone', 'Azione bonus', 6]);
+
+group('lingua del modulo di modifica');
+const bi = { it: { name: '', desc: '  ' }, en: { name: 'Spark', desc: 'x' } };
+check('hasLangText: vuoti/spazi no', [hasLangText(bi, 'it'), hasLangText(bi, 'en'), hasLangText(null, 'it')], [false, true, false]);
+check('lingua attiva con testo: resta', formLang({ it: { name: 'Scintilla' }, en: { name: 'Spark' } }, 'it'), 'it');
+check('lingua attiva senza testo: passa all\'altra', [formLang(bi, 'it'), formLang({ it: { name: 'Scintilla' }, en: {} }, 'en')], ['en', 'it']);
+check('nessun testo da nessuna parte / nuovo: resta', [formLang({ it: {}, en: {} }, 'it'), formLang(null, 'en')], ['it', 'en']);
 
 group('dati reali');
 try {
