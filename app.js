@@ -9,7 +9,7 @@ import { CharacterLibrary }  from './src/data/CharacterLibrary.js';
 import * as UI               from './src/ui/UI.js';
 import * as GridUI           from './src/ui/GridUI.js';
 import { state }             from './src/utils/state.js';
-import { initCombatManagers, exitToHome, esc, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction, advanceTurn } from './src/views/core.js';
+import { initCombatManagers, exitToHome, esc, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction, advanceTurn, previousTurn } from './src/views/core.js';
 import { renderGrid, toggleTemplatePlacement, clearTemplate, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint } from './src/logic/grid.js';
 import { initSheet, makeCallbacks, refreshSpellLinks } from './src/views/sheet.js';
 import { importNewCharacter } from './src/views/sheetImport.js';
@@ -783,6 +783,7 @@ setTimeout(async () => {
 // ─── COMBAT: Turno, Reset, Copia, Esci ───────────────────────────────────────
 
 document.getElementById('btn-next-turn').addEventListener('click', () => advanceTurn());
+document.getElementById('btn-prev-turn').addEventListener('click', () => previousTurn());
 
 document.getElementById('btn-reset').addEventListener('click', async () => {
   if (!await askConfirm({ title: 'Resettare l\'incontro?', text: 'Tutti i combattenti verranno rimossi dall\'incontro.', confirmLabel: 'Resetta', danger: true })) return;

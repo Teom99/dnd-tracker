@@ -192,3 +192,23 @@ export async function advanceTurn() {
   }
   return advanced;
 }
+
+// Turno precedente: chiunque, come advanceTurn. Utile se qualcuno ha passato il turno per sbaglio.
+export async function previousTurn() {
+  if (!state.snapshot || !state.tracker) return false;
+  const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
+  const active = sorted.filter(c => c.hpCurrent > 0 || c.type === 'player');
+  const currentId  = state.snapshot.currentTurnId ?? null;
+  const currentIdx = active.findIndex(c => c.id === currentId);
+  if (currentIdx === -1) return false;
+  if (currentIdx === 0 && (state.snapshot.round ?? 1) <= 1) {
+    UI.showNotification('Si è già al primo turno del combattimento.', 'info', 'back');
+    return false;
+  }
+  const prev = active[(currentIdx - 1 + active.length) % active.length];
+  const went = await state.tracker.prevTurn(sorted, currentId);
+  if (went && prev) {
+    await state.session.addLogEvent(`Si torna al turno di ${prev.name}`, 'turn', { actor: prev.name });
+  }
+  return went;
+}

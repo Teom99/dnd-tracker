@@ -44,6 +44,27 @@ export function applyNextTurn(session, aliveIds, expectedTurnId) {
   return session;
 }
 
+// Updater della transazione "Turno precedente", speculare ad applyNextTurn: dal primo dell'ordine si torna
+// all'ultimo del round prima. Non fa nulla (undefined = transazione annullata) se il turno corrente non è più
+// quello che chi clicca vedeva, se non c'è un turno in corso, se il corrente non è tra i vivi, o se si è già
+// al primo turno del round 1 (prima non c'è niente).
+export function applyPrevTurn(session, aliveIds, expectedTurnId) {
+  if (session == null) return session;
+  const currentId = session.currentTurnId ?? null;
+  if (expectedTurnId !== undefined && currentId !== expectedTurnId) return undefined;
+  const currentIndex = aliveIds.indexOf(currentId);
+  if (currentIndex === -1) return undefined;
+  const round = session.round ?? 1;
+  if (currentIndex === 0) {
+    if (round <= 1) return undefined;
+    session.round = round - 1;
+    session.currentTurnId = aliveIds[aliveIds.length - 1];
+    return session;
+  }
+  session.currentTurnId = aliveIds[currentIndex - 1];
+  return session;
+}
+
 // Danno (delta < 0) o cura (delta > 0): il danno consuma prima gli HP temporanei, la cura
 // non supera il massimo e niente scende sotto 0. Usato da Combatant.updateHp.
 export function applyHpDelta(current, delta) {
