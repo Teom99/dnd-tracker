@@ -31,6 +31,14 @@ export class CharacterSheet {
     await set(this._ref(`skills/${name}`), parseInt(level) || 0);
   }
 
+  // Preferito per personaggio: null rimuove la voce (il nodo non si riempie di false).
+  async toggleSpellFavorite(key) {
+    await runTransaction(
+      this._ref(`spellFavorites/${key}`),
+      (cur) => (cur ? null : true)
+    );
+  }
+
   async toggleSavingThrow(ability) {
     await runTransaction(
       this._ref(`savingThrows/${ability}`),

@@ -93,6 +93,9 @@ characters/{uid}/{charId}/
   savingThrows/, spellSlots/, spells/, cantrips/, attacks/,
   inventory/, deathSaves/{successes, failures}, tempHp, hitDiceUsed,
   spellBonusModifier, spellcastingAbility, size, ...
+  spellFavorites/{key}: true               (preferiti del libro incantesimi; null = rimosso)
+
+spellbook/{uid}/custom/{id}/               (incantesimi personali: level, school, it{name,...}, updatedAt)
 
 userSessions/{uid}/{code}/
   combatantId, characterName, role, charId, lastSeen
@@ -119,6 +122,9 @@ Regola: **qualunque dato scritto ad alta frequenza, o non di gioco, va fuori da 
       "$code": { ".read": true, ".write": "auth != null" }
     },
     "characters": {
+      "$uid": { ".read": "$uid === auth.uid", ".write": "$uid === auth.uid" }
+    },
+    "spellbook": {
       "$uid": { ".read": "$uid === auth.uid", ".write": "$uid === auth.uid" }
     },
     "userSessions": {

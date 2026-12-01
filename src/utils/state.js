@@ -45,4 +45,6 @@ export const state = {
   // campi del combattente.
   _sessionUnsubs:         [],
   _sheetUnsub:            null,
+  _spellbookUnsub:        null,
+  customSpells:           {},   // mappa grezza spellbook/{uid}/custom (la UI la sanifica)
 };

@@ -33,6 +33,9 @@ export function exitToHome(errorMessage) {
   document.querySelector('.combat-shell')?.classList.remove('hidden');
   document.getElementById('ship-panel')?.classList.add('hidden');
   detachSessionListeners();
+  state._spellbookUnsub?.();
+  state._spellbookUnsub = null;
+  state.customSpells    = {};
   localStorage.removeItem('dnd_session_code');
   localStorage.removeItem('dnd_combatant_id');
   state.myCombatantId          = null;
