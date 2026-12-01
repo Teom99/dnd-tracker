@@ -1094,6 +1094,7 @@ export function renderPlayerDock(combatant, isActive, progressionData = {}, deat
       <button class="btn btn--sm dock-extra" data-action="dock-spells" aria-haspopup="dialog">${icon('spellbook')}<span class="lbl">Incantesimi</span></button>
       <button class="btn btn--sm dock-extra" data-action="dock-conditions">${icon('star')}<span class="lbl">Condizioni</span></button>
       <button class="btn btn--sm dock-extra" data-action="dock-sheet">${icon('scroll')}<span class="lbl">Scheda</span></button>
+      <button class="btn btn--sm dock-extra" data-action="dock-notes" aria-haspopup="dialog">${icon('edit')}<span class="lbl">Note</span></button>
       <button class="btn btn--sm dock-more-btn" data-action="dock-more" aria-haspopup="true">${icon('plus')}<span class="lbl">Altro</span></button>
       ${isActive ? `<button class="btn btn--primary btn--sm dock-end" data-action="dock-end-turn"><span class="lbl">Fine turno</span></button>` : ''}
     </div>`;

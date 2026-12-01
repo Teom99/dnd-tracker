@@ -48,6 +48,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/logic/combatChrome.js` | Logica pura dell'interfaccia di combattimento: `toolTransition`, `toolFromState`, `detailStillValid`, densità iniziativa, `nextInTurnOrder` |
 | `src/logic/visibility.js` | `combatantView` (cosa vede/modifica ciascun utente di ciascun combattente), `healthHintKey/Text`, `hpBarSegments` (vita + PV temporanei nella barra) — usata da card, dock e riga iniziativa |
 | `src/logic/dice.js` | Logica pura dei dadi: vassoio (`addDie`/`removeDie`/`poolLabel`), `rollPool` (vantaggio/svantaggio), `critKind`, `rollMessage`, `sanitizeRoll` (tiro letto da Firebase), `restSlots`/`throwKeyframes` (traiettoria del lancio) — test in `test/dice.html` |
+| `src/ui/NotesPop.js` | Note personali del personaggio dal dock (`#notes-pop`): stesso campo `notes` della scheda, salvataggio automatico |
 | `src/ui/DiceUI.js` | Vassoio `#dice-pop` (`initTray`, `renderTray`) e palco `#dice-stage` su `<body>` (`play` in coda, `stop`) |
 | `src/logic/gridMath.js` | `footprintOf`, `squareDistance` (puri; GridUI li ri-esporta) |
 | `src/logic/trajectory.js` | `trajectoryEndpoints`, `trajectoryDistance` — freccia di attacco |
@@ -222,6 +223,7 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 - Import/export della scheda in Excel (.xlsx): import dalla scheda aperta (sovrascrive tutto, dopo un'anteprima "adesso → diventa" e la conferma del giocatore, con possibilità di scaricare prima una copia) o dalla libreria (personaggio nuovo); "Scarica in Excel" nella scheda, nello stesso formato rileggibile dall'import (andata e ritorno testati); modello di riferimento `docs/examples/DND_SCHEDA_THEOMIR.xlsx` (in `.gitignore`: è la scheda di un giocatore, il test sul file vero si salta se manca)
 
 - Arma/incantesimo collegati alla scheda: l'azione dichiarata (card propria) e il campo "Arma o incantesimo" della finestra Attacca suggeriscono attacchi, trucchetti e incantesimi preparati della scheda (`<datalist id="dl-my-actions">`), mostrano i dettagli sotto l'input (`.action-detail`) e, per gli incantesimi di livello 1+, le pillole dello slot da consumare; "Annulla" restituisce anche lo slot
+- Note personali del personaggio: bottone "Note" nel dock (anche in "Altro" su telefono) apre `#notes-pop` (`src/ui/NotesPop.js`), un blocco di testo libero salvato da solo (0,7 s dopo l'ultimo tasto e all'uscita dal campo) nello **stesso campo** `notes` della scheda ("Note libere", scheda Capacità) — privato per le regole di `characters/`. Markup statico mai ricreato; il testo si riallinea dalla scheda solo se non lo si sta scrivendo; `exitToHome` salva ciò che resta in sospeso (`NotesPop.flush`). Stato UI `state.ui.notesOpen` → `#view-combat[data-notes]`
 
 ### Bug noti non ancora risolti
 Nessuno al momento.
@@ -230,7 +232,7 @@ Nessuno al momento.
 
 ## Schermata di combattimento (rework "Manuale", tappa 2)
 
-- **Stato di interfaccia locale** in `state.ui` (`tool`, `menuOpen`, `drawer`, `detailId`, `spellsOpen`, `moreOpen`, `initSheetOpen`, `diceOpen`): mai su Firebase. `CombatChrome.apply()` lo scrive su `#view-combat` come `data-tool/menu/drawer/spells/more/init-sheet/density` e il CSS decide cosa si vede. `apply()` non fa `innerHTML`; va chiamata dopo ogni modifica (usa `CombatChrome.set(patch)`) e in coda al listener di sessione.
+- **Stato di interfaccia locale** in `state.ui` (`tool`, `menuOpen`, `drawer`, `detailId`, `spellsOpen`, `moreOpen`, `initSheetOpen`, `diceOpen`, `notesOpen`): mai su Firebase. `CombatChrome.apply()` lo scrive su `#view-combat` come `data-tool/menu/drawer/spells/more/init-sheet/density` e il CSS decide cosa si vede. `apply()` non fa `innerHTML`; va chiamata dopo ogni modifica (usa `CombatChrome.set(patch)`) e in coda al listener di sessione.
 - **I nodi si spostano, gli handler no**: ogni comando ha lo stesso `id` e lo stesso handler di prima, cambia dove sta nel markup e quando è visibile. Non rinominare un `id`/`data-action` senza aggiornare il JS.
 - **Aggiungere una voce al menu**: un `<button class="btn btn--ghost menu-item" data-icon="nome"><span class="lbl">Etichetta</span></button>` dentro `#topbar-more` nel gruppo giusto; `CombatChrome.hydrateIcons` mette l'icona. Una voce solo-master va dentro `#master-controls`.
 - **Aggiungere uno strumento alla mappa**: bottone `[data-tool]` in `#grid-tools`, riga `.opt-<nome>` in `#grid-options` (visibile con `#view-combat[data-tool="nome"]`), nome in `TOOLS` e nelle tabelle di `src/logic/combatChrome.js` (`RESET_ON_EXIT`, `toolFromState`), clic gestito da `_selectTool` in `app.js`. Cambiando strumento si annulla ciò che il precedente aveva a metà (`toolTransition`).

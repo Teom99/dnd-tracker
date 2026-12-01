@@ -13,6 +13,7 @@
 
 ## Fatto
 
+- FEAT: Note personali del personaggio — bottone "Note" nel dock accanto a Incantesimi/Condizioni/Scheda: blocco di testo libero con salvataggio automatico, è lo stesso campo "Note libere" della scheda (privato, solo il proprietario lo legge)
 - FEAT: PV temporanei nella barra della vita — segmento azzurro all'estremità destra, lungo quanto i PV temporanei, su card, dock e riga dell'iniziativa; se vita + temporanei superano gli HP max la barra si allarga, così l'azzurro non copre mai la vita (hpBarSegments)
 - BUG concorrenza: gli editor in linea della card (PV temporanei, HP max, iniziativa, CA) si chiudevano mentre si scriveva se un altro giocatore agiva, salvando la cifra scritta a metà — Chrome emette blur quando list.innerHTML = '' rimuove l'input col focus, e quel blur faceva da conferma. Ora il blur durante il ridisegno è ignorato e l'editor viene ricreato col valore e il cursore (test/inlineEdit.html)
 - BUG: il campo "Temporanei" della scheda scriveva sulla scheda (characters/…/tempHp), ma i danni consumano i PV temporanei del combattente: in sessione quel numero non contava. Ora in sessione mostra e scrive i PV temporanei del combattente

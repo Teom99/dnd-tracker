@@ -23,7 +23,7 @@ function _applyDetailStyle() {
     : '';
 }
 
-const DEFAULT_UI = () => ({ tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheetOpen: false, diceOpen: false, spellbookOpen: false });
+const DEFAULT_UI = () => ({ tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheetOpen: false, diceOpen: false, spellbookOpen: false, notesOpen: false });
 
 // <el data-icon="nome" [data-icon-size="24"]> → SVG inserito in testa al contenuto
 export function hydrateIcons(root = document) {
@@ -50,6 +50,7 @@ export function apply() {
   v.dataset.drawer = ui.drawer ?? '';
   v.dataset.spells = ui.spellsOpen ? 'open' : '';
   v.dataset.more = ui.moreOpen ? 'open' : '';
+  v.dataset.notes = ui.notesOpen ? 'open' : '';
   v.dataset.dice = ui.diceOpen ? 'open' : '';
   v.dataset.initSheet = ui.initSheetOpen ? 'open' : '';
   const density = readDensity();
@@ -110,6 +111,9 @@ export function init() {
     }
     // Clic fuori dal popover incantesimi lo chiude (il bottone del dock lo alterna da sé)
     if (state.ui.spellsOpen && !inPath(e, '#spells-pop, [data-action="dock-spells"]')) set({ spellsOpen: false });
+    // Note personali: il bottone del dock le alterna, la X e il clic fuori le chiudono
+    if (inPath(e, '#btn-notes-close')) { set({ notesOpen: false }); return; }
+    if (state.ui.notesOpen && !inPath(e, '#notes-pop, [data-action="dock-notes"]')) set({ notesOpen: false });
     // "Altro" del dock (telefono): stesso comportamento del popover incantesimi
     if (state.ui.moreOpen && !inPath(e, '#dock-more, [data-action="dock-more"]')) set({ moreOpen: false });
     // Vassoio dei dadi: il bottone in topbar lo alterna, la X e il clic fuori lo chiudono
@@ -132,6 +136,7 @@ export function init() {
     if (state.ui.menuOpen) set({ menuOpen: false });
     else if (state.ui.diceOpen) set({ diceOpen: false });
     else if (state.ui.spellsOpen) set({ spellsOpen: false });
+    else if (state.ui.notesOpen) set({ notesOpen: false });
     else if (state.ui.moreOpen) set({ moreOpen: false });
     else if (state.ui.initSheetOpen) set({ initSheetOpen: false });
     else if (state.ui.drawer) set({ drawer: null, detailId: null });

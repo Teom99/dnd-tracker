@@ -989,7 +989,8 @@ button.init-num { cursor: pointer; border-bottom: 1px dashed var(--c-rule); }
   border: 1px solid var(--c-rule); border-radius: var(--r);
   box-shadow: 0 10px 28px var(--c-shadow);
 }
-#view-combat[data-spells="open"] .spells-pop { display: block; }
+/* solo #spells-pop: la classe .spells-pop la condividono anche dadi, "Altro" e note, che hanno il loro data-* */
+#view-combat[data-spells="open"] #spells-pop { display: block; }
 .spells-pop .pop-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .spells-pop .pop-head .rule-head { flex: 1; margin: 0; display: flex; align-items: center; gap: 6px; }
 .spells-pop .slot { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 15px; }
@@ -1105,3 +1106,14 @@ button.init-num { cursor: pointer; border-bottom: 1px dashed var(--c-rule); }
 .slot-pick:hover { border-color: var(--c-gold); }
 .slot-pick:focus-visible { outline: 2px solid var(--c-heading); outline-offset: 2px; }
 .slot-pick.on { color: var(--c-heading); border-color: var(--c-gold); background: var(--c-paper-lo); font-weight: 700; }
+
+/* Note personali del personaggio: foglio del dock, ancorato a destra sopra il dock */
+.notes-pop { left: auto; right: 14px; width: min(380px, calc(100vw - 28px)); max-height: 70vh; }
+#view-combat[data-notes="open"] .notes-pop { display: flex; flex-direction: column; }
+.notes-pop .rule-head .ico { color: var(--c-mute); }
+.notes-pop-text { width: 100%; min-height: 220px; resize: vertical; font: 15px/1.5 var(--f-body); }
+.notes-pop-foot { display: flex; justify-content: flex-end; min-height: 1.2em; margin-top: 4px; }
+.notes-pop-foot small { color: var(--c-mute); font-size: 12px; }
+@media (max-width: 760px) {
+  .notes-pop { left: 10px; right: 10px; width: auto; }
+}
