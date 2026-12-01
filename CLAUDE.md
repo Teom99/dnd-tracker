@@ -125,7 +125,7 @@ Regola: **qualunque dato scritto ad alta frequenza, o non di gioco, va fuori da 
       "$uid": { ".read": "$uid === auth.uid", ".write": "$uid === auth.uid" }
     },
     "spellbook": {
-      "$uid": { ".read": "$uid === auth.uid", ".write": "$uid === auth.uid" }
+      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
     },
     "userSessions": {
       "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }

@@ -15,8 +15,8 @@ export class SpellBookStore {
     return ref(this._db, path ? `${base}/${path}` : base);
   }
 
-  listen(cb) {
-    return onValue(this._ref(), snap => cb(snap.val()));
+  listen(cb, onError) {
+    return onValue(this._ref(), snap => cb(snap.val()), onError);
   }
 
   async saveCustom(id, data) {
