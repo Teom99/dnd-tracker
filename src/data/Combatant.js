@@ -86,11 +86,14 @@ export class Combatant {
     await set(ref(this._db, `sessions/${this._code}/combatants/${id}/initiative`), parseInt(initiative) || 0);
   }
 
+  // true = messa, false = tolta (dal valore finale della transazione: giusto anche con due clic
+  // concorrenti), null = transazione non andata
   async toggleCondition(id, condition) {
-    await runTransaction(
+    const r = await runTransaction(
       ref(this._db, `sessions/${this._code}/combatants/${id}/conditions/${condition}`),
       (current) => (current ? null : true)
     );
+    return r.committed ? r.snapshot.val() === true : null;
   }
 
   async setHealthHint(id, visible) {

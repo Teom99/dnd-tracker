@@ -36,6 +36,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/ui/dialogs.js` | Fogli "Manuale" al posto di `confirm()`/`prompt()`: `askConfirm`, `askText`, `askChoice`, `openSheet` (Promise, uno alla volta in coda, testo sempre via `textContent`) — test in `test/dialogs.html` |
 | `src/logic/sceneView.js` | `safeSceneUrl` (solo https/data:image) e `sceneAction` (quando la scena si apre da sola) — test in `test/sceneView.html` |
 | `src/logic/sheetView.js` | Logica pura della scheda: `XP_THRESHOLDS`, `xpProgress`, `levelUpReady`, `sheetSubtitle`, `effectiveXp`, `xpSyncAction`, schede (`SHEET_TABS`, `readSheetTab`/`saveSheetTab`) — test in `test/sheetView.html` |
+| `src/logic/conditionLog.js` | Voce del diario per una condizione (pura): `conditionLogMessage` ("Lyra ha messo Prono a Orco", "… a sé"), `splitOnCondition` (dove colorare il nome) — test in `test/conditionLog.html` |
 | `src/logic/actionLink.js` | Azione dichiarata ↔ scheda (pura): `attackNumbers` (formula unica di scheda ed export), `actionOptions`, `matchAction`, `slotChoices`, `applySlotUse`, `spellDetail`, `attackDetail`, `foldText`, `pickerGroups` (gruppi e filtro del selettore) — test in `test/actionLink.html` |
 | `src/ui/ActionPicker.js` | Selettore dell'azione (combobox a mano, niente `<datalist>`): `attach`, `reattach`, `refresh`, `close`, `openKey` |
 | `test/run.sh` | Esegue le pagine di test in Chrome headless (senza argomenti: tutte tranne componenti) |
@@ -100,6 +101,7 @@ sessions/{code}/
   logs/{logId}/
     message, type, actor, target, amount, createdByUid,
     roll (solo type 'roll': dice[{s, v, drop?}], mod, adv, total, color?),
+    condition (solo type 'condition': nome della condizione messa/tolta; il colore NON è nel log),
     timestamp (serverTimestamp), clientTimestamp
 
 presence/{code}/                           (presenza volatile — NON sotto sessions/, vedi sotto)
@@ -226,6 +228,8 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 - Arma/incantesimo collegati alla scheda: l'azione dichiarata (card propria) e il campo "Arma o incantesimo" della finestra Attacca suggeriscono attacchi, trucchetti e incantesimi preparati della scheda (selettore `ActionPicker`), mostrano i dettagli sotto l'input (`.action-detail`) e, per gli incantesimi di livello 1+, le pillole dello slot da consumare; "Annulla" restituisce anche lo slot
 - Note personali del personaggio: bottone "Note" nel dock (anche in "Altro" su telefono) apre `#notes-pop` (`src/ui/NotesPop.js`), un blocco di testo libero salvato da solo (0,7 s dopo l'ultimo tasto e all'uscita dal campo) nello **stesso campo** `notes` della scheda ("Note libere", scheda Capacità) — privato per le regole di `characters/`. Markup statico mai ricreato; il testo si riallinea dalla scheda solo se non lo si sta scrivendo; `exitToHome` salva ciò che resta in sospeso (`NotesPop.flush`). Stato UI `state.ui.notesOpen` → `#view-combat[data-notes]`
 
+- Condizioni aperte a tutti: chiunque in sessione aggiunge o toglie condizioni a qualunque combattente, anche fuori dal proprio turno, dal bottone "Condizioni" nel dettaglio (`canEditConditions` in `visibility.js`); ogni cambio scrive nel diario chi ha messo o tolto cosa a chi, con la condizione colorata come sulle card (tolta = barrata)
+
 ### Bug noti non ancora risolti
 Nessuno al momento.
 
@@ -241,7 +245,7 @@ Nessuno al momento.
 - **Clic dentro un popover che si ridisegna**: i controlli "clic fuori" usano `e.composedPath()` (helper `inPath` in `CombatChrome.js`), mai `e.target.closest`: la scrittura su Firebase scatta i listener in modo sincrono e il bersaglio del clic può essere già stato ricostruito.
 - **Eventi tra moduli** (come `dnd:dock-select`): `dnd:toggle-inspiration`, `dnd:rerender-grid`, `dnd:grid-mode-changed`, `dnd:sheet-changed`, `dnd:open-spell` (detail `{key}`: apre il libro sul dettaglio), `dnd:spells-loaded` — evitano import circolari tra `GridUI`/`logic/grid.js`/`app.js`.
 - **Dock**: `_renderMyDock()` in `app.js`; si ridisegna a ogni snapshot di sessione **e** a ogni cambio della scheda (i tiri salvezza contro la morte stanno nella scheda).
-- **Visibilità**: una sola fonte, `combatantView` in `src/logic/visibility.js` (ha test). Dei nemici i giocatori non vedono vita né CA a meno che il master non attivi "Mostra HP" / "Mostra CA".
+- **Visibilità**: una sola fonte, `combatantView` in `src/logic/visibility.js` (ha test). Dei nemici i giocatori non vedono vita né CA a meno che il master non attivi "Mostra HP" / "Mostra CA". Le **condizioni** le modifica chiunque, su qualunque combattente e in qualunque turno (`canEditConditions`, bottone "Condizioni" nel dettaglio); ispirazione, HP e il resto restano a proprietario/master (`canEdit`).
 - **Transazioni sul combattente avviate dalla scheda** usano `{ applyLocally: false }` (`NO_OPTIMISTIC` in `Combatant.js`): senza, la prima esecuzione su un nodo non ancora in cache applicava un `null` locale e i listener vedevano "combattente rimosso" (il rientro tornava alla home).
 
 ## Tema e variabili (rework "Manuale")
@@ -461,6 +465,7 @@ Nessuno al momento.
 **Invarianti:**
 - Scrivere log solo nelle azioni utente (mai nel listener Firebase) per evitare duplicati multi-client
 - Nel listener fare solo `UI.renderLogs(snapshot)`, mai `addLogEvent`
+- **Condizioni** (`type: 'condition'`): la voce la scrive `openConditionModal` (`src/views/core.js`) dopo `Combatant.toggleCondition`, che ritorna messa/tolta dal valore finale della transazione. Il colore viene da `CONDITIONS` (`UI.js`) cercando il nome salvato nel log: un nome sconosciuto (scritto a mano su Firebase) si mostra come testo normale, mai come chip
 - `clientTimestamp` è usato per ordinamento locale quando il server timestamp non è ancora disponibile
 
 ---

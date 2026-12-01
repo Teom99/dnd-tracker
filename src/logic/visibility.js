@@ -12,6 +12,9 @@ export function combatantView(c, myUid, masterUid, acMap = {}) {
   return {
     isMaster, isCreature, isPet, isOwnCard, isOwnPet,
     canEdit:      myUid === c.ownerUid || myUid === masterUid,
+    // Le condizioni le cambia chiunque sia in sessione, su chiunque e in qualunque turno
+    // (chi colpisce mette "Prono" al bersaglio): non serve essere proprietario né master
+    canEditConditions: true,
     showFullHp:   isMaster || isOwnCard || !isCreature,
     showHint:     !isOwnCard && !isMaster && isCreature && !!c.showHealthHint,
     canEditMaxHp: isOwnCard || isOwnPet || (isMaster && (isCreature || isPet)),

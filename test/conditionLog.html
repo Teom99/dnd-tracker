@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — diario delle condizioni</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2; margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; }
+  .ko::before { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>conditionLog.js — voce del diario per le condizioni</h1>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+<script type="module">
+import { conditionLogMessage, splitOnCondition } from '../src/logic/conditionLog.js';
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (n) => { const h = document.createElement('h2'); h.textContent = n; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div'); d.className = 't ' + (ok ? 'ok' : 'ko'); d.textContent = label; out.append(d);
+  if (!ok) { const e = document.createElement('div'); e.className = 'detail'; e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`; out.append(e); }
+}
+
+group('conditionLogMessage');
+check('messa a un altro', conditionLogMessage({ actor: 'Lyra', target: 'Orco', condition: 'Prono', added: true }), 'Lyra ha messo Prono a Orco');
+check('tolta a un altro', conditionLogMessage({ actor: 'Lyra', target: 'Orco', condition: 'Prono', added: false }), 'Lyra ha tolto Prono a Orco');
+check('su se stessi, messa', conditionLogMessage({ actor: 'Lyra', target: 'Lyra', condition: 'Concentrato', added: true }), 'Lyra ha messo Concentrato a sé');
+check('su se stessi, tolta', conditionLogMessage({ actor: 'Lyra', target: 'Lyra', condition: 'Concentrato', added: false }), 'Lyra ha tolto Concentrato a sé');
+check('il master', conditionLogMessage({ actor: 'Il master', target: 'Lyra', condition: 'Avvelenato', added: true }), 'Il master ha messo Avvelenato a Lyra');
+check('nomi mancanti', conditionLogMessage({ condition: 'Prono', added: true }), 'Qualcuno ha messo Prono a qualcuno');
+
+group('splitOnCondition');
+check('taglio semplice', splitOnCondition('Lyra ha messo Prono a Orco', 'Prono', 'Lyra'), ['Lyra ha messo ', 'Prono', ' a Orco']);
+check('bersaglio col nome della condizione: si colora la condizione', splitOnCondition('Lyra ha messo Nascosto a Nascosto Ombra', 'Nascosto', 'Lyra'), ['Lyra ha messo ', 'Nascosto', ' a Nascosto Ombra']);
+check('chi agisce col nome della condizione', splitOnCondition('Prono Rex ha messo Prono a Orco', 'Prono', 'Prono Rex'), ['Prono Rex ha messo ', 'Prono', ' a Orco']);
+check('condizione assente → null', splitOnCondition('Lyra ha messo Prono a Orco', 'Stordito', 'Lyra'), null);
+check('condizione vuota → null', splitOnCondition('qualcosa', '', 'Lyra'), null);
+check('valori non stringa', splitOnCondition(null, 'Prono', undefined), null);
+
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+</script>
+</body>
+</html>
