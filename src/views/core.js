@@ -5,6 +5,7 @@ import * as UI           from '../ui/UI.js';
 import { closeAllSheets } from '../ui/dialogs.js';
 import * as GridUI       from '../ui/GridUI.js';
 import * as DiceUI       from '../ui/DiceUI.js';
+import * as SpellBookUI  from '../ui/SpellBookUI.js';
 import { state }         from '../utils/state.js';
 
 export function initCombatManagers(code) {
@@ -26,6 +27,7 @@ export function detachSessionListeners() {
 
 export function exitToHome(errorMessage) {
   closeAllSheets();
+  SpellBookUI.close();
   document.dispatchEvent(new CustomEvent('dnd:reset-draw-history'));   // la pila undo vive in logic/grid.js (niente import circolare)
   state.gridEditMode = false;
   state.drawMode     = false;

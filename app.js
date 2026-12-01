@@ -24,6 +24,7 @@ import { num, attr } from './src/utils/sanitize.js';
 import { askConfirm, askText, askChoice } from './src/ui/dialogs.js';
 import * as CombatChrome from './src/ui/CombatChrome.js';
 import * as DiceUI from './src/ui/DiceUI.js';
+import * as SpellBookUI from './src/ui/SpellBookUI.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
 import { toolTransition, toolFromState, nextInTurnOrder } from './src/logic/combatChrome.js';
 import { trajectoryClearButtons } from './src/logic/trajectory.js';
@@ -925,6 +926,10 @@ document.getElementById('btn-clear-scene').addEventListener('click', async () =>
   await state.session.clearSceneImage();
 });
 document.getElementById('btn-close-scene').addEventListener('click', UI.closeSceneLocally);
+// Libro degli incantesimi: si apre dal menu e da qualunque punto con dnd:open-spell
+SpellBookUI.init();
+document.getElementById('btn-open-spellbook').addEventListener('click', () => SpellBookUI.open({ from: 'combat' }));
+document.addEventListener('dnd:open-spell', (e) => { if (e.detail?.key) SpellBookUI.open({ spellKey: e.detail.key }); });
 document.getElementById('btn-view-scene').addEventListener('click', UI.openSceneLocally);
 document.getElementById('scene-modal').addEventListener('click', (e) => { if (e.target.id === 'scene-modal') UI.closeSceneLocally(); });
 document.addEventListener('keydown', (e) => {
