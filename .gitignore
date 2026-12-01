@@ -1,2 +1,5 @@
 Rework/
 .superpowers/
+
+# Schede di esempio dei giocatori: restano in locale (le usa test/sheetImport.html se ci sono)
+docs/examples/

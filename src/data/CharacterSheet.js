@@ -1,7 +1,8 @@
 import {
-  ref, set, get, push, remove, onValue, runTransaction
+  ref, set, get, push, remove, onValue, runTransaction, update
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { resizeToBase64 } from '../utils/imageUtils.js';
+import { buildImportUpdate } from '../logic/sheetImport.js';
 
 export class CharacterSheet {
   constructor(db, uid, charId) {
@@ -148,6 +149,13 @@ export class CharacterSheet {
 
   async removeClassStat(id) {
     await remove(this._ref(`classStats/${id}`));
+  }
+
+  // Import da Excel: sostituisce in UNA scrittura tutti i campi gestiti dall'import (buildImportUpdate in
+  // src/logic/sheetImport.js; null = svuota). Ritratto, XP, taglia e preferiti non sono nella mappa e restano.
+  async importData(data) {
+    const paths = buildImportUpdate(data, () => push(this._ref('attacks')).key);
+    await update(this._ref(), paths);
   }
 
   async uploadAvatar(file) {

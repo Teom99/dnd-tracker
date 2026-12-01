@@ -2,6 +2,7 @@ import {
   ref, set, get, push, remove, onValue
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { CharacterSheet } from './CharacterSheet.js';
+import { buildImportUpdate } from '../logic/sheetImport.js';
 
 export class CharacterLibrary {
   constructor(db, uid) {
@@ -36,6 +37,17 @@ export class CharacterLibrary {
   async getOne(charId) {
     const snap = await get(this._ref(charId));
     return snap.val();
+  }
+
+  // Personaggio nuovo da un foglio Excel: la voce nasce già completa (una sola scrittura)
+  async createFromImport(data) {
+    const newRef = push(this._ref());
+    const fields = buildImportUpdate(data, () => push(this._ref()).key);
+    const record = { type: 'player' };
+    for (const [k, v] of Object.entries(fields)) if (v !== null) record[k] = v;
+    record.name = record.name || 'Senza nome';
+    await set(newRef, record);
+    return newRef.key;
   }
 
   async createWithData(name, type, initialData) {

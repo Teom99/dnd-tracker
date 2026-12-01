@@ -60,7 +60,12 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `styles/spellbook.css` | Libro aperto, cornice in cuoio (`--c-binding`/`--c-binding-edge`), elenco, dettaglio, modulo |
 | `data/spells-2024.json` | 339 incantesimi SRD 5.2.1 bilingui IT/EN (solo SRD nel repo) |
 | `scripts/build-spells.py` | Rigenera il JSON (serve rete e `pypdf`; completa i buchi di open5e dal PDF EN; usa `scripts/spell-names-it-en.json`) |
-| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook` + campionario `componenti.html`; servire con `python3 -m http.server` |
+| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook`, `sheetImport` + campionario `componenti.html`; servire con `python3 -m http.server` |
+| `src/utils/xlsx.js` | `readXlsx(arrayBuffer)` — lettore .xlsx senza librerie (indice dello zip + `DecompressionStream`), valori salvati delle formule, celle unite |
+| `src/logic/sheetImport.js` | Import da Excel, puro: `parseCharacterSheet` (per etichette, non celle fisse), `buildImportUpdate` (`IMPORT_FIELDS`), `importSummary` — test in `test/sheetImport.html` sul file vero `docs/examples/DND_SCHEDA_THEOMIR.xlsx` |
+| `src/utils/xlsxWrite.js` | `writeXlsx(sheet)` — scrittore .xlsx senza librerie (zip senza compressione + CRC32, testi inline, 5 stili); serve `sheetFormatPr defaultRowHeight` o Numbers/Quick Look disegnano righe alte zero |
+| `src/logic/sheetExport.js` | Export puro: `characterToSheet` (stesso modello del foglio d'esempio, rileggibile dall'import), `exportFileName` |
+| `src/views/sheetImport.js` | `importIntoCurrentSheet` (`#btn-import-xlsx` nella scheda: anteprima "adesso → diventa", conferma esplicita, "Scarica prima la scheda attuale"), `downloadCurrentSheet` (`#btn-export-xlsx`), `importNewCharacter` (`#btn-import-character` nella libreria) |
 | `src/utils/presence.js` | `playerColor(uid)` — colore deterministico per giocatore (hash su palette fissa), usato per lock note e cursori live |
 | `src/logic/homeView.js` | Logica pura della home: `splitSessions` (la più recente = "Riprendi"), `filterLibrary`, `libraryMeta`, `lastSeenLabel` — test in `test/homeView.html` |
 | `src/views/home.js` | Auth UI, libreria personaggi (carte, filtro, conferma di eliminazione in pagina, ingresso rapido), picker join a chip/creature, sessioni utente salvate |
@@ -212,6 +217,8 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 - Annulla ultimo danno/cura: notifica con "Annulla" dopo ogni applicazione + voce di menu `#btn-undo-hp` (vedi Combat tracker)
 - PV temporanei nella barra della vita: segmento azzurro (`--c-ally`) ancorato all'estremità destra, lungo quanto i PV temporanei, su card, dock e iniziativa. La scala della barra è HP max e si allarga a vita + temporanei solo se li superano, così l'azzurro non copre mai la vita: una sola funzione pura, `hpBarSegments` in `visibility.js` (testata). Visibile solo a chi vede gli HP (`showFullHp`)
 - Libro degli incantesimi (rework "Manuale", tappa 7): finestra a libro aperto con i 339 incantesimi SRD 5.2.1 IT/EN, filtri e raggruppamenti, ricerca, dettaglio; aggiunta alla scheda con un clic, nomi della scheda e del dock collegati al libro, preferiti per personaggio; incantesimi aggiunti a mano condivisi nella sessione (crea, modifica, elimina con conferma, autore e ultimo modificatore); dati rigenerabili con `scripts/build-spells.py`; test in `test/spellBook.html`
+
+- Import/export della scheda in Excel (.xlsx): import dalla scheda aperta (sovrascrive tutto, dopo un'anteprima "adesso → diventa" e la conferma del giocatore, con possibilità di scaricare prima una copia) o dalla libreria (personaggio nuovo); "Scarica in Excel" nella scheda, nello stesso formato rileggibile dall'import (andata e ritorno testati); modello di riferimento `docs/examples/DND_SCHEDA_THEOMIR.xlsx` (in `.gitignore`: è la scheda di un giocatore, il test sul file vero si salta se manca)
 
 ### Bug noti non ancora risolti
 Nessuno al momento.
@@ -504,6 +511,24 @@ Nessuno al momento.
 - Il vassoio si ridisegna solo dalle proprie interazioni (mai dal listener); stato UI in `state.ui.diceOpen` → `#view-combat[data-dice]`. Unica eccezione: `DiceUI.setColors` (chiamata dal listener) riscrive solo la riga `.dice-colors`, mai il campo modificatore
 - **Colore dei dadi esclusivo**: `sessions/{code}/diceColors/{uid} = {color, name}`, scritto solo da `Session.claimDiceColor` con `runTransaction` sull'intero nodo `diceColors` e l'updater puro `applyDiceColorClaim` (annulla se il colore è di un altro uid; `null` libera il proprio; ritoccare il proprio colore lo lascia). Solo colori di `DICE_COLORS` (palette fissa: è un dato, non tema — eccezione ai letterali come la palette del disegno); il colore viaggia nel tiro (`roll.color`, validato da `sanitizeRoll`) e il dado lo legge da `--die-fill`/`--die-ink` (`inkFor` sceglie l'inchiostro col contrasto più alto). Limite accettato: un colore resta di chi l'ha preso anche se esce dalla sessione
 - **Cursori nel colore dei dadi**: il listener di sessione passa `diceColorMap(data.diceColors)` a `GridUI.setCursorColors`, che vince sul colore scritto nel cursore (così il cursore cambia anche a mouse fermo); chi non ha scelto un colore resta su `playerColor(uid)`. Anche chi scrive il proprio cursore usa il colore dei dadi se c'è (`src/logic/grid.js`). L'etichetta prende l'inchiostro da `inkFor`. I lock delle cronache restano su `playerColor`
+
+### Import ed export Excel
+
+**Cosa fa:** legge un .xlsx nel browser e riempie la scheda. Dalla scheda aperta sostituisce la scheda; dalla libreria in home crea un personaggio nuovo. Prima di scrivere mostra un'anteprima (nome, caratteristiche, PF/CA/velocità, competenze, quanti attacchi/capacità/oggetti) e gli avvisi.
+
+**File:** `src/utils/xlsx.js`, `src/logic/sheetImport.js`, `src/views/sheetImport.js`, `CharacterSheet.importData`, `CharacterLibrary.createFromImport`, `test/sheetImport.html`.
+
+**Invarianti:**
+- Si leggono **etichette, non celle fisse**: testate di sezione in maiuscolo senza cifre (CARATTERISTICHE, COMBATTIMENTO, ABILITÀ, ATTACCHI, CAPACITÀ…, TALENTI…, …BACKGROUND, …RISORSE, EQUIPAGGIAMENTO…); una sezione va dalla sua colonna alla prossima testata a destra e fino alla prossima testata sotto. Coppia = testo + cella che inizia subito dopo la fine (celle unite) dell'etichetta. Riga 1 = nome e "Razza · Classe (Sottoclasse)"
+- Quello che non si riconosce va nelle **note** (le sezioni sconosciute anche con un avviso): niente si perde in silenzio
+- **Sovrascrive tutto** (`IMPORT_FIELDS`, una sola `update()`; ciò che il foglio non ha diventa `null`, compresi incantesimi e slot, e l'anteprima lo dice). Restano ritratto, XP, taglia, tipo e preferiti del libro. In sessione la sincronizzazione normale della scheda porta al combattente nome, HP max, CA, velocità e livello
+- Attacchi con `ability: 'manual'` e il bonus del foglio in `attackBonusOverride`: i numeri del foglio non si ricalcolano. Descrizione e colonne in più in `attacks/{id}/notes` (mostrate sotto la riga)
+- Il file è un dato non fidato: numeri limitati (livello 1–20, punteggi 1–30, PF ≤ 999…), testi accorciati, 5 MB al massimo; il testo passa sempre da `textContent`/escape
+- Avvisi quando il foglio calcola un TS o un'abilità diversamente dalla scheda (bonus extra a mano, es. +1 di "nano fortissimo"), per una velocità non intera, per un bonus di competenza fuori norma
+- Velocità con decimali: l'input ha `data-decimal` (`parseFloat` in `bindSheetEvents`)
+- **Anteprima e conferma**: `importSummary(nuovo, characterFromSheetData(attuale))` dà per ogni riga anche `before` dove cambia; `dialogs.js` la mostra barrata sopra al nuovo valore (opzioni `rows`/`notes` di `openSheet`/`askConfirm`, sempre `textContent`). Il bottone "Scarica prima la scheda attuale" scarica e ripropone la conferma: nulla si scrive senza "Sostituisci la scheda"
+- **Export = formato dell'import**: `characterToSheet` scrive le stesse testate e coppie che `parseCharacterSheet` legge (anche INCANTESIMI, PERSONALITÀ, NOTE, Background/Allineamento in riga 2). Test di andata e ritorno in `test/sheetImport.html`. Perdite note e accettate: gli attacchi calcolati tornano come valori fissi (`manual`), il livello delle capacità non c'è, un oggetto senza categoria torna nel gruppo "Zaino". Un testo tutto maiuscolo che non sia una testata si esporta in "Iniziale maiuscola" (`safe`), altrimenti verrebbe riletto come testata di sezione
+- `characterFromSheetData` converte i dati salvati (oggetti con push-key) nella forma del parser (array): la usano anteprima ed export; tratta anche questi dati come non fidati
 
 ### Notifiche popup
 

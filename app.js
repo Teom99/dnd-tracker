@@ -12,6 +12,7 @@ import { state }             from './src/utils/state.js';
 import { initCombatManagers, exitToHome, esc, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction } from './src/views/core.js';
 import { renderGrid, toggleTemplatePlacement, clearTemplate, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint } from './src/logic/grid.js';
 import { initSheet, makeCallbacks, refreshSpellLinks } from './src/views/sheet.js';
+import { importNewCharacter } from './src/views/sheetImport.js';
 import { LevelUp }   from './src/logic/LevelUp.js';
 import { LevelUpUI } from './src/ui/LevelUpUI.js';
 import { Ship }    from './src/data/Ship.js';
@@ -168,6 +169,10 @@ document.getElementById('btn-create-player').addEventListener('click', async () 
     loadCharacterLibrary();
     populateJoinPicker();
   });
+});
+
+document.getElementById('btn-import-character').addEventListener('click', async () => {
+  if (await importNewCharacter()) { loadCharacterLibrary(); populateJoinPicker(); }
 });
 
 document.getElementById('btn-create-creature').addEventListener('click', async () => {

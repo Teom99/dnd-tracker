@@ -247,7 +247,7 @@ export function renderAttacks(attacks, data, onRemove) {
     ].filter(Boolean).map(escapeHtml).join(' · ');
     return `
       <div class="atk-row" data-id="${id}">
-        <div><b>${escapeHtml(atk.name)}</b>${meta ? `<br><span class="t-mono">${meta}</span>` : ''}</div>
+        <div><b>${escapeHtml(atk.name)}</b>${meta ? `<br><span class="t-mono">${meta}</span>` : ''}${atk.notes ? `<br><small class="atk-notes">${escapeHtml(atk.notes)}</small>` : ''}</div>
         <span class="atk-pill">${atkBonus} colpire</span>
         <span class="atk-pill">${dmgStr}</span>
         <button class="btn btn--ghost btn--sm btn--icon" data-action="remove-attack" data-id="${id}" aria-label="Rimuovi">${icon('close', { size: 16 })}</button>

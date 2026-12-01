@@ -32,7 +32,7 @@ function _shield() {
   setTimeout(() => s.remove(), 300);
 }
 
-function _show({ title, text = '', field = null, buttons = [], cancelId = null }) {
+function _show({ title, text = '', rows = null, notes = null, field = null, buttons = [], cancelId = null }) {
   return new Promise((resolve) => {
     const previous = document.activeElement;
     const uid = 'sd' + Math.random().toString(36).slice(2, 8);
@@ -58,6 +58,31 @@ function _show({ title, text = '', field = null, buttons = [], cancelId = null }
       p.className = 'sheet-dialog-text';
       p.textContent = text;
       frame.append(p);
+    }
+
+    // Riepilogo etichetta → valore (es. anteprima dell'import) e avvisi: sempre textContent
+    if (rows?.length) {
+      const dl = document.createElement('dl');
+      dl.className = 'sheet-dialog-rows';
+      for (const r of rows) {
+        const dt = document.createElement('dt'); dt.textContent = r.label;
+        const dd = document.createElement('dd');
+        if (r.before !== undefined && r.before !== r.value) {
+          // Cambia: il valore attuale barrato sopra, il nuovo sotto
+          dd.className = 'changed';
+          const was = document.createElement('s'); was.className = 'was'; was.textContent = r.before;
+          const now = document.createElement('span'); now.className = 'now'; now.textContent = r.value;
+          dd.append(was, now);
+        } else dd.textContent = r.value;
+        dl.append(dt, dd);
+      }
+      frame.append(dl);
+    }
+    if (notes?.length) {
+      const ul = document.createElement('ul');
+      ul.className = 'sheet-dialog-notes';
+      for (const n of notes) { const li = document.createElement('li'); li.textContent = n; ul.append(li); }
+      frame.append(ul);
     }
 
     let input = null;
@@ -141,9 +166,9 @@ function _show({ title, text = '', field = null, buttons = [], cancelId = null }
   });
 }
 
-export async function askConfirm({ title, text = '', confirmLabel = 'Conferma', danger = false, cancelLabel = 'Annulla' }) {
+export async function askConfirm({ title, text = '', rows = null, notes = null, confirmLabel = 'Conferma', danger = false, cancelLabel = 'Annulla' }) {
   const r = await openSheet({
-    title, text,
+    title, text, rows, notes,
     buttons: [{ id: 'ok', label: confirmLabel, kind: danger ? 'danger' : 'primary' }, { id: 'no', label: cancelLabel, kind: 'plain' }],
   });
   return r?.id === 'ok';

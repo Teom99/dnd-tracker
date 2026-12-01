@@ -550,6 +550,16 @@ button.chip[aria-pressed="true"] {
 .sheet-dialog-frame { width: min(440px, 100%); gap: 12px; }
 .sheet-dialog-text { margin: 0; color: var(--c-mute); font-size: 16px; line-height: 1.45; white-space: pre-line; }
 .sheet-dialog-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 4px; }
+.sheet-dialog-frame:has(.sheet-dialog-rows) { width: min(560px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; }
+.sheet-dialog-rows { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; padding: 10px 0; border-block: 1px solid var(--c-rule); }
+.sheet-dialog-rows dt { font-family: var(--f-display); color: var(--c-mute); font-size: 14px; }
+.sheet-dialog-rows dd { margin: 0; color: var(--c-text); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.sheet-dialog-rows dd.changed { display: flex; flex-direction: column; gap: 1px; }
+.sheet-dialog-rows dd .was { color: var(--c-mute); font-size: 13px; text-decoration-color: var(--c-foe); }
+.sheet-dialog-rows dd .now { color: var(--c-heading); font-weight: 600; }
+.sheet-dialog-notes { margin: 0; padding-left: 18px; color: var(--c-mute); font-size: 14px; line-height: 1.4; }
+.sheet-dialog-notes li::marker { color: var(--c-gold); }
+@media (max-width: 480px) { .sheet-dialog-rows { grid-template-columns: 1fr; } .sheet-dialog-rows dd { margin-bottom: 6px; } }
 @media (max-width: 480px) { .sheet-dialog-actions .btn { flex: 1 1 100%; } }
 
 /* Nome di un incantesimo che apre il Libro: un bottone che sembra testo, sottolineato al passaggio */

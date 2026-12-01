@@ -6,6 +6,7 @@ import { openConditionModal, removeCombatant, rememberHpAction } from './core.js
 import { askConfirm } from '../ui/dialogs.js';
 import * as SpellBookUI from '../ui/SpellBookUI.js';
 import { preloadSpellData } from '../utils/spellData.js';
+import { importIntoCurrentSheet, downloadCurrentSheet } from './sheetImport.js';
 import { LevelUp }   from '../logic/LevelUp.js';
 import { LevelUpUI } from '../ui/LevelUpUI.js';
 import { readSheetTab, saveSheetTab, SHEET_TABS, xpSyncAction, sheetMatchesCombatant, tempHpSource } from '../logic/sheetView.js';
@@ -517,7 +518,9 @@ export function bindSheetEvents() {
     const save = () => {
       if (SheetUI.isPopulating()) return;
       const path  = el.dataset.path;
-      const value = el.dataset.number !== undefined ? (parseInt(el.value) || 0) : el.value;
+      // data-decimal: la velocità può essere 10,5 m (parseInt la troncava a ogni uscita dal campo)
+      const value = el.dataset.number === undefined ? el.value
+        : el.dataset.decimal !== undefined ? (parseFloat(el.value) || 0) : (parseInt(el.value) || 0);
       if (path === 'tempHp' && _tempHpOnCombatant()) {
         // In sessione si scrivono sul combattente (blur e change arrivano entrambi: si scrive una volta)
         const cur = Math.max(0, parseInt(state.snapshot.combatants[state.myCombatantId]?.tempHp) || 0);
@@ -549,6 +552,17 @@ export function bindSheetEvents() {
   SheetUI.bindDeathSaves((type, count) => {
     state.sheet.setField(`deathSaves/${type}`, count);
   });
+
+  const importBtn = document.getElementById('btn-import-xlsx');
+  if (importBtn && !importBtn._sheetBound) {
+    importBtn._sheetBound = true;
+    importBtn.addEventListener('click', importIntoCurrentSheet);
+  }
+  const exportBtn = document.getElementById('btn-export-xlsx');
+  if (exportBtn && !exportBtn._sheetBound) {
+    exportBtn._sheetBound = true;
+    exportBtn.addEventListener('click', downloadCurrentSheet);
+  }
 
   const levelupBtn = document.getElementById('btn-levelup');
   if (levelupBtn && !levelupBtn._sheetBound) {

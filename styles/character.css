@@ -741,6 +741,7 @@ body.sheet-only .sheet-back-btn { display: inline-flex; }
 #view-character .atk-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto auto; gap: 10px; align-items: center; padding: 9px 10px; background: var(--c-paper-hi); border: 1px solid var(--c-rule-soft); border-radius: var(--r); }
 #view-character .atk-row b { font-family: var(--f-display); font-size: 16px; color: var(--c-text); }
 #view-character .atk-row .t-mono { font-size: 11px; }
+#view-character .atk-row .atk-notes { display: block; margin-top: 2px; color: var(--c-mute); font-size: 13px; line-height: 1.35; }
 .atk-pill { font-size: 12px; font-weight: 700; color: var(--c-heading); border: 1px solid var(--c-rule); border-radius: 1px; padding: 3px 8px; white-space: nowrap; }
 
 /* slot incantesimo */

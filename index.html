@@ -168,6 +168,7 @@
         <div class="lib-new">
           <button id="btn-create-player" class="btn" data-icon="plus"><span class="lbl">Nuovo personaggio</span></button>
           <button id="btn-create-creature" class="btn" data-icon="monster"><span class="lbl">Nuova creatura</span></button>
+          <button id="btn-import-character" class="btn btn--ghost" data-icon="scroll" title="Crea un personaggio da un foglio Excel"><span class="lbl">Importa da Excel</span></button>
         </div>
       </section>
 
@@ -489,6 +490,8 @@
             </div>
             <div class="sheet-head-actions">
               <button id="btn-levelup" class="btn btn--sm hidden" data-icon="crown"><span class="lbl">Sali di livello</span></button>
+              <button id="btn-import-xlsx" class="btn btn--ghost btn--sm" data-icon="scroll" title="Sostituisce la scheda con i dati di un foglio Excel"><span class="lbl">Importa da Excel</span></button>
+              <button id="btn-export-xlsx" class="btn btn--ghost btn--sm" data-icon="copy" title="Scarica la scheda come foglio Excel (si può reimportare)"><span class="lbl">Scarica in Excel</span></button>
             </div>
           </section>
 
@@ -504,7 +507,7 @@
               <div class="v-bar hidden" id="sheet-hp-bar"><i></i></div>
             </div>
             <div class="v"><input class="v-in" type="number" data-path="armorClass" data-number min="0" max="30" placeholder="10" aria-label="Classe armatura"><span class="v-lbl">CA</span></div>
-            <div class="v"><input class="v-in" type="number" data-path="speed" data-number min="0" placeholder="9" aria-label="Velocità in metri"><span class="v-lbl">Velocità (m)</span></div>
+            <div class="v"><input class="v-in" type="number" data-path="speed" data-number data-decimal min="0" step="0.5" placeholder="9" aria-label="Velocità in metri"><span class="v-lbl">Velocità (m)</span></div>
             <div class="v"><input class="v-in" type="number" data-path="initiativeMod" data-number min="-10" max="20" placeholder="0" aria-label="Modificatore di iniziativa"><span class="v-lbl">Iniziativa</span></div>
             <div class="v"><input class="v-in" type="number" data-path="proficiencyBonus" data-number min="2" max="6" placeholder="2" aria-label="Bonus competenza"><span class="v-lbl">Competenza</span></div>
             <div class="v v-insp hidden" id="sheet-insp-wrap"><span class="v-star" id="sheet-insp" data-icon="star" data-icon-size="24" title="Ispirazione"></span><span class="v-lbl">Ispirazione</span></div>

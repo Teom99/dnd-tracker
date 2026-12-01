@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — import da Excel</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>sheetImport.js — scheda da un foglio Excel</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/sheetImport.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { readXlsx } from "../src/utils/xlsx.js";
+import { parseCharacterSheet, buildImportUpdate, importSummary, IMPORT_FIELDS, characterFromSheetData } from "../src/logic/sheetImport.js";
+import { characterToSheet, exportFileName } from "../src/logic/sheetExport.js";
+import { writeXlsx } from "../src/utils/xlsxWrite.js";
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+const finish = () => {
+  document.getElementById('summary').textContent =
+    fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+  document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+};
+
+let d, warnings;
+try {
+  // Il file di esempio è in .gitignore (scheda di un giocatore): se manca, si salta questa parte
+  const res = await fetch('../docs/examples/DND_SCHEDA_THEOMIR.xlsx');
+  if (!res.ok) throw Object.assign(new Error('skip'), { skip: true });
+  const buf = await res.arrayBuffer();
+  const book = await readXlsx(buf);
+  group('readXlsx (DND_SCHEDA_THEOMIR.xlsx)');
+  check('un foglio, col suo nome', book.sheets.map(x => x.name), ['Theomir']);
+  const c = book.sheets[0].cells;
+  check('testo condiviso', c.B1, 'THEOMIR');
+  check('numero', c.C6, 20);
+  check('formula numerica: valore salvato', c.E2, 4);
+  check('formula di testo: valore salvato', c.K12, '2d6 + 7');
+  check('celle unite lette', book.sheets[0].merges.includes('D15:E15'), true);
+  ({ data: d, warnings } = parseCharacterSheet(book.sheets[0]));
+} catch (err) {
+  if (err.skip) { group('DND_SCHEDA_THEOMIR.xlsx assente: test sul file vero saltati'); }
+  else check('eccezione: ' + err.message, false, true);
+}
+
+if (d) {
+  group('parseCharacterSheet — Theomir');
+  check('nome (maiuscolo → Iniziale)', d.characterName, 'Theomir');
+  check('razza · classe (sottoclasse)', [d.race, d.class, d.subclass], ['Nano delle Montagne', 'Barbarian', 'Cammino del Guerriero Totemico']);
+  check('background dai tratti', d.background, 'Nobile');
+  check('livello e competenza', [d.level, d.proficiencyBonus], [9, 4]);
+  check('caratteristiche', d.abilities, { str: 20, dex: 14, con: 16, int: 10, wis: 10, cha: 12 });
+  check('TS con la x', d.savingThrows, { str: true, con: true });
+  check('abilità col pallino', d.skills, { athletics: 1, intimidation: 1, persuasion: 1, history: 1 });
+  check('PF, CA, iniziativa', [d.hpMax, d.armorClass, d.initiativeMod], [128, 17, 2]);
+  check('velocità con la virgola', d.speed, 10.5);
+  check('dado vita e "_____ / 9" = 0 spesi', [d.hitDiceType, d.hitDiceUsed], ['d12', 0]);
+  check('TS contro la morte vuoti', d.deathSaves, { successes: 0, failures: 0 });
+  check('attacchi', d.attacks.map(a => [a.name, a.attackBonusOverride, a.damageFormula]),
+    [['Martello dei Patti', '+11', '2d6 + 7'], ['Pistola', '+10', '1d10 + 2 + 1d6 veleno'], ['Mannaia di Grokkas', null, '']]);
+  check('attacchi: valori del foglio, non ricalcolati', d.attacks.every(a => a.ability === 'manual'), true);
+  check('descrizione e "Danni in Ira" nelle note dell\'attacco', d.attacks[0].notes.endsWith('Danni in Ira: 2d6 + 10'), true);
+  check('"— (a distanza)" non diventa una nota', d.attacks[1].notes.includes('Danni in Ira'), false);
+  check('solo la prima riga sotto un attacco è la sua descrizione', d.attacks[2].notes, '(statistiche da completare)');
+  check('capacità di classe + talenti', d.classFeatures.length, 15);
+  check('talento con descrizione', d.classFeatures.find(f => f.name === 'Sentinella')?.description.startsWith('Attacco di opportunità'), true);
+  check('risorse: caselle → riga sotto, coppia in verticale', d.classStats.slice(0, 3),
+    [{ label: 'Ira', value: '4 usi per riposo lungo' }, { label: 'Danni Ira', value: '+3' }, { label: 'Resistenze', value: 'Veleno sempre · in Ira tutto tranne psichici' }]);
+  check('etichetta minuscola prende la precedente', d.classStats.some(s => s.label === 'Classe Armatura con la Botola (scudo)' && s.value === '19'), true);
+  check('pozioni con le caselle → zaino', d.inventory.slice(0, 2).map(i => [i.name, i.quantity]), [['Pozioni comuni (2d4+2)', 2], ['Pozioni di sonno', 3]]);
+  check('equipaggiamento diviso su "·", quantità in testa', d.inventory.find(i => i.name === 'porzioni di polenta')?.quantity, 7);
+  check('oggetti totali', d.inventory.length, 17);
+  check('lingue', d.languages, 'Comune, Nanico, Gigante, Elfico');
+  check('competenze', d.otherProficiencies.startsWith('Armature leggere'), true);
+  check('tratti di razza/background nel testo', d.features.split('\n').length, 7);
+  check('note: le frasi sciolte, nient\'altro', d.notes.split('\n').length, 4);
+  check('"PF temporanei" senza valore non è una nota', d.notes.includes('PF temporanei'), false);
+  check('avvisi: velocità e i +1 ai TS', warnings.length, 3);
+  check('avviso TS FOR', warnings.some(w => w.startsWith('TS FOR: il foglio dice +10, la scheda calcolerà +9')), true);
+
+  group('buildImportUpdate');
+  let k = 0;
+  const up = buildImportUpdate(d, () => `k${++k}`);
+  check('tutti i campi gestiti, nient\'altro', Object.keys(up).sort(), [...IMPORT_FIELDS].sort());
+  check('ritratto, XP, taglia, tipo restano', ['avatarFull', 'avatarThumb', 'xp', 'size', 'type', 'spellFavorites'].some(f => f in up), false);
+  check('nome della libreria = nome della scheda', [up.name, up.characterName], ['Theomir', 'Theomir']);
+  check('incantesimi e slot svuotati (il foglio non ne ha)', [up.spells, up.cantrips, up.spellSlots], [null, null, null]);
+  check('elenchi con chiavi nuove', Object.keys(up.attacks), ['k1', 'k2', 'k3']);
+  check('attacco senza campi vuoti', Object.keys(up.attacks.k3).sort(), ['ability', 'name', 'notes', 'proficient']);
+  check('capacità senza livello: niente campo level', 'level' in up.classFeatures[Object.keys(up.classFeatures)[0]], false);
+  const hasUndef = (o) => o === undefined || (o && typeof o === 'object' && Object.values(o).some(hasUndef));
+  check('nessun undefined (Firebase lo rifiuta)', hasUndef(up), false);
+  check('PF temporanei 0 / dadi spesi 0 / TS morte vuoti → null', [up.tempHp, up.hitDiceUsed, up.deathSaves], [null, null, null]);
+
+  group('importSummary');
+  const sum = importSummary(d);
+  check('righe', sum.map(r => r.label), ['Personaggio', 'Caratteristiche', 'Combattimento', 'Tiri salvezza', 'Abilità', 'Elenchi', 'Incantesimi']);
+  check('combattimento', sum[2].value, 'PF 128 · CA 17 · Velocità 10,5 m · Dadi vita d12');
+  check('elenchi', sum[5].value, '3 attacchi · 15 capacità · 6 risorse · 17 oggetti');
+}
+
+group('fogli sintetici');
+const mk = (cells, merges = []) => parseCharacterSheet({ cells, merges });
+{
+  const r = mk({ B1: 'Lyra', C1: 'Elfa · Mago 3', B3: 'COMBATTIMENTO', B4: 'Velocità', C4: '30 ft', B5: 'PF massimi', C5: 99999,
+                 B7: 'ABILITÀ', B8: 'Arcano (INT) ●●', C8: 4, B9: 'Furtività (DES)', C9: 0 });
+  check('classe con livello nell\'identità', [r.data.class, r.data.level, r.data.race], ['Wizard', 3, 'Elfa']);
+  check('piedi → metri', r.data.speed, 9);
+  check('PF ostili limitati', r.data.hpMax, 999);
+  check('due pallini = maestria', r.data.skills, { arcana: 2 });
+}
+{
+  const r = mk({ B1: 'Bob', B3: 'CARATTERISTICHE', C4: 'Punteggio', B5: 'Forza', C5: 16, B6: 'Saggezza', C6: 14,
+                 B8: 'ABILITÀ', B9: 'Atletica', C9: 5, B10: 'Percezione', C10: 2 });
+  check('senza pallini: competenza dedotta dal valore', r.data.skills, { athletics: 1 });
+  check('PF mancanti → avviso', r.warnings.includes('PF massimi non trovati nel foglio.'), true);
+}
+{
+  const r = mk({ B1: 'Zed', B3: 'DIARIO DI VIAGGIO', B4: 'Giorno 1', C4: 'Partiti da Waterdeep', B5: 'Una frase sola' });
+  check('sezione sconosciuta → note con la testata', r.data.notes, 'DIARIO DI VIAGGIO\nGiorno 1: Partiti da Waterdeep\nUna frase sola');
+  check('… e un avviso', r.warnings.some(w => w.includes('«DIARIO DI VIAGGIO» non riconosciuta')), true);
+}
+{
+  const r = mk({ B1: 'X', B2: 'Livello', C2: 99, B4: 'CARATTERISTICHE', B5: 'Forza', C5: -40 });
+  check('livello e punteggi limitati', [r.data.level, r.data.abilities.str], [20, 1]);
+  check('foglio vuoto', mk({}).warnings, ['Il foglio è vuoto.']);
+}
+
+// ── Export e andata/ritorno ──
+const roundTrip = async (d) => {
+  const bytes = writeXlsx(characterToSheet(d));
+  const book = await readXlsx(bytes.buffer);
+  return { ...parseCharacterSheet(book.sheets[0]), bytes };
+};
+const SAME = ['characterName', 'race', 'class', 'subclass', 'background', 'alignment', 'level', 'proficiencyBonus', 'abilities',
+  'savingThrows', 'skills', 'hpMax', 'armorClass', 'speed', 'initiativeMod', 'hitDiceType', 'deathSaves', 'attacks',
+  'classFeatures', 'classStats', 'inventory', 'currency', 'languages', 'otherProficiencies', 'features', 'notes',
+  'personalityTraits', 'ideals', 'bonds', 'flaws', 'cantrips', 'spells', 'spellSlots', 'spellcastingAbility', 'spellBonusModifier'];
+const sortKeys = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]])) : o);
+const pick = (d) => Object.fromEntries(SAME.map(k => [k, ['skills', 'savingThrows'].includes(k) ? sortKeys(d[k]) : d[k]]));
+
+if (d) {
+  group('export → import: Theomir');
+  const back = await roundTrip(d);
+  for (const k of SAME) check(`stesso ${k}`, pick(back.data)[k], pick(d)[k]);
+  check('niente avvisi sui TS (il foglio esportato usa i calcoli della scheda)', back.warnings.filter(w => w.startsWith('TS')), []);
+}
+
+group('export → import: scheda salvata con incantesimi');
+const STORED = {
+  name: 'Lyra', characterName: 'Lyra', race: 'Elfa alta', class: 'Wizard', subclass: 'Scuola di Evocazione', background: 'Sapiente',
+  alignment: 'Neutrale buono', level: 5, proficiencyBonus: 3, xp: 6500, avatarFull: 'data:image/png;base64,xx', size: 'medium',
+  abilities: { str: 8, dex: 14, con: 13, int: 18, wis: 12, cha: 10 }, savingThrows: { int: true, wis: true },
+  skills: { arcana: 2, history: 1, insight: 1 }, hpMax: 27, tempHp: 5, armorClass: 12, speed: 9, initiativeMod: 2, hitDiceType: 'd6', hitDiceUsed: 2,
+  deathSaves: { successes: 1, failures: 2 },
+  attacks: { a1: { name: 'Pugnale', ability: 'dex', proficient: true, damageFormula: '1d4', damageType: 'perforanti' },
+             a2: { name: 'Raggio di fuoco', ability: 'manual', attackBonusOverride: '+7', damageFormula: '2d10', damageType: 'fuoco', notes: 'Trucchetto' } },
+  classFeatures: { f1: { name: 'Recupero arcano', description: 'Una volta al giorno, dopo un riposo breve.', level: 1 } },
+  classStats: { s1: { label: 'Recupero arcano', value: '3 livelli' } },
+  inventory: { i1: { name: 'Libro degli incantesimi', quantity: 1, notes: '' }, i2: { name: 'Pergamene', quantity: 3, notes: 'Zaino' }, i3: { name: 'Bacchetta', quantity: 1, notes: 'Focus' } },
+  currency: { gp: 120, sp: 4 }, languages: 'Comune, Elfico, Draconico', otherProficiencies: 'Pugnali, dardi',
+  features: 'Scurovisione: 18 m\nAntenati fatati', notes: 'Cerca il fratello a Neverwinter.\nDeve 50 mo a Gundren.',
+  personalityTraits: 'Curiosa', ideals: 'Conoscenza', bonds: 'La biblioteca', flaws: 'Arrogante',
+  cantrips: { c1: 'Raggio di fuoco', c2: 'Mano magica' },
+  spells: { 1: { x1: { name: 'Scudo', prepared: true }, x2: { name: 'Dardo incantato', prepared: false } }, 3: { x3: { name: 'Palla di fuoco', prepared: true } } },
+  spellSlots: { 1: { max: 4, used: 1 }, 2: { max: 3, used: 0 }, 3: { max: 2, used: 0 } },
+  spellcastingAbility: 'int', spellBonusModifier: 1, spellFavorites: { srd_shield: true },
+};
+const lyra = characterFromSheetData(STORED);
+check('dai dati salvati: liste come array', [lyra.attacks.length, lyra.cantrips, lyra.spells[1].length, lyra.spellSlots], [2, ['Raggio di fuoco', 'Mano magica'], 2, { 1: 4, 2: 3, 3: 2 }]);
+const lb = await roundTrip(lyra);
+const want = pick(lyra);
+// L'attacco calcolato dalla scheda torna come valori fissi del foglio (ability "manual")
+want.attacks = [{ ...lyra.attacks[0], ability: 'manual', proficient: false, attackBonusOverride: '+5', damageFormula: '1d4+2' }, { ...lyra.attacks[1], proficient: false }];
+// Senza categoria l'oggetto finisce nel gruppo "Zaino"
+want.inventory = [{ name: 'Libro degli incantesimi', quantity: 1, notes: 'Zaino' }, lyra.inventory[1], lyra.inventory[2]];
+// Il livello delle capacità non sta nel foglio
+want.classFeatures = lyra.classFeatures.map(f => ({ ...f, level: null }));
+for (const k of SAME) check(`stesso ${k}`, pick(lb.data)[k], want[k]);
+check('nome del file', exportFileName({ characterName: 'Lyra / "la Rossa"' }), 'Lyra  la Rossa.xlsx');
+check('il foglio esportato è uno zip', [...lb.bytes.slice(0, 2)], [0x50, 0x4b]);
+
+group('export: testi ostili');
+{
+  const evil = characterFromSheetData({ characterName: 'Bob', notes: 'ARMI E VELENI', features: 'a <b>&</b> "c"\u0001',
+    inventory: { i: { name: 'SPADA LUNGA', quantity: 1, notes: '' } } });
+  const r = await roundTrip(evil);
+  check('una nota in maiuscolo non diventa una testata', r.data.notes, 'Armi e veleni');
+  check('oggetto in maiuscolo resta nello zaino', r.data.inventory.map(i => i.name), ['Spada lunga']);
+  check('caratteri speciali e di controllo', r.data.features, 'a <b>&</b> "c"');
+}
+{
+  const before = characterFromSheetData(STORED);
+  const after = characterFromSheetData({ ...STORED, hpMax: 40 });
+  const rows = importSummary(after, before);
+  check('anteprima: "adesso" solo dove cambia', rows.filter(r => r.before).map(r => r.label), ['Combattimento']);
+  check('anteprima: valore attuale', rows.find(r => r.before).before.startsWith('PF 27'), true);
+}
+
+finish();
+</script>
+</body>
+</html>
