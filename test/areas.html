@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — aree</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>areas.js — elenco, limite e rimozione</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/areas.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { listAreas, areaOwner, areaKeysOf, areasToDrop, removableAreas, areaLabel, areaAuthor, MAX_AREAS_PER_PLAYER, LEGACY_AREA_KEY } from '../src/logic/areas.js';
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+
+const A = (o, at, extra = {}) => ({ shape: 'circle', originCol: 3, originRow: 3, size: 6, angleDeg: 0, ownerUid: o, createdAt: at, ...extra });
+const snap = {
+  template: { shape: 'cone', originCol: 1, originRow: 1, size: 9, angleDeg: 90, ownerUid: 'm' },
+  templates: {
+    k3: A('u1', 300), k1: A('u1', 100), k2: A('u2', 200),
+    bad: { shape: 'dragon', originCol: 1, originRow: 1, size: 5 },
+    nocreated: A('u1', undefined),
+  },
+};
+
+group('elenco');
+const list = listAreas(snap);
+check('ordinate per createdAt, legacy per prima, non valide scartate', list.map(i => i.key), ['legacy', 'nocreated', 'k1', 'k2', 'k3']);
+check('solo la legacy è marcata legacy', list.filter(i => i.legacy).map(i => i.key), ['legacy']);
+check('niente snapshot → vuoto', listAreas(null), []);
+check('legacy non valida → ignorata', listAreas({ template: { shape: 'x' } }), []);
+check('una chiave "legacy" in templates non sovrascrive la legacy', listAreas({ templates: { legacy: A('u1', 5) } }), []);
+
+group('proprietari');
+check('proprietario', areaOwner(list[0]), 'm');
+check('chiavi di u1 (dalla più vecchia)', areaKeysOf(list, 'u1'), ['nocreated', 'k1', 'k3']);
+check('chiavi di uno sconosciuto', areaKeysOf(list, 'zz'), []);
+
+group('limite per giocatore');
+check('limite 4', MAX_AREAS_PER_PLAYER, 4);
+check('sotto il limite non si toglie nulla', areasToDrop(list, 'u1', 4), []);
+check('al limite si toglie la più vecchia', areasToDrop(list, 'u1', 3), ['nocreated']);
+check('oltre di due, le due più vecchie', areasToDrop(list, 'u1', 2), ['nocreated', 'k1']);
+check('altro giocatore non è toccato', areasToDrop(list, 'u2', 1), ['k2']);
+
+group('rimozione');
+check('master: tutte', removableAreas(list, 'm', true).length, 5);
+check('giocatore: le proprie', removableAreas(list, 'u2', false).map(i => i.key), ['k2']);
+check('senza uid: niente', removableAreas(list, null, false), []);
+check('legacy rimovibile dal suo proprietario', removableAreas(list, 'm', false).map(i => i.key), ['legacy']);
+check('chiave legacy', LEGACY_AREA_KEY, 'legacy');
+
+group('testi');
+check('etichetta', areaLabel({ shape: 'circle', size: 6 }), 'Cerchio 6m');
+check('etichetta con decimali', areaLabel({ shape: 'line', size: 7.5 }), 'Linea 7.5m');
+const comb = { a: { type: 'player', ownerUid: 'u1', name: 'Lyra' }, b: { type: 'creature', ownerUid: 'm', name: 'Orco' } };
+check('autore: personaggio del giocatore', areaAuthor('u1', comb), 'Lyra');
+check('autore: senza personaggio è il master', areaAuthor('m', comb), 'Master');
+check('autore: nessun uid', areaAuthor(null, comb), '');
+
+document.getElementById('summary').textContent =
+  fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+</script>
+</body>
+</html>

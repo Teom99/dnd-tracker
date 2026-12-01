@@ -3,6 +3,7 @@ import { state }   from '../utils/state.js';
 import { playerColor } from '../utils/presence.js';
 import { myDiceColor } from './dice.js';
 import { findSameTrajectory, trajectoriesToDrop } from './trajectory.js';
+import { listAreas, areasToDrop } from './areas.js';
 import { esc }     from '../views/core.js';
 import { icon }    from '../ui/icons.js';
 import { attr }    from '../utils/sanitize.js';
@@ -131,13 +132,14 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
     selectToken,
     (id, col, row) => state.session.setGridPosition(id, col, row),
     (cellKey, value) => state.session.setWall(cellKey, value),
-    state.snapshot?.template ?? null,
+    listAreas(state.snapshot),
     state.templatePlacingShape,
     state.templateOrigin,
     (col, row) => { state.templateOrigin = { col, row }; reRender(); document.dispatchEvent(new CustomEvent('dnd:grid-mode-changed')); },
     (shape, originCol, originRow, size, angleDeg) => {
-      state.session.setTemplate(shape, originCol, originRow, size, angleDeg, state.myUid);
-      state.templatePlacingShape = null;
+      const mine = { shape, originCol, originRow, size, angleDeg };
+      state.session.addArea(state.myUid, mine, areasToDrop(listAreas(state.snapshot), state.myUid));
+      // La forma resta selezionata: si può piazzare subito un'altra area (Annulla o un'altra forma per cambiare)
       state.templateOrigin       = null;
       reRender();
       // La guida a passi e i bottoni dell'area si riallineano subito (il listener di sessione
@@ -211,10 +213,6 @@ export function toggleTemplatePlacement(shape) {
     const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
     renderGrid(state.snapshot.grid || {}, state.snapshot.combatants || {}, state.snapshot.currentTurnId ?? null, sorted, state.snapshot.gridConfig || null, state.snapshot.walls || {});
   }
-}
-
-export function clearTemplate() {
-  state.session.clearTemplate();
 }
 
 // Attiva/disattiva la modalità "disegna sulla mappa" (chiunque). Mutuamente

@@ -1,5 +1,6 @@
 import { applyNextTurn, applyPrevTurn, applyJumpTurn } from '../logic/combatantRules.js';
 import { applyDiceColorClaim } from '../logic/dice.js';
+import { LEGACY_AREA_KEY } from '../logic/areas.js';
 import { ref, set, get, update, remove, onValue, onDisconnect, runTransaction, push, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import {
   signInAnonymously, signInWithPopup, linkWithPopup, signInWithCredential, GoogleAuthProvider
@@ -297,14 +298,35 @@ export class Session {
     await set(ref(this._db, `sessions/${this.code}/trajectories`), null);
   }
 
-  async setTemplate(shape, originCol, originRow, size, angleDeg, ownerUid) {
-    await set(ref(this._db, `sessions/${this.code}/template`), {
-      shape, originCol, originRow, size, angleDeg: angleDeg ?? 0, ownerUid,
-    });
+  // Aree incantesimo: più per giocatore, sessions/{code}/templates/{chiave push}:
+  // { shape, originCol, originRow, size, angleDeg, ownerUid, createdAt }. Il vecchio nodo singolo
+  // `template` (chiave `legacy` in src/logic/areas.js) si legge ancora e si toglie scrivendo null.
+  // Si scrivono solo da azioni utente, mai dal listener. `dropKeys`: le più vecchie del giocatore
+  // da togliere nella stessa scrittura (limite per giocatore).
+  async addArea(uid, data, dropKeys = []) {
+    if (!this.code || !uid || !data) return null;
+    const clean = {
+      shape: data.shape, originCol: data.originCol, originRow: data.originRow,
+      size: data.size, angleDeg: data.angleDeg ?? 0, ownerUid: uid, createdAt: Date.now(),
+    };
+    const key = push(ref(this._db, `sessions/${this.code}/templates`)).key;
+    const updates = { [`templates/${key}`]: clean };
+    for (const k of dropKeys) updates[k === LEGACY_AREA_KEY ? 'template' : `templates/${k}`] = null;
+    await update(ref(this._db, `sessions/${this.code}`), updates);
+    return key;
   }
 
-  async clearTemplate() {
-    await set(ref(this._db, `sessions/${this.code}/template`), null);
+  // Più aree in una sola scrittura (la chiave legacy toglie il vecchio nodo singolo)
+  async removeAreas(keys) {
+    if (!this.code || !keys?.length) return;
+    const updates = {};
+    for (const k of keys) updates[k === LEGACY_AREA_KEY ? 'template' : `templates/${k}`] = null;
+    await update(ref(this._db, `sessions/${this.code}`), updates);
+  }
+
+  async clearAllAreas() {
+    if (!this.code) return;
+    await update(ref(this._db, `sessions/${this.code}`), { templates: null, template: null });
   }
 
   async addLogEvent(message, type = 'info', meta = {}) {

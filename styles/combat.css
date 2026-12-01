@@ -959,6 +959,10 @@ body.is-master .fight-card { cursor: pointer; }
 .steps[data-step="3"] span[data-step="1"],
 .steps[data-step="3"] span[data-step="2"] { text-decoration: line-through; }
 .area-hit { flex-basis: 100%; font-size: 14px; color: var(--c-text); }
+.area-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.area-list:empty { display: none; }
+.area-chip { min-height: 30px; padding: 3px 10px; font-size: 13px; }
+.area-chip svg { flex: none; }
 .area-hit:empty { display: none; }
 
 

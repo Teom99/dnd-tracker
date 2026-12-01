@@ -1,5 +1,6 @@
 import { icon, iconPath } from './icons.js';
 import { footprintOf, squareDistance, fmtM, validTemplate } from '../logic/gridMath.js';
+import { areaLabel, areaAuthor } from '../logic/areas.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 import { trajectoryEndpoints, trajectoryDistance } from '../logic/trajectory.js';
 import { combatantView, healthHintText, hpBarSegments } from '../logic/visibility.js';
@@ -422,13 +423,6 @@ function templateShapeMarkup(shape, originCol, originRow, size, angleDeg, color,
   return '';
 }
 
-// Chi ha piazzato il template: il nome del suo personaggio; se non ne ha uno è il master
-function _templateAuthor(ownerUid, comb) {
-  if (!ownerUid) return '';
-  const own = Object.values(comb || {}).find(c => c.ownerUid === ownerUid && c.type === 'player');
-  return own?.name || 'Master';
-}
-
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
@@ -544,7 +538,7 @@ export function setCursors(cursorsObj, myUid) {
  * @param onStrokeEnd (changes) => void        — fine di una modifica colore (pennellata, secchiello o forma); changes = [{key, before, after}], per l'undo/redo locale
  * @param drawFill 'outline' | 'filled'        — forme: solo contorno (spesso drawSize caselle) o piene
  */
-export function renderGrid(container, gridPos, combatants, myCombatantId, myOwnedIds, isMaster, selectedId, currentTurnId, gridConfig, walls, editMode, onSelect, onMove, onSetWall, template, placingShape, templateOrigin, onSetTemplateOrigin, onCommitTemplate, paint, drawMode, drawColor, onSetPaint, onCursorMove, drawTool, onPaintCells, drawSize, drawShape, onStrokeEnd, drawFill, trajectories, trajectoryFrom, trajTool, onTrajectoryPick) {
+export function renderGrid(container, gridPos, combatants, myCombatantId, myOwnedIds, isMaster, selectedId, currentTurnId, gridConfig, walls, editMode, onSelect, onMove, onSetWall, areas, placingShape, templateOrigin, onSetTemplateOrigin, onCommitTemplate, paint, drawMode, drawColor, onSetPaint, onCursorMove, drawTool, onPaintCells, drawSize, drawShape, onStrokeEnd, drawFill, trajectories, trajectoryFrom, trajTool, onTrajectoryPick) {
   const pos   = gridPos    || {};
   const comb  = combatants || {};
   const wall  = walls      || {};
@@ -553,29 +547,34 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   const cols  = Math.min(60, Math.max(1, Math.floor(num(gridConfig?.cols, 20)) || 20));
   const rows  = Math.min(60, Math.max(1, Math.floor(num(gridConfig?.rows, 20)) || 20));
   // L'area viene da Firebase (scrivibile da chiunque): forma o misure sballate non si disegnano
-  if (!validTemplate(template)) template = null;
+  // `areas` viene da `listAreas` (già validate): si ricontrolla comunque, chiunque può scrivere su Firebase
+  areas = (areas || []).filter(i => i && validTemplate(i.area));
 
-  // Celle coperte dal template attivo + combattenti coinvolti (per evidenziazione ed elenco)
+  // Celle coperte da tutte le aree (unione) + combattenti coinvolti da ciascuna (per evidenziazione ed elenco)
   const templateCells = new Set();
-  const templateHitNames = [];
-  const templateHitIds   = new Set();
-  if (template) {
+  const templateHitIds = new Set();
+  const areaHits = [];   // una per area: nomi dei combattenti colpiti
+  const posEntries = Object.entries(pos).filter(([id, p]) => p != null && p.col != null && comb[id]);
+  for (const { key, area } of areas) {
+    const cells = new Set();
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
-        if (templateContainsCell(template, col, row)) templateCells.add(`${col}_${row}`);
+        if (templateContainsCell(area, col, row)) cells.add(`${col}_${row}`);
       }
     }
-    Object.entries(pos).forEach(([id, p]) => {
-      if (p == null || p.col == null || !comb[id]) return;
+    cells.forEach(k => templateCells.add(k));
+    const names = [];
+    for (const [id, p] of posEntries) {
       const n = footprintOf(comb[id].size);
       let hit = false;
       for (let dc = 0; dc < n && !hit; dc++) {
         for (let dr = 0; dr < n && !hit; dr++) {
-          if (templateCells.has(`${p.col + dc}_${p.row + dr}`)) hit = true;
+          if (cells.has(`${p.col + dc}_${p.row + dr}`)) hit = true;
         }
       }
-      if (hit) { templateHitNames.push(comb[id].name || '?'); templateHitIds.add(id); }
-    });
+      if (hit) { names.push(comb[id].name || '?'); templateHitIds.add(id); }
+    }
+    areaHits.push({ key, area, names });
   }
 
   // Mappa cella → id del token che la occupa (considerando il footprint)
@@ -639,17 +638,23 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     }
   }
 
-  // 1b) Contorno del template confermato (sopra le celle, sotto i token)
-  if (template) {
-    inner += templateShapeMarkup(template.shape, template.originCol, template.originRow, template.size, template.angleDeg, TEMPLATE_COLOR, 0.12, 0.7, false);
+  // 1b) Contorno delle aree confermate (sopra le celle, sotto i token)
+  const labelSlots = {};   // origine → quante etichette ci sono già: le sfalsa in verticale
+  let areaLabels = '';     // etichette e punti d'origine disegnati DOPO forme e segnalini: né il tratteggio di un'altra area né un segnalino grande le coprono
+  for (const { area, names } of areaHits) {
+    inner += templateShapeMarkup(area.shape, area.originCol, area.originRow, area.size, area.angleDeg, TEMPLATE_COLOR, 0.12, 0.7, false);
     // Punto d'origine ed etichetta "Forma misura · autore"
-    const o = cellCenterOf(template.originCol, template.originRow);
-    const author = _templateAuthor(template.ownerUid, comb);
-    const labelText = `${TEMPLATE_LABEL[template.shape]} ${fmtM(template.size)}${author ? ' · ' + author : ''}`;
+    const o = cellCenterOf(area.originCol, area.originRow);
+    const author = areaAuthor(area.ownerUid, comb);
+    const labelText = `${areaLabel(area)}${author ? ' · ' + author : ''}`;
     const lw = Math.max(64, labelText.length * 6.4 + 14);
-    inner += `<circle cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="4.5" fill="${TEMPLATE_COLOR}" pointer-events="none"/>`;
-    inner += `<g pointer-events="none"><rect x="${(o.x - lw / 2).toFixed(1)}" y="${(o.y - 54).toFixed(1)}" width="${lw.toFixed(1)}" height="19" rx="3" fill="var(--c-paper-hi)" stroke="${TEMPLATE_COLOR}"/>`
-           + `<text x="${o.x.toFixed(1)}" y="${(o.y - 41).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--c-text)">${esc(labelText)}</text></g>`;
+    const slotKey = `${area.originCol}_${area.originRow}`;
+    const slot = labelSlots[slotKey] || 0;
+    labelSlots[slotKey] = slot + 1;
+    const ly = o.y - 54 - slot * 24;
+    areaLabels += `<circle cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="4.5" fill="${TEMPLATE_COLOR}" pointer-events="none"/>`;
+    areaLabels += `<g pointer-events="none"><rect x="${(o.x - lw / 2).toFixed(1)}" y="${ly.toFixed(1)}" width="${lw.toFixed(1)}" height="19" rx="3" fill="var(--c-paper-hi)" stroke="${TEMPLATE_COLOR}"/>`
+           + `<text x="${o.x.toFixed(1)}" y="${(ly + 13).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--c-text)">${esc(labelText)}</text></g>`;
   }
 
   // 2) Token (un rect per footprint)
@@ -730,6 +735,9 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     }
   });
 
+  // Etichette delle aree sopra i segnalini (vedi areaLabels)
+  inner += areaLabels;
+
   // 2b) Traiettorie: freccia tratteggiata da chi attacca al bersaglio, con la distanza in metri
   // Frecce tra gli stessi due punti (anche in versi opposti: A→B e B→A) si affiancano invece di sovrapporsi
   const _pairKey = (ep) => [`${ep.from.col},${ep.from.row}`, `${ep.to.col},${ep.to.row}`].sort().join('|');
@@ -799,8 +807,14 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   // Elenco dei combattenti dentro l'area, sotto le opzioni dell'area
   const hitEl = document.getElementById('area-hit');
   if (hitEl) {
-    hitEl.textContent = !template ? ''
-      : templateHitNames.length > 0 ? `Colpiti: ${templateHitNames.join(', ')}` : 'Nessun combattente nell\'area';
+    // Una riga per area: "Cerchio 6m · Lyra: Orco, Goblin" (testo sempre via textContent)
+    hitEl.textContent = '';
+    for (const { area, names } of areaHits) {
+      const author = areaAuthor(area.ownerUid, comb);
+      const row = document.createElement('div');
+      row.textContent = `${areaLabel(area)}${author ? ' · ' + author : ''}: ${names.length ? names.join(', ') : 'nessuno'}`;
+      hitEl.appendChild(row);
+    }
   }
 
   // Hint contestuale nella toolbar
@@ -828,11 +842,14 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
       hintEl.textContent = selPos
         ? `${selComb.name} selezionato`
         : `${selComb.name} — tocca una casella per posizionarlo`;
-    } else if (template) {
-      const label = `${TEMPLATE_LABEL[template.shape]} ${fmtM(template.size)}`;
-      hintEl.textContent = templateHitNames.length > 0
-        ? `${label} — nel template: ${templateHitNames.join(', ')}`
+    } else if (areaHits.length === 1) {
+      const { area, names } = areaHits[0];
+      const label = areaLabel(area);
+      hintEl.textContent = names.length > 0
+        ? `${label} — nel template: ${names.join(', ')}`
         : `${label} — nessun combattente nel template`;
+    } else if (areaHits.length > 1) {
+      hintEl.textContent = `${areaHits.length} aree sulla mappa`;
     } else {
       hintEl.textContent = '1 casella = 1 m · Tocca un segnalino, poi la destinazione';
     }

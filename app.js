@@ -10,7 +10,7 @@ import * as UI               from './src/ui/UI.js';
 import * as GridUI           from './src/ui/GridUI.js';
 import { state }             from './src/utils/state.js';
 import { initCombatManagers, exitToHome, esc, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction, advanceTurn, previousTurn, takeMyTurn, refreshMyTurnButton } from './src/views/core.js';
-import { renderGrid, toggleTemplatePlacement, clearTemplate, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint } from './src/logic/grid.js';
+import { renderGrid, toggleTemplatePlacement, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint } from './src/logic/grid.js';
 import { initSheet, makeCallbacks, refreshSpellLinks } from './src/views/sheet.js';
 import { importNewCharacter } from './src/views/sheetImport.js';
 import { LevelUp }   from './src/logic/LevelUp.js';
@@ -30,6 +30,7 @@ import * as SpellBookUI from './src/ui/SpellBookUI.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
 import { toolTransition, toolFromState, nextInTurnOrder } from './src/logic/combatChrome.js';
 import { trajectoryClearButtons, trajectoryKeysOf } from './src/logic/trajectory.js';
+import { listAreas, removableAreas, areaLabel, areaAuthor } from './src/logic/areas.js';
 import { updateHomeAuthUI, loadCharacterLibrary, populateJoinPicker, populateCreaturePicker, saveUserSession, loadUserSessions } from './src/views/home.js';
 
 // --- Tema chiaro/notte ---
@@ -1387,11 +1388,43 @@ function _applyTemplateControlsUI() {
   if (steps) steps.dataset.step = String(step);
   const cancel = document.getElementById('btn-area-cancel');
   if (cancel) cancel.style.display = state.templatePlacingShape ? '' : 'none';
-  const clearBtn = document.getElementById('btn-template-clear');
-  if (!clearBtn) return;
-  const t = state.snapshot?.template;
-  const canClear = !!t && (state.session?.isMaster || t.ownerUid === state.myUid);
-  clearBtn.style.display = canClear ? '' : 'none';
+  _renderAreaList();
+}
+
+// Chip per ogni area che posso togliere (il master tutte) + "Rimuovi tutte" al master con 2 o più aree.
+// Si ricostruisce a ogni snapshot: sono solo bottoni, nessun campo da preservare. Testi via textContent.
+function _renderAreaList() {
+  const box = document.getElementById('area-list');
+  if (!box) return;
+  const isMaster = !!state.session?.isMaster;
+  const all = listAreas(state.snapshot);
+  const mine = removableAreas(all, state.myUid, isMaster);
+  const frag = document.createDocumentFragment();
+  for (const item of mine) {
+    const author = areaAuthor(item.area.ownerUid, state.snapshot?.combatants);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip chip--blood area-chip';
+    btn.dataset.areaKey = item.key;
+    const txt = `${areaLabel(item.area)}${author ? ' · ' + author : ''}`;
+    const span = document.createElement('span');
+    span.textContent = txt;
+    btn.append(span);
+    btn.insertAdjacentHTML('beforeend', icon('close', { size: 14 }));
+    const lbl = `Rimuovi l'area ${areaLabel(item.area)}${author ? ' di ' + author : ''}`;
+    btn.setAttribute('aria-label', lbl);
+    btn.title = lbl;
+    frag.append(btn);
+  }
+  if (isMaster && all.length >= 2) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'btn-area-clear-all';
+    b.className = 'btn btn--sm btn--ghost';
+    b.textContent = 'Rimuovi tutte';
+    frag.append(b);
+  }
+  box.replaceChildren(frag);
 }
 
 document.getElementById('btn-area-cancel')?.addEventListener('click', () => {
@@ -1408,7 +1441,14 @@ document.getElementById('grid-template-controls')?.addEventListener('click', (e)
     _syncGridModeUI();
     return;
   }
-  if (e.target.closest('#btn-template-clear')) clearTemplate();
+});
+
+document.getElementById('area-list')?.addEventListener('click', (e) => {
+  // composedPath: il bersaglio può essere già stato ricostruito dal listener di sessione
+  const path = e.composedPath();
+  const chip = path.find(n => n?.dataset?.areaKey);
+  if (chip) { state.session.removeAreas([chip.dataset.areaKey]); return; }
+  if (path.some(n => n?.id === 'btn-area-clear-all')) state.session.clearAllAreas();
 });
 
 // ─── DISEGNO SULLA MAPPA (colorazione caselle) ───────────────────────────────
