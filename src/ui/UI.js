@@ -1,6 +1,7 @@
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { combatantView, healthHintKey, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { icon } from './icons.js';
+import { spellKeyLookup, preloadSpellData } from '../utils/spellData.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 
 import { XP_THRESHOLDS } from '../logic/sheetView.js';
@@ -1082,18 +1083,24 @@ export function renderSpellsPopover(sheetData) {
     return `<div class="slot"><span>${ROMAN_LV[lvl - 1]} livello</span><span class="dias">${dias}</span><small>${free} su ${max}</small></div>`;
   }).join('');
 
-  const cantrips = Object.values(sheetData.cantrips || {}).filter(n => typeof n === 'string' && n);
+  preloadSpellData();
+  const keyOf = spellKeyLookup(sheetData);
+  const nameHtml = (name, key) => (key
+    ? `<button type="button" class="spell-link" data-spell-key="${escapeHtml(key)}">${escapeHtml(name)}</button>`
+    : escapeHtml(name));
+  const cantrips = Object.entries(sheetData.cantrips || {}).filter(([, n]) => typeof n === 'string' && n);
   const spellsByLvl = ROMAN_LV.map((_, i) => i + 1).map(lvl => ({
-    lvl, items: Object.values(sheetData.spells?.[lvl] || {}).filter(sp => sp?.prepared && sp.name),
+    lvl, items: Object.entries(sheetData.spells?.[lvl] || {}).filter(([, sp]) => sp?.prepared && sp.name),
   })).filter(g => g.items.length);
 
   const list = [
-    ...cantrips.map(n => `<div class="sp-it"><span>${escapeHtml(n)}</span><small>trucchetto</small></div>`),
-    ...spellsByLvl.flatMap(g => g.items.map(sp => `<div class="sp-it"><span>${escapeHtml(sp.name)}</span><small>${ROMAN_LV[g.lvl - 1]}</small></div>`)),
+    ...cantrips.map(([id, n]) => `<div class="sp-it"><span>${nameHtml(n, keyOf(0, id))}</span><small>trucchetto</small></div>`),
+    ...spellsByLvl.flatMap(g => g.items.map(([id, sp]) => `<div class="sp-it"><span>${nameHtml(sp.name, keyOf(g.lvl, id))}</span><small>${ROMAN_LV[g.lvl - 1]}</small></div>`)),
   ].join('');
 
   pop.innerHTML = head
     + (slotRows || '<p class="empty-hint">Nessuno slot incantesimo sulla scheda.</p>')
     + (list ? `<div class="sp-list">${list}</div>` : '<p class="empty-hint">Nessun incantesimo preparato.</p>')
+    + `<button type="button" id="btn-spells-book" class="btn btn--sm btn--block">${icon('spellbook')}<span class="lbl">Libro degli incantesimi</span></button>`
     + `<button type="button" id="btn-spells-sheet" class="btn btn--sm btn--block">${icon('scroll')}<span class="lbl">Apri la scheda</span></button>`;
 }

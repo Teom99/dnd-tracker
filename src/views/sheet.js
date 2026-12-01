@@ -4,6 +4,7 @@ import { CharacterSheet } from '../data/CharacterSheet.js';
 import { state }          from '../utils/state.js';
 import { openConditionModal, removeCombatant, rememberHpAction } from './core.js';
 import { askConfirm } from '../ui/dialogs.js';
+import * as SpellBookUI from '../ui/SpellBookUI.js';
 import { LevelUp }   from '../logic/LevelUp.js';
 import { LevelUpUI } from '../ui/LevelUpUI.js';
 import { readSheetTab, saveSheetTab, SHEET_TABS, xpSyncAction, sheetMatchesCombatant, tempHpSource } from '../logic/sheetView.js';
@@ -127,6 +128,8 @@ export function setupSheetListener() {
     }
     // Popover incantesimi del dock: si ridisegna se aperto (stessi dati della scheda)
     if (state.ui?.spellsOpen) UI.renderSpellsPopover(state.sheetData);
+    // Il libro può essere aperto anche dalla scheda, dove dnd:sheet-changed non scatta: lo avviso da qui
+    SpellBookUI.refreshMarks();
     refreshSessionDerived();
     syncXpWithSession();
     SheetUI.renderSaveChecks(state.sheetData.savingThrows);
@@ -405,6 +408,14 @@ export function openCharacterSheet() {
   refreshSessionDerived();
   document.body.classList.add('sheet-only');
   UI.showView('view-combat');
+}
+
+// Il JSON degli incantesimi è appena arrivato: ridisegna i nomi di scheda e dock come link.
+export function refreshSpellLinks() {
+  if (!state.sheet || !state.sheetData) return;
+  SheetUI.renderCantrips(state.sheetData.cantrips, (id) => state.sheet.removeCantrip(id));
+  SheetUI.renderSpellsByLevel(state.sheetData.spells, (lvl, id) => state.sheet.removeSpell(lvl, id), (lvl, id) => state.sheet.toggleSpellPrepared(lvl, id), (lvl, name) => state.sheet.addSpell(lvl, name));
+  if (state.ui?.spellsOpen) UI.renderSpellsPopover(state.sheetData);
 }
 
 export async function openLibrarySheet(charId) {

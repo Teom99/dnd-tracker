@@ -1,6 +1,7 @@
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { num } from '../utils/sanitize.js';
 import { icon } from './icons.js';
+import { spellKeyLookup, preloadSpellData } from '../utils/spellData.js';
 
 // ─── Calculation helpers ───────────────────────────────────────────────────
 
@@ -308,24 +309,41 @@ export function renderSpellSlots(slots, onSetUsed, onSetMax) {
   });
 }
 
+// Nome di un incantesimo: bottone-link al libro se il libro lo riconosce, testo altrimenti
+// (anche finché il JSON non è caricato: spellKeyLookup risponde null).
+function spellNameHtml(name, key) {
+  return key
+    ? `<button type="button" class="spell-link" data-spell-key="${escapeHtml(key)}">${escapeHtml(name)}</button>`
+    : escapeHtml(name);
+}
+function openSpellFrom(e) {
+  const link = e.target.closest('[data-spell-key]');
+  if (!link) return false;
+  document.dispatchEvent(new CustomEvent('dnd:open-spell', { detail: { key: link.dataset.spellKey, from: 'sheet' } }));
+  return true;
+}
+
 // ─── Cantrips ────────────────────────────────────────────────────────────────
 
 export function renderCantrips(cantrips, onRemove) {
   const container = document.getElementById('cantrips-list');
   if (!container) return;
   const entries = Object.entries(cantrips || {});
+  preloadSpellData();
+  const keyOf = spellKeyLookup({ cantrips });
   if (entries.length === 0) {
     container.innerHTML = '<p class="empty-hint">Nessun trucchetto.</p>';
     return;
   }
   container.innerHTML = entries.map(([id, name]) => `
     <div class="spell-row">
-      <span class="nm">${escapeHtml(name)}</span>
+      <span class="nm">${spellNameHtml(name, keyOf(0, id))}</span>
       <span class="lv">truc</span>
       <button class="btn btn--ghost btn--sm btn--icon" data-action="remove-cantrip" data-id="${id}" aria-label="Rimuovi">${icon('close', { size: 16 })}</button>
     </div>`).join('');
 
   container.onclick = (e) => {
+    if (openSpellFrom(e)) return;
     const btn = e.target.closest('[data-action="remove-cantrip"]');
     if (btn) onRemove(btn.dataset.id);
   };
@@ -337,6 +355,8 @@ export function renderSpellsByLevel(spells, onRemove, onTogglePrepared, onAddSpe
   const container = document.getElementById('spells-by-level');
   if (!container) return;
   const focusSnap = captureFocusState(container);   // il form "Aggiungi" si ricrea a ogni snapshot della scheda
+  preloadSpellData();
+  const keyOf = spellKeyLookup({ spells });
   container.innerHTML = SPELL_LEVELS.map(lvl => {
     const levelSpells = spells?.[lvl] || {};
     const entries = Object.entries(levelSpells);
@@ -345,7 +365,7 @@ export function renderSpellsByLevel(spells, onRemove, onTogglePrepared, onAddSpe
       : entries.map(([id, sp]) => `
           <div class="spell-row">
             <button class="prep ${sp.prepared ? 'on' : ''}" data-action="toggle-prepared" data-level="${lvl}" data-id="${id}" aria-pressed="${!!sp.prepared}" title="${sp.prepared ? 'Preparato' : 'Non preparato'}"></button>
-            <span class="nm">${escapeHtml(sp.name)}</span>
+            <span class="nm">${spellNameHtml(sp.name, keyOf(lvl, id))}</span>
             <button class="btn btn--ghost btn--sm btn--icon" data-action="remove-spell" data-level="${lvl}" data-id="${id}" aria-label="Rimuovi">${icon('close', { size: 16 })}</button>
           </div>`).join('');
     return `
@@ -360,6 +380,7 @@ export function renderSpellsByLevel(spells, onRemove, onTogglePrepared, onAddSpe
   }).join('');
 
   container.onclick = (e) => {
+    if (openSpellFrom(e)) return;
     const toggle = e.target.closest('[data-action="toggle-prepared"]');
     if (toggle) { onTogglePrepared(toggle.dataset.level, toggle.dataset.id); return; }
     const remove = e.target.closest('[data-action="remove-spell"]');

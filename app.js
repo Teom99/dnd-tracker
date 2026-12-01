@@ -11,7 +11,7 @@ import * as GridUI           from './src/ui/GridUI.js';
 import { state }             from './src/utils/state.js';
 import { initCombatManagers, exitToHome, esc, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction } from './src/views/core.js';
 import { renderGrid, toggleTemplatePlacement, clearTemplate, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint } from './src/logic/grid.js';
-import { initSheet, makeCallbacks } from './src/views/sheet.js';
+import { initSheet, makeCallbacks, refreshSpellLinks } from './src/views/sheet.js';
 import { LevelUp }   from './src/logic/LevelUp.js';
 import { LevelUpUI } from './src/ui/LevelUpUI.js';
 import { Ship }    from './src/data/Ship.js';
@@ -567,6 +567,13 @@ document.getElementById('spells-pop')?.addEventListener('click', (e) => {
     state.sheet?.setSpellSlotsUsed(lvl, Math.max(0, Math.min(max, next)));
     return;
   }
+  const link = e.target.closest('[data-spell-key]');
+  if (link) {
+    CombatChrome.set({ spellsOpen: false });
+    document.dispatchEvent(new CustomEvent('dnd:open-spell', { detail: { key: link.dataset.spellKey, from: 'combat' } }));
+    return;
+  }
+  if (e.target.closest('#btn-spells-book')) { CombatChrome.set({ spellsOpen: false }); SpellBookUI.open({ from: 'combat' }); return; }
   if (e.target.closest('#btn-spells-close')) { CombatChrome.set({ spellsOpen: false }); return; }
   if (e.target.closest('#btn-spells-sheet')) { CombatChrome.set({ spellsOpen: false }); makeCallbacks().onOpenSheet?.(); }
 });
@@ -929,7 +936,10 @@ document.getElementById('btn-close-scene').addEventListener('click', UI.closeSce
 // Libro degli incantesimi: si apre dal menu e da qualunque punto con dnd:open-spell
 SpellBookUI.init();
 document.getElementById('btn-open-spellbook').addEventListener('click', () => SpellBookUI.open({ from: 'combat' }));
-document.addEventListener('dnd:open-spell', (e) => { if (e.detail?.key) SpellBookUI.open({ spellKey: e.detail.key }); });
+document.getElementById('btn-sheet-spellbook')?.addEventListener('click', () => SpellBookUI.open({ from: 'sheet' }));
+document.addEventListener('dnd:open-spell', (e) => { if (e.detail?.key) SpellBookUI.open({ spellKey: e.detail.key, from: e.detail.from }); });
+// Il JSON del libro è arrivato: i nomi di scheda e dock diventano link
+document.addEventListener('dnd:spells-loaded', () => refreshSpellLinks());
 document.getElementById('btn-view-scene').addEventListener('click', UI.openSceneLocally);
 document.getElementById('scene-modal').addEventListener('click', (e) => { if (e.target.id === 'scene-modal') UI.closeSceneLocally(); });
 document.addEventListener('keydown', (e) => {

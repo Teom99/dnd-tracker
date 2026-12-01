@@ -1,12 +1,15 @@
-// Finestra del Libro degli incantesimi (sola consultazione). Vive su <body> (#spellbook-modal),
-// così si apre sia dal combattimento sia dalla scheda. Stato di interfaccia tutto locale:
-// nessuna scrittura Firebase e nessun ridisegno dal listener di sessione.
+// Finestra del Libro degli incantesimi. Vive su <body> (#spellbook-modal), così si apre sia dal
+// combattimento sia dalla scheda. Stato di interfaccia tutto locale; le uniche scritture sono quelle
+// del personaggio attivo (aggiungi/togli dalla scheda, preferiti), mai dal listener di sessione.
 import { state } from '../utils/state.js';
 import { icon } from './icons.js';
 import {
   SCHOOLS, CLASSES, CAST_TYPES, levelLabel, spellName, otherName, filterSpells, facetCounts,
-  groupSpells, sanitizeCustomSpell, textFor, formatDesc,
+  groupSpells, textFor, formatDesc, sheetSpellIndex,
 } from '../logic/spellBook.js';
+import { sheetMatchesCombatant } from '../logic/sheetView.js';
+import { askConfirm } from './dialogs.js';
+import { loadSpellData, allSpells } from '../utils/spellData.js';
 
 const PREFS_KEY = 'dnd-spellbook';
 const MOBILE = '(max-width: 720px)';
@@ -29,6 +32,12 @@ const T = {
     dmg: { acid: 'acido', bludgeoning: 'contundente', cold: 'freddo', fire: 'fuoco', force: 'forza', lightning: 'fulmine', necrotic: 'necrotico', piercing: 'perforante', poison: 'veleno', psychic: 'psichico', radiant: 'radioso', slashing: 'tagliente', thunder: 'tuono' },
     subtitle: (sch, lvl) => (lvl === 0 ? `Trucchetto di ${sch.toLowerCase()}` : `${sch} di ${lvl}° livello`),
     levelShort: (l) => (l === 0 ? 'Trucc.' : `${l}°`),
+    addTo: (n) => `Aggiungi alla scheda di ${n}`, onSheet: 'Sulla scheda', removeFrom: 'Togli dalla scheda',
+    chipSheet: 'Sulla mia scheda', favAll: 'Tutti', favOf: (n, c) => `Preferiti di ${n} (${c})`,
+    favHint: 'Apri il libro dalla scheda di un personaggio per segnare i preferiti.', favGroup: 'Elenco',
+    favAdd: 'Aggiungi ai preferiti', favDel: 'Togli dai preferiti',
+    rmTitle: 'Togliere dalla scheda?', rmText: (sp, n) => `${sp} non sarà più tra gli incantesimi di ${n}.`, rmOk: 'Togli',
+    writeErr: 'Scrittura non riuscita. Riprova.',
   },
   en: {
     title: 'Spell Book', search: 'Search a spell', searchPh: 'Search (press /)',
@@ -46,12 +55,17 @@ const T = {
     dmg: { acid: 'acid', bludgeoning: 'bludgeoning', cold: 'cold', fire: 'fire', force: 'force', lightning: 'lightning', necrotic: 'necrotic', piercing: 'piercing', poison: 'poison', psychic: 'psychic', radiant: 'radiant', slashing: 'slashing', thunder: 'thunder' },
     subtitle: (sch, lvl) => (lvl === 0 ? `${sch} cantrip` : `Level ${lvl} ${sch}`),
     levelShort: (l) => (l === 0 ? 'Cantrip' : `Lv ${l}`),
+    addTo: (n) => `Add to ${n}'s sheet`, onSheet: 'On the sheet', removeFrom: 'Remove from sheet',
+    chipSheet: 'On my sheet', favAll: 'All', favOf: (n, c) => `${n}'s favorites (${c})`,
+    favHint: 'Open the book from a character sheet to mark favorites.', favGroup: 'List',
+    favAdd: 'Add to favorites', favDel: 'Remove from favorites',
+    rmTitle: 'Remove from the sheet?', rmText: (sp, n) => `${sp} will no longer be among ${n}'s spells.`, rmOk: 'Remove',
+    writeErr: 'The write failed. Try again.',
   },
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let _data = null;       // promise del JSON (in cache)
 let _all = [];          // incantesimi SRD + personali
 let _built = false;
 let _opener = null;
@@ -59,8 +73,13 @@ let _lang = 'it';
 let _groupBy = 'level';
 let _sel = null;        // chiave del dettaglio aperto
 let _failed = false;
+let _loading = false;   // apertura in attesa del JSON
+let _pendingKey = null; // dnd:open-spell arrivato mentre il libro si sta ancora caricando
+let _starsShown = false;
+let _sig = '';          // firma di scheda e preferiti dell'ultimo disegno della lista
+const _busy = new Set();  // chiavi con una scrittura in corso (anti doppio clic)
 let _debounce = null;
-const _f = () => ({ q: '', classes: new Set(), levels: new Set(), schools: new Set(), castTypes: new Set(), conc: false, ritual: false });
+const _f = () => ({ q: '', classes: new Set(), levels: new Set(), schools: new Set(), castTypes: new Set(), conc: false, ritual: false, onSheet: false, favorites: false });
 let f = _f();
 
 const $ = (id) => document.getElementById(id);
@@ -79,19 +98,36 @@ function savePrefs() {
   try { localStorage.setItem(PREFS_KEY, JSON.stringify({ lang: _lang, groupBy: _groupBy })); } catch { /* ignora */ }
 }
 
-function loadData() {
-  if (!_data) {
-    _data = fetch(new URL('../../data/spells-2024.json', import.meta.url))
-      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then((j) => j.spells)
-      .catch((e) => { _data = null; throw e; });
-  }
-  return _data;
+const loadData = loadSpellData;
+const mergeAll = (base) => { _all = allSpells(base); };
+
+// Incantesimi SRD già caricati (per chi mostra i nomi), null se il JSON non è ancora arrivato.
+export function loaded() { return allSpells(); }
+
+// Il personaggio a cui il libro aggiunge e di cui segna i preferiti, oppure null.
+// Dalla scheda: quella aperta. Dal combattimento: solo se la scheda aperta è quella del PROPRIO combattente
+// (il master, o chi è rimasto con una scheda vecchia, non ha un personaggio attivo).
+function activeCharacter() {
+  const sheet = state.sheet;
+  if (!sheet) return null;
+  const from = modal()?.dataset.from;
+  const ok = from === 'sheet'
+    || (from === 'combat' && sheetMatchesCombatant({
+      combatantCharId: state.snapshot?.combatants?.[state.myCombatantId]?.charId,
+      sheetCharId: sheet._charId,
+    }));
+  if (!ok) return null;
+  const data = state.sheetData || {};
+  return { sheet, data, name: data.characterName || 'il personaggio' };
 }
 
-function mergeAll(base) {
-  const custom = Object.entries(state.customSpells || {}).map(([id, r]) => sanitizeCustomSpell(id, r)).filter(Boolean);
-  _all = [...base, ...custom];
+const favKeys = (data) => new Set(Object.entries(data?.spellFavorites || {}).filter(([, v]) => v).map(([k]) => k));
+
+// Contesto dei filtri che dipendono dalla scheda
+function ctx() {
+  const ch = activeCharacter();
+  if (!ch) return {};
+  return { onSheetKeys: new Set(sheetSpellIndex(ch.data, _all).keys()), favoriteKeys: favKeys(ch.data) };
 }
 
 // ── struttura (una volta) ────────────────────────────────────────────────
@@ -145,6 +181,36 @@ function buildFilters() {
       </div></section>
     <div class="sb-fact"><button type="button" class="btn btn--sm btn--block" data-act="reset">${tt.reset}</button>
       <button type="button" class="btn btn--primary btn--sm btn--block sb-fapply" id="sb-filter-apply"></button></div>`;
+  _favSig = null;
+  paintFavSlot();
+}
+
+// ── preferiti e "sulla mia scheda": interruttore in testata ──────────────
+
+let _favSig = null;
+
+function paintFavSlot() {
+  const slot = $('sb-fav-slot');
+  if (!slot) return;
+  const ch = activeCharacter(), tt = t();
+  const sig = `${ch ? 1 : 0}|${_lang}`;
+  const count = ch ? [...favKeys(ch.data)].filter((k) => _all.some((s) => s.key === k)).length : 0;
+  if (sig !== _favSig) {
+    _favSig = sig;
+    slot.hidden = false;
+    slot.innerHTML = ch
+      ? `<div class="sb-seg sb-favseg" role="group" aria-label="${esc(tt.favGroup)}">
+           <button type="button" data-fav="all" aria-pressed="true">${esc(tt.favAll)}</button>
+           <button type="button" data-fav="fav" aria-pressed="false" id="sb-fav-on"></button>
+         </div>
+         <div class="sb-chips">${chip('flag', 'onSheet', `${icon('check', { size: 15 })}${esc(tt.chipSheet)}`)}</div>`
+      : `<p class="sb-favhint">${esc(tt.favHint)}</p>`;
+  }
+  if (ch) {
+    $('sb-fav-on').textContent = tt.favOf(ch.name, count);
+    slot.querySelector('[data-fav="all"]').setAttribute('aria-pressed', String(!f.favorites));
+    $('sb-fav-on').setAttribute('aria-pressed', String(!!f.favorites));
+  }
 }
 
 function applyLang() {
@@ -161,12 +227,13 @@ function applyLang() {
 // ── filtri ───────────────────────────────────────────────────────────────
 
 function activeCount() {
-  return f.classes.size + f.levels.size + f.schools.size + f.castTypes.size + (f.conc ? 1 : 0) + (f.ritual ? 1 : 0);
+  return f.classes.size + f.levels.size + f.schools.size + f.castTypes.size + (f.conc ? 1 : 0) + (f.ritual ? 1 : 0) + (f.onSheet ? 1 : 0);
 }
 
-function syncFilters(visibleCount) {
-  const counts = facetCounts(_all, f, {});
-  const flagCount = (k) => filterSpells(_all, { ...f, [k]: true }, {}).length;
+function syncFilters(visibleCount, cx) {
+  paintFavSlot();
+  const counts = facetCounts(_all, f, cx);
+  const flagCount = (k) => filterSpells(_all, { ...f, [k]: true }, cx).length;
   $('sb-filters').querySelectorAll('.sb-chip').forEach((b) => {
     const facet = b.dataset.f, v = b.dataset.v;
     let on, n;
@@ -193,22 +260,34 @@ function castShort(s) {
   return s.castType === 'other' ? (s[_lang]?.castingTime || s[_lang === 'it' ? 'en' : 'it']?.castingTime || CAST_TYPES.other[_lang]) : CAST_TYPES[s.castType]?.[_lang] || '';
 }
 
-function rowHtml(s) {
+const starIcon = (on) => icon(on ? 'star' : 'star-outline', { size: 20 });
+const starLabel = (on) => (on ? t().favDel : t().favAdd);
+
+function rowHtml(s, cx, withStar) {
   const tt = t(), sch = SCHOOLS[s.school];
   const sub = otherName(s, _lang);
-  const flags = (s.concentration ? `<span class="sb-flag">${icon('concentration', { size: 15, title: tt.concentration })}</span>` : '')
+  const fav = !!cx.favoriteKeys?.has(s.key), onSheet = !!cx.onSheetKeys?.has(s.key);
+  const flags = (withStar ? `<span class="sb-flag sb-mark">${icon('check', { size: 15, title: tt.onSheet })}</span>` : '')
+    + (s.concentration ? `<span class="sb-flag">${icon('concentration', { size: 15, title: tt.concentration })}</span>` : '')
     + (s.ritual ? `<span class="sb-flag">${icon('ritual', { size: 15, title: tt.ritual })}</span>` : '');
-  return `<button type="button" class="sb-row" data-key="${esc(s.key)}" style="--sb-school:${sch?.color || 'currentColor'}"${s.key === _sel ? ' aria-current="true"' : ''}>
+  return `<div class="sb-item${withStar ? ' has-star' : ''}" data-key="${esc(s.key)}"${onSheet ? ' data-onsheet' : ''}>
+  <button type="button" class="sb-row" data-key="${esc(s.key)}" style="--sb-school:${sch?.color || 'currentColor'}"${s.key === _sel ? ' aria-current="true"' : ''}>
     <span class="sb-ico">${sch ? icon('sch-' + s.school, { size: 22 }) : ''}</span>
     <span class="sb-name"><span class="sb-nm">${esc(spellName(s, _lang))}</span>${sub ? `<span class="sb-sub">${esc(sub)}</span>` : ''}</span>
     <span class="sb-meta"><span class="sb-lv">${esc(tt.levelShort(s.level))}</span><span class="sb-ct">${esc(castShort(s))}</span></span>
     <span class="sb-flags">${flags}</span>
-  </button>`;
+  </button>${withStar ? `<button type="button" class="sb-star" data-star="${esc(s.key)}" data-on="${fav}" aria-pressed="${fav}" aria-label="${esc(starLabel(fav))}" title="${esc(starLabel(fav))}"><span class="ic">${starIcon(fav)}</span></button>` : ''}
+  </div>`;
 }
 
 function renderList() {
   const tt = t();
-  const list = filterSpells(_all, f, {});
+  const ch = activeCharacter();
+  if (!ch) { f.onSheet = false; f.favorites = false; }
+  _starsShown = !!ch;
+  const cx = ctx();
+  _sig = ctxSig(cx);
+  const list = filterSpells(_all, f, cx);
   const rows = $('sb-rows');
   $('sb-count').textContent = _failed ? '' : tt.n(list.length);
   if (_failed) {
@@ -217,9 +296,9 @@ function renderList() {
     rows.innerHTML = `<div class="sb-empty"><p>${tt.none}</p><button type="button" class="btn btn--sm" data-act="reset">${tt.reset}</button></div>`;
   } else {
     rows.innerHTML = groupSpells(list, _groupBy, _lang).map((g) =>
-      `<section class="sb-group">${g.label ? `<h3 class="rule-head">${esc(g.label)}<span class="sb-gn">${g.spells.length}</span></h3>` : ''}${g.spells.map(rowHtml).join('')}</section>`).join('');
+      `<section class="sb-group">${g.label ? `<h3 class="rule-head">${esc(g.label)}<span class="sb-gn">${g.spells.length}</span></h3>` : ''}${g.spells.map((sp) => rowHtml(sp, cx, !!ch)).join('')}</section>`).join('');
   }
-  syncFilters(list.length);
+  syncFilters(list.length, cx);
 }
 
 function markCurrent() {
@@ -261,6 +340,7 @@ function renderDetail() {
         ${s.ritual ? `<span class="sb-tag">${icon('ritual', { size: 14 })}${tt.ritual}</span>` : ''}
         ${tx.fallback ? `<span class="sb-tag sb-tag--note">${tt.textIn}</span>` : ''}
       </div>
+      <div class="sb-actions" id="sb-actions" hidden></div>
       <dl class="sb-stats">
         ${stat(tt.castTime, esc(pick('castingTime')))}
         ${stat(tt.range, esc(pick('range')))}
@@ -273,6 +353,99 @@ function renderDetail() {
       ${higher ? `<h4 class="rule-head sb-hh">${s.level === 0 ? tt.cantripUp : tt.higher}</h4><div class="sb-desc">${formatDesc(higher)}</div>` : ''}
     </article>`;
   el.scrollTop = 0;
+  paintActions();
+}
+
+// ── scheda e preferiti: segni, stelle e bottoni del dettaglio ────────────
+
+const ctxSig = (cx) => `${[...(cx.onSheetKeys || [])].sort().join(',')}|${[...(cx.favoriteKeys || [])].sort().join(',')}`;
+
+function setStar(btn, on) {
+  if (btn.dataset.on === String(on)) return;
+  btn.dataset.on = String(on);
+  btn.setAttribute('aria-pressed', String(on));
+  btn.setAttribute('aria-label', starLabel(on));
+  btn.title = starLabel(on);
+  const ic = btn.querySelector('.ic'); if (ic) ic.innerHTML = starIcon(on);
+  const lbl = btn.querySelector('.lbl'); if (lbl) lbl.textContent = starLabel(on);
+}
+
+// Costruisce i bottoni una volta per dettaglio, poi ne aggiorna solo testo e attributi.
+function paintActions() {
+  const box = $('sb-actions');
+  if (!box) return;
+  const sp = _all.find((x) => x.key === _sel), ch = activeCharacter();
+  if (!sp || !ch) { box.hidden = true; box.innerHTML = ''; return; }
+  const tt = t(), key = sp.key;
+  if (!box.firstElementChild) {
+    box.innerHTML = `
+      <button type="button" class="btn btn--sm sb-dstar" data-star="${esc(key)}" data-on="" aria-pressed="false"><span class="ic"></span><span class="lbl"></span></button>
+      <button type="button" class="btn btn--sm" id="sb-add" data-act="add"><span class="ic"></span><span class="lbl"></span></button>
+      <button type="button" class="btn btn--ghost btn--sm" id="sb-remove" data-act="remove"><span class="lbl"></span></button>`;
+  }
+  box.hidden = false;
+  const idx = sheetSpellIndex(ch.data, _all).get(key);
+  setStar(box.querySelector('.sb-dstar'), favKeys(ch.data).has(key));
+  const add = $('sb-add'), rm = $('sb-remove'), busy = _busy.has(key);
+  const state_ = idx ? 'on' : 'off';
+  if (add.dataset.state !== state_) { add.dataset.state = state_; add.querySelector('.ic').innerHTML = idx ? icon('check', { size: 16 }) : icon('plus', { size: 16 }); }
+  add.querySelector('.lbl').textContent = idx ? tt.onSheet : tt.addTo(ch.name);
+  add.setAttribute('aria-disabled', String(!!idx));   // "Sulla scheda" non è un'azione, ma resta focalizzabile
+  add.disabled = busy && !idx;
+  rm.querySelector('.lbl').textContent = tt.removeFrom;
+  rm.hidden = !idx;
+  rm.disabled = busy;
+}
+
+function flashError() {
+  const c = $('sb-count'), prev = c.textContent;
+  c.textContent = t().writeErr;
+  setTimeout(() => { if (c.textContent === t().writeErr) c.textContent = prev; }, 3500);
+}
+
+// Dopo una scrittura il bottone disabilitato ha perso il focus: lo riporto sul bottone ancora utile.
+function refocusActions() {
+  if (document.activeElement && document.activeElement !== document.body) return;
+  const rm = $('sb-remove');
+  const el = rm && !rm.hidden && !rm.disabled && $('sb-add')?.getAttribute('aria-disabled') === 'true' ? rm : $('sb-add');
+  el?.focus({ preventScroll: true });
+}
+
+async function addToSheet(key) {
+  const ch = activeCharacter(), sp = _all.find((x) => x.key === key);
+  if (!ch || !sp || _busy.has(key)) return;
+  if (sheetSpellIndex(ch.data, _all).has(key)) return;   // già sulla scheda: un secondo clic non duplica
+  _busy.add(key); paintActions();
+  const name = spellName(sp, _lang);
+  try {
+    if (sp.level === 0) await ch.sheet.addCantrip(name); else await ch.sheet.addSpell(sp.level, name);
+  } catch (e) { console.error(e); flashError(); }
+  finally { _busy.delete(key); paintActions(); refocusActions(); }
+}
+
+async function removeFromSheet(key) {
+  const ch = activeCharacter(), sp = _all.find((x) => x.key === key);
+  if (!ch || !sp || _busy.has(key) || !sheetSpellIndex(ch.data, _all).has(key)) return;
+  _busy.add(key); paintActions();   // blocca il bottone anche mentre la conferma è aperta
+  try {
+    const ok = await askConfirm({ title: t().rmTitle, text: t().rmText(spellName(sp, _lang), ch.name), confirmLabel: t().rmOk, danger: true });
+    if (!ok) return;
+    const cur = activeCharacter();
+    const idx = cur && sheetSpellIndex(cur.data, _all).get(key);   // ricontrolla: nel frattempo può essere cambiata
+    if (!idx) return;
+    if (idx.level === 0) await cur.sheet.removeCantrip(idx.id); else await cur.sheet.removeSpell(idx.level, idx.id);
+  } catch (e) { console.error(e); flashError(); }
+  finally { _busy.delete(key); paintActions(); refocusActions(); }
+}
+
+async function toggleFav(key) {
+  const ch = activeCharacter();
+  const bk = `fav:${key}`;
+  if (!ch || _busy.has(bk)) return;
+  _busy.add(bk);
+  try { await ch.sheet.toggleSpellFavorite(key); }
+  catch (e) { console.error(e); flashError(); }
+  finally { _busy.delete(bk); }
 }
 
 function selectSpell(key, { focusDetail = false } = {}) {
@@ -292,7 +465,11 @@ export async function open({ spellKey, from } = {}) {
   const m = modal();
   if (!m) return;
   if (!_built) { readPrefs(); build(); init(); }
-  if (state.ui.spellbookOpen) { if (spellKey && _all.some((s) => s.key === spellKey)) selectSpell(spellKey); return; }
+  if (state.ui.spellbookOpen) {
+    if (_loading) { if (spellKey) _pendingKey = spellKey; return; }   // si mostra appena il libro è caricato
+    if (spellKey && _all.some((s) => s.key === spellKey)) selectSpell(spellKey);
+    return;
+  }
   _opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   state.ui.spellbookOpen = true;
   m.dataset.from = from || '';
@@ -300,6 +477,7 @@ export async function open({ spellKey, from } = {}) {
   frame().dataset.view = 'list';
   frame().dataset.filters = '';
   if (!_all.length) { $('sb-rows').innerHTML = `<div class="sb-empty"><p>${t().loading}</p></div>`; renderDetail(); }
+  _loading = true;
   try {
     const base = await loadData();
     _failed = false;
@@ -307,7 +485,10 @@ export async function open({ spellKey, from } = {}) {
   } catch {
     _failed = true;
   }
+  _loading = false;
+  const pending = _pendingKey; _pendingKey = null;
   if (!state.ui.spellbookOpen) return;   // chiuso mentre caricava
+  if (pending) spellKey = pending;
   if (!_failed) {
     if (spellKey && !_all.some((s) => s.key === spellKey)) spellKey = null;
     if (spellKey) _sel = spellKey;
@@ -320,7 +501,8 @@ export async function open({ spellKey, from } = {}) {
     row?.scrollIntoView({ block: 'nearest' });
     if (spellKey && isMobile()) frame().dataset.view = 'detail';
   }
-  const target = spellKey && isMobile() ? $('sb-dname') : $('sb-q');
+  // Su telefono niente autofocus sulla ricerca: farebbe comparire la tastiera sopra il libro
+  const target = spellKey && isMobile() ? $('sb-dname') : isMobile() ? $('sb-close') : $('sb-q');
   (target || $('sb-close')).focus({ preventScroll: true });
 }
 
@@ -330,16 +512,54 @@ export function close() {
   state.ui.spellbookOpen = false;
   m.classList.add('hidden');
   const o = _opener; _opener = null;
-  if (o && document.contains(o)) { try { o.focus({ preventScroll: true }); } catch { /* ignora */ } }
+  _pendingKey = null;
+  const visible = (el) => el && document.contains(el) && el.getClientRects().length > 0;
+  // L'elemento che l'ha aperto può essere sparito (un link ridisegnato, il popover chiuso): ripiego sul
+  // bottone del menu della barra di combattimento se si vede, altrimenti non forzo il focus.
+  const back = visible(o) ? o : (visible($('btn-menu')) ? $('btn-menu') : null);
+  try { back?.focus({ preventScroll: true }); } catch { /* ignora */ }
 }
 
-// Segna di nuovo stelle e "sulla scheda" senza ricostruire nulla (riempita da Task 6).
-export function refreshMarks() {}
+// Arriva un nuovo snapshot della scheda: aggiorna stelle, segni "sulla scheda", interruttore e bottoni del
+// dettaglio toccando solo attributi e classi. La lista si ridisegna (conservando lo scroll) solo se un
+// filtro dipende dalla scheda e preferiti o incantesimi della scheda sono davvero cambiati, o se è
+// comparso/sparito il personaggio attivo.
+export function refreshMarks() {
+  if (!state.ui.spellbookOpen || !_built || _failed || !_all.length) return;
+  const ch = activeCharacter();
+  const cx = ctx(), sig = ctxSig(cx);
+  const dependent = f.onSheet || f.favorites;
+  if (!!ch !== _starsShown || (dependent && sig !== _sig)) {
+    const list = $('sb-list'), sc = list.scrollTop;
+    const had = document.activeElement, hadKey = had?.closest?.('.sb-item')?.dataset.key, hadStar = had?.classList?.contains('sb-star');
+    const idx = hadKey ? [...$('sb-rows').querySelectorAll('.sb-item')].findIndex((x) => x.dataset.key === hadKey) : -1;
+    renderList();
+    list.scrollTop = sc;
+    if (hadKey) {   // il focus era su una riga: resta sulla stessa, o sulla vicina se la riga è uscita dal filtro
+      const items = [...$('sb-rows').querySelectorAll('.sb-item')];
+      const item = items.find((x) => x.dataset.key === hadKey) || items[Math.min(idx, items.length - 1)];
+      (item?.querySelector(hadStar ? '.sb-star' : '.sb-row') || item?.querySelector('.sb-row') || $('sb-fav-on'))?.focus({ preventScroll: true });
+    }
+  } else if (sig !== _sig) {
+    _sig = sig;
+    $('sb-rows').querySelectorAll('.sb-item').forEach((it) => {
+      it.toggleAttribute('data-onsheet', !!cx.onSheetKeys?.has(it.dataset.key));
+      const st = it.querySelector('.sb-star');
+      if (st) setStar(st, !!cx.favoriteKeys?.has(it.dataset.key));
+    });
+    syncFilters(filterSpells(_all, f, cx).length, cx);
+  } else {
+    paintFavSlot();   // anche solo il nome del personaggio può essere cambiato
+  }
+  paintActions();
+}
 
 // ── eventi ───────────────────────────────────────────────────────────────
 
 function resetFilters() {
+  const fav = f.favorites;   // "Preferiti" è una vista, non un filtro: Azzera non la spegne
   f = _f();
+  f.favorites = fav;
   $('sb-q').value = '';
   renderList();
   $('sb-list').scrollTop = 0;
@@ -358,6 +578,10 @@ function onClick(e) {
     _lang = tgt.dataset.lang; savePrefs(); applyLang(); buildFilters(); renderList(); renderDetail();
     return;
   }
+  if (tgt.dataset.fav) { f.favorites = tgt.dataset.fav === 'fav'; renderList(); $('sb-list').scrollTop = 0; return; }
+  if (tgt.dataset.star) { toggleFav(tgt.dataset.star); return; }
+  if (tgt.dataset.act === 'add') { if (_sel) addToSheet(_sel); return; }
+  if (tgt.dataset.act === 'remove') { if (_sel) removeFromSheet(_sel); return; }
   if (tgt.dataset.group) { _groupBy = tgt.dataset.group; savePrefs(); renderList(); return; }
   if (tgt.dataset.f) {
     const { f: facet, v } = tgt.dataset;
@@ -387,6 +611,7 @@ function focusables() {
 
 function onKey(e) {
   if (!state.ui.spellbookOpen) return;
+  if (document.querySelector('.sheet-dialog')) return;   // una conferma aperta sopra il libro si gestisce da sé
   const m = modal();
   if (e.key === 'Escape') {
     e.stopPropagation();

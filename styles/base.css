@@ -546,3 +546,12 @@ button.chip[aria-pressed="true"] {
 .sheet-dialog-text { margin: 0; color: var(--c-mute); font-size: 16px; line-height: 1.45; white-space: pre-line; }
 .sheet-dialog-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 4px; }
 @media (max-width: 480px) { .sheet-dialog-actions .btn { flex: 1 1 100%; } }
+
+/* Nome di un incantesimo che apre il Libro: un bottone che sembra testo, sottolineato al passaggio */
+.spell-link {
+  appearance: none; background: none; border: 0; padding: 0; margin: 0;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+  text-decoration: underline transparent; text-underline-offset: 3px;
+}
+.spell-link:hover { text-decoration-color: currentColor; }
+.spell-link:focus-visible { outline: 2px solid var(--c-heading); outline-offset: 2px; }
