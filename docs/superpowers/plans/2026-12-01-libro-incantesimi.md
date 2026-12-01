@@ -457,6 +457,50 @@
 
 ---
 
+### Task 7b: Cornice "libro aperto"
+
+> Richiesta dell'utente durante l'esecuzione: la finestra deve sembrare un libro aperto.
+
+**Files:**
+- Modify: `styles/spellbook.css`
+- Modify: `styles/base.css`: nuove variabili in `:root` **e** nel tema notte
+- Modify: `src/ui/SpellBookUI.js`: solo il markup statico della finestra e il toggle dei filtri; la logica resta invariata
+
+**Interfaces:**
+- Consumes: la finestra delle Task 5–7.
+- Produces: solo aspetto. Gli id, le classi usate dal JS e `data-*` esistenti non cambiano.
+
+**Decisioni:**
+- **Copertina**: cornice in cuoio con angoli leggermente arrotondati e un filetto oro (`--c-gold`) inciso a qualche pixel dal bordo.
+  - Nuove variabili: `--c-binding` (cuoio) e `--c-binding-edge` (bordo e ombra del cuoio), definite in `:root` e nel tema notte di `base.css`.
+  - Nessun colore letterale in `spellbook.css`.
+- **Due pagine (≥ 721px)**:
+  - **pagina sinistra**: titolo "Libro degli incantesimi", ricerca, nastro "Filtri (n)", lista;
+  - **pagina destra**: interruttore Tutti/Preferiti, IT/EN, chiudi, dettaglio, e in fondo l'attribuzione SRD come piè di pagina;
+  - **carta**: `--c-paper`;
+  - **rilegatura al centro**: ombra a gradiente (`color-mix` con `--c-text` verso `transparent`) sul bordo interno di ciascuna pagina e una linea sottile;
+  - **bordi pagina**: un leggero effetto "pagine impilate" sui bordi esterni (2-3 filetti `--c-rule`).
+- **Filtri**:
+  - diventano una striscia a scomparsa sopra la lista della pagina sinistra, aperta da un **nastro segnalibro**: un bottone `Filtri (n)` a forma di nastro, con icona `filter`, che pende dal bordo superiore della pagina;
+  - stessa logica del foglio filtri del telefono, con `aria-expanded`;
+  - aperta, la striscia spinge giù la lista senza coprirla;
+  - "Raggruppa per" resta nella striscia.
+- **Telefono (≤ 720px)**:
+  - una pagina sola, con un bordo di copertina sottile (6–8px) e senza rilegatura;
+  - lista e dettaglio si alternano come oggi;
+  - il nastro filtri funziona allo stesso modo.
+- **Nessuna animazione di apertura**: l'utente ha scelto la versione senza.
+- **Leggibilità prima di tutto**: le pagine restano di larghezza utile, la lista è almeno di 320px, e sotto i 900px la pagina destra si restringe prima della sinistra. Contrasti del testo invariati.
+
+- [ ] **Step 1: Variabili** in `base.css`, in tema chiaro e notte. Aggiungere un campione in `test/componenti.html` (copertina con due pagine in miniatura).
+- [ ] **Step 2: Markup e CSS** della cornice, del nastro dei filtri e del layout a due pagine e a una pagina.
+- [ ] **Step 3: Verifica visiva**
+  - Screenshot headless a 1400×900, 1000×800 e 375×812, in tema chiaro e notte; leggerli e rifinire.
+  - Controllare che filtri, lista, dettaglio, stelle, "Aggiungi alla scheda" e incantesimi aggiunti funzionino come prima, che Tab resti intrappolata nella finestra e che a 375px non ci sia scroll orizzontale.
+- [ ] **Step 4**: `test/run.sh` tutte `✓`, controllo emoji pulito, poi commit `feat(incantesimi): cornice a libro aperto`.
+
+---
+
 ### Task 8: Documentazione e verifica finale
 
 **Files:**
