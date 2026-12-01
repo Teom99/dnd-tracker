@@ -611,10 +611,7 @@ function _setDockSubject(id) {
 
 document.addEventListener('dnd:dock-select', (e) => _setDockSubject(e.detail?.id ?? null));
 
-// Dalla riga dell'iniziativa: modifica rapida del numero e stella dell'ispirazione
-document.addEventListener('dnd:initiative-change', (e) => {
-  makeCallbacks().onInitiativeChange?.(e.detail.id, e.detail.value);
-});
+// Dalla riga dell'iniziativa: stella dell'ispirazione (il numero si modifica solo dal dettaglio)
 document.addEventListener('dnd:toggle-inspiration', (e) => {
   makeCallbacks().onToggleInspiration?.(e.detail.id, e.detail.current);
 });

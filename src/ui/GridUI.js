@@ -1027,11 +1027,6 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   });
 }
 
-// Editor inline dell'iniziativa: lo stato sta qui (non nel DOM) così sopravvive
-// al rebuild della lista che ogni snapshot di sessione innesca.
-let _initEdit = null;          // { id, value }
-let _initRendering = false;    // true mentre si ricostruisce: il blur dell'input rimosso va ignorato
-
 const INIT_TYPE_CLASS = (c) => c.hpCurrent === 0 ? 'dead' : (c.type === 'creature' ? (c.faction === 'good' ? 'ally' : 'foe') : 'pc');
 
 // opts = { density: 'compact'|'details', myUid, masterUid, acMap, myDeathSaves, conditionColor }
@@ -1064,14 +1059,10 @@ export function renderInitiativeList(container, sortedCombatants, gridPos, myCom
     if (c.id === selectedId) cls += ' selected';
     if (ko)                cls += ' ko';
 
-    // Numero di iniziativa: modificabile al volo da chi può (proprietario o master)
+    // Numero di iniziativa in sola lettura: si modifica dal dettaglio del combattente (card nel pannello
+    // laterale). L'editor in riga era inaffidabile — la lista si ricostruisce a ogni snapshot di sessione.
     const cid  = attr(c.id);
-    const init = num(c.initiative);
-    const initNum = (_initEdit && _initEdit.id === c.id)
-      ? `<input type="number" class="init-num-input" data-id="${cid}" data-init-edit min="-10" max="30" value="${attr(_initEdit.value)}">`
-      : (v.canEdit
-        ? `<button type="button" class="init-num" data-id="${cid}" data-init-open title="Modifica iniziativa">${init}</button>`
-        : `<span class="init-num">${init}</span>`);
+    const initNum = `<span class="init-num">${num(c.initiative)}</span>`;
 
     const thumb = safeImageUrl(c.avatarThumb);
     const letter = esc((c.name || '?').trim().charAt(0).toUpperCase());
@@ -1112,30 +1103,10 @@ export function renderInitiativeList(container, sortedCombatants, gridPos, myCom
       </li>`;
   }
 
-  _initRendering = true;
   container.innerHTML = html;
-  _initRendering = false;
   restoreFocusState(container, snap);
 
-  const commit = (input) => {
-    const id = input.dataset.id;
-    const n = input.value === '' ? NaN : parseInt(input.value, 10);
-    _initEdit = null;
-    if (!isNaN(n) && n !== comb[id]?.initiative) document.dispatchEvent(new CustomEvent('dnd:initiative-change', { detail: { id, value: n } }));
-    _reRenderCallback?.();
-  };
-
   container.onclick = (e) => {
-    const openBtn = e.target.closest('[data-init-open]');
-    if (openBtn) {
-      e.stopPropagation();
-      _initEdit = { id: openBtn.dataset.id, value: comb[openBtn.dataset.id]?.initiative ?? 0 };
-      _reRenderCallback?.();
-      const input = container.querySelector('.init-num-input');
-      if (input) { input.focus(); input.select(); }
-      return;
-    }
-    if (e.target.closest('.init-num-input')) return;
     const insp = e.target.closest('[data-insp-toggle]');
     if (insp) {
       if (!insp.disabled) document.dispatchEvent(new CustomEvent('dnd:toggle-inspiration', { detail: { id: insp.dataset.id, current: insp.classList.contains('on') } }));
@@ -1144,20 +1115,6 @@ export function renderInitiativeList(container, sortedCombatants, gridPos, myCom
     const li = e.target.closest('li[data-id]');
     if (!li) return;
     onSelect(li.dataset.id === selectedId ? null : li.dataset.id);
-  };
-  container.oninput = (e) => {
-    if (e.target.matches('.init-num-input') && _initEdit) _initEdit.value = e.target.value;
-  };
-  container.onkeydown = (e) => {
-    const input = e.target.closest?.('.init-num-input');
-    if (!input) return;
-    if (e.key === 'Enter')  { e.preventDefault(); commit(input); }
-    if (e.key === 'Escape') { e.preventDefault(); _initEdit = null; _reRenderCallback?.(); }
-  };
-  container.onfocusout = (e) => {
-    if (_initRendering) return;
-    const input = e.target.closest?.('.init-num-input');
-    if (input && _initEdit && _initEdit.id === input.dataset.id) commit(input);
   };
 }
 
