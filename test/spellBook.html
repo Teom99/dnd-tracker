@@ -130,6 +130,11 @@ check('desc tagliata', cs.it.desc.length, 8000);
 check('nome non escapato', cs.it.name, '<b>X</b>');
 check('castType di ripiego', cs.castType, 'other');
 check('en completo anche se assente', typeof cs.en.name, 'string');
+const cs2 = sanitizeCustomSpell('p2', { level: 1, school: 'abjuration', it: { name: 'Y' }, createdByName: 'A'.repeat(100), updatedByName: 5 });
+check('createdByName troncato a 80', cs2.createdByName.length, 80);
+check('updatedByName non stringa -> vuoto', cs2.updatedByName, '');
+check('autori assenti -> vuoto', sanitizeCustomSpell('p3', { level: 1, school: 'abjuration', it: { name: 'Y' } }).createdByName, '');
+check('filtro Aggiunti', filterSpells([cs2, { key: 'srd', level: 1, school: 'abjuration', it: { name: 'Z' } }], { custom: true }, {}).map(s => s.key), ['custom_p2']);
 
 group('formatDesc');
 check('niente tag iniettati', formatDesc('<img src=x onerror=alert(1)>').includes('<img'), false);

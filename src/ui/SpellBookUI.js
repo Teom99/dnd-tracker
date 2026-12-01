@@ -10,6 +10,7 @@ import {
 import { sheetMatchesCombatant } from '../logic/sheetView.js';
 import { askConfirm } from './dialogs.js';
 import { loadSpellData, allSpells } from '../utils/spellData.js';
+import { SpellBookStore } from '../data/SpellBookStore.js';
 
 const PREFS_KEY = 'dnd-spellbook';
 const MOBILE = '(max-width: 720px)';
@@ -38,6 +39,18 @@ const T = {
     favAdd: 'Aggiungi ai preferiti', favDel: 'Togli dai preferiti',
     rmTitle: 'Togliere dalla scheda?', rmText: (sp, n) => `${sp} non sarà più tra gli incantesimi di ${n}.`, rmOk: 'Togli',
     writeErr: 'Scrittura non riuscita. Riprova.',
+    added: 'Aggiunti', addedBy: (n) => (n ? `Aggiunto da ${n}` : 'Aggiunto a mano'),
+    byline: (a, u) => `${a ? `Aggiunto da ${a}` : 'Aggiunto a mano'}${u && u !== a ? ` · modificato da ${u}` : ''}`,
+    addSpell: 'Aggiungi incantesimo', editSpell: 'Modifica', delSpell: 'Elimina',
+    noSession: 'Gli incantesimi aggiunti si condividono con la sessione: entra in una sessione per aggiungerne.',
+    shareNote: 'Lo vedranno i giocatori di questa sessione.',
+    fNew: 'Nuovo incantesimo', fEdit: 'Modifica incantesimo',
+    fName: (l) => `Nome (${l})`, fNameOther: (l) => `Nome in ${l} (facoltativo)`, fLevel: 'Livello', fSchool: 'Scuola',
+    fClasses: 'Classi', fCast: 'Tempo di lancio', fCastText: 'Tempo di lancio, a parole', fRange: 'Gittata', fComps: 'Componenti',
+    fMat: 'Materiale', fDur: 'Durata', fDesc: 'Descrizione', fHigher: 'Ai livelli superiori (facoltativo)',
+    langName: { it: 'italiano', en: 'inglese' },
+    save: 'Salva', saving: 'Salvo…', cancel: 'Annulla', nameReq: 'Serve almeno il nome.', delTitle: 'Eliminare l\'incantesimo?',
+    delText: 'Sparirà per tutti i giocatori della sessione.', delOk: 'Elimina',
   },
   en: {
     title: 'Spell Book', search: 'Search a spell', searchPh: 'Search (press /)',
@@ -61,6 +74,18 @@ const T = {
     favAdd: 'Add to favorites', favDel: 'Remove from favorites',
     rmTitle: 'Remove from the sheet?', rmText: (sp, n) => `${sp} will no longer be among ${n}'s spells.`, rmOk: 'Remove',
     writeErr: 'The write failed. Try again.',
+    added: 'Added', addedBy: (n) => (n ? `Added by ${n}` : 'Added by hand'),
+    byline: (a, u) => `${a ? `Added by ${a}` : 'Added by hand'}${u && u !== a ? ` · edited by ${u}` : ''}`,
+    addSpell: 'Add a spell', editSpell: 'Edit', delSpell: 'Delete',
+    noSession: 'Added spells are shared with the session: join a session to add one.',
+    shareNote: 'The players of this session will see it.',
+    fNew: 'New spell', fEdit: 'Edit spell',
+    fName: (l) => `Name (${l})`, fNameOther: (l) => `Name in ${l} (optional)`, fLevel: 'Level', fSchool: 'School',
+    fClasses: 'Classes', fCast: 'Casting time', fCastText: 'Casting time, in words', fRange: 'Range', fComps: 'Components',
+    fMat: 'Material', fDur: 'Duration', fDesc: 'Description', fHigher: 'At Higher Levels (optional)',
+    langName: { it: 'Italian', en: 'English' },
+    save: 'Save', saving: 'Saving…', cancel: 'Cancel', nameReq: 'A name is required.', delTitle: 'Delete the spell?',
+    delText: 'It will disappear for all the players of the session.', delOk: 'Delete',
   },
 };
 
@@ -79,7 +104,8 @@ let _starsShown = false;
 let _sig = '';          // firma di scheda e preferiti dell'ultimo disegno della lista
 const _busy = new Set();  // chiavi con una scrittura in corso (anti doppio clic)
 let _debounce = null;
-const _f = () => ({ q: '', classes: new Set(), levels: new Set(), schools: new Set(), castTypes: new Set(), conc: false, ritual: false, onSheet: false, favorites: false });
+let _form = null;       // modulo "Aggiungi/Modifica" aperto: { id, lang, saving } (il testo vive nel DOM)
+const _f = () => ({ q: '', classes: new Set(), levels: new Set(), schools: new Set(), castTypes: new Set(), conc: false, ritual: false, onSheet: false, favorites: false, custom: false });
 let f = _f();
 
 const $ = (id) => document.getElementById(id);
@@ -121,6 +147,17 @@ function activeCharacter() {
   return { sheet, data, name: data.characterName || 'il personaggio' };
 }
 
+// Gli incantesimi aggiunti vivono nella sessione: senza una sessione attiva non si aggiungono né si modificano.
+const inSession = () => !!(state.session?.code && state.snapshot);
+
+// Chi firma un incantesimo: il proprio combattente, altrimenti la scheda, altrimenti il ruolo.
+function authorName() {
+  const snap = state.snapshot;
+  const n = snap?.combatants?.[state.myCombatantId]?.name || state.sheetData?.characterName;
+  if (typeof n === 'string' && n.trim()) return n.trim().slice(0, 80);
+  return snap?.masterUid && snap.masterUid === state.myUid ? 'Master' : 'Giocatore';
+}
+
 const favKeys = (data) => new Set(Object.entries(data?.spellFavorites || {}).filter(([, v]) => v).map(([k]) => k));
 
 // Contesto dei filtri che dipendono dalla scheda
@@ -149,7 +186,10 @@ function build() {
       <div class="sb-body">
         <aside class="sb-filters" id="sb-filters"></aside>
         <section class="sb-list" id="sb-list" aria-label="Incantesimi">
-          <div class="sb-count" id="sb-count" role="status" aria-live="polite"></div>
+          <div class="sb-listbar">
+            <div class="sb-count" id="sb-count" role="status" aria-live="polite"></div>
+            <button type="button" class="btn btn--sm" id="sb-add-custom" data-act="add-custom">${icon('plus', { size: 16 })}<span class="lbl"></span></button>
+          </div>
           <div id="sb-rows"></div>
         </section>
         <section class="sb-detail" id="sb-detail"></section>
@@ -174,7 +214,7 @@ function buildFilters() {
     ${sec(tt.lvl, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => chip('levels', n, n === 0 ? esc(levelLabel(0, L)) : String(n))).join(''))}
     ${sec(tt.sch, Object.keys(SCHOOLS).map((k) => chip('schools', k, `${icon('sch-' + k, { size: 15 })}${esc(SCHOOLS[k][L])}`, ` style="--sb-school:${SCHOOLS[k].color}"`)).join(''))}
     ${sec(tt.cast, Object.keys(CAST_TYPES).map((k) => chip('castTypes', k, esc(CAST_TYPES[k][L]))).join(''))}
-    ${sec(tt.props, chip('flag', 'conc', `${icon('concentration', { size: 15 })}${tt.conc}`) + chip('flag', 'ritual', `${icon('ritual', { size: 15 })}${tt.rit}`))}
+    ${sec(tt.props, chip('flag', 'conc', `${icon('concentration', { size: 15 })}${tt.conc}`) + chip('flag', 'ritual', `${icon('ritual', { size: 15 })}${tt.rit}`) + chip('flag', 'custom', `${icon('quill', { size: 15 })}${tt.added}`))}
     <section class="sb-fsec"><h3 class="rule-head">${tt.group}</h3>
       <div class="sb-seg" role="group" aria-label="${tt.group}">
         ${[['level', tt.gLevel], ['school', tt.gSchool], ['class', tt.gClass], ['none', tt.gNone]].map(([v, l]) => `<button type="button" data-group="${v}" aria-pressed="false">${l}</button>`).join('')}
@@ -220,6 +260,7 @@ function applyLang() {
   q.placeholder = tt.searchPh; q.setAttribute('aria-label', tt.search);
   $('sb-lang').setAttribute('aria-label', tt.lang);
   $('sb-lang').querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === _lang)));
+  $('sb-add-custom').querySelector('.lbl').textContent = tt.addSpell;
   const close = $('sb-close'); close.setAttribute('aria-label', tt.close); close.title = tt.close;
   $('sb-list').setAttribute('aria-label', tt.title);
 }
@@ -227,7 +268,7 @@ function applyLang() {
 // ── filtri ───────────────────────────────────────────────────────────────
 
 function activeCount() {
-  return f.classes.size + f.levels.size + f.schools.size + f.castTypes.size + (f.conc ? 1 : 0) + (f.ritual ? 1 : 0) + (f.onSheet ? 1 : 0);
+  return f.classes.size + f.levels.size + f.schools.size + f.castTypes.size + (f.conc ? 1 : 0) + (f.ritual ? 1 : 0) + (f.onSheet ? 1 : 0) + (f.custom ? 1 : 0);
 }
 
 function syncFilters(visibleCount, cx) {
@@ -267,7 +308,8 @@ function rowHtml(s, cx, withStar) {
   const tt = t(), sch = SCHOOLS[s.school];
   const sub = otherName(s, _lang);
   const fav = !!cx.favoriteKeys?.has(s.key), onSheet = !!cx.onSheetKeys?.has(s.key);
-  const flags = (withStar ? `<span class="sb-flag sb-mark">${icon('check', { size: 15, title: tt.onSheet })}</span>` : '')
+  const flags = (s.custom ? `<span class="sb-flag">${icon('quill', { size: 15, title: tt.addedBy(s.createdByName) })}</span>` : '')
+    + (withStar ? `<span class="sb-flag sb-mark">${icon('check', { size: 15, title: tt.onSheet })}</span>` : '')
     + (s.concentration ? `<span class="sb-flag">${icon('concentration', { size: 15, title: tt.concentration })}</span>` : '')
     + (s.ritual ? `<span class="sb-flag">${icon('ritual', { size: 15, title: tt.ritual })}</span>` : '');
   return `<div class="sb-item${withStar ? ' has-star' : ''}" data-key="${esc(s.key)}"${onSheet ? ' data-onsheet' : ''}>
@@ -310,6 +352,7 @@ function markCurrent() {
 // ── dettaglio ────────────────────────────────────────────────────────────
 
 function renderDetail() {
+  _form = null;
   const el = $('sb-detail'), tt = t();
   const s = _all.find((x) => x.key === _sel);
   if (!s) { el.innerHTML = `<div class="sb-placeholder">${icon('spellbook', { size: 40 })}<p>${tt.pick}</p></div>`; return; }
@@ -340,9 +383,14 @@ function renderDetail() {
         ${s.ritual ? `<span class="sb-tag">${icon('ritual', { size: 14 })}${tt.ritual}</span>` : ''}
         ${tx.fallback ? `<span class="sb-tag sb-tag--note">${tt.textIn}</span>` : ''}
       </div>
+      ${s.custom ? `<p class="sb-byline">${icon('quill', { size: 15 })}<span>${esc(tt.byline(s.createdByName, s.updatedByName))}</span></p>` : ''}
+      ${s.custom && inSession() ? `<div class="sb-actions sb-cactions">
+        <button type="button" class="btn btn--sm" data-act="edit-custom">${icon('edit', { size: 16 })}<span class="lbl">${tt.editSpell}</span></button>
+        <button type="button" class="btn btn--sm btn--danger" data-act="del-custom">${icon('trash', { size: 16 })}<span class="lbl">${tt.delSpell}</span></button>
+      </div>` : ''}
       <div class="sb-actions" id="sb-actions" hidden></div>
       <dl class="sb-stats">
-        ${stat(tt.castTime, esc(pick('castingTime')))}
+        ${stat(tt.castTime, esc(pick('castingTime') || (s.castType !== 'other' ? CAST_TYPES[s.castType]?.[_lang] || '' : '')))}
         ${stat(tt.range, esc(pick('range')))}
         ${stat(tt.comps, esc(comps) + (mat ? ` <span class="sb-mat">(${esc(mat)})</span>` : ''))}
         ${stat(tt.dur, esc(pick('duration')))}
@@ -457,6 +505,158 @@ function selectSpell(key, { focusDetail = false } = {}) {
   else if (focusDetail) $('sb-dname')?.focus();
 }
 
+// ── incantesimi aggiunti: modulo, modifica, eliminazione ─────────────────
+
+function showNotice(text) {
+  _form = null;
+  $('sb-detail').innerHTML = `<button type="button" class="btn btn--sm sb-back" data-act="back">${icon('back', { size: 16 })}<span class="lbl">${esc(t().back)}</span></button>
+    <div class="sb-placeholder" role="status">${icon('quill', { size: 40 })}<p>${esc(text)}</p></div>`;
+  $('sb-detail').scrollTop = 0;
+  if (isMobile()) frame().dataset.view = 'detail';
+}
+
+function openForm(spell) {
+  if (!inSession()) { showNotice(t().noSession); return; }
+  const lang = _lang, tt = T[lang], o = lang === 'it' ? 'en' : 'it';
+  _form = { id: spell ? spell.key.slice('custom_'.length) : null, lang, saving: false };
+  const L = spell?.[lang] || {}, O = spell?.[o] || {};
+  const fld = (id, label, body) => `<div class="field"><label for="${id}">${esc(label)}</label>${body}</div>`;
+  const txt = (id, val, max = 120, extra = '') => `<input class="input" type="text" id="${id}" name="${id}" maxlength="${max}" value="${esc(val || '')}" autocomplete="off"${extra}>`;
+  const sel = (id, opts, cur) => `<select class="select" id="${id}" name="${id}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const chk = (id, label, on) => `<label class="sb-check"><input type="checkbox" id="${id}" name="${id}"${on ? ' checked' : ''}><span>${esc(label)}</span></label>`;
+  const cls = new Set(spell?.classes || []);
+  $('sb-detail').innerHTML = `
+    <button type="button" class="btn btn--sm sb-back" data-act="back">${icon('back', { size: 16 })}<span class="lbl">${esc(tt.back)}</span></button>
+    <form class="sb-form" id="sb-form" novalidate aria-labelledby="sb-form-title">
+      <h3 class="sb-dname" id="sb-form-title" tabindex="-1">${esc(spell ? tt.fEdit : tt.fNew)}</h3>
+      <p class="sb-note">${icon('quill', { size: 15 })}<span>${esc(tt.shareNote)}</span></p>
+      <div class="sb-grid2">
+        ${fld('sf-name', tt.fName(tt.langName[lang]), txt('sf-name', L.name, 80, ' required'))}
+        ${fld('sf-name2', tt.fNameOther(tt.langName[o]), txt('sf-name2', O.name, 80))}
+        ${fld('sf-level', tt.fLevel, sel('sf-level', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [n, levelLabel(n, lang)]), spell?.level ?? 0))}
+        ${fld('sf-school', tt.fSchool, sel('sf-school', Object.keys(SCHOOLS).map((k) => [k, SCHOOLS[k][lang]]), spell?.school || 'evocation'))}
+      </div>
+      <div class="field"><span class="sb-flabel" id="sf-cls-l">${esc(tt.fClasses)}</span>
+        <div class="sb-chips" role="group" aria-labelledby="sf-cls-l">${Object.keys(CLASSES).map((k) =>
+          `<button type="button" class="sb-chip" data-fc="${k}" aria-pressed="${cls.has(k)}">${esc(CLASSES[k][lang])}</button>`).join('')}</div></div>
+      <div class="sb-grid2">
+        ${fld('sf-cast', tt.fCast, sel('sf-cast', Object.keys(CAST_TYPES).map((k) => [k, CAST_TYPES[k][lang]]), spell?.castType || 'action'))}
+        ${fld('sf-casttext', tt.fCastText, txt('sf-casttext', L.castingTime))}
+        ${fld('sf-range', tt.fRange, txt('sf-range', L.range))}
+        ${fld('sf-dur', tt.fDur, txt('sf-dur', L.duration))}
+      </div>
+      <div class="sb-checks">
+        ${chk('sf-ritual', tt.ritual, spell?.ritual)}${chk('sf-conc', tt.concentration, spell?.concentration)}
+        <span class="sb-flabel">${esc(tt.fComps)}</span>
+        ${chk('sf-v', 'V', spell?.components?.v)}${chk('sf-s', 'S', spell?.components?.s)}${chk('sf-m', 'M', spell?.components?.m)}
+      </div>
+      ${fld('sf-mat', tt.fMat, txt('sf-mat', L.material))}
+      ${fld('sf-desc', tt.fDesc, `<textarea class="input" id="sf-desc" name="sf-desc" rows="8" maxlength="8000">${esc(L.desc || '')}</textarea>`)}
+      ${fld('sf-higher', tt.fHigher, `<textarea class="input" id="sf-higher" name="sf-higher" rows="3" maxlength="8000">${esc(L.higher || '')}</textarea>`)}
+      <p class="sb-formerr" id="sf-err" role="alert"></p>
+      <div class="sb-formact">
+        <button type="submit" class="btn btn--primary" id="sf-save">${esc(tt.save)}</button>
+        <button type="button" class="btn" data-act="form-cancel">${esc(tt.cancel)}</button>
+      </div>
+    </form>`;
+  $('sb-detail').scrollTop = 0;
+  if (isMobile()) frame().dataset.view = 'detail';
+  $('sf-name').focus({ preventScroll: true });
+}
+
+function setFormBusy(on) {
+  if (!_form) return;
+  _form.saving = on;
+  const b = $('sf-save');
+  if (b) { b.disabled = on; b.textContent = on ? T[_form.lang].saving : T[_form.lang].save; }
+  $('sb-form')?.querySelectorAll('input, select, textarea, button[data-fc], [data-act="form-cancel"]').forEach((el) => { el.disabled = on; });
+}
+
+// Tutto ciò che il modulo non mostra (attacco, tiro salvezza, danni, testi dell'altra lingua) si conserva.
+function formPayload(base) {
+  const lang = _form.lang, o = lang === 'it' ? 'en' : 'it', g = (id) => $(id).value;
+  const lg = { name: g('sf-name').trim(), castingTime: g('sf-casttext').trim(), range: g('sf-range').trim(), duration: g('sf-dur').trim(), material: g('sf-mat').trim(), desc: g('sf-desc').trim(), higher: g('sf-higher').trim() };
+  const other = { name: '', castingTime: '', range: '', duration: '', material: '', desc: '', higher: '', ...(base?.[o] || {}), name: g('sf-name2').trim() };
+  const p = {
+    level: Number(g('sf-level')), school: g('sf-school'),
+    classes: [...document.querySelectorAll('#sb-form [data-fc][aria-pressed="true"]')].map((b) => b.dataset.fc),
+    castType: g('sf-cast'), ritual: $('sf-ritual').checked, concentration: $('sf-conc').checked,
+    components: { v: $('sf-v').checked, s: $('sf-s').checked, m: $('sf-m').checked },
+    [lang]: lg, [o]: other,
+  };
+  if (base) {
+    p.attack = !!base.attack;
+    if (base.save) p.save = base.save;
+    if (base.damageTypes?.length) p.damageTypes = base.damageTypes;
+  }
+  return p;
+}
+
+async function submitForm() {
+  if (!_form || _form.saving) return;
+  const err = $('sf-err');
+  if (!$('sf-name').value.trim()) { err.textContent = T[_form.lang].nameReq; $('sf-name').focus(); return; }
+  const code = state.session?.code;
+  if (!inSession()) { showNotice(t().noSession); return; }
+  err.textContent = '';
+  const id = _form.id;
+  const base = id ? _all.find((x) => x.key === `custom_${id}`) : null;
+  const raw = id ? (state.customSpells?.[id] || {}) : {};
+  const payload = formPayload(base);
+  // `set` sostituisce il record: chi l'ha aggiunto non si perde nella modifica
+  if (id) {
+    if (typeof raw.createdByUid === 'string') payload.createdByUid = raw.createdByUid;
+    if (typeof raw.createdByName === 'string') payload.createdByName = raw.createdByName;
+  } else if (state.myUid) payload.createdByUid = state.myUid;
+  setFormBusy(true);
+  try {
+    const newId = await new SpellBookStore(state.db, code).saveCustom(id, payload, authorName());
+    if (!state.customSpells?.[newId]) {   // l'eco locale di Firebase non è ancora arrivata: la anticipo
+      state.customSpells = { ...state.customSpells, [newId]: { ...payload, createdByName: payload.createdByName ?? authorName(), updatedByName: authorName() } };
+      refreshCustom();
+    }
+    _form = null;
+    const key = `custom_${newId}`;
+    if (_all.some((x) => x.key === key)) {
+      selectSpell(key);
+      $('sb-rows').querySelector(`.sb-row[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'nearest' });
+    } else renderDetail();
+  } catch (e) {
+    console.error(e);
+    setFormBusy(false);
+    $('sf-err').textContent = T[_form?.lang || _lang].writeErr;
+  }
+}
+
+function cancelForm() {
+  if (!_form) return;
+  const id = _form.id;
+  _form = null;
+  if (id && _all.some((x) => x.key === `custom_${id}`)) { selectSpell(`custom_${id}`); return; }
+  renderDetail();
+  if (isMobile()) frame().dataset.view = 'list';
+}
+
+async function deleteCustom(key) {
+  const sp = _all.find((x) => x.key === key);
+  const bk = `del:${key}`;
+  if (!sp || !sp.custom || _busy.has(bk) || !inSession()) return;
+  _busy.add(bk);
+  const tt = t();
+  try {
+    const ok = await askConfirm({ title: tt.delTitle, text: tt.delText, confirmLabel: tt.delOk, danger: true });
+    if (!ok || !inSession()) return;
+    const id = key.slice('custom_'.length);
+    await new SpellBookStore(state.db, state.session.code).removeCustom(id);
+    if (state.customSpells?.[id]) {   // l'eco locale non è ancora arrivata
+      const { [id]: _gone, ...rest } = state.customSpells;
+      state.customSpells = rest;
+      refreshCustom();
+    }
+  } catch (e) { console.error(e); flashError(); }
+  finally { _busy.delete(bk); }
+}
+
 // ── apertura / chiusura ──────────────────────────────────────────────────
 
 function frame() { return modal()?.querySelector('.sb-frame'); }
@@ -520,6 +720,48 @@ export function close() {
   try { back?.focus({ preventScroll: true }); } catch { /* ignora */ }
 }
 
+// Ridisegna la lista conservando scroll e focus (ricerca e filtri stanno già in `f` e nel campo).
+function redrawList() {
+  const list = $('sb-list'), sc = list.scrollTop;
+  const had = document.activeElement, hadKey = had?.closest?.('.sb-item')?.dataset.key, hadStar = had?.classList?.contains('sb-star');
+  const idx = hadKey ? [...$('sb-rows').querySelectorAll('.sb-item')].findIndex((x) => x.dataset.key === hadKey) : -1;
+  renderList();
+  list.scrollTop = sc;
+  if (hadKey) {   // il focus era su una riga: resta sulla stessa, o sulla vicina se la riga è uscita dal filtro
+    const items = [...$('sb-rows').querySelectorAll('.sb-item')];
+    const item = items.find((x) => x.dataset.key === hadKey) || items[Math.min(idx, items.length - 1)];
+    (item?.querySelector(hadStar ? '.sb-star' : '.sb-row') || item?.querySelector('.sb-row') || $('sb-fav-on'))?.focus({ preventScroll: true });
+  }
+}
+
+// Gli incantesimi aggiunti sono cambiati (li passa il listener di sessione, solo se il JSON è diverso):
+// ricalcola l'elenco unito e ridisegna senza perdere ricerca, filtri, scroll e dettaglio aperto.
+// Senza libro costruito, o senza SRD ancora caricati, non fa nulla: open() unisce da sé.
+export function refreshCustom() {
+  if (!_built) return;
+  const all = allSpells();
+  if (!all) return;
+  const sig = (list) => new Map(list.filter((x) => x.custom).map((x) => [x.key, JSON.stringify(x)]));
+  const before = sig(_all), after = sig(all);
+  _all = all;
+  if (!state.ui.spellbookOpen || _failed || _loading) return;
+  const same = before.size === after.size && [...after].every(([k, v]) => before.get(k) === v);
+  if (same) return;
+  redrawList();
+  if (_form) return;   // chi sta scrivendo non perde il modulo
+  if (_sel && _sel.startsWith('custom_')) {
+    if (!after.has(_sel)) {   // eliminato da qualcuno: si torna alla lista
+      _sel = null;
+      renderDetail();
+      if (isMobile()) frame().dataset.view = 'list';
+    } else if (before.get(_sel) !== after.get(_sel)) {
+      const d = $('sb-detail'), sc = d.scrollTop;
+      renderDetail();
+      d.scrollTop = sc;
+    }
+  }
+}
+
 // Arriva un nuovo snapshot della scheda: aggiorna stelle, segni "sulla scheda", interruttore e bottoni del
 // dettaglio toccando solo attributi e classi. La lista si ridisegna (conservando lo scroll) solo se un
 // filtro dipende dalla scheda e preferiti o incantesimi della scheda sono davvero cambiati, o se è
@@ -530,16 +772,7 @@ export function refreshMarks() {
   const cx = ctx(), sig = ctxSig(cx);
   const dependent = f.onSheet || f.favorites;
   if (!!ch !== _starsShown || (dependent && sig !== _sig)) {
-    const list = $('sb-list'), sc = list.scrollTop;
-    const had = document.activeElement, hadKey = had?.closest?.('.sb-item')?.dataset.key, hadStar = had?.classList?.contains('sb-star');
-    const idx = hadKey ? [...$('sb-rows').querySelectorAll('.sb-item')].findIndex((x) => x.dataset.key === hadKey) : -1;
-    renderList();
-    list.scrollTop = sc;
-    if (hadKey) {   // il focus era su una riga: resta sulla stessa, o sulla vicina se la riga è uscita dal filtro
-      const items = [...$('sb-rows').querySelectorAll('.sb-item')];
-      const item = items.find((x) => x.dataset.key === hadKey) || items[Math.min(idx, items.length - 1)];
-      (item?.querySelector(hadStar ? '.sb-star' : '.sb-row') || item?.querySelector('.sb-row') || $('sb-fav-on'))?.focus({ preventScroll: true });
-    }
+    redrawList();
   } else if (sig !== _sig) {
     _sig = sig;
     $('sb-rows').querySelectorAll('.sb-item').forEach((it) => {
@@ -575,9 +808,15 @@ function onClick(e) {
   if (tgt.id === 'sb-filter-close' || tgt.id === 'sb-filter-apply') { frame().dataset.filters = ''; $('sb-filter-open').focus(); return; }
   if (tgt.dataset.lang) {
     if (tgt.dataset.lang === _lang) return;
-    _lang = tgt.dataset.lang; savePrefs(); applyLang(); buildFilters(); renderList(); renderDetail();
+    _lang = tgt.dataset.lang; savePrefs(); applyLang(); buildFilters(); renderList();
+    if (!_form) renderDetail();   // il modulo aperto resta nella lingua in cui è nato
     return;
   }
+  if (tgt.dataset.fc) { tgt.setAttribute('aria-pressed', String(tgt.getAttribute('aria-pressed') !== 'true')); return; }
+  if (tgt.dataset.act === 'add-custom') { openForm(null); return; }
+  if (tgt.dataset.act === 'form-cancel') { cancelForm(); return; }
+  if (tgt.dataset.act === 'edit-custom') { const sp = _all.find((x) => x.key === _sel); if (sp?.custom) openForm(sp); return; }
+  if (tgt.dataset.act === 'del-custom') { if (_sel) deleteCustom(_sel); return; }
   if (tgt.dataset.fav) { f.favorites = tgt.dataset.fav === 'fav'; renderList(); $('sb-list').scrollTop = 0; return; }
   if (tgt.dataset.star) { toggleFav(tgt.dataset.star); return; }
   if (tgt.dataset.act === 'add') { if (_sel) addToSheet(_sel); return; }
@@ -600,7 +839,7 @@ function onClick(e) {
     loadData().then((b) => { _failed = false; mergeAll(b); renderList(); renderDetail(); }).catch(() => { _failed = true; renderList(); });
     return;
   }
-  if (tgt.dataset.act === 'back') { frame().dataset.view = 'list'; $('sb-rows').querySelector('.sb-row[aria-current]')?.focus({ preventScroll: true }); return; }
+  if (tgt.dataset.act === 'back') { if (_form) cancelForm(); frame().dataset.view = 'list'; $('sb-rows').querySelector('.sb-row[aria-current]')?.focus({ preventScroll: true }); return; }
   if (tgt.classList.contains('sb-row')) selectSpell(tgt.dataset.key);
 }
 
@@ -656,5 +895,6 @@ export function init() {
   m._sbBound = true;
   m.addEventListener('click', onClick);
   m.addEventListener('input', onInput);
+  m.addEventListener('submit', (e) => { e.preventDefault(); submitForm(); });
   document.addEventListener('keydown', onKey, true);
 }

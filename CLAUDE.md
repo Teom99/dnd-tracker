@@ -78,6 +78,9 @@ sessions/{code}/
   template/  shape (circle|cone|line), originCol, originRow, size (metri), angleDeg, ownerUid
              (un solo template attivo per sessione; null se nessuno)
   diceColors/{uid}/  color, name          (colore dei dadi di ciascun giocatore, esclusivo: transazione Session.claimDiceColor)
+  customSpells/{id}/  level, school, classes[], castType, ritual, concentration, components{v,s,m}, it{name,castingTime,range,duration,material,desc,higher}, en{…},
+                      createdByUid, createdByName, updatedByName, updatedAt
+                      (incantesimi aggiunti a mano, condivisi con la sessione: li modifica/elimina chiunque ci sia; sempre da `sanitizeCustomSpell` in lettura)
   logs/{logId}/
     message, type, actor, target, amount, createdByUid,
     roll (solo type 'roll': dice[{s, v, drop?}], mod, adv, total, color?),
@@ -94,8 +97,6 @@ characters/{uid}/{charId}/
   inventory/, deathSaves/{successes, failures}, tempHp, hitDiceUsed,
   spellBonusModifier, spellcastingAbility, size, ...
   spellFavorites/{key}: true               (preferiti del libro incantesimi; null = rimosso)
-
-spellbook/{uid}/custom/{id}/               (incantesimi personali: level, school, it{name,...}, updatedAt)
 
 userSessions/{uid}/{code}/
   combatantId, characterName, role, charId, lastSeen
@@ -123,9 +124,6 @@ Regola: **qualunque dato scritto ad alta frequenza, o non di gioco, va fuori da 
     },
     "characters": {
       "$uid": { ".read": "$uid === auth.uid", ".write": "$uid === auth.uid" }
-    },
-    "spellbook": {
-      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
     },
     "userSessions": {
       "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
@@ -439,6 +437,23 @@ Nessuno al momento.
 - Scrivere log solo nelle azioni utente (mai nel listener Firebase) per evitare duplicati multi-client
 - Nel listener fare solo `UI.renderLogs(snapshot)`, mai `addLogEvent`
 - `clientTimestamp` è usato per ordinamento locale quando il server timestamp non è ancora disponibile
+
+---
+
+### Libro degli incantesimi: incantesimi aggiunti
+
+**Cosa fa:** oltre agli SRD (`data/spells-2024.json`), chiunque sia in sessione può aggiungere incantesimi copiati dal proprio manuale. Sono visibili a tutta la sessione e li modifica o elimina chiunque (l'eliminazione chiede conferma); ognuno mostra chi l'ha aggiunto e chi l'ha modificato.
+
+**File:** `src/data/SpellBookStore.js` (`constructor(db, code)`: `saveCustom`, `removeCustom`), `src/ui/SpellBookUI.js` (modulo, `refreshCustom`), `src/utils/spellData.js`, `src/logic/spellBook.js` (`sanitizeCustomSpell`), `app.js` (listener di sessione).
+
+**Firebase paths:** `sessions/{code}/customSpells/{id}` (dato di gioco a bassa frequenza: sta sotto `sessions/`, nessuna regola in più).
+
+**Invarianti:**
+- Nessun listener dedicato: arrivano con lo snapshot di sessione. **Unica reazione del libro al listener di sessione**: `state.customSpells = data.customSpells || {}` e, solo se il JSON è cambiato rispetto all'ultimo visto (`_lastCustomSpellsJson` in `app.js`), `SpellBookUI.refreshCustom()`. Questa conserva ricerca, filtri, scroll e dettaglio; se il dettaglio aperto era un incantesimo ora eliminato torna alla lista; se un modulo è aperto non lo tocca; è un no-op se il libro non è mai stato costruito.
+- Chiunque sia autenticato scrive sotto `sessions/{code}`: ogni lettura passa da `sanitizeCustomSpell` (chiave `custom_{id}`), ogni testo è scritto con escape, descrizioni con `formatDesc`.
+- `set` sostituisce il record: nella modifica `createdByUid`/`createdByName` vanno rimandati indietro.
+- Fuori sessione (`!state.session.code || !state.snapshot`; `state.session.code` resta valorizzato dopo l'uscita) "Aggiungi incantesimo" mostra solo un messaggio. `state.customSpells` si azzera in `exitToHome`.
+- Una stella (`spellFavorites`) su `custom_{id}` resta sulla scheda ma in un'altra sessione l'incantesimo non esiste e viene ignorata.
 
 ---
 

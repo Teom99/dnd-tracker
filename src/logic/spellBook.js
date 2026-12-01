@@ -180,6 +180,8 @@ export function sanitizeCustomSpell(id, raw) {
     components: { v: !!c.v, s: !!c.s, m: !!c.m },
     attack: !!raw.attack,
     save: typeof raw.save === 'string' ? raw.save.slice(0, 120) : null,
+    createdByName: str(raw.createdByName, 80),
+    updatedByName: str(raw.updatedByName, 80),
     damageTypes: Array.isArray(raw.damageTypes) ? raw.damageTypes.filter(x => typeof x === 'string').map(x => x.slice(0, 40)).slice(0, 20) : [],
     it, en,
   };

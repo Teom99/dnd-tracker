@@ -81,9 +81,12 @@
 .sb-fapply { display: none; }
 
 /* lista */
+.sb-listbar {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 4px 8px 4px 0; background: var(--c-paper); border-bottom: 1px solid var(--c-rule);
+}
 .sb-count {
-  position: sticky; top: 0; z-index: 1; padding: 8px 14px;
-  background: var(--c-paper); border-bottom: 1px solid var(--c-rule);
+  padding: 8px 14px; min-width: 0;
   font: 700 12px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--c-mute);
 }
 .sb-group { padding: 10px 0 2px; }
@@ -171,6 +174,22 @@
 .sb-actions .btn[aria-disabled="true"] { cursor: default; color: var(--c-pc); }
 .sb-dstar[aria-pressed="true"] .ic { color: var(--c-gold); }
 
+/* incantesimi aggiunti: riga d'autore e modulo */
+.sb-byline { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 14px; font-style: italic; color: var(--c-mute); }
+.sb-byline .ico { flex: none; color: var(--c-heading); }
+.sb-cactions { margin-bottom: 12px; }
+.sb-form { display: grid; gap: 14px; max-width: 68ch; }
+.sb-form .sb-dname { text-align: left; }
+.sb-note { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-style: italic; color: var(--c-mute); }
+.sb-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 16px; }
+.sb-flabel { font: 500 12px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--c-mute); }
+.sb-form .sb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sb-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.sb-check { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; cursor: pointer; }
+.sb-check input { width: 18px; height: 18px; accent-color: var(--c-accent); }
+.sb-formerr { margin: 0; min-height: 1.2em; color: var(--c-foe); font-size: 15px; }
+.sb-formact { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* intermedio: colonne più strette */
 @media (max-width: 1000px) {
   .sb-body { grid-template-columns: 210px minmax(240px, 320px) 1fr; }
@@ -194,6 +213,7 @@
   .sb-frame[data-view="detail"] .sb-detail { display: block; }
   .sb-back { display: inline-flex; }
   .sb-row { padding: 6px 16px; }
+  .sb-listbar { padding-right: 12px; }
   .sb-count, .sb-group .rule-head { padding-left: 16px; padding-right: 16px; margin-left: 0; margin-right: 0; }
   .sb-group .rule-head { margin: 0 16px 4px; padding-left: 0; padding-right: 0; }
   .sb-dname { font-size: 24px; }

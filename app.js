@@ -558,7 +558,15 @@ document.getElementById('dock-more')?.addEventListener('click', _onDockClick);
 
 // Popover incantesimi: i rombi degli slot (stessa scrittura della scheda) e i comandi del popover
 document.getElementById('spells-pop')?.addEventListener('click', (e) => {
-  const dia = e.target.closest('[data-slot-level]');
+  // composedPath: il popover si ridisegna a ogni snapshot, il bersaglio del clic può essere già staccato
+  const hit = (sel) => {
+    for (const n of e.composedPath()) {
+      if (n === e.currentTarget) break;
+      if (n.matches?.(sel)) return n;
+    }
+    return null;
+  };
+  const dia = hit('[data-slot-level]');
   if (dia) {
     const lvl  = dia.dataset.slotLevel;
     const slot = state.sheetData?.spellSlots?.[lvl] || {};
@@ -567,15 +575,15 @@ document.getElementById('spells-pop')?.addEventListener('click', (e) => {
     state.sheet?.setSpellSlotsUsed(lvl, Math.max(0, Math.min(max, next)));
     return;
   }
-  const link = e.target.closest('[data-spell-key]');
+  const link = hit('[data-spell-key]');
   if (link) {
     CombatChrome.set({ spellsOpen: false });
     document.dispatchEvent(new CustomEvent('dnd:open-spell', { detail: { key: link.dataset.spellKey, from: 'combat' } }));
     return;
   }
-  if (e.target.closest('#btn-spells-book')) { CombatChrome.set({ spellsOpen: false }); SpellBookUI.open({ from: 'combat' }); return; }
-  if (e.target.closest('#btn-spells-close')) { CombatChrome.set({ spellsOpen: false }); return; }
-  if (e.target.closest('#btn-spells-sheet')) { CombatChrome.set({ spellsOpen: false }); makeCallbacks().onOpenSheet?.(); }
+  if (hit('#btn-spells-book')) { CombatChrome.set({ spellsOpen: false }); SpellBookUI.open({ from: 'combat' }); return; }
+  if (hit('#btn-spells-close')) { CombatChrome.set({ spellsOpen: false }); return; }
+  if (hit('#btn-spells-sheet')) { CombatChrome.set({ spellsOpen: false }); makeCallbacks().onOpenSheet?.(); }
 });
 
 // Dock master: mostra il combattente selezionato (da carte o tabella iniziativa)
@@ -1607,7 +1615,10 @@ function _renderCombatLists() {
   UI.renderCombatantList(players,   data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, state.sheetData?.deathSaves ?? null, progressionData, 'player-list',   'empty-players-msg', sorted, state.selectedDockId);
 }
 
+let _lastCustomSpellsJson = null;   // ultimo customSpells visto dal listener di sessione
+
 function _startListening() {
+  _lastCustomSpellsJson = null;
   // Stacca sempre prima di riattaccare: questa funzione è raggiungibile da
   // quattro punti (crea / entra / rientra dalla lista / restore all'avvio) e
   // senza questo ogni passaggio lasciava attivo il listener precedente.
@@ -1627,6 +1638,15 @@ function _startListening() {
     const data = snap.val();
     if (!data) return;
     state.snapshot = data;
+
+    // Incantesimi aggiunti (condivisi nella sessione): unica reazione del libro a questo listener.
+    // Il libro si ridisegna solo se il sottoalbero è davvero cambiato.
+    {
+      const custom = data.customSpells || {};
+      const json = JSON.stringify(custom);
+      state.customSpells = custom;
+      if (json !== _lastCustomSpellsJson) { _lastCustomSpellsJson = json; SpellBookUI.refreshCustom(); }
+    }
 
     UI.renderLogs(data.logs || {});
     DiceUI.setColors(data.diceColors, state.myUid);

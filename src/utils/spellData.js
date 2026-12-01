@@ -6,12 +6,17 @@ import { sanitizeCustomSpell, sheetSpellIndex } from '../logic/spellBook.js';
 
 let _promise = null;   // promise del JSON (in cache)
 let _base = null;      // record SRD, null finché non sono caricati
+let _notified = false; // dnd:spells-loaded parte una volta sola, da chiunque abbia avviato il caricamento
 
 export function loadSpellData() {
   if (!_promise) {
     _promise = fetch(new URL('../../data/spells-2024.json', import.meta.url))
       .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then((j) => { _base = j.spells; return _base; })
+      .then((j) => {
+        _base = j.spells;
+        if (!_notified) { _notified = true; document.dispatchEvent(new CustomEvent('dnd:spells-loaded')); }
+        return _base;
+      })
       .catch((e) => { _promise = null; throw e; });
   }
   return _promise;
@@ -20,7 +25,7 @@ export function loadSpellData() {
 // Avvia il caricamento in background (idempotente); a fine caricamento avvisa chi mostra i nomi.
 export function preloadSpellData() {
   if (_base || _promise) return;
-  loadSpellData().then(() => document.dispatchEvent(new CustomEvent('dnd:spells-loaded'))).catch(() => { /* resta testo */ });
+  loadSpellData().catch(() => { /* resta testo */ });
 }
 
 // SRD + personali, oppure null se il JSON non è ancora arrivato.

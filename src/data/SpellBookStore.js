@@ -1,32 +1,30 @@
 import {
-  ref, set, push, remove, onValue, serverTimestamp
+  ref, set, push, remove, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 
-// Incantesimi personali per utente: spellbook/{uid}/custom/{id}.
-// Restituisce mappe GREZZE: la sanificazione (sanitizeCustomSpell) spetta alla UI.
+// Incantesimi aggiunti a mano, condivisi nella sessione: sessions/{code}/customSpells/{id}.
+// Nessun listener: arrivano con lo snapshot di sessione già ascoltato (vedi app.js).
+// La sanificazione (sanitizeCustomSpell) spetta alla UI.
 export class SpellBookStore {
-  constructor(db, uid) {
-    this._db  = db;
-    this._uid = uid;
+  constructor(db, code) {
+    this._db   = db;
+    this._code = code;
   }
 
   _ref(path = '') {
-    const base = `spellbook/${this._uid}/custom`;
+    const base = `sessions/${this._code}/customSpells`;
     return ref(this._db, path ? `${base}/${path}` : base);
   }
 
-  listen(cb, onError) {
-    return onValue(this._ref(), snap => cb(snap.val()), onError);
-  }
-
-  async saveCustom(id, data) {
-    const payload = { ...data, updatedAt: serverTimestamp() };
+  // id null = nuovo (riceve createdByName; createdByUid lo porta già `data`).
+  // Con un id, `set` SOSTITUISCE il record: chi chiama deve rimandare indietro i campi createdBy*.
+  async saveCustom(id, data, byName) {
     if (id == null) {
       const r = push(this._ref());
-      await set(r, payload);
+      await set(r, { ...data, createdByName: byName, updatedByName: byName, updatedAt: serverTimestamp() });
       return r.key;
     }
-    await set(this._ref(id), payload);
+    await set(this._ref(id), { ...data, updatedByName: byName, updatedAt: serverTimestamp() });
     return id;
   }
 
