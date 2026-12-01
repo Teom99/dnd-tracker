@@ -570,3 +570,14 @@ button.chip[aria-pressed="true"] {
 }
 .spell-link:hover { text-decoration-color: currentColor; }
 .spell-link:focus-visible { outline: 2px solid var(--c-heading); outline-offset: 2px; }
+
+/* Rientro automatico in sessione al reload: la home non lampeggia (vedi lo script in <head> di index.html) */
+.restore-veil { display: none; }
+html[data-restoring] #view-home { display: none !important; }
+html[data-restoring] .restore-veil {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  min-height: 100vh; min-height: 100dvh; color: var(--c-mute);
+}
+.restore-veil-mark { color: var(--c-heading); animation: restore-breathe 1.6s ease-in-out infinite; }
+@keyframes restore-breathe { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .restore-veil-mark { animation: none; } }

@@ -25,6 +25,9 @@
         : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'light');
       document.documentElement.dataset.theme = theme;
     })();
+    // Rientro all'avvio: se c'è una sessione salvata la home resta nascosta finché app.js non ha deciso
+    // (entra nella sessione o, se non è più valida, toglie data-restoring e la home compare). Niente lampo.
+    try { if (localStorage.getItem('dnd_session_code')) document.documentElement.dataset.restoring = '1'; } catch (e) {}
   </script>
   <style>
     /* ── Reset conflitti style.css ── */
@@ -56,6 +59,12 @@
   <!-- ═══════════════════════════════════════════════
        VISTA HOME — Santuario
   ═══════════════════════════════════════════════ -->
+  <!-- Visibile solo durante il rientro automatico in sessione al reload (html[data-restoring]) -->
+  <div id="restore-veil" class="restore-veil" role="status" aria-live="polite">
+    <span class="restore-veil-mark" data-icon="dragon" data-icon-size="40"></span>
+    <span class="t-label">Rientro nella sessione…</span>
+  </div>
+
   <div id="view-home" class="view fog-stage">
     <header class="topbar">
       <div class="emblem emblem--sm" aria-hidden="true"></div>

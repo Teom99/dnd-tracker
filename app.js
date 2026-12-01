@@ -1783,7 +1783,20 @@ async function _rejoinSession(code, savedCombatantId, role, savedCharId = null) 
 
 // ─── Avvio ────────────────────────────────────────────────────────────────────
 
+// Fine del rientro all'avvio: toglie il velo "Rientro nella sessione…" (riesca o no il rientro)
+function _endRestoring() { delete document.documentElement.dataset.restoring; }
+// Rete bloccata: dopo 12 s si torna comunque alla home invece di restare sul velo
+setTimeout(_endRestoring, 12000);
+
 (async () => {
+  try {
+    await _restoreOnStartup();
+  } finally {
+    _endRestoring();
+  }
+})();
+
+async function _restoreOnStartup() {
   try {
     await state.session.ensureAuth();
   } catch { /* nessun auth state — gestito come non autenticato */ }
@@ -1826,4 +1839,4 @@ async function _rejoinSession(code, savedCombatantId, role, savedCharId = null) 
     localStorage.removeItem('dnd_session_code');
     localStorage.removeItem('dnd_combatant_id');
   }
-})();
+}
