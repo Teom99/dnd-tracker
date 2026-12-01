@@ -1,5 +1,7 @@
 # Libro degli incantesimi — Implementation Plan
 
+> **Nota:** dove questo piano contraddice l'"Emendamento" della spec (`docs/superpowers/specs/2026-12-01-libro-incantesimi-design.md`) — in particolare "nessun dato nuovo sotto `sessions/{code}`", `spellbook/{uid}/custom` e il testo del Task 4 — valgono l'Emendamento e il Task 7 (incantesimi aggiunti in `sessions/{code}/customSpells`).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Un Libro degli incantesimi 2024 (SRD 5.2.1, IT/EN) in finestra sopra la schermata corrente, con filtri, raggruppamenti, preferiti per personaggio, incantesimi personali per utente e collegamento con la scheda.

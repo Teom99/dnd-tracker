@@ -27,7 +27,7 @@
 
 <script type="module">
 import * as SB from '../src/logic/spellBook.js';
-const { SCHOOLS, CLASSES, CAST_TYPES, levelLabel, normalize, spellName, otherName, filterSpells, facetCounts, groupSpells, sheetSpellIndex, sanitizeCustomSpell, textFor, formatDesc, formLang, hasLangText } = SB;
+const { SCHOOLS, CLASSES, CAST_TYPES, levelLabel, normalize, spellName, otherName, filterSpells, facetCounts, groupSpells, sheetSpellIndex, sanitizeCustomSpell, textFor, formatDesc, formLang, hasLangText, applyCustomEdit, bookCharacter } = SB;
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
 const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
@@ -117,6 +117,11 @@ check('nome IT riconosciuto', idx2.has('srd-2024_fireball'), true);
 check('FIREBALL maiuscolo', sheetSpellIndex({ spells: { 3: { x: { name: 'FIREBALL' } } } }, fx).has('srd-2024_fireball'), true);
 check('scheda vuota/null', [sheetSpellIndex(null, fx).size, sheetSpellIndex({}, fx).size], [0, 0]);
 
+group('sheetSpellIndex: copie doppie');
+const dup = sheetSpellIndex({ cantrips: { a: 'Guidance' }, spells: { 3: { x: { name: 'Fireball' }, z: { name: 'Palla di Fuoco' } }, 1: { y: { name: 'Fireball' } } } }, fx).get('srd-2024_fireball');
+check('prima voce al primo livello del livello', [dup.level, dup.id], [1, 'y']);
+check('entries le ha tutte', dup.entries.map((e) => `${e.level}/${e.id}`).sort(), ['1/y', '3/x', '3/z']);
+
 group('sanitizeCustomSpell');
 check('livello non valido', sanitizeCustomSpell('p1', { level: 'abc', school: 'evocation', it: { name: 'X' } }), null);
 check('scuola non valida', sanitizeCustomSpell('p1', { level: 2, school: 'nope', it: { name: 'X' } }), null);
@@ -157,6 +162,41 @@ check('textFor fallback', textFor({ it: { desc: '' }, en: { desc: 'hi' } }, 'it'
 check('textFor normale', textFor({ it: { desc: 'ciao' }, en: { desc: 'hi' } }, 'it'), { lang: 'it', fallback: false });
 check('spellName/otherName', [spellName(fx[0], 'en'), otherName(fx[0], 'en'), otherName({ it: { name: 'A' }, en: { name: 'A' } }, 'it')], ['Fireball', 'Palla di Fuoco', null]);
 check('etichette', [SCHOOLS.abjuration.it, CLASSES.sorcerer.it, CAST_TYPES.bonus.it, Object.keys(CAST_TYPES).length], ['Abiurazione', 'Stregone', 'Azione bonus', 6]);
+check('i filtri non dicono "1 minuto"', [CAST_TYPES.minute.it, CAST_TYPES.hour.en], ['Minuti', 'Hours']);
+
+group('sanitize: save, tipi di danno, chiavi ereditate');
+const base = { level: 1, school: 'evocation', it: { name: 'X' } };
+check('save valido resta', sanitizeCustomSpell('s1', { ...base, save: 'dex' }).save, 'dex');
+check('save "constructor" -> null', sanitizeCustomSpell('s2', { ...base, save: 'constructor' }).save, null);
+check('save libero -> null', sanitizeCustomSpell('s3', { ...base, save: 'agilità' }).save, null);
+check('danni: solo tipi noti', sanitizeCustomSpell('s4', { ...base, damageTypes: ['fire', 'constructor', '__proto__', 5, 'thunder'] }).damageTypes, ['fire', 'thunder']);
+check('school "constructor" -> null', sanitizeCustomSpell('s5', { ...base, school: 'constructor' }), null);
+check('school "__proto__" -> null', sanitizeCustomSpell('s5b', { ...base, school: '__proto__' }), null);
+check('classi ereditate scartate', sanitizeCustomSpell('s6', { ...base, classes: ['__proto__', 'constructor', 'wizard'] }).classes, ['wizard']);
+check('classi oggetto ereditate scartate', sanitizeCustomSpell('s7', { ...base, classes: { constructor: true, wizard: true } }).classes, ['wizard']);
+check('castType "constructor" -> other', sanitizeCustomSpell('s8', { ...base, castType: 'constructor' }).castType, 'other');
+{
+  const data0 = await (await fetch('../data/spells-2024.json')).json();
+  const withSave = data0.spells.find((s) => s.save), withDmg = data0.spells.find((s) => s.damageTypes?.length);
+  check('save reali sopravvivono', sanitizeCustomSpell('r', withSave).save, withSave.save);
+  check('tipi di danno reali sopravvivono', sanitizeCustomSpell('r', withDmg).damageTypes, withDmg.damageTypes);
+}
+
+group('applyCustomEdit (modifica che non fa rinascere)');
+check('record presente: applica', applyCustomEdit({ a: 1 }, { b: 2 }), { b: 2 });
+check('record eliminato (null): annulla', applyCustomEdit(null, { b: 2 }), undefined);
+check('record assente (undefined): annulla', applyCustomEdit(undefined, { b: 2 }), undefined);
+
+group('bookCharacter');
+check('senza scheda mai', [bookCharacter({ from: 'sheet', hasSheet: false }), bookCharacter({ from: 'combat', hasSheet: false, sheetCharId: 'c', combatantCharId: 'c' })], [false, false]);
+check('dalla scheda: sì', bookCharacter({ from: 'sheet', hasSheet: true, sheetCharId: 'c' }), true);
+check('dal combattimento: solo la scheda del proprio combattente', [
+  bookCharacter({ from: 'combat', hasSheet: true, sheetCharId: 'c', combatantCharId: 'c' }),
+  bookCharacter({ from: 'combat', hasSheet: true, sheetCharId: 'c', combatantCharId: 'd' }),
+  bookCharacter({ from: 'combat', hasSheet: true, sheetCharId: 'c', combatantCharId: undefined }),
+  bookCharacter({ from: 'combat', hasSheet: true, sheetCharId: undefined, combatantCharId: undefined }),
+], [true, false, false, false]);
+check('origine sconosciuta: no', bookCharacter({ from: '', hasSheet: true, sheetCharId: 'c', combatantCharId: 'c' }), false);
 
 group('lingua del modulo di modifica');
 const bi = { it: { name: '', desc: '  ' }, en: { name: 'Spark', desc: 'x' } };
@@ -165,6 +205,14 @@ check('lingua attiva con testo: resta', formLang({ it: { name: 'Scintilla' }, en
 check('lingua attiva senza testo: passa all\'altra', [formLang(bi, 'it'), formLang({ it: { name: 'Scintilla' }, en: {} }, 'en')], ['en', 'it']);
 check('nessun testo da nessuna parte / nuovo: resta', [formLang({ it: {}, en: {} }, 'it'), formLang(null, 'en')], ['it', 'en']);
 
+group('colori delle scuole (contrasto WCAG)');
+{
+  const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const bad = Object.entries(SCHOOLS).filter(([, v]) => cr(v.color, '#efe3c8') < 3 || cr(v.color, '#1d1814') < 3).map(([k]) => k);
+  check('tutte >= 3:1 su carta chiara e notte', bad, []);
+}
+
 group('dati reali');
 try {
   const data = await (await fetch('../data/spells-2024.json')).json();
@@ -172,6 +220,10 @@ try {
   check('339 record', sp.length, 339);
   check('scuole e classi note', sp.every(s => SCHOOLS[s.school] && s.classes.every(c => CLASSES[c]) && CAST_TYPES[s.castType]), true);
   check('nomi IT ed EN non vuoti', sp.every(s => s.it.name && s.en.name), true);
+  const num = (t) => (String(t).match(/^\s*(\d+)/) || [])[1] || null;
+  check('tempo di lancio: stesso numero in IT ed EN', sp.filter((s) => num(s.it.castingTime) !== num(s.en.castingTime)).map((s) => s.key), []);
+  const ten = sp.find((s) => s.key === 'srd-2024_scrying');
+  check('Scrying: 10 minuti in entrambe', [ten.en.castingTime, ten.it.castingTime], ['10 minutes', '10 minuti']);
   check('sanitize accetta tutti i reali', sp.every(s => sanitizeCustomSpell('k', s) !== null), true);
 } catch (e) { check('fetch dati reali: ' + e.message, false, true); }
 

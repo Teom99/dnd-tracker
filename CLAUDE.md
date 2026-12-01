@@ -459,11 +459,15 @@ Nessuno al momento.
 
 **Invarianti:**
 - Il libro non viene ridisegnato dal listener di sessione, tranne `refreshCustom` quando cambia `customSpells` (vedi sotto). Il listener di scheda chiama `refreshMarks`: di norma tocca solo classi e attributi (stelle, "sulla scheda"); ricostruisce l'elenco (`redrawList`, conservando scroll e focus) solo se è attivo un filtro che dipende dalla scheda (sulla scheda, preferiti) e la firma è cambiata, o se il personaggio attivo compare/scompare. Ricerca, scroll e dettaglio restano.
-- Personaggio attivo secondo `activeCharacter` (`SpellBookUI.js`): vale solo se il libro è aperto dalla scheda, o dal combattimento con una scheda che corrisponde al proprio combattente (`sheetMatchesCombatant`); altrimenti niente stelle né "aggiungi alla scheda" (es. master senza scheda, libreria in home).
+- Personaggio attivo secondo `activeCharacter` (`SpellBookUI.js`, decisione pura `bookCharacter` in `spellBook.js`, testata): vale solo se il libro è aperto dalla scheda, o dal combattimento con una scheda che corrisponde al proprio combattente (`sheetMatchesCombatant`); altrimenti niente stelle né "aggiungi alla scheda" (es. master senza scheda, libreria in home).
 - I preferiti sono della scheda (per personaggio, non per utente): personaggi diversi dello stesso uid hanno stelle separate.
 - Nel repo stanno solo gli incantesimi SRD (CC-BY, attribuzione in `CREDITS.md`); i testi non-SRD si aggiungono come incantesimi aggiunti.
 - Per rigenerare i dati si rilancia `python3 scripts/build-spells.py <pdf-it> [<pdf-en>]` (esce con codice diverso da 0 se gli abbinati non sono 339); il JSON è un artefatto committato.
-- Colori delle scuole in `SCHOOLS` (dati, non tema).
+- Colori delle scuole in `SCHOOLS` (dati, non tema): almeno 3:1 sulla carta chiara e sulla notte (test di contrasto in `test/spellBook.html`). L'icona della scuola nella riga ha il nome localizzato come titolo.
+- `sheetSpellIndex` ritorna per ogni incantesimo `{level, id, entries}`: `level`/`id` sono la prima voce, `entries` tutte (la stessa magia può comparire due volte sulla scheda); "Togli dalla scheda" le rimuove tutte e `spellKeyLookup` collega tutte.
+- Il JSON si precarica solo quando la scheda si vede (`body.sheet-only`: `openCharacterSheet`/`openLibrarySheet` e i render della scheda con la classe) o quando si apre il popover Incantesimi del dock, non a ogni render della scheda nascosta. Il listener di sessione chiama `refreshSpellLinks()` oltre a `refreshCustom()` quando cambia `customSpells`.
+- I filtri per tempo di lancio sono i gruppi Azione/Azione bonus/Reazione/Minuti/Ore/Altro; la riga mostra il tempo vero dell'incantesimo per minuti, ore e altro (es. "10 minuti"). Lo script prende sempre il tempo di lancio inglese dal PDF (open5e codifica 10 minuti come `1minute`) e segnala come sospetto un numero diverso tra IT ed EN.
+- Attribuzione CC-BY nel piè del libro (con link a licenza e SRD, "testi riformattati"), nella home e in `CREDITS.md`.
 
 ---
 
@@ -478,7 +482,8 @@ Nessuno al momento.
 **Invarianti:**
 - Nessun listener dedicato: arrivano con lo snapshot di sessione. **Unica reazione del libro al listener di sessione**: `state.customSpells = data.customSpells || {}` e, solo se il JSON è cambiato rispetto all'ultimo visto (`_lastCustomSpellsJson` in `app.js`), `SpellBookUI.refreshCustom()`. Questa conserva ricerca, filtri, scroll e dettaglio; se il dettaglio aperto era un incantesimo ora eliminato torna alla lista; se un modulo è aperto non lo tocca; è un no-op se il libro non è mai stato costruito.
 - Chiunque sia autenticato scrive sotto `sessions/{code}`: ogni lettura passa da `sanitizeCustomSpell` (chiave `custom_{id}`), ogni testo è scritto con escape, descrizioni con `formatDesc`.
-- `set` sostituisce il record: nella modifica `createdByUid`/`createdByName` vanno rimandati indietro.
+- La modifica sostituisce il record: `createdByUid`/`createdByName` vanno rimandati indietro. È una `runTransaction` (`applyLocally: false`, updater puro `applyCustomEdit`) che si annulla se il record non c'è più: `saveCustom` ritorna `null` e il modulo mostra "eliminato da un altro giocatore". I nuovi restano `push`+`set`.
+- `sanitizeCustomSpell` ammette solo `save` tra le sei abilità e `damageTypes` tra i 13 tipi di 5e: `tt.abil[save]` non deve mai leggere chiavi ereditate.
 - Fuori sessione (`!state.session.code || !state.snapshot`; `state.session.code` resta valorizzato dopo l'uscita) "Aggiungi incantesimo" mostra solo un messaggio. `state.customSpells` si azzera in `exitToHome`.
 - Una stella (`spellFavorites`) su `custom_{id}` resta sulla scheda ma in un'altra sessione l'incantesimo non esiste e viene ignorata.
 

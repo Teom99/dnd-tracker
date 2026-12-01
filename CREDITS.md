@@ -51,7 +51,8 @@ Le icone di servizio (annulla, cestino, zoom, menu, gomma, …) sono disegnate p
 
 I testi degli incantesimi (`data/spells-2024.json`) provengono dal System Reference Document 5.2.1
 di Wizards of the Coast, nelle edizioni inglese e italiana, e sono usati secondo i termini della
-licenza [Creative Commons Attribution 4.0 International (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/).
+licenza [Creative Commons Attribution 4.0 International (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/). I testi sono stati riformattati (paragrafi, elenchi e tabelle in markdown semplice) e, per l'italiano, estratti dal PDF; il significato non è stato modificato.
+The texts have been reformatted (paragraphs, lists and tables as simple markdown); their meaning is unchanged.
 
 Quest'opera include materiale tratto dal System Reference Document 5.2.1 ("SRD 5.2.1") di Wizards of the
 Coast LLC, disponibile all'indirizzo https://www.dndbeyond.com/srd. Il SRD 5.2.1 è concesso in licenza ai
