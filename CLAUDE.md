@@ -458,7 +458,7 @@ Nessuno al momento.
 **Firebase paths:** `characters/{uid}/{charId}/spellFavorites/{key}: true`. Il libro non ha altri nodi propri (gli incantesimi aggiunti stanno in `sessions/{code}/customSpells`).
 
 **Invarianti:**
-- Il libro non viene mai ridisegnato dal listener di sessione: l'unica reazione è `refreshCustom` (vedi sotto). Il listener di scheda chiama solo `refreshMarks`, che tocca soltanto le classi (stelle, "sulla scheda"), mai l'innerHTML: ricerca, scroll e dettaglio restano.
+- Il libro non viene ridisegnato dal listener di sessione, tranne `refreshCustom` quando cambia `customSpells` (vedi sotto). Il listener di scheda chiama `refreshMarks`: di norma tocca solo classi e attributi (stelle, "sulla scheda"); ricostruisce l'elenco (`redrawList`, conservando scroll e focus) solo se è attivo un filtro che dipende dalla scheda (sulla scheda, preferiti) e la firma è cambiata, o se il personaggio attivo compare/scompare. Ricerca, scroll e dettaglio restano.
 - Personaggio attivo secondo `activeCharacter` (`SpellBookUI.js`): vale solo se il libro è aperto dalla scheda, o dal combattimento con una scheda che corrisponde al proprio combattente (`sheetMatchesCombatant`); altrimenti niente stelle né "aggiungi alla scheda" (es. master senza scheda, libreria in home).
 - I preferiti sono della scheda (per personaggio, non per utente): personaggi diversi dello stesso uid hanno stelle separate.
 - Nel repo stanno solo gli incantesimi SRD (CC-BY, attribuzione in `CREDITS.md`); i testi non-SRD si aggiungono come incantesimi aggiunti.
