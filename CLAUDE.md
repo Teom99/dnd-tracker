@@ -19,6 +19,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `styles/grid.css` | Griglia SVG, token, muri, movimento, pannello scena |
 | `styles/ship.css` | Pannello nave, ponti, armi, token equipaggio |
 | `styles/dice.css` | Vassoio dei dadi e palco del lancio (volo, rimbalzi, ombra, critici) |
+| `manifest.webmanifest`, `sw.js`, `icons/` | App installabile (PWA): nome "Combat Tracker", icone dal drago (`icons/icon.svg`; PNG 192/512/maskable/apple-touch generati con Chrome headless), service worker "prima la rete" (vedi "PWA" nelle note operative) |
 | `config.js` | `FIREBASE_CONFIG` — da non committare con dati reali |
 | `app.js` | Entry point: event listeners top-level, `_enterCombatView`, `_startListening`, `_rejoinSession` |
 | `src/utils/state.js` | Singleton `state` con tutto lo stato globale (`db`, `auth`, `session`, `myUid`, `myCombatantId`, `snapshot`, ecc.) |
@@ -231,6 +232,8 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 - Note personali del personaggio: bottone "Note" nel dock (anche in "Altro" su telefono) apre `#notes-pop` (`src/ui/NotesPop.js`), un blocco di testo libero salvato da solo (0,7 s dopo l'ultimo tasto e all'uscita dal campo) nello **stesso campo** `notes` della scheda ("Note libere", scheda Capacità) — privato per le regole di `characters/`. Markup statico mai ricreato; il testo si riallinea dalla scheda solo se non lo si sta scrivendo; `exitToHome` salva ciò che resta in sospeso (`NotesPop.flush`). Stato UI `state.ui.notesOpen` → `#view-combat[data-notes]`
 
 - Condizioni aperte a tutti: chiunque in sessione aggiunge o toglie condizioni a qualunque combattente, anche fuori dal proprio turno, dal bottone "Condizioni" nel dettaglio (`canEditConditions` in `visibility.js`); ogni cambio scrive nel diario chi ha messo o tolto cosa a chi, con la condizione colorata come sulle card (tolta = barrata)
+
+- App installabile (PWA): icona sul desktop/Dock/schermata Home, finestra propria, uso offline dell'interfaccia; test fatti in locale (manifest, icone, service worker, aggiornamenti immediati, avvio con server spento), non ancora su GitHub Pages né su iPhone
 
 ### Bug noti non ancora risolti
 Nessuno al momento.
@@ -563,6 +566,8 @@ Nessuno al momento.
 ---
 
 ## Note operative
+
+- **PWA** (`manifest.webmanifest`, `sw.js`, tag nell'`<head>` di `index.html`): installabile da Chrome/Edge (Mac e Windows), Safari 17+ ("Aggiungi al Dock"), Android e iPhone ("Aggiungi alla schermata Home"); nessun programma viene installato, solo un collegamento in finestra propria. **`sw.js` è "prima la rete"**: ogni file del sito va in rete con `cache: 'no-cache'` (rivalidazione: un push si vede subito, non dopo i 10 minuti della cache HTTP di GitHub Pages) e la copia salvata serve solo se la rete manca. Eccezione cache-first per `www.gstatic.com` (SDK di Firebase, versione nell'URL: non cambia) e Google Fonts, senza i quali offline l'app non parte. Offline si apre l'interfaccia, ma le sessioni restano legate alla rete. **Dopo aver cambiato `sw.js` alza `CACHE` (`combat-tracker-vN`)**: le cache vecchie si cancellano all'attivazione. Percorsi sempre relativi (`./`, `sw.js`, `icons/…`): il sito sta in una sotto-cartella di GitHub Pages. Il service worker si registra solo su https o localhost; chi sviluppa su `localhost:8000` lo ha attivo nel proprio browser (`navigator.serviceWorker.getRegistrations()` → `unregister()` per toglierlo). Da provare: login Google nell'app installata su iPhone (il popup in modalità standalone può dare problemi)
 
 - Lo stato globale è in `src/state.js` come singleton `state` — tutti i moduli lo importano e lo mutano direttamente
 - `app.js` è solo coordinatore: event listeners top-level e funzioni che richiedono `_enterCombatView` (non estrarre ulteriormente senza motivo)
