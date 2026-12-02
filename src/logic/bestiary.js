@@ -82,6 +82,22 @@ export function rollInitiative(bonus, rnd = Math.random) {
   return Math.floor(rnd() * 20) + 1 + bonus;
 }
 
+// Voci pronte per lo scontro (pura): quantità 1-20, HP intero >= 1, nome base o quello del mostro.
+export function buildCreatureEntries({ monster, name, hp, qty, ownerUid, rnd = Math.random }) {
+  let n = Math.floor(Number(qty));
+  n = Number.isFinite(n) ? Math.min(20, Math.max(1, n)) : 1;
+  let h = Math.floor(Number(hp));
+  if (hp === '' || hp == null || !Number.isFinite(h)) h = Math.floor(Number(monster.hp)) || 1;
+  h = Math.max(1, h);
+  const base = String(name ?? '').trim() || monster.name;
+  const speed = feetToMeters(monster.speed?.walk || 0);
+  return numberedNames(base, n).map((nm) => ({
+    name: nm, initiative: rollInitiative(monster.initBonus || 0, rnd), hpMax: h, hpCurrent: h,
+    type: 'creature', conditions: {}, ownerUid, faction: 'evil', charId: null, size: monster.size,
+    armorClass: monster.ac, speed, monsterKey: monster.key,
+  }));
+}
+
 // Creature già in sessione: monsterKey se esiste nel bestiario, altrimenti il vecchio indice se coincide.
 export function legacyMonsterKey(c, keys) {
   if (!c) return null;

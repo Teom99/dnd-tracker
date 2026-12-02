@@ -22,7 +22,7 @@ const line = (label, value) => (value ? `<p class="mb-line"><strong>${attr(label
 const dist = (o) => Object.entries(o || {}).filter(([, v]) => typeof v === 'number');
 
 function sensesText(m) {
-  const parts = dist(m.senses).map(([k, v]) => `${cap(k)} ${v} ft.`);
+  const parts = dist(m.senses).map(([k, v]) => `${cap(k)} ${v} ft`);
   if (typeof m.passive === 'number') parts.push(`Passive Perception ${m.passive}`);
   return parts.join(', ');
 }
@@ -30,7 +30,7 @@ function sensesText(m) {
 export function renderStatBlock(m, { compact = false, showName = true } = {}) {
   const type = MONSTER_TYPES[m.type]?.name || cap(m.type);
   const sub = m.subcategory ? ` (${attr(m.subcategory)})` : '';
-  const kind = `${cap(m.size)} ${attr(type)}${sub}${m.alignment ? `, ${attr(cap(m.alignment))}` : ''}`;
+  const kind = `${attr(cap(m.size))} ${attr(type)}${sub}${m.alignment ? `, ${attr(cap(m.alignment))}` : ''}`;
   const init = typeof m.initBonus === 'number' ? `${sign(m.initBonus)} (${10 + m.initBonus})` : '';
   const rows = ABILITIES.map(([k, label]) => {
     const score = m.abilities?.[k] ?? 10, save = m.saves?.[k];

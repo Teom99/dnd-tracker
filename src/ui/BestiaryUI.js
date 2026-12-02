@@ -4,26 +4,30 @@
 import { state } from '../utils/state.js';
 import { attr as esc } from '../utils/sanitize.js';
 import { icon } from './icons.js';
-import { MONSTER_TYPES, SIZES, crLabel, filterMonsters, facetCounts, groupByCr } from '../logic/bestiary.js';
+import { MONSTER_TYPES, SIZES, crLabel, filterMonsters, facetCounts, groupByCr, buildCreatureEntries } from '../logic/bestiary.js';
 import { loadMonsterData, allMonsters } from '../utils/monsterData.js';
 import { renderStatBlock } from './MonsterSheet.js';
+import { showNotification } from './UI.js';
 
 const MOBILE = '(max-width: 720px)';
 const LINK = (href, txt) => `<a href="${href}" target="_blank" rel="noopener">${txt}</a>`;
 const CC = 'https://creativecommons.org/licenses/by/4.0/', SRD = 'https://www.dndbeyond.com/srd', OPEN5E = 'https://open5e.com';
-const ATTRIBUTION = `Contiene materiale del ${LINK(SRD, 'System Reference Document 5.2.1')} di Wizards of the Coast LLC, licenza ${LINK(CC, 'CC-BY-4.0')}, tramite ${LINK(OPEN5E, 'open5e')}. Testi riformattati.`;
+const ATTRIBUTION = `Contiene materiale del ${LINK(SRD, 'System Reference Document 5.2.1')} di Wizards of the Coast LLC, licenza ${LINK(CC, 'CC-BY-4.0')}, tramite ${LINK(OPEN5E, 'open5e')}.`;
 
 const T = {
   title: 'Bestiario', search: 'Cerca un mostro', searchPh: 'Cerca (premi /)', filters: 'Filtri',
   cr: 'Grado di sfida', from: 'Da', to: 'A', types: 'Tipo', sizes: 'Taglia', reset: 'Azzera filtri',
   none: 'Nessun mostro corrisponde', failed: 'Impossibile caricare il bestiario.', retry: 'Riprova',
   loading: 'Apertura del bestiario…', pick: 'Scegli un mostro dalla lista.', back: 'Indietro', close: 'Chiudi',
+  addTitle: 'Aggiungi allo scontro', addName: 'Nome', addHp: 'PV', addQty: 'Quantità', addGo: 'Aggiungi allo scontro',
+  less: 'Una in meno', more: 'Una in più', addFail: 'Impossibile aggiungere al combattimento.',
   showN: (n) => `Mostra ${n} mostri`, n: (n) => (n === 1 ? '1 mostro' : `${n} mostri`),
   size: { tiny: 'Minuscola', small: 'Piccola', medium: 'Media', large: 'Grande', huge: 'Enorme', gargantuan: 'Mastodontica' },
 };
 
 let _all = [];
 let _built = false;
+let _filtersBuilt = false;
 let _opener = null;
 let _sel = null;
 let _failed = false;
@@ -69,12 +73,14 @@ function build() {
     </div>`;
   _built = true;
   buildFilters();
+  _filtersBuilt = false;   // scheletro vuoto: i GS veri si costruiscono a dati caricati
 }
 
 const chip = (facet, value, label) =>
   `<button type="button" class="sb-chip" data-f="${facet}" data-v="${esc(value)}" aria-pressed="false">${label}<span class="sb-chip-n"></span></button>`;
 
 function buildFilters() {
+  _filtersBuilt = _all.length > 0;
   const crs = [...new Set(_all.map((m) => m.cr))].sort((a, b) => a - b);
   const opts = `<option value="">—</option>${crs.map((c) => `<option value="${c}">${esc(crLabel(c))}</option>`).join('')}`;
   const sec = (title, body) => `<section class="sb-fsec"><h3 class="rule-head">${title}</h3><div class="sb-chips">${body}</div></section>`;
@@ -190,7 +196,7 @@ export async function open({ monsterKey } = {}) {
   if (!state.ui.bestiaryOpen) return;   // chiuso mentre caricava
   if (pending) monsterKey = pending;
   if (!_failed) {
-    buildFilters();
+    if (!_filtersBuilt) buildFilters();
     if (monsterKey && !_all.some((x) => x.key === monsterKey)) monsterKey = null;
     if (monsterKey) _sel = monsterKey;
   }
@@ -247,7 +253,10 @@ function onClick(e) {
   if (tgt.dataset.act === 'reset') { resetFilters(); return; }
   if (tgt.dataset.act === 'retry') {
     $('bx-rows').innerHTML = `<div class="sb-empty"><p>${T.loading}</p></div>`;
-    loadMonsterData().then(() => { _all = allMonsters(); _failed = false; buildFilters(); renderList(); renderDetail(); }).catch(() => { _failed = true; renderList(); });
+    if (_loading) return;
+    _loading = true;
+    loadMonsterData().then(() => { _all = allMonsters(); _failed = false; if (!_filtersBuilt) buildFilters(); renderList(); renderDetail(); })
+      .catch(() => { _failed = true; renderList(); }).finally(() => { _loading = false; });
     return;
   }
   if (tgt.dataset.act === 'back') { frame().dataset.view = 'list'; $('bx-rows').querySelector('.sb-row[aria-current]')?.focus({ preventScroll: true }); return; }
@@ -305,6 +314,48 @@ function onChange(e) {
   renderList(); $('bx-list').scrollTop = 0;
 }
 
+// Riquadro "Aggiungi allo scontro" (solo master, con una sessione in corso), dentro #bx-add-slot.
+function mountAddBox(key) {
+  const slot = $('bx-add-slot');
+  const m = _all.find((x) => x.key === key);
+  if (!slot) return;
+  slot.innerHTML = '';
+  if (!m || !state.session?.isMaster || !(state.session.code && state.snapshot)) return;
+  slot.innerHTML = `
+    <h3 class="rule-head">${T.addTitle}</h3>
+    <div class="bx-add">
+      <label class="bx-add-f bx-add-name">${T.addName}<input type="text" id="bx-add-name" autocomplete="off" maxlength="60"></label>
+      <label class="bx-add-f">${T.addHp}<input type="number" id="bx-add-hp" min="1" step="1" inputmode="numeric"></label>
+      <div class="bx-add-f">${T.addQty}
+        <div class="bx-qty">
+          <button type="button" class="btn btn--sm btn--icon" data-qty="-1" aria-label="${T.less}" title="${T.less}">−</button>
+          <input type="number" id="bx-add-qty" min="1" max="20" step="1" inputmode="numeric" aria-label="${T.addQty}">
+          <button type="button" class="btn btn--sm btn--icon" data-qty="1" aria-label="${T.more}" title="${T.more}">+</button>
+        </div></div>
+      <button type="button" class="btn btn--primary" id="bx-add-go">${T.addGo}</button>
+    </div>`;
+  const reset = () => { $('bx-add-name').value = m.name; $('bx-add-hp').value = m.hp; $('bx-add-qty').value = 1; };
+  reset();
+  const qty = $('bx-add-qty');
+  const clamp = () => { const n = Math.floor(Number(qty.value)); qty.value = Number.isFinite(n) ? Math.min(20, Math.max(1, n)) : 1; };
+  slot.querySelectorAll('[data-qty]').forEach((b) => b.addEventListener('click', () => { clamp(); qty.value = Number(qty.value) + Number(b.dataset.qty); clamp(); }));
+  qty.addEventListener('change', clamp);
+  const go = $('bx-add-go');
+  go.addEventListener('click', async () => {
+    if (go.disabled) return;
+    go.disabled = true;
+    try {
+      const entries = buildCreatureEntries({ monster: m, name: $('bx-add-name').value, hp: $('bx-add-hp').value, qty: qty.value, ownerUid: state.myUid });
+      await state.combatantManager.addMany(entries);
+      const text = entries.length > 1 ? `Il master ha aggiunto ${entries.length} ${entries[0].name.replace(/ 1$/, '')}` : `Il master ha aggiunto ${entries[0].name}`;
+      await state.session.addLogEvent(text, 'turn');
+      showNotification(text, 'info');
+      reset();
+    } catch { showNotification(T.addFail, 'error'); }
+    finally { go.disabled = false; }
+  });
+}
+
 export function init() {
   const m = modal();
   if (!m || m._bxBound) return;
@@ -314,4 +365,5 @@ export function init() {
   m.addEventListener('input', onInput);
   m.addEventListener('change', onChange);
   document.addEventListener('keydown', onKey, true);
+  document.addEventListener('dnd:bestiary-detail', (e) => mountAddBox(e.detail?.monsterKey));
 }

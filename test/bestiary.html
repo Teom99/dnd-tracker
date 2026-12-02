@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { MONSTER_TYPES, SIZES, crLabel, feetToMeters, speedText, filterMonsters, facetCounts, groupByCr, numberedNames, rollInitiative, legacyMonsterKey, sanitizeMonster } from '../src/logic/bestiary.js';
+import { MONSTER_TYPES, SIZES, crLabel, feetToMeters, speedText, filterMonsters, facetCounts, groupByCr, numberedNames, rollInitiative, buildCreatureEntries, legacyMonsterKey, sanitizeMonster } from '../src/logic/bestiary.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -95,6 +95,24 @@ check('tre copie numerate', numberedNames('Goblin Warrior', 3), ['Goblin Warrior
 check('iniziativa minima', rollInitiative(2, () => 0), 3);
 check('iniziativa massima', rollInitiative(2, () => 0.999), 22);
 check('iniziativa con malus', rollInitiative(-1, () => 0), 0);
+
+group('buildCreatureEntries');
+{
+  const M = { key: 'goblin-warrior', name: 'Goblin Warrior', hp: 10, ac: 15, size: 'small', initBonus: 2, speed: { walk: 30 } };
+  const rnd = () => 0;
+  const e = buildCreatureEntries({ monster: M, name: '', hp: '', qty: 1, ownerUid: 'u', rnd });
+  check('una voce', e.length, 1);
+  const { conditions, charId, ...rest } = e[0];
+  check('campi', rest, { name: 'Goblin Warrior', initiative: 3, hpMax: 10, hpCurrent: 10, type: 'creature', ownerUid: 'u', faction: 'evil', size: 'small', armorClass: 15, speed: 9, monsterKey: 'goblin-warrior' });
+  check('conditions e charId', [conditions, charId], [{}, null]);
+  const t = buildCreatureEntries({ monster: M, name: 'Goblin del ponte', hp: 12, qty: 3, ownerUid: 'u', rnd });
+  check('nomi numerati', t.map((x) => x.name), ['Goblin del ponte 1', 'Goblin del ponte 2', 'Goblin del ponte 3']);
+  check('hp 12', t.map((x) => x.hpMax), [12, 12, 12]);
+  const len = (qty, hp = '') => buildCreatureEntries({ monster: M, name: '', hp, qty, ownerUid: 'u', rnd }).length;
+  check('qty 500', len(500), 20); check('qty 0', len(0), 1); check('qty x', len('x'), 1);
+  const hpOf = (hp) => buildCreatureEntries({ monster: M, name: '', hp, qty: 1, ownerUid: 'u', rnd })[0].hpMax;
+  check('hp 0', hpOf(0), 1); check('hp -4', hpOf(-4), 1); check('hp x', hpOf('x'), 10);
+}
 
 group('legacyMonsterKey');
 const K = new Set(['wolf', 'skeleton', 'goblin-warrior']);

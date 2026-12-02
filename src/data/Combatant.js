@@ -53,6 +53,18 @@ export class Combatant {
     return newRef.key;
   }
 
+  // Più combattenti in una sola update() multi-path (una push-key per voce); ritorna le chiavi.
+  async addMany(entries) {
+    const updates = {}, keys = [];
+    for (const data of entries) {
+      const key = push(this._ref()).key;
+      keys.push(key);
+      updates[key] = data;
+    }
+    if (keys.length) await update(this._ref(), updates);
+    return keys;
+  }
+
   // Restituisce il cambio reale ({hp, temp} di hpChange, null se nulla è cambiato): serve ad "Annulla".
   // before/after vengono dall'ultima esecuzione dell'updater, cioè quella che la transazione ha confermato.
   async updateHp(id, delta) {

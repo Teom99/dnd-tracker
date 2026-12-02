@@ -41,3 +41,11 @@
 @media (max-width: 720px) {
   .mb { font-size: 16px; }
 }
+
+.bx-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 10px; }
+.bx-add-f { display: flex; flex-direction: column; gap: 4px; font: 700 12px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--c-mute); }
+.bx-add-name { flex: 1 1 160px; }
+.bx-add-f input { min-height: 34px; font: 16px var(--f-body); min-width: 0; }
+.bx-add-f input[type="number"] { width: 72px; }
+.bx-qty { display: flex; align-items: center; gap: 4px; }
+.bx-qty input { width: 56px; text-align: center; }
