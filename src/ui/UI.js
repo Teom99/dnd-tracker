@@ -129,7 +129,7 @@ export function renderScene(sceneImageUrl, sceneImageName) {
     // Non rubare il fuoco a chi sta scrivendo nel libro o in un foglio: solo se il fuoco è libero o nella mappa
     const ae = document.activeElement;
     const free = !ae || ae === document.body || !!ae.closest?.('#view-combat');
-    if (free && !state.ui?.spellbookOpen && !document.querySelector('.sheet-dialog')) {
+    if (free && !state.ui?.spellbookOpen && !state.ui?.bestiaryOpen && !document.querySelector('.sheet-dialog')) {
       document.getElementById('btn-close-scene')?.focus();
     }
   }

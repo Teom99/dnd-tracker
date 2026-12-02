@@ -134,6 +134,28 @@ group('caricamento dei dati veri');
   check('chiave assente', monsterByKey('nope'), null);
 }
 
+group('scheda del mostro');
+{
+  const { statBlockSections, renderStatBlock } = await import('../src/ui/MonsterSheet.js');
+  const base = sanitizeMonster({ key: 'x', name: 'X' });
+  const titles = (m) => statBlockSections(m).map((s) => s.title);
+  check('traits e actions, nell\'ordine', titles({ ...base, traits: [{ name: 'T', desc: 't' }], actions: [{ name: 'A', desc: 'a' }] }), ['Traits', 'Actions']);
+  check('nessuna sezione', titles(base), []);
+  check('solo leggendarie', titles({ ...base, legendaryActions: [{ name: 'L', desc: 'l' }] }), ['Legendary Actions']);
+  check('ordine completo', titles({ ...base, legendaryActions: [{ name: 'L', desc: 'l' }], reactions: [{ name: 'R', desc: 'r' }], bonusActions: [{ name: 'B', desc: 'b' }], actions: [{ name: 'A', desc: 'a' }], traits: [{ name: 'T', desc: 't' }] }),
+    ['Traits', 'Actions', 'Bonus Actions', 'Reactions', 'Legendary Actions']);
+  const evil = renderStatBlock({ ...base, name: '<b>X</b>', actions: [{ name: '<u>n</u>', desc: '<img src=x onerror=1>' }] });
+  check('desc in escape: nessun <img', evil.includes('<img'), false);
+  check('nome in escape: nessun <b>', [evil.includes('<b>X'), evil.includes('&lt;b&gt;X')], [false, true]);
+  check('showName false toglie il nome', renderStatBlock({ ...base, name: 'Zork' }, { showName: false }).includes('Zork'), false);
+  check('il testo c\'\u00e8 come testo', evil.includes('&lt;img'), true);
+  const { monsterByKey, loadMonsterData } = await import('../src/utils/monsterData.js');
+  await loadMonsterData();
+  const dr = renderStatBlock(monsterByKey('adult-copper-dragon'));
+  check('drago: CA, GS e velocit\u00e0 presenti', [dr.includes('18'), dr.includes('14'), dr.includes('fly 80 ft (24 m)')], [true, true, true]);
+  check('compatta ha la classe', renderStatBlock(base, { compact: true }).includes('mb--compact'), true);
+}
+
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
 document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
