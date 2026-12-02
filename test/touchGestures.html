@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — gesti touch</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>touchGestures.js — pizzico, intento, foglio</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/touchGestures.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { clampView, zoomAround, pinchView, touchIntent, snapSheet, sheetToggle, isSheetDrag } from '../src/logic/touchGestures.js';
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+const V = (zoom, panX, panY) => ({ zoom, panX, panY });
+
+group('clampView');
+check('zoom oltre 4 e pan fuori limite', clampView(V(5, -10, 900), 800, 800), V(4, 0, 600));
+check('zoom sotto 1', clampView(V(0.5, 50, 50), 800, 800), V(1, 0, 0));
+
+group('zoomAround');
+check('centro fermo', zoomAround(V(1, 0, 0), 2, 400, 400, 800, 800), V(2, 200, 200));
+check('angolo fermo', zoomAround(V(1, 0, 0), 2, 0, 0, 800, 800), V(2, 0, 0));
+check('zoom indietro a 1', zoomAround(V(2, 200, 200), 1, 400, 400, 800, 800), V(1, 0, 0));
+
+group('pinchView');
+check('allarga: zoom 2 sul centro', pinchView(V(1, 0, 0), { x: 400, y: 400 }, 2, 0, 0, 1, 800, 800), V(2, 200, 200));
+check('dita a destra: la mappa segue', pinchView(V(2, 200, 200), { x: 400, y: 400 }, 1, 100, 0, 0.5, 800, 800), V(2, 150, 200));
+check('zoom limitato a 4', pinchView(V(4, 0, 0), { x: 0, y: 0 }, 3, 0, 0, 0.25, 800, 800).zoom, 4);
+
+group('touchIntent');
+check('fermo e poco: aspetta', touchIntent({ pointers: 1, elapsedMs: 50, movedPx: 2 }), 'wait');
+check('120 ms: strumento', touchIntent({ pointers: 1, elapsedMs: 130, movedPx: 0 }), 'tool');
+check('mosso oltre 6 px: strumento', touchIntent({ pointers: 1, elapsedMs: 30, movedPx: 10 }), 'tool');
+check('due dita: gesto', touchIntent({ pointers: 2, elapsedMs: 10, movedPx: 0 }), 'gesture');
+check('tre dita: gesto', touchIntent({ pointers: 3, elapsedMs: 500, movedPx: 50 }), 'gesture');
+
+group('snapSheet');
+check('closed 0.3 → half', snapSheet('closed', 0.3, 0), 'half');
+check('half 0.2 → closed', snapSheet('half', 0.2, 0), 'closed');
+check('half 0.8 → full', snapSheet('half', 0.8, 0), 'full');
+check('spinta in su da closed → half', snapSheet('closed', 0.1, 0.9), 'half');
+check('spinta in giù da full → half', snapSheet('full', 0.9, -0.9), 'half');
+check('spinta in su da full resta full', snapSheet('full', 1, 0.9), 'full');
+check('spinta in giù da closed resta closed', snapSheet('closed', 0, -0.9), 'closed');
+
+group('sheetToggle e isSheetDrag');
+check('closed → half', sheetToggle('closed'), 'half');
+check('half → closed', sheetToggle('half'), 'closed');
+check('full → closed', sheetToggle('full'), 'closed');
+check('5 px non è un trascinamento', isSheetDrag(5), false);
+check('-9 px lo è', isSheetDrag(-9), true);
+
+document.getElementById('summary').textContent =
+  fail === 0 ? `✓ ${pass}/${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+</script>
+</body>
+</html>

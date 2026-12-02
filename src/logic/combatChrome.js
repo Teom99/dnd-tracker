@@ -67,3 +67,11 @@ export function nextInTurnOrder(sorted, currentId) {
 export function isShipEnabled(snapshot) {
   return snapshot?.shipEnabled !== false;
 }
+
+// Stato del foglio dell'iniziativa dopo una modifica di state.ui: aprire un popover del dock
+// (incantesimi, altro, note, dadi) chiude il foglio; initSheet esplicito vince.
+export function sheetAfterPatch(current, patch) {
+  if (['spellsOpen', 'moreOpen', 'notesOpen', 'diceOpen'].some(k => patch[k] === true)) return 'closed';
+  if (patch.initSheet !== undefined) return patch.initSheet;
+  return current;
+}
