@@ -66,3 +66,15 @@ Commons Attribution 4.0 International License, available at https://creativecomm
 I dati inglesi sono passati da [open5e](https://open5e.com) (API v2, documento `srd-2024`) e, dove
 open5e ha dei buchi, completati col PDF inglese ufficiale; il testo italiano è estratto dal PDF
 italiano ufficiale. Il file si rigenera con `scripts/build-spells.py`.
+
+## Mostri
+
+Le schede dei mostri (`data/monsters-2024.json`) provengono dal System Reference Document 5.2.1 di
+Wizards of the Coast, usato secondo i termini della licenza
+[Creative Commons Attribution 4.0 International (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/).
+I dati sono passati da [open5e](https://open5e.com) (API v2, documento `srd-2024`); i testi non sono
+stati modificati e restano in inglese. Il file si rigenera con `scripts/build-monsters.py`.
+
+This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the
+Coast LLC, available at https://www.dndbeyond.com/srd, licensed under the Creative Commons Attribution
+4.0 International License.
