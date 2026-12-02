@@ -68,7 +68,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `styles/spellbook.css` | Libro aperto, cornice in cuoio (`--c-binding`/`--c-binding-edge`), elenco, dettaglio, modulo |
 | `data/spells-2024.json` | 339 incantesimi SRD 5.2.1 bilingui IT/EN (solo SRD nel repo) |
 | `scripts/build-spells.py` | Rigenera il JSON (serve rete e `pypdf`; completa i buchi di open5e dal PDF EN; usa `scripts/spell-names-it-en.json`) |
-| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `areas`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook`, `sheetImport` + campionario `componenti.html`; servire con `python3 -m http.server` |
+| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `areas`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook`, `sheetImport`, `touchGestures` + campionario `componenti.html`; servire con `python3 -m http.server` |
 | `src/utils/xlsx.js` | `readXlsx(arrayBuffer)` — lettore .xlsx senza librerie (indice dello zip + `DecompressionStream`), valori salvati delle formule, celle unite |
 | `src/logic/sheetImport.js` | Import da Excel, puro: `parseCharacterSheet` (per etichette, non celle fisse), `buildImportUpdate` (`IMPORT_FIELDS`), `importSummary` — test in `test/sheetImport.html` sul file vero `docs/examples/DND_SCHEDA_THEOMIR.xlsx` |
 | `src/utils/xlsxWrite.js` | `writeXlsx(sheet)` — scrittore .xlsx senza librerie (zip senza compressione + CRC32, testi inline, 5 stili); serve `sheetFormatPr defaultRowHeight` o Numbers/Quick Look disegnano righe alte zero |

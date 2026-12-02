@@ -56,25 +56,20 @@ function _follow(e) {
   const vis = Math.min(1, Math.max(minVis, startVis - (e.clientY - d.startY) / d.total));
   d.visible = vis;
   panel.style.transform = `translateY(${(1 - vis) * 100}%)`;
+  // l'elenco finisce sempre al bordo visibile, anche partendo da "metà" (il padding di CSS vale solo da fermo)
+  panel.style.paddingBottom = ((1 - vis) * d.total + 12) + 'px';
 }
 
 function _end(e, cancelled) {
   const d = _drag; _drag = null;
   if (!d) return;
-  // si sopprime solo il click che segue subito questo pointerup (un trascinamento oltre la soglia
-  // non ne produce nessuno: il flag non deve mangiare il tocco successivo)
-  setTimeout(() => { _suppressClick = false; }, 50);
   const panel = $('panel-init');
-  if (!d.active) {
-    if (!cancelled && !d.fromList && e.type === 'pointerup') {   // tocco sulla maniglia
-      _suppressClick = true;
-      set({ initSheet: sheetToggle(state.ui.initSheet) });
-    }
-    return;
-  }
-  _suppressClick = true;   // il click che segue un trascinamento non deve alternare il foglio
+  // un tocco semplice non fa nulla qui: alterna il click nativo (anche da tastiera)
+  if (!d.active) return;
+  _suppressClick = true;   // il click che segue un trascinamento non deve alternare il foglio (si azzera al pointerdown successivo)
   panel.classList.remove('sheet-dragging');
   panel.style.transform = '';
+  panel.style.paddingBottom = '';
   if (cancelled) return;
   // snapSheet ragiona su 0 (chiuso) / 0,5 / 1: la maniglia da sola (chiuso) conta 0
   const minVis = (HANDLE_PX + _safe) / d.total;
@@ -123,6 +118,9 @@ export function init() {
   _inited = true;
   _prev = state.ui.initSheet;
 
+  // iOS Safari ignora touch-action per il pizzico di pagina: si ferma qui (registrato una volta sola)
+  $('view-combat')?.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+
   handle.addEventListener('pointerdown', (e) => {
     if (!matchMedia(PHONE).matches || (e.pointerType === 'mouse' && e.button !== 0)) return;
     _begin(e, handle, false);
@@ -133,7 +131,8 @@ export function init() {
   // Invio/Spazio sulla maniglia generano un click senza puntatore: alterna comunque
   handle.addEventListener('click', (e) => {
     if (_suppressClick) { _suppressClick = false; e.stopPropagation(); return; }
-    set({ initSheet: sheetToggle(state.ui.initSheet) });
+    // la maniglia ferma il click: il "clic fuori" del documento non gira, quindi chiude lei i popover
+    set({ initSheet: sheetToggle(state.ui.initSheet), spellsOpen: false, moreOpen: false, notesOpen: false, diceOpen: false, menuOpen: false });
     e.stopPropagation();
   }, true);
 
@@ -148,7 +147,7 @@ export function init() {
   list.addEventListener('touchmove', (e) => {
     if (!_drag?.fromList || !e.cancelable) return;
     const dy = e.touches[0].clientY - _drag.startY;
-    if (_drag.active || (dy > 0 && list.scrollTop === 0)) e.preventDefault();
+    if (_drag.active || (dy > 0 && list.scrollTop <= 0)) e.preventDefault();
   }, { passive: false });
   window.addEventListener('pointermove', (e) => { if (_drag?.fromList && e.pointerId === _drag.id) _follow(e); }, { passive: false });
   window.addEventListener('pointerup', (e) => { if (_drag?.fromList) _end(e, false); });

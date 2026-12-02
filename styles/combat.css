@@ -1043,6 +1043,7 @@ body.is-master .fight-card { cursor: pointer; }
   .combat-topbar { gap: 8px; padding: 8px 10px; }
   .session-tag .t-label, #btn-menu .lbl { display: none; }
   .turn-banner { display: none; }
+  #view-combat { touch-action: pan-x pan-y; }   /* scorre sì, ma il pizzico non ingrandisce la pagina (mappa e maniglia hanno già il loro) */
   .topbar-more { position: fixed; top: 56px; left: 10px; right: 10px; width: auto; }
 
   .combat-shell, #view-combat[data-density="details"] .combat-shell, #view-combat[data-density="details"]:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"]) .combat-shell, #view-combat:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"]) .combat-shell {
@@ -1079,8 +1080,8 @@ body.is-master .fight-card { cursor: pointer; }
 
   /* pannello laterale e popover: a tutto schermo / larghezza piena */
   #panel-side { inset: 56px 0 0 0; width: auto; border-left: 0; z-index: 58; }
-  .spells-pop { left: 10px; right: 10px; width: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 180px); }
-  .dock-more { position: fixed; z-index: 56; left: auto; right: 10px; width: 230px; bottom: calc(env(safe-area-inset-bottom, 0px) + 180px); flex-direction: column; padding: 8px; background: var(--c-paper) var(--paper-grain); border: 1px solid var(--c-rule); border-radius: var(--r); box-shadow: 0 10px 28px var(--c-shadow); }
+  .spells-pop { left: 10px; right: 10px; width: auto; bottom: calc(var(--dock-h, 0px) + 59px + 8px); }   /* sopra dock e maniglia chiusa */
+  .dock-more { position: fixed; z-index: 56; left: auto; right: 10px; width: 230px; bottom: calc(var(--dock-h, 0px) + 59px + 8px); flex-direction: column; padding: 8px; background: var(--c-paper) var(--paper-grain); border: 1px solid var(--c-rule); border-radius: var(--r); box-shadow: 0 10px 28px var(--c-shadow); }
   #view-combat[data-more="open"] .dock-more { display: flex; }
 
   /* dock: ritratto, vita, CA, Attacca, Cura, Altro; Fine turno a tutta larghezza sotto */

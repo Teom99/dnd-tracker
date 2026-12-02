@@ -70,7 +70,8 @@ const SHAPE_TOOLS = new Set(['rect', 'square', 'circle']);
 export function isShapeTool(tool) { return SHAPE_TOOLS.has(tool); }
 
 function _cellFromEvent(e) {
-  let hit = e.target?.closest?.('.sq-hit');
+  // col touch il bersaglio resta il rettangolo del pointerdown (cattura implicita): conta il punto
+  let hit = e.pointerType === 'touch' ? null : e.target?.closest?.('.sq-hit');
   if (!hit) hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.sq-hit');
   if (!hit) return null;
   return { col: parseInt(hit.dataset.c), row: parseInt(hit.dataset.r) };
@@ -393,6 +394,13 @@ function _bindCellPaint(container) {
   container.addEventListener('pointerdown', (e) => {
     _gestureClickUntil = 0;   // un tocco vero dopo un gesto non va scartato
     if (e.pointerType !== 'touch') return;
+    if (e.isPrimary) {
+      // primo dito di una nuova sequenza: niente residui di quella precedente
+      _touch.clear();
+      if (_gesture?.raf) cancelAnimationFrame(_gesture.raf);
+      _gesture = null;
+      _clearPendingTool();
+    }
     _touch.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (_touch.size >= 2) _beginGesture(container);
   });
@@ -420,7 +428,9 @@ function _bindCellPaint(container) {
   };
   container.addEventListener('pointerup', touchEnd);
   container.addEventListener('pointercancel', touchEnd);
-  container.addEventListener('lostpointercapture', touchEnd);   // un pointerup perso non lascia voci vecchie
+  // la cattura implicita sul rettangolo della cella genera lostpointercapture che risale fino
+  // qui: conta solo quella del contenitore stesso
+  container.addEventListener('lostpointercapture', (e) => { if (e.target === container) touchEnd(e); });   // un pointerup perso non lascia voci vecchie
   window.addEventListener('pointerup', touchEnd);
   window.addEventListener('pointercancel', touchEnd);
 
