@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { toolTransition, toolFromState, detailStillValid, readDensity, saveDensity, nextInTurnOrder, isShipEnabled } from '../src/logic/combatChrome.js';
+import { toolTransition, toolFromState, detailStillValid, readDensity, saveDensity, nextInTurnOrder, isShipEnabled, sheetAfterPatch } from '../src/logic/combatChrome.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -102,6 +102,13 @@ check('campo assente (sessione vecchia) → attiva', isShipEnabled({}), true);
 check('true → attiva', isShipEnabled({ shipEnabled: true }), true);
 check('false → spenta', isShipEnabled({ shipEnabled: false }), false);
 check('nessuno snapshot → attiva', isShipEnabled(null), true);
+
+group('sheetAfterPatch (foglio dell\'iniziativa)');
+check('aprire Incantesimi chiude il foglio', sheetAfterPatch('half', { spellsOpen: true }), 'closed');
+check('aprire i Dadi chiude il foglio da full', sheetAfterPatch('full', { diceOpen: true }), 'closed');
+check('chiudere i Dadi lascia il foglio', sheetAfterPatch('half', { diceOpen: false }), 'half');
+check('initSheet esplicito vince', sheetAfterPatch('closed', { initSheet: 'full' }), 'full');
+check('il menu non tocca il foglio', sheetAfterPatch('half', { menuOpen: true }), 'half');
 
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
