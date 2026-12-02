@@ -5,7 +5,8 @@ import { state } from '../utils/state.js';
 import { snapSheet, sheetToggle, isSheetDrag } from '../logic/touchGestures.js';
 import { set } from './CombatChrome.js';
 
-const HANDLE_PX = 56;
+const HANDLE_PX = 59;   // maniglia 56px + filetto superiore 3px
+let _safe = 0;          // area sicura in basso, solo se manca il dock (altrimenti la gestisce il dock)
 const VELOCITY_WINDOW_MS = 80;
 const PHONE = '(max-width: 760px)';
 
@@ -27,6 +28,7 @@ function _velocity(samples) {
 }
 
 function _begin(e, handle, fromList) {
+  _suppressClick = false;
   const panel = $('panel-init');
   _drag = {
     from: state.ui.initSheet, startY: e.clientY, startFrac: frac(state.ui.initSheet),
@@ -49,17 +51,19 @@ function _follow(e) {
   d.samples.push({ y: e.clientY, t: e.timeStamp });
   if (d.samples.length > 12) d.samples.shift();
   // porzione visibile: 56px (chiuso) … intera altezza
-  const minVis = HANDLE_PX / d.total;
+  const minVis = (HANDLE_PX + _safe) / d.total;
   const startVis = d.startFrac === 0 ? minVis : d.startFrac;
   const vis = Math.min(1, Math.max(minVis, startVis - (e.clientY - d.startY) / d.total));
   d.visible = vis;
   panel.style.transform = `translateY(${(1 - vis) * 100}%)`;
-  e.preventDefault?.();
 }
 
 function _end(e, cancelled) {
   const d = _drag; _drag = null;
   if (!d) return;
+  // si sopprime solo il click che segue subito questo pointerup (un trascinamento oltre la soglia
+  // non ne produce nessuno: il flag non deve mangiare il tocco successivo)
+  setTimeout(() => { _suppressClick = false; }, 50);
   const panel = $('panel-init');
   if (!d.active) {
     if (!cancelled && !d.fromList && e.type === 'pointerup') {   // tocco sulla maniglia
@@ -73,8 +77,15 @@ function _end(e, cancelled) {
   panel.style.transform = '';
   if (cancelled) return;
   // snapSheet ragiona su 0 (chiuso) / 0,5 / 1: la maniglia da sola (chiuso) conta 0
-  const minVis = HANDLE_PX / d.total;
+  const minVis = (HANDLE_PX + _safe) / d.total;
   set({ initSheet: snapSheet(d.from, d.visible <= minVis ? 0 : d.visible, _velocity(d.samples)) });
+}
+
+// Foglio chiuso (solo telefono): il contenuto dopo la maniglia non è raggiungibile da tastiera né da screen reader
+function _syncInert() {
+  const panel = $('panel-init');
+  const off = matchMedia(PHONE).matches && state.ui.initSheet === 'closed';
+  [...panel.children].forEach(el => { if (el.id !== 'turn-pill') el.inert = off; });
 }
 
 function _scrollToActiveTurn() {
@@ -90,9 +101,14 @@ function _scrollToActiveTurn() {
 function _watchDock() {
   const dock = $('my-dock'), view = $('view-combat');
   if (!dock || !view || typeof ResizeObserver === 'undefined') return;
+  const probe = document.createElement('div');   // misura env(safe-area-inset-bottom)
+  probe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-bottom,0px)';
+  document.body.appendChild(probe);
   const upd = () => {
     const h = getComputedStyle(dock).display === 'none' ? 0 : Math.round(dock.getBoundingClientRect().height);
     view.style.setProperty('--dock-h', h + 'px');
+    _safe = h > 0 ? 0 : Math.round(probe.getBoundingClientRect().height);
+    view.style.setProperty('--sheet-safe', _safe + 'px');
   };
   new ResizeObserver(upd).observe(dock);
   window.addEventListener('resize', upd);
@@ -147,7 +163,10 @@ export function init() {
     const cur = state.ui.initSheet;
     if (_prev === 'closed' && cur !== 'closed') requestAnimationFrame(_scrollToActiveTurn);
     _prev = cur;
+    _syncInert();
   }).observe($('view-combat'), { attributes: true, attributeFilter: ['data-init-sheet'] });
 
+  matchMedia(PHONE).addEventListener('change', _syncInert);
+  _syncInert();
   _watchDock();
 }
