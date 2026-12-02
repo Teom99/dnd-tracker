@@ -1,0 +1,153 @@
+// Foglio dell'iniziativa (telefono, ≤760px): maniglia #turn-pill dentro #panel-init, trascinabile
+// a tre altezze (chiuso, metà, pieno). Locale: nessuna scrittura su Firebase. Le decisioni
+// (aggancio, soglia, tocco) stanno in logic/touchGestures.js; qui solo pointer events e DOM.
+import { state } from '../utils/state.js';
+import { snapSheet, sheetToggle, isSheetDrag } from '../logic/touchGestures.js';
+import { set } from './CombatChrome.js';
+
+const HANDLE_PX = 56;
+const VELOCITY_WINDOW_MS = 80;
+const PHONE = '(max-width: 760px)';
+
+let _inited = false;
+let _prev = 'closed';
+let _drag = null;       // { from, startY, startFrac, total, samples, target, active, handle }
+let _suppressClick = false;
+
+const $ = (id) => document.getElementById(id);
+const frac = (s) => (s === 'full' ? 1 : s === 'half' ? 0.5 : 0);
+
+// Velocità verticale (px/ms, positiva = verso l'alto: il foglio sale) sugli ultimi ~80 ms
+function _velocity(samples) {
+  const last = samples[samples.length - 1];
+  let first = last;
+  for (let i = samples.length - 1; i >= 0 && last.t - samples[i].t <= VELOCITY_WINDOW_MS; i--) first = samples[i];
+  const dt = last.t - first.t;
+  return dt > 0 ? (first.y - last.y) / dt : 0;
+}
+
+function _begin(e, handle, fromList) {
+  const panel = $('panel-init');
+  _drag = {
+    from: state.ui.initSheet, startY: e.clientY, startFrac: frac(state.ui.initSheet),
+    total: panel.getBoundingClientRect().height, samples: [{ y: e.clientY, t: e.timeStamp }],
+    active: false, fromList, handle, id: e.pointerId, visible: frac(state.ui.initSheet),
+  };
+}
+
+function _follow(e) {
+  const d = _drag, panel = $('panel-init');
+  if (!d.active) {
+    const dy = e.clientY - d.startY;
+    if (!isSheetDrag(dy)) return;
+    // dall'elenco si trascina il foglio solo verso il basso (e se l'elenco è in cima)
+    if (d.fromList && (dy < 0 || $('panel-init').querySelector('.panel-scroll').scrollTop > 0)) { _drag = null; return; }
+    d.active = true;
+    panel.classList.add('sheet-dragging');
+    if (!d.fromList) { try { d.handle.setPointerCapture(d.id); } catch { /* puntatore già finito */ } }
+  }
+  d.samples.push({ y: e.clientY, t: e.timeStamp });
+  if (d.samples.length > 12) d.samples.shift();
+  // porzione visibile: 56px (chiuso) … intera altezza
+  const minVis = HANDLE_PX / d.total;
+  const startVis = d.startFrac === 0 ? minVis : d.startFrac;
+  const vis = Math.min(1, Math.max(minVis, startVis - (e.clientY - d.startY) / d.total));
+  d.visible = vis;
+  panel.style.transform = `translateY(${(1 - vis) * 100}%)`;
+  e.preventDefault?.();
+}
+
+function _end(e, cancelled) {
+  const d = _drag; _drag = null;
+  if (!d) return;
+  const panel = $('panel-init');
+  if (!d.active) {
+    if (!cancelled && !d.fromList && e.type === 'pointerup') {   // tocco sulla maniglia
+      _suppressClick = true;
+      set({ initSheet: sheetToggle(state.ui.initSheet) });
+    }
+    return;
+  }
+  _suppressClick = true;   // il click che segue un trascinamento non deve alternare il foglio
+  panel.classList.remove('sheet-dragging');
+  panel.style.transform = '';
+  if (cancelled) return;
+  // snapSheet ragiona su 0 (chiuso) / 0,5 / 1: la maniglia da sola (chiuso) conta 0
+  const minVis = HANDLE_PX / d.total;
+  set({ initSheet: snapSheet(d.from, d.visible <= minVis ? 0 : d.visible, _velocity(d.samples)) });
+}
+
+function _scrollToActiveTurn() {
+  const scroll = $('panel-init')?.querySelector('.panel-scroll');
+  const row = $('grid-initiative-list')?.querySelector('.active-turn');
+  if (!scroll || !row) return;
+  // senza scrollIntoView sul documento: solo il contenitore dell'elenco si sposta
+  const s = scroll.getBoundingClientRect(), r = row.getBoundingClientRect();
+  if (r.top < s.top) scroll.scrollTop += r.top - s.top;
+  else if (r.bottom > s.bottom) scroll.scrollTop += r.bottom - s.bottom;
+}
+
+function _watchDock() {
+  const dock = $('my-dock'), view = $('view-combat');
+  if (!dock || !view || typeof ResizeObserver === 'undefined') return;
+  const upd = () => {
+    const h = getComputedStyle(dock).display === 'none' ? 0 : Math.round(dock.getBoundingClientRect().height);
+    view.style.setProperty('--dock-h', h + 'px');
+  };
+  new ResizeObserver(upd).observe(dock);
+  window.addEventListener('resize', upd);
+  upd();
+}
+
+// Chiamare una volta sola (idempotente)
+export function init() {
+  if (_inited) return;
+  const handle = $('turn-pill'), panel = $('panel-init');
+  if (!handle || !panel) return;
+  _inited = true;
+  _prev = state.ui.initSheet;
+
+  handle.addEventListener('pointerdown', (e) => {
+    if (!matchMedia(PHONE).matches || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    _begin(e, handle, false);
+  });
+  handle.addEventListener('pointermove', (e) => { if (_drag && !_drag.fromList && e.pointerId === _drag.id) _follow(e); });
+  handle.addEventListener('pointerup', (e) => { if (_drag && !_drag.fromList) _end(e, false); });
+  handle.addEventListener('pointercancel', (e) => { if (_drag && !_drag.fromList) _end(e, true); });
+  // Invio/Spazio sulla maniglia generano un click senza puntatore: alterna comunque
+  handle.addEventListener('click', (e) => {
+    if (_suppressClick) { _suppressClick = false; e.stopPropagation(); return; }
+    set({ initSheet: sheetToggle(state.ui.initSheet) });
+    e.stopPropagation();
+  }, true);
+
+  // Dall'elenco: solo se in cima e verso il basso, altrimenti scorre l'elenco
+  const list = panel.querySelector('.panel-scroll');
+  list.addEventListener('pointerdown', (e) => {
+    if (!matchMedia(PHONE).matches || e.pointerType === 'mouse' || list.scrollTop > 0) return;
+    _begin(e, handle, true);
+  });
+  // Col dito verso il basso e l'elenco in cima non c'è nulla da scorrere: si annulla il gesto nativo,
+  // altrimenti il browser manda pointercancel e il trascinamento muore. Verso l'alto resta lo scorrimento.
+  list.addEventListener('touchmove', (e) => {
+    if (!_drag?.fromList || !e.cancelable) return;
+    const dy = e.touches[0].clientY - _drag.startY;
+    if (_drag.active || (dy > 0 && list.scrollTop === 0)) e.preventDefault();
+  }, { passive: false });
+  window.addEventListener('pointermove', (e) => { if (_drag?.fromList && e.pointerId === _drag.id) _follow(e); }, { passive: false });
+  window.addEventListener('pointerup', (e) => { if (_drag?.fromList) _end(e, false); });
+  window.addEventListener('pointercancel', (e) => { if (_drag?.fromList) _end(e, true); });
+  // il click che segue un trascinamento dall'elenco non deve aprire una riga
+  panel.addEventListener('click', (e) => {
+    if (_suppressClick && !e.target.closest('#turn-pill')) { _suppressClick = false; e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
+  // Turno in vista quando il foglio passa da chiuso ad aperto (mai se era già aperto)
+  new MutationObserver(() => {
+    const cur = state.ui.initSheet;
+    if (_prev === 'closed' && cur !== 'closed') requestAnimationFrame(_scrollToActiveTurn);
+    _prev = cur;
+  }).observe($('view-combat'), { attributes: true, attributeFilter: ['data-init-sheet'] });
+
+  _watchDock();
+}

@@ -4,7 +4,7 @@
 // i nodi di ogni comando sono quelli di index.html, spostati di posto.
 import { state } from '../utils/state.js';
 import { icon } from './icons.js';
-import { detailStillValid, readDensity, saveDensity } from '../logic/combatChrome.js';
+import { detailStillValid, readDensity, saveDensity, sheetAfterPatch } from '../logic/combatChrome.js';
 
 const view = () => document.getElementById('view-combat');
 
@@ -23,7 +23,7 @@ function _applyDetailStyle() {
     : '';
 }
 
-const DEFAULT_UI = () => ({ tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheetOpen: false, diceOpen: false, spellbookOpen: false, notesOpen: false });
+const DEFAULT_UI = () => ({ tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheet: 'closed', diceOpen: false, spellbookOpen: false, notesOpen: false });
 
 // <el data-icon="nome" [data-icon-size="24"]> → SVG inserito in testa al contenuto
 export function hydrateIcons(root = document) {
@@ -52,7 +52,13 @@ export function apply() {
   v.dataset.more = ui.moreOpen ? 'open' : '';
   v.dataset.notes = ui.notesOpen ? 'open' : '';
   v.dataset.dice = ui.diceOpen ? 'open' : '';
-  v.dataset.initSheet = ui.initSheetOpen ? 'open' : '';
+  v.dataset.initSheet = ui.initSheet;
+  const handle = document.getElementById('turn-pill');
+  if (handle) {
+    const open = ui.initSheet !== 'closed';
+    handle.setAttribute('aria-expanded', String(open));
+    handle.setAttribute('aria-label', open ? "Chiudi l'iniziativa" : "Apri l'iniziativa");
+  }
   const density = readDensity();
   v.dataset.density = density;
   document.querySelectorAll('#init-density [data-density]').forEach(b => {
@@ -74,7 +80,8 @@ export function apply() {
 }
 
 export function set(patch) {
-  Object.assign(state.ui, patch);
+  const initSheet = sheetAfterPatch(state.ui.initSheet, patch);
+  Object.assign(state.ui, patch, { initSheet });
   apply();
 }
 
@@ -120,9 +127,10 @@ export function init() {
     if (e.target.closest('#btn-dice')) { set({ diceOpen: !state.ui.diceOpen, menuOpen: false }); return; }
     if (inPath(e, '#dice-pop [data-dice="close"]')) { set({ diceOpen: false }); return; }
     if (state.ui.diceOpen && !inPath(e, '#dice-pop, #btn-dice')) set({ diceOpen: false });
-    // Foglio dell'iniziativa (telefono): si apre dalla striscia del turno, si chiude da X o toccando fuori
-    if (e.target.closest('#turn-pill')) { set({ initSheetOpen: true }); return; }
-    if (e.target.closest('#btn-init-close, #sheet-dim')) { set({ initSheetOpen: false }); return; }
+    // Foglio dell'iniziativa (telefono): la maniglia (#turn-pill) la gestisce InitSheet.js (tocco e
+    // trascinamento); X chiude, il velo (solo a pieno) riporta a metà
+    if (e.target.closest('#btn-init-close')) { set({ initSheet: 'closed' }); return; }
+    if (e.target.closest('#sheet-dim')) { set({ initSheet: 'half' }); return; }
     if (e.target.closest('#btn-drawer-close')) { set({ drawer: null, detailId: null }); return; }
     if (e.target.closest('#btn-open-notes')) set({ drawer: 'notes', menuOpen: false });
     else if (e.target.closest('#btn-open-log')) set({ drawer: 'log', menuOpen: false });
@@ -138,7 +146,7 @@ export function init() {
     else if (state.ui.spellsOpen) set({ spellsOpen: false });
     else if (state.ui.notesOpen) set({ notesOpen: false });
     else if (state.ui.moreOpen) set({ moreOpen: false });
-    else if (state.ui.initSheetOpen) set({ initSheetOpen: false });
+    else if (state.ui.initSheet !== 'closed') set({ initSheet: 'closed' });
     else if (state.ui.drawer) set({ drawer: null, detailId: null });
   });
 

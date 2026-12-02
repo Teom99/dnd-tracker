@@ -24,6 +24,7 @@ import { icon } from './src/ui/icons.js';
 import { num, attr } from './src/utils/sanitize.js';
 import { askConfirm, askText, askChoice } from './src/ui/dialogs.js';
 import * as CombatChrome from './src/ui/CombatChrome.js';
+import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
 import * as SpellBookUI from './src/ui/SpellBookUI.js';
@@ -52,6 +53,7 @@ document.getElementById('btn-theme-toggle-auth').addEventListener('click', toggl
 document.getElementById('btn-theme-toggle-combat').addEventListener('click', toggleTheme);
 initTheme();
 CombatChrome.init();
+InitSheet.init();
 // data-theme cambia anche senza click (cambio tema di sistema): si osserva l'attributo
 new MutationObserver(_syncThemeButtons).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 _syncThemeButtons();

@@ -279,17 +279,17 @@
     <!-- ── 3-COLONNE SHELL ── -->
     <div class="combat-shell shell-wrap">
 
-      <!-- Striscia del turno (solo telefono): chi tocca ora e chi viene dopo; toccandola sale l'iniziativa -->
-      <button type="button" id="turn-pill" class="turn-pill" aria-label="Apri l'iniziativa">
-        <span id="turn-pill-av" class="turn-pill-av"></span>
-        <b id="turn-pill-name">Nessun turno in corso</b>
-        <span id="turn-pill-next" class="turn-pill-next"></span>
-        <span class="sp"></span>
-        <span data-icon="chevron"></span>
-      </button>
-
       <!-- Rail iniziativa (sinistra) -->
       <aside class="panel rail-init" id="panel-init">
+        <!-- Maniglia del foglio (solo telefono): presa, turno attuale e chi viene dopo; tocco o trascinamento -->
+        <button type="button" id="turn-pill" class="turn-pill" aria-label="Apri l'iniziativa" aria-expanded="false">
+          <span class="sheet-grip" aria-hidden="true"></span>
+          <span id="turn-pill-av" class="turn-pill-av"></span>
+          <b id="turn-pill-name">Nessun turno in corso</b>
+          <span id="turn-pill-next" class="turn-pill-next"></span>
+          <span class="sp"></span>
+          <span class="turn-pill-chev" data-icon="chevron"></span>
+        </button>
         <div class="init-head">
           <h3 class="rule-head">Iniziativa</h3>
           <button type="button" id="btn-init-close" class="btn btn--ghost btn--sm btn--icon init-close" aria-label="Chiudi l'iniziativa" data-icon="close"></button>
