@@ -9,6 +9,8 @@ export const MONSTER_TYPES = Object.fromEntries(TYPE_NAMES.map((k) => [
 
 export const SIZES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'];
 
+export const SIZE_LABELS = { tiny: 'Minuscola', small: 'Piccola', medium: 'Media', large: 'Grande', huge: 'Enorme', gargantuan: 'Mastodontica' };
+
 const CR_FRACTIONS = { 0.125: '1/8', 0.25: '1/4', 0.5: '1/2' };
 
 // Grado di sfida: le frazioni come si scrivono sul manuale.
@@ -22,6 +24,12 @@ export function feetToMeters(ft) {
 }
 
 const SPEED_ORDER = ['walk', 'burrow', 'climb', 'fly', 'swim'];
+
+// La modalità di movimento più veloce, in piedi (0 se non ce n'è nessuna).
+export function maxSpeedFeet(speed) {
+  const s = speed || {};
+  return Math.max(0, ...SPEED_ORDER.map((k) => (typeof s[k] === 'number' && Number.isFinite(s[k]) ? s[k] : 0)));
+}
 
 export function speedText(speed) {
   const s = speed || {};
@@ -78,20 +86,36 @@ export function numberedNames(base, n) {
   return Array.from({ length: n }, (_, i) => `${base} ${i + 1}`);
 }
 
+// Come numberedNames, ma continua dopo le copie già in sessione ("<base>" nudo vale 1, "<base> N" vale N).
+export function nextNumberedNames(base, n, existingNames = []) {
+  const low = String(base).toLowerCase();
+  let max = 0, any = false;
+  for (const nm of existingNames || []) {
+    const t = String(nm ?? '').trim().toLowerCase();
+    if (t === low) { any = true; max = Math.max(max, 1); continue; }
+    if (t.startsWith(low + ' ')) {
+      const rest = t.slice(low.length + 1);
+      if (/^\d+$/.test(rest)) { any = true; max = Math.max(max, Number(rest)); }
+    }
+  }
+  if (!any) return numberedNames(base, n);
+  return Array.from({ length: Math.max(1, n) }, (_, i) => `${base} ${max + 1 + i}`);
+}
+
 export function rollInitiative(bonus, rnd = Math.random) {
   return Math.floor(rnd() * 20) + 1 + bonus;
 }
 
 // Voci pronte per lo scontro (pura): quantità 1-20, HP intero >= 1, nome base o quello del mostro.
-export function buildCreatureEntries({ monster, name, hp, qty, ownerUid, rnd = Math.random }) {
+export function buildCreatureEntries({ monster, name, hp, qty, ownerUid, rnd = Math.random, existingNames = [] }) {
   let n = Math.floor(Number(qty));
   n = Number.isFinite(n) ? Math.min(20, Math.max(1, n)) : 1;
   let h = Math.floor(Number(hp));
   if (hp === '' || hp == null || !Number.isFinite(h)) h = Math.floor(Number(monster.hp)) || 1;
   h = Math.max(1, h);
   const base = String(name ?? '').trim() || monster.name;
-  const speed = feetToMeters(monster.speed?.walk || 0);
-  return numberedNames(base, n).map((nm) => ({
+  const speed = feetToMeters(maxSpeedFeet(monster.speed));
+  return nextNumberedNames(base, n, existingNames).map((nm) => ({
     name: nm, initiative: rollInitiative(monster.initBonus || 0, rnd), hpMax: h, hpCurrent: h,
     type: 'creature', conditions: {}, ownerUid, faction: 'evil', charId: null, size: monster.size,
     armorClass: monster.ac, speed, monsterKey: monster.key,

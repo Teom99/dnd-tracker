@@ -147,6 +147,7 @@
   background: color-mix(in srgb, var(--sb-school) 18%, transparent);
 }
 .sb-chip.is-empty { opacity: .45; }
+.sb-chip[hidden] { display: none; }
 .sb-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--c-rule); border-radius: var(--r); overflow: hidden; }
 .sb-seg button { font-size: 12px; padding: 4px 10px; }
 .sb-fact { display: grid; gap: 8px; margin-top: 6px; }

@@ -4,7 +4,7 @@
 import { state } from '../utils/state.js';
 import { attr as esc } from '../utils/sanitize.js';
 import { icon } from './icons.js';
-import { MONSTER_TYPES, SIZES, crLabel, filterMonsters, facetCounts, groupByCr, buildCreatureEntries } from '../logic/bestiary.js';
+import { MONSTER_TYPES, SIZES, SIZE_LABELS, crLabel, filterMonsters, facetCounts, groupByCr, buildCreatureEntries } from '../logic/bestiary.js';
 import { loadMonsterData, allMonsters } from '../utils/monsterData.js';
 import { renderStatBlock } from './MonsterSheet.js';
 import { showNotification } from './UI.js';
@@ -22,7 +22,6 @@ const T = {
   addTitle: 'Aggiungi allo scontro', addName: 'Nome', addHp: 'PV', addQty: 'Quantità', addGo: 'Aggiungi allo scontro',
   less: 'Una in meno', more: 'Una in più', addFail: 'Impossibile aggiungere al combattimento.',
   showN: (n) => `Mostra ${n} mostri`, n: (n) => (n === 1 ? '1 mostro' : `${n} mostri`),
-  size: { tiny: 'Minuscola', small: 'Piccola', medium: 'Media', large: 'Grande', huge: 'Enorme', gargantuan: 'Mastodontica' },
 };
 
 let _all = [];
@@ -43,7 +42,7 @@ const modal = () => $('bestiary-modal');
 const frame = () => modal()?.querySelector('.sb-frame');
 const isMobile = () => window.matchMedia(MOBILE).matches;
 const filt = () => ({ q: f.q, crMin: f.crMin ?? undefined, crMax: f.crMax ?? undefined, types: [...f.types], sizes: [...f.sizes] });
-const sizeName = (s) => T.size[s] || s;
+const sizeName = (s) => SIZE_LABELS[s] || s;
 const typeName = (k) => MONSTER_TYPES[k]?.name || k;
 
 function build() {
@@ -110,6 +109,8 @@ function syncFilters(visible) {
     const on = f[b.dataset.f].has(b.dataset.v), n = counts[b.dataset.f]?.[b.dataset.v] || 0;
     b.setAttribute('aria-pressed', String(on));
     b.classList.toggle('is-empty', n === 0 && !on);
+    // Minuscola: open5e dà i Minuscoli come Piccoli, il conteggio è sempre 0
+    if (b.dataset.f === 'sizes') b.hidden = n === 0 && !on;
     b.querySelector('.sb-chip-n').textContent = n;
   });
   const n = activeCount();
@@ -346,12 +347,14 @@ function mountAddBox(key) {
     go.disabled = true;
     let entries = null;
     try {
-      entries = buildCreatureEntries({ monster: m, name: $('bx-add-name').value, hp: $('bx-add-hp').value, qty: qty.value, ownerUid: state.myUid });
+      entries = buildCreatureEntries({ monster: m, name: $('bx-add-name').value, hp: $('bx-add-hp').value, qty: qty.value, ownerUid: state.myUid,
+        existingNames: Object.values(state.snapshot?.combatants || {}).map((c) => c && c.name) });
       await state.combatantManager.addMany(entries);
     } catch { entries = null; showNotification(T.addFail, 'error'); }
     if (entries) {
       // l'aggiunta è riuscita: un errore del diario non deve dire il contrario
-      const text = entries.length > 1 ? `Il master ha aggiunto ${entries.length} ${entries[0].name.replace(/ 1$/, '')}` : `Il master ha aggiunto ${entries[0].name}`;
+      const base = $('bx-add-name').value.trim() || m.name;
+      const text = entries.length > 1 ? `Il master ha aggiunto ${entries.length} ${base}` : `Il master ha aggiunto ${entries[0].name}`;
       try { await state.session.addLogEvent(text, 'turn'); } catch { /* diario non scritto */ }
       showNotification(text, 'info');
       reset();

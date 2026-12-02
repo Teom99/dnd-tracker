@@ -31,7 +31,7 @@ export class Combatant {
     );
   }
 
-  async add(name, initiative, hpMax, type, ownerUid, charId = null, armorClass = null, monsterKey = null, size = 'medium') {
+  async add(name, initiative, hpMax, type, ownerUid, charId = null, armorClass = null, monsterKey = null, size = 'medium', speed = null) {
     const newRef = push(this._ref());
     const data = {
       name,
@@ -49,6 +49,7 @@ export class Combatant {
     if (hpMax == null) data.hpPending = true;
     if (armorClass !== null && armorClass !== '') data.armorClass = parseInt(armorClass) || 0;
     if (monsterKey) data.monsterKey = monsterKey;
+    if (typeof speed === 'number' && speed > 0) data.speed = speed;
     await set(newRef, data);
     return newRef.key;
   }

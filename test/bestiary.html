@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { MONSTER_TYPES, SIZES, crLabel, feetToMeters, speedText, filterMonsters, facetCounts, groupByCr, numberedNames, rollInitiative, buildCreatureEntries, legacyMonsterKey, sanitizeMonster } from '../src/logic/bestiary.js';
+import { MONSTER_TYPES, SIZES, crLabel, feetToMeters, speedText, filterMonsters, facetCounts, groupByCr, numberedNames, nextNumberedNames, maxSpeedFeet, SIZE_LABELS, rollInitiative, buildCreatureEntries, legacyMonsterKey, sanitizeMonster } from '../src/logic/bestiary.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -96,6 +96,27 @@ check('iniziativa minima', rollInitiative(2, () => 0), 3);
 check('iniziativa massima', rollInitiative(2, () => 0.999), 22);
 check('iniziativa con malus', rollInitiative(-1, () => 0), 0);
 
+group('nextNumberedNames');
+{
+  const G = 'Goblin Warrior';
+  check('vuoto, 3', nextNumberedNames(G, 3, []), [`${G} 1`, `${G} 2`, `${G} 3`]);
+  check('vuoto, 1', nextNumberedNames(G, 1, []), [G]);
+  check('dopo 1-3, 2 nuovi', nextNumberedNames(G, 2, [`${G} 1`, `${G} 2`, `${G} 3`]), [`${G} 4`, `${G} 5`]);
+  check('nome nudo conta come 1', nextNumberedNames(G, 1, [G]), [`${G} 2`]);
+  check('nome nudo, 2 nuovi', nextNumberedNames(G, 2, [G]), [`${G} 2`, `${G} 3`]);
+  check('dopo il 7', nextNumberedNames(G, 1, [`${G} 7`]), [`${G} 8`]);
+  check('base diversa', nextNumberedNames(G, 1, ['Goblin Warriors 2']), [G]);
+  check('senza maiuscole', nextNumberedNames(G, 1, ['goblin warrior 2']), [`${G} 3`]);
+}
+
+group('maxSpeedFeet e SIZE_LABELS');
+check('walk 30 fly 60', maxSpeedFeet({ walk: 30, fly: 60 }), 60);
+check('walk 10 swim 40', maxSpeedFeet({ walk: 10, swim: 40 }), 40);
+check('vuota', maxSpeedFeet({}), 0);
+check('undefined', maxSpeedFeet(undefined), 0);
+check('hover ignorato', maxSpeedFeet({ walk: 20, hover: true }), 20);
+check('taglie in italiano', SIZE_LABELS.large + SIZE_LABELS.tiny, 'GrandeMinuscola');
+
 group('buildCreatureEntries');
 {
   const M = { key: 'goblin-warrior', name: 'Goblin Warrior', hp: 10, ac: 15, size: 'small', initBonus: 2, speed: { walk: 30 } };
@@ -108,6 +129,10 @@ group('buildCreatureEntries');
   const t = buildCreatureEntries({ monster: M, name: 'Goblin del ponte', hp: 12, qty: 3, ownerUid: 'u', rnd });
   check('nomi numerati', t.map((x) => x.name), ['Goblin del ponte 1', 'Goblin del ponte 2', 'Goblin del ponte 3']);
   check('hp 12', t.map((x) => x.hpMax), [12, 12, 12]);
+  const f2 = buildCreatureEntries({ monster: { ...M, speed: { walk: 30, fly: 60 } }, name: '', hp: '', qty: 1, ownerUid: 'u', rnd });
+  check('velocità massima', f2[0].speed, 18);
+  const more = buildCreatureEntries({ monster: M, name: '', hp: '', qty: 2, ownerUid: 'u', rnd, existingNames: ['Goblin Warrior 1', 'Goblin Warrior 2', 'Goblin Warrior 3'] });
+  check('seconda tornata', more.map((x) => x.name), ['Goblin Warrior 4', 'Goblin Warrior 5']);
   const len = (qty, hp = '') => buildCreatureEntries({ monster: M, name: '', hp, qty, ownerUid: 'u', rnd }).length;
   check('qty 500', len(500), 20); check('qty 0', len(0), 1); check('qty x', len('x'), 1);
   const hpOf = (hp) => buildCreatureEntries({ monster: M, name: '', hp, qty: 1, ownerUid: 'u', rnd })[0].hpMax;

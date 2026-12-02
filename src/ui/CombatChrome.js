@@ -47,6 +47,8 @@ function _renderMonsterPane() {
   if (key && !m) return;   // dati non ancora caricati: riprova al prossimo apply
   _paneKey = key;
   body.innerHTML = m ? renderStatBlock(m, { compact: true, showName: false }) : '';
+  const sc = body.closest('.panel-scroll');
+  if (sc) sc.scrollTop = 0;   // la scheda nuova si legge dall'inizio
 }
 
 // Idempotente, nessun innerHTML. Va chiamata dopo ogni modifica di state.ui

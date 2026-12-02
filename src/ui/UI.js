@@ -562,6 +562,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
     // Cosa può vedere/modificare questo utente: stesse regole della riga dell'iniziativa
     const { isMaster, isCreature, isPet, isOwnCard, isOwnPet, canEdit,
             showFullHp, showHint, canEditMaxHp, canEditAc, canEditConditions, ac, acVisible } = combatantView(c, myUid, masterUid, acMap);
+    const cardMonsterKey = isMaster && isCreature ? legacyMonsterKey(c, monsterKeys()) : null;
     const hpPercent     = c.hpMax > 0 ? (c.hpCurrent / c.hpMax) * 100 : 0;
     const conditions    = c.conditions ? Object.keys(c.conditions) : [];
     const hpClass       = hpPercent <= 25 ? 'hp-critical' : hpPercent <= 50 ? 'hp-low' : '';
@@ -750,7 +751,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
             <button class="faction-btn good ${c.faction === 'good' ? 'active' : ''}" data-id="${c.id}" data-action="set-faction" data-faction="good">Alleato</button>
           </div>
         ` : ''}
-        ${isMaster && isCreature && legacyMonsterKey(c, monsterKeys()) ? `<button class="btn btn--ghost btn--sm" data-id="${attr(c.id)}" data-monster-key="${attr(legacyMonsterKey(c, monsterKeys()))}" data-action="view-stat-block" style="font-size:9.5px;">${icon('monster', { size: 14 })}<span class="lbl">Scheda mostro</span></button>` : ''}
+        ${isMaster && isCreature && cardMonsterKey ? `<button class="btn btn--ghost btn--sm" data-id="${attr(c.id)}" data-monster-key="${attr(cardMonsterKey)}" data-action="view-stat-block" style="font-size:9.5px;">${icon('monster', { size: 14 })}<span class="lbl">Scheda mostro</span></button>` : ''}
         ${isOwnCard ? `<button class="btn btn--ghost btn--sm" data-id="${c.id}" data-action="open-sheet" style="font-size:9.5px;">${icon('scroll', { size: 14 })}<span class="lbl">Scheda</span></button>` : ''}
         ${isActive && (isOwnCard || isOwnPet) ? `<button class="btn btn--primary btn--sm" data-id="${c.id}" data-action="end-turn" style="margin-left:auto;"><span class="lbl">Fine turno</span></button>` : ''}
       </div>
@@ -1051,6 +1052,7 @@ export function renderPlayerDock(combatant, isActive, progressionData = {}, deat
   const isKO   = c.hpCurrent === 0;
   const tempHp = num(c.tempHp);
   const conditions = c.conditions ? Object.keys(c.conditions) : [];
+  const cardMonsterKey = state.session?.isMaster && c.type === 'creature' ? legacyMonsterKey(c, monsterKeys()) : null;
   const condChips  = conditions.map(cond => {
     const meta = CONDITIONS.find(x => x.name === cond);
     return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${escapeHtml(cond)}</span>`;
@@ -1170,7 +1172,7 @@ export function renderMasterDock(combatant) {
       <button class="btn btn--sm" data-action="dock-attack">${icon('sword')}<span class="lbl">Attacca</span></button>
       <button class="btn btn--sm" data-action="dock-heal">${icon('heal')}<span class="lbl">Cura</span></button>
       <button class="btn btn--sm" data-action="dock-conditions">${icon('star')}<span class="lbl">Condizioni</span></button>
-      ${state.session?.isMaster && c.type === 'creature' && legacyMonsterKey(c, monsterKeys()) ? `<button class="btn btn--sm" data-action="view-stat-block" data-monster-key="${attr(legacyMonsterKey(c, monsterKeys()))}" data-id="${attr(c.id)}">${icon('monster')}<span class="lbl">Scheda mostro</span></button>` : ''}
+      ${cardMonsterKey ? `<button class="btn btn--sm" data-action="view-stat-block" data-monster-key="${attr(cardMonsterKey)}" data-id="${attr(c.id)}">${icon('monster')}<span class="lbl">Scheda mostro</span></button>` : ''}
     </div>`;
 }
 

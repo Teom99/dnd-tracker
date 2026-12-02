@@ -29,9 +29,8 @@ import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
 import * as SpellBookUI from './src/ui/SpellBookUI.js';
 import * as BestiaryUI from './src/ui/BestiaryUI.js';
-import { loadMonsterData, monsterByKey, monsterKeys, allMonsters } from './src/utils/monsterData.js';
-import { rollInitiative, crLabel } from './src/logic/bestiary.js';
-import { renderStatBlock } from './src/ui/MonsterSheet.js';
+import { loadMonsterData, preloadMonsterData, allMonsters } from './src/utils/monsterData.js';
+import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet } from './src/logic/bestiary.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
 import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled } from './src/logic/combatChrome.js';
 import { trajectoryClearButtons, trajectoryKeysOf } from './src/logic/trajectory.js';
@@ -375,7 +374,13 @@ document.getElementById('form-add-creature').addEventListener('submit', async (e
   if (!name || !hp) return;
 
   const charId = state.selectedCreatureCharId ?? null;
-  await state.combatantManager.add(name, initiative, hp, 'creature', state.myUid, charId, ac, monsterKey, size);
+  // con un mostro scelto, la velocità è la sua più alta (come "Aggiungi allo scontro")
+  let speed = null;
+  if (monsterKey) {
+    const picked = await loadMonsterData().then(() => allMonsters().find((m) => m.key === monsterKey)).catch(() => null);
+    if (picked) speed = feetToMeters(maxSpeedFeet(picked.speed));
+  }
+  await state.combatantManager.add(name, initiative, hp, 'creature', state.myUid, charId, ac, monsterKey, size, speed);
   document.getElementById('input-creature-monster-key').value = '';
   state.selectedCreatureCharId = null;
   document.querySelectorAll('#creature-library-list .char-pick-btn').forEach(b => b.classList.remove('selected'));
@@ -568,7 +573,7 @@ document.getElementById('btn-creature-browse').addEventListener('click', () => {
     matches.forEach(m => {
       const li       = document.createElement('li');
       li.className   = 'api-suggestion-item';
-      li.textContent = `${m.name} · GS ${crLabel(m.cr)} · ${m.size}`;
+      li.textContent = `${m.name} · GS ${crLabel(m.cr)} · ${SIZE_LABELS[m.size] || m.size}`;
       li.addEventListener('mousedown', (ev) => {
         ev.preventDefault();
         suggestionBox.classList.add('hidden');
@@ -1563,9 +1568,10 @@ document.addEventListener('dnd:sheet-changed', () => {
 
 function _renderCombatLists() {
   // il bottone "Scheda mostro" ha bisogno dei dati: li carica la prima volta (solo master)
-  if (state.session?.isMaster && monsterKeys().size === 0) loadMonsterData().catch(() => {});
   const data = state.snapshot;
   if (!data) return;
+  // solo se qualche creatura ha una scheda, e un solo tentativo per pagina
+  if (state.session?.isMaster && Object.values(data.combatants || {}).some((c) => c && (c.monsterKey || c.monsterApiIndex))) preloadMonsterData();
   const sorted    = state.tracker.sortedCombatants(data.combatants);
   const creatures = sorted.filter(c => c.type === 'creature');
   const players   = sorted.filter(c => c.type === 'player' || c.type === 'pet');
