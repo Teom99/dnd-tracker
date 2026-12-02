@@ -6,6 +6,7 @@ import { trajectoryEndpoints, trajectoryDistance } from '../logic/trajectory.js'
 import { combatantView, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { inkFor } from '../logic/dice.js';
+import { pinchView, touchIntent, TOUCH_HOLD_MS } from '../logic/touchGestures.js';
 // Griglia quadrata. 1 cella = 1 m. Dimensioni guidate da gridConfig.
 // Zoom via viewBox: _zoom scala il viewBox, _panX/_panY traslano l'origine.
 // Distanza a diagonali alternate (variante DMG 5-10-5: la 1ª diagonale costa 1,
@@ -23,6 +24,31 @@ let _panY     = 0;
 let _panStart = null;   // { x, y, px, py, moved } durante un drag
 let _totalW   = 0;      // dimensioni totali viewBox in coordinate SVG
 let _totalH   = 0;
+
+// Gesti a più dita (solo touch). _zoom/_panX/_panY restano l'unica fonte di verità: il viewBox
+// dell'SVG si scrive sempre da lì (renderGrid e _applyViewBox), mai il contrario.
+const _touch = new Map();      // pointerId → { x, y } (client px) dei soli puntatori touch su #grid-container
+let _gesture = null;           // { startView, dist0, anchor, mid0, svgPerPx, raf } durante un pizzico/due dita
+let _gestureClickUntil = 0;    // il click che segue un gesto, entro questo istante, va ignorato
+let _pendingTool = null;       // { id, cell, x, y, t0, timer } primo dito in attesa (strumenti che lasciano segni)
+
+function _viewBoxAttr() {
+  return `${_panX.toFixed(2)} ${_panY.toFixed(2)} ${(_totalW / _zoom).toFixed(2)} ${(_totalH / _zoom).toFixed(2)}`;
+}
+
+// Aggiorna il viewBox dell'SVG esistente da _zoom/_panX/_panY senza ricostruirlo.
+function _applyViewBox() {
+  const svg = document.getElementById('grid-container')?.querySelector('svg');
+  if (!svg) return;
+  svg.setAttribute('viewBox', _viewBoxAttr());
+  _renderCursorOverlay();
+}
+
+// true se il click appena arrivato è la coda di un gesto a due dita (si consuma: vale una volta)
+function _consumeGestureClick() {
+  if (Date.now() < _gestureClickUntil) { _gestureClickUntil = 0; return true; }
+  return false;
+}
 
 // ─── Disegno muri / colore con drag (tieni premuto LMB) ──────────────────────
 // Le listener stanno sul container (persiste tra i re-render); leggono _ctx,
@@ -239,55 +265,184 @@ function _commitShape() {
   _ctx.onStrokeEnd?.(changes);
 }
 
+// Azione dello strumento (muri, pennello/gomma, forme, secchiello) sulla cella toccata.
+// Col mouse parte subito al pointerdown; col touch dopo l'attesa del primo dito.
+function _startToolAt(cell, e) {
+  if (!_ctx) return;
+  const key = `${cell.col}_${cell.row}`;
+  const wallMode   = _ctx.isMaster && _ctx.editMode;
+  const colorMode  = !wallMode && _ctx.drawMode;
+  const bucketMode = colorMode && _ctx.drawTool === 'bucket';
+  if (!wallMode && !colorMode) return;
+
+  if (bucketMode) {
+    const keys = _floodFillKeys(cell.col, cell.row);
+    if (keys.length > 0) {
+      const fillColor = _ctx.drawColor ?? null;
+      const changes = keys.map(k => ({ key: k, before: _ctx.paint?.[k] ?? null, after: fillColor }));
+      _ctx.onPaintCells(keys, fillColor);
+      _ctx.onStrokeEnd?.(changes);
+    }
+    e?.preventDefault();
+    return; // azione singola al click, nessun drag da tracciare
+  }
+
+  if (colorMode && isShapeTool(_ctx.drawTool)) {
+    // Forma: il drag aggiorna solo l'anteprima, la scrittura avviene al rilascio
+    _shapeDrag = { tool: _ctx.drawTool, sc: cell.col, sr: cell.row, ec: cell.col, er: cell.row };
+    _renderShapeGhost();
+    e?.preventDefault();
+    return;
+  }
+
+  if (wallMode) {
+    if (_ctx.occCell[key]) return;
+    _paintMode  = 'wall';
+    _paintValue = !_ctx.wall[key];   // cella vuota → disegna; muro → cancella
+  } else {
+    _paintMode          = 'color';
+    _paintColorValue    = _ctx.drawColor; // null = gomma
+    _colorStrokeChanges = {};
+  }
+  _painting          = true;
+  _paintedThisStroke = new Set();
+  _paintAt(cell.col, cell.row);
+  e?.preventDefault();
+}
+
+function _clearPendingTool() {
+  if (_pendingTool?.timer) clearTimeout(_pendingTool.timer);
+  _pendingTool = null;
+}
+
+function _firePendingTool() {
+  const p = _pendingTool;
+  _clearPendingTool();
+  if (p) _startToolAt(p.cell, null);
+}
+
+// Chiude una pennellata/forma in corso (come al rilascio): resta quello dipinto, un passo di annulla.
+function _stopPaint() {
+  if (_shapeDrag) _commitShape(); // azzera _shapeDrag: un secondo stop non riscrive
+  _painting = false;
+  if (_paintMode === 'color' && _colorStrokeChanges) {
+    const changes = Object.entries(_colorStrokeChanges).map(([key, v]) => ({ key, ...v }));
+    if (changes.length) _ctx?.onStrokeEnd?.(changes);
+  }
+  _colorStrokeChanges = null;
+  _paintMode          = null;
+}
+
+// ─── Gesto a due dita: zoom ancorato + spostamento, con qualunque strumento ───
+function _touchGeometry() {
+  const pts = [..._touch.values()];
+  const a = pts[0], b = pts[1];
+  return {
+    mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+    dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),   // mai 0: rapporto sempre definito
+  };
+}
+
+// (Ri)parte il gesto dalla vista corrente: al secondo dito, e se un dito si rialza e ne arriva un altro.
+function _beginGesture(container) {
+  const svg = container.querySelector('svg');
+  const ctm = svg?.getScreenCTM();
+  if (!svg || !ctm) return;
+  _clearPendingTool();
+  _stopPaint();
+  _panStart = null;   // un pan a un dito in corso si interrompe
+  if (_gesture?.raf) cancelAnimationFrame(_gesture.raf);
+  const { mid, dist } = _touchGeometry();
+  const pt = new DOMPoint(mid.x, mid.y).matrixTransform(ctm.inverse());
+  _gesture = {
+    startView: { zoom: _zoom, panX: _panX, panY: _panY },
+    dist0: dist, mid0: mid, anchor: { x: pt.x, y: pt.y },
+    svgPerPx: 1 / ctm.a, raf: 0,
+  };
+  for (const id of _touch.keys()) { try { container.setPointerCapture(id); } catch { /* puntatore già chiuso */ } }
+}
+
+function _gestureFrame() {
+  if (!_gesture) return;
+  _gesture.raf = 0;
+  if (_touch.size < 2) return;   // un dito alzato: si resta fermi
+  const { mid, dist } = _touchGeometry();
+  const v = pinchView(_gesture.startView, _gesture.anchor, dist / _gesture.dist0,
+    mid.x - _gesture.mid0.x, mid.y - _gesture.mid0.y, _gesture.svgPerPx, _totalW, _totalH);
+  _zoom = v.zoom; _panX = v.panX; _panY = v.panY;
+  _applyViewBox();
+}
+
+function _scheduleGestureFrame() {
+  if (_gesture && !_gesture.raf) _gesture.raf = requestAnimationFrame(_gestureFrame);
+}
+
+function _endGesture() {
+  if (_gesture?.raf) { cancelAnimationFrame(_gesture.raf); _gesture.raf = 0; }
+  _gesture = null;
+  _gestureClickUntil = Date.now() + 500;
+  _reRenderCallback?.();
+}
+
 function _bindCellPaint(container) {
   if (_paintBound) return;
   _paintBound = true;
 
+  // Primo coordinatore dei puntatori touch: tiene la mappa dei dita e avvia/aggiorna il gesto
+  // a due dita. Registrato PRIMA del resto, così gli altri handler vedono già lo stato giusto.
+  container.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    _touch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (_touch.size >= 2) _beginGesture(container);
+  });
+
+  container.addEventListener('pointermove', (e) => {
+    if (!_touch.has(e.pointerId)) return;
+    _touch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (_gesture) { _scheduleGestureFrame(); return; }
+    if (_pendingTool && _pendingTool.id === e.pointerId) {
+      const movedPx = Math.hypot(e.clientX - _pendingTool.x, e.clientY - _pendingTool.y);
+      const intent = touchIntent({ pointers: _touch.size, elapsedMs: performance.now() - _pendingTool.t0, movedPx });
+      if (intent === 'tool') _firePendingTool();
+    }
+  });
+
+  const touchEnd = (e) => {
+    if (e.pointerType !== 'touch' || !_touch.has(e.pointerId)) return;
+    // tocco breve senza spostamento: l'azione dello strumento avviene comunque, al rilascio
+    if (!_gesture && _pendingTool && _pendingTool.id === e.pointerId) _firePendingTool();
+    _touch.delete(e.pointerId);
+    if (_gesture && _touch.size === 0) _endGesture();
+  };
+  container.addEventListener('pointerup', touchEnd);
+  container.addEventListener('pointercancel', touchEnd);
+  window.addEventListener('pointerup', touchEnd);
+  window.addEventListener('pointercancel', touchEnd);
+
   container.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     if (!_ctx) return;
+    if (_gesture || _touch.size > 1) return;   // secondo dito: è un gesto, non un'azione dello strumento
     const cell = _cellFromEvent(e);
     if (!cell) return;
-    const key = `${cell.col}_${cell.row}`;
 
-    const wallMode   = _ctx.isMaster && _ctx.editMode;
-    const colorMode  = !wallMode && _ctx.drawMode;
-    const bucketMode = colorMode && _ctx.drawTool === 'bucket';
+    const wallMode  = _ctx.isMaster && _ctx.editMode;
+    const colorMode = !wallMode && _ctx.drawMode;
     if (!wallMode && !colorMode) return;
 
-    if (bucketMode) {
-      const keys = _floodFillKeys(cell.col, cell.row);
-      if (keys.length > 0) {
-        const fillColor = _ctx.drawColor ?? null;
-        const changes = keys.map(k => ({ key: k, before: _ctx.paint?.[k] ?? null, after: fillColor }));
-        _ctx.onPaintCells(keys, fillColor);
-        _ctx.onStrokeEnd?.(changes);
-      }
-      e.preventDefault();
-      return; // azione singola al click, nessun drag da tracciare
-    }
-
-    if (colorMode && isShapeTool(_ctx.drawTool)) {
-      // Forma: il drag aggiorna solo l'anteprima, la scrittura avviene al rilascio
-      _shapeDrag = { tool: _ctx.drawTool, sc: cell.col, sr: cell.row, ec: cell.col, er: cell.row };
-      _renderShapeGhost();
+    if (e.pointerType === 'touch') {
+      // Il primo dito aspetta: se arriva un secondo dito è un pizzico e non resta alcun segno
+      _clearPendingTool();
+      _pendingTool = { id: e.pointerId, cell, x: e.clientX, y: e.clientY, t0: performance.now(), timer: null };
+      _pendingTool.timer = setTimeout(() => {
+        if (!_pendingTool) return;
+        const intent = touchIntent({ pointers: _touch.size, elapsedMs: TOUCH_HOLD_MS, movedPx: 0 });
+        if (intent === 'tool') _firePendingTool();
+      }, TOUCH_HOLD_MS);
       e.preventDefault();
       return;
     }
-
-    if (wallMode) {
-      if (_ctx.occCell[key]) return;
-      _paintMode  = 'wall';
-      _paintValue = !_ctx.wall[key];   // cella vuota → disegna; muro → cancella
-    } else {
-      _paintMode          = 'color';
-      _paintColorValue    = _ctx.drawColor; // null = gomma
-      _colorStrokeChanges = {};
-    }
-    _painting          = true;
-    _paintedThisStroke = new Set();
-    _paintAt(cell.col, cell.row);
-    e.preventDefault();
+    _startToolAt(cell, e);
   });
 
   container.addEventListener('pointermove', (e) => {
@@ -305,16 +460,7 @@ function _bindCellPaint(container) {
     if (cell) _paintAt(cell.col, cell.row);
   });
 
-  const stop = () => {
-    if (_shapeDrag) _commitShape(); // azzera _shapeDrag: il secondo stop (container + window) non riscrive
-    _painting = false;
-    if (_paintMode === 'color' && _colorStrokeChanges) {
-      const changes = Object.entries(_colorStrokeChanges).map(([key, v]) => ({ key, ...v }));
-      if (changes.length) _ctx?.onStrokeEnd?.(changes);
-    }
-    _colorStrokeChanges = null;
-    _paintMode          = null;
-  };
+  const stop = _stopPaint;
   container.addEventListener('pointerup', stop);
   container.addEventListener('pointercancel', stop);
   window.addEventListener('pointerup', stop);
@@ -792,10 +938,8 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     }
   }
 
-  const zVbW = (parseFloat(vbW) / _zoom).toFixed(0);
-  const zVbH = (parseFloat(vbH) / _zoom).toFixed(0);
   container.innerHTML =
-    `<svg class="sq-svg" viewBox="${_panX.toFixed(0)} ${_panY.toFixed(0)} ${zVbW} ${zVbH}" preserveAspectRatio="xMidYMid meet" width="100%" height="100%">${defs ? `<defs>${defs}</defs>` : ''}${inner}</svg>`;
+    `<svg class="sq-svg" viewBox="${_viewBoxAttr()}" preserveAspectRatio="xMidYMid meet" width="100%" height="100%">${defs ? `<defs>${defs}</defs>` : ''}${inner}</svg>`;
   container.classList.toggle('grid-edit-active', !!editMode);
   container.classList.toggle('grid-draw-active', !!drawMode);
 
@@ -1007,7 +1151,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   });
 
   svg.addEventListener('click', (e) => {
-    if (_panStart?.moved) return;
+    if (_panStart?.moved || _consumeGestureClick()) return;
     const el = e.target.closest('[data-c]');
     if (!el) return;
     const col = parseInt(el.dataset.c);
@@ -1191,6 +1335,7 @@ export function initGridControls(onGridReset) {
     if (_zoom <= 1) return;
     if ((_ctx?.editMode && _ctx?.isMaster) || _ctx?.drawMode) return;
     if (_panStart) return;   // un solo puntatore alla volta
+    if (_gesture || _touch.size > 1) return;   // c'è un gesto a due dita
     _panStart = { id: e.pointerId, x: e.clientX, y: e.clientY, px: _panX, py: _panY, moved: false };
   });
 
@@ -1208,11 +1353,15 @@ export function initGridControls(onGridReset) {
       const maxPanY = _totalH - _totalH / _zoom;
       _panX = Math.min(maxPanX, Math.max(0, _panStart.px - dx * scaleX));
       _panY = Math.min(maxPanY, Math.max(0, _panStart.py - dy * scaleY));
-      _reRenderCallback?.();
+      _applyViewBox();
     }
   });
 
-  const _stopPan = () => { setTimeout(() => { _panStart = null; }, 0); };
+  const _stopPan = () => {
+    // un solo ridisegno completo al rilascio, se c'è stato movimento (durante il drag il viewBox si aggiorna e basta)
+    if (_panStart?.moved && !_panStart.done) { _panStart.done = true; _reRenderCallback?.(); }
+    setTimeout(() => { _panStart = null; }, 0);
+  };
   container.addEventListener('pointerup',     _stopPan);
   container.addEventListener('pointercancel', _stopPan);
   window.addEventListener('pointerup',        _stopPan);
