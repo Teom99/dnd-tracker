@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { toolTransition, toolFromState, detailStillValid, readDensity, saveDensity, nextInTurnOrder } from '../src/logic/combatChrome.js';
+import { toolTransition, toolFromState, detailStillValid, readDensity, saveDensity, nextInTurnOrder, isShipEnabled } from '../src/logic/combatChrome.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -96,6 +96,12 @@ check('da solo non c\'è un "poi"', nextInTurnOrder([lyra], 'l'), null);
 check('nessun turno corrente → null', nextInTurnOrder([lyra, gob], null), null);
 check('turno corrente di una creatura KO (non in ordine) → null', nextInTurnOrder([lyra, orc], 'o'), null);
 check('lista vuota → null', nextInTurnOrder([], 'l'), null);
+
+group('isShipEnabled (nave attiva nella sessione)');
+check('campo assente (sessione vecchia) → attiva', isShipEnabled({}), true);
+check('true → attiva', isShipEnabled({ shipEnabled: true }), true);
+check('false → spenta', isShipEnabled({ shipEnabled: false }), false);
+check('nessuno snapshot → attiva', isShipEnabled(null), true);
 
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;

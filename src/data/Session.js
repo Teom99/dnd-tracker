@@ -91,6 +91,7 @@ export class Session {
       combatants:      {},
       logs:            {},
       progressionMode: options.progressionMode ?? 'xp',
+      shipEnabled:     false,   // la nave c'è solo nelle campagne che la usano: la accende il master
       ship: {
         hp:      200,
         hpMax:   200,
@@ -427,6 +428,10 @@ export class Session {
   async deleteSessionNote(noteId) {
     if (!this.code) return;
     await remove(ref(this._db, `sessions/${this.code}/sessionNotes/${noteId}`));
+  }
+
+  async setShipEnabled(on) {
+    await set(ref(this._db, `sessions/${this.code}/shipEnabled`), !!on);
   }
 
   async setProgressionMode(mode) {

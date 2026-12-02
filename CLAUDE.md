@@ -85,6 +85,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 ```
 sessions/{code}/
   masterUid, round, currentTurnId
+  shipEnabled                              (nave attiva in questa campagna; assente = attiva, le sessioni nuove nascono con false)
   gridConfig/  cols, rows                  (dimensioni decise dal master, default 20x20)
   combatants/{id}/  name, type (player|creature), initiative, hpMax, hpCurrent, hpPending (true finché la scheda non ha dato l'HP max),
                     conditions/{name: true}, ownerUid, charId, armorClass,
@@ -234,6 +235,8 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 - Condizioni aperte a tutti: chiunque in sessione aggiunge o toglie condizioni a qualunque combattente, anche fuori dal proprio turno, dal bottone "Condizioni" nel dettaglio (`canEditConditions` in `visibility.js`); ogni cambio scrive nel diario chi ha messo o tolto cosa a chi, con la condizione colorata come sulle card (tolta = barrata)
 
 - App installabile (PWA): icona sul desktop/Dock/schermata Home, finestra propria, uso offline dell'interfaccia; test fatti in locale (manifest, icone, service worker, aggiornamenti immediati, avvio con server spento), non ancora su GitHub Pages né su iPhone
+
+- Nave attivabile dal master: interruttore "Nave nella campagna" nel menu; spenta (default delle sessioni nuove) la voce "Nave" non compare a nessuno; le sessioni già esistenti restano con la nave
 
 ### Bug noti non ancora risolti
 Nessuno al momento.
@@ -437,6 +440,7 @@ Nessuno al momento.
 
 **Invarianti:**
 - I ponti sono renderizzati tutti insieme (niente tab), come CSS grid
+- **Attivabile dal master** (`#toggle-ship-enabled`, "Nave nella campagna" in `#master-controls`, `Session.setShipEnabled`): `sessions/{code}/shipEnabled`, letto sempre con `isShipEnabled` (`combatChrome.js`, testata). Campo assente = attiva (sessioni create prima dell'interruttore); `Session.create` scrive `false`. Spenta, la voce "Nave" (`#btn-toggle-ship`) sparisce a tutti e il listener chiude il pannello a chi lo aveva aperto (`_setShipPanelOpen(false)`, solo UI locale). Spegnere non cancella `ship/`: riaccesa, la nave torna com'era
 - Il pannello nave è visibile solo al master e ai giocatori con ruolo "equipaggio"
 
 ---

@@ -61,3 +61,9 @@ export function nextInTurnOrder(sorted, currentId) {
   if (i === -1 || active.length < 2) return null;
   return active[(i + 1) % active.length];
 }
+
+// La nave c'è solo nelle campagne che la usano. Le sessioni create prima
+// dell'interruttore non hanno il campo e restano con la nave attiva.
+export function isShipEnabled(snapshot) {
+  return snapshot?.shipEnabled !== false;
+}

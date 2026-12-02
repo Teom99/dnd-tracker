@@ -28,7 +28,7 @@ import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
 import * as SpellBookUI from './src/ui/SpellBookUI.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
-import { toolTransition, toolFromState, nextInTurnOrder } from './src/logic/combatChrome.js';
+import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled } from './src/logic/combatChrome.js';
 import { trajectoryClearButtons, trajectoryKeysOf } from './src/logic/trajectory.js';
 import { listAreas, removableAreas, areaLabel, areaAuthor } from './src/logic/areas.js';
 import { updateHomeAuthUI, loadCharacterLibrary, populateJoinPicker, populateCreaturePicker, saveUserSession, loadUserSessions } from './src/views/home.js';
@@ -833,11 +833,19 @@ document.getElementById('btn-clear-log').addEventListener('click', async () => {
   }
 });
 
+function _setShipPanelOpen(open) {
+  state.shipPanelOpen = open;
+  document.querySelector('.combat-shell').classList.toggle('hidden', open);
+  document.getElementById('ship-panel').classList.toggle('hidden', !open);
+  if (open) _renderShipPanel();
+}
+
 document.getElementById('btn-toggle-ship').addEventListener('click', () => {
-  state.shipPanelOpen = !state.shipPanelOpen;
-  document.querySelector('.combat-shell').classList.toggle('hidden', state.shipPanelOpen);
-  document.getElementById('ship-panel').classList.toggle('hidden', !state.shipPanelOpen);
-  if (state.shipPanelOpen) _renderShipPanel();
+  _setShipPanelOpen(!state.shipPanelOpen);
+});
+
+document.getElementById('toggle-ship-enabled').addEventListener('change', (e) => {
+  if (state.session) state.session.setShipEnabled(e.target.checked);
 });
 
 // ─── SCENA: Upload immagine via Discord Webhook ───────────────────────────────
@@ -1764,8 +1772,15 @@ function _startListening() {
     if (selLive) selLive.value = data.progressionMode ?? 'xp';
     document.getElementById('xp-award-section')?.classList.toggle('hidden', !isMaster || (data.progressionMode ?? 'xp') !== 'xp');
 
+    // Nave: c'è solo se il master l'ha accesa. Spenta, la voce sparisce a tutti e
+    // chi aveva il pannello aperto torna al combattimento (solo UI locale, nessuna scrittura)
+    const shipOn = isShipEnabled(data);
+    document.getElementById('btn-toggle-ship')?.classList.toggle('hidden', !shipOn);
+    const shipToggle = document.getElementById('toggle-ship-enabled');
+    if (shipToggle) shipToggle.checked = shipOn;
     state.shipData = data.ship ?? null;
-    if (state.shipPanelOpen) _renderShipPanel();
+    if (!shipOn && state.shipPanelOpen) _setShipPanelOpen(false);
+    else if (state.shipPanelOpen) _renderShipPanel();
 
     _renderSessionNotes();
     CombatChrome.apply();

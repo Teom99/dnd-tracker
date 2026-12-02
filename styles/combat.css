@@ -609,6 +609,8 @@ body.is-master .player-only { display: none; }
 .menu-danger, .menu-danger:hover { color: var(--c-foe); }
 .menu-select { display: flex; align-items: center; cursor: default; }
 .menu-select .select { width: auto; min-height: 32px; flex: none; padding: 4px 28px 4px 8px; font-size: 14px; }
+.menu-check { cursor: pointer; }
+.menu-check input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--c-accent); cursor: pointer; }
 
 @media (max-width: 600px) {
   .topbar-more { position: fixed; top: 56px; left: 10px; right: 10px; width: auto; }
