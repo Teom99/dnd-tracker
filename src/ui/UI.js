@@ -10,6 +10,8 @@ import { XP_THRESHOLDS, sheetMatchesCombatant } from '../logic/sheetView.js';
 import { actionOptions, matchAction, slotChoices, spellDetail, attackDetail, ROMAN } from '../logic/actionLink.js';
 import { safeSceneUrl, sceneAction } from '../logic/sceneView.js';
 import { splitOnCondition } from '../logic/conditionLog.js';
+import { legacyMonsterKey } from '../logic/bestiary.js';
+import { monsterKeys } from '../utils/monsterData.js';
 
 let _prevSceneUrl = null;   // ultima scena vista da questo client (vedi renderScene)
 
@@ -748,7 +750,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
             <button class="faction-btn good ${c.faction === 'good' ? 'active' : ''}" data-id="${c.id}" data-action="set-faction" data-faction="good">Alleato</button>
           </div>
         ` : ''}
-        ${isMaster && isCreature && c.monsterApiIndex ? `<button class="btn btn--ghost btn--sm" data-id="${attr(c.id)}" data-api-index="${attr(c.monsterApiIndex)}" data-action="view-stat-block" style="font-size:9.5px;">${icon('monster', { size: 14 })}<span class="lbl">Scheda mostro</span></button>` : ''}
+        ${isMaster && isCreature && legacyMonsterKey(c, monsterKeys()) ? `<button class="btn btn--ghost btn--sm" data-id="${attr(c.id)}" data-monster-key="${attr(legacyMonsterKey(c, monsterKeys()))}" data-action="view-stat-block" style="font-size:9.5px;">${icon('monster', { size: 14 })}<span class="lbl">Scheda mostro</span></button>` : ''}
         ${isOwnCard ? `<button class="btn btn--ghost btn--sm" data-id="${c.id}" data-action="open-sheet" style="font-size:9.5px;">${icon('scroll', { size: 14 })}<span class="lbl">Scheda</span></button>` : ''}
         ${isActive && (isOwnCard || isOwnPet) ? `<button class="btn btn--primary btn--sm" data-id="${c.id}" data-action="end-turn" style="margin-left:auto;"><span class="lbl">Fine turno</span></button>` : ''}
       </div>
@@ -1168,7 +1170,7 @@ export function renderMasterDock(combatant) {
       <button class="btn btn--sm" data-action="dock-attack">${icon('sword')}<span class="lbl">Attacca</span></button>
       <button class="btn btn--sm" data-action="dock-heal">${icon('heal')}<span class="lbl">Cura</span></button>
       <button class="btn btn--sm" data-action="dock-conditions">${icon('star')}<span class="lbl">Condizioni</span></button>
-      ${c.type === 'creature' && c.monsterApiIndex ? `<button class="btn btn--sm" data-action="view-stat-block" data-api-index="${escapeHtml(c.monsterApiIndex)}" data-id="${attr(c.id)}">${icon('monster')}<span class="lbl">Scheda mostro</span></button>` : ''}
+      ${state.session?.isMaster && c.type === 'creature' && legacyMonsterKey(c, monsterKeys()) ? `<button class="btn btn--sm" data-action="view-stat-block" data-monster-key="${attr(legacyMonsterKey(c, monsterKeys()))}" data-id="${attr(c.id)}">${icon('monster')}<span class="lbl">Scheda mostro</span></button>` : ''}
     </div>`;
 }
 

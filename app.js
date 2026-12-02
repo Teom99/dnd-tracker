@@ -3,7 +3,7 @@ import { getDatabase, ref, get, remove } from 'https://www.gstatic.com/firebasej
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
 import { FIREBASE_CONFIG, DISCORD_WEBHOOK_URL } from './config.js';
-import { getMonsterList, getMonster, getSpellList, getConditionDescriptions } from './src/utils/DndApi.js';
+import { getSpellList, getConditionDescriptions } from './src/utils/DndApi.js';
 import { Session }           from './src/data/Session.js';
 import { CharacterLibrary }  from './src/data/CharacterLibrary.js';
 import * as UI               from './src/ui/UI.js';
@@ -29,6 +29,9 @@ import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
 import * as SpellBookUI from './src/ui/SpellBookUI.js';
 import * as BestiaryUI from './src/ui/BestiaryUI.js';
+import { loadMonsterData, monsterByKey, monsterKeys, allMonsters } from './src/utils/monsterData.js';
+import { rollInitiative, crLabel } from './src/logic/bestiary.js';
+import { renderStatBlock } from './src/ui/MonsterSheet.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
 import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled } from './src/logic/combatChrome.js';
 import { trajectoryClearButtons, trajectoryKeysOf } from './src/logic/trajectory.js';
@@ -366,14 +369,14 @@ document.getElementById('form-add-creature').addEventListener('submit', async (e
   const hp         = document.getElementById('input-creature-hp').value;
   const initiative = document.getElementById('input-creature-initiative').value || '0';
   const ac       = document.getElementById('input-creature-ac').value || null;
-  const apiIndex = document.getElementById('input-creature-api-index').value || null;
+  const monsterKey = document.getElementById('input-creature-monster-key').value || null;
   const size     = document.getElementById('input-creature-size').value || 'medium';
 
   if (!name || !hp) return;
 
   const charId = state.selectedCreatureCharId ?? null;
-  await state.combatantManager.add(name, initiative, hp, 'creature', state.myUid, charId, ac, apiIndex, size);
-  document.getElementById('input-creature-api-index').value = '';
+  await state.combatantManager.add(name, initiative, hp, 'creature', state.myUid, charId, ac, monsterKey, size);
+  document.getElementById('input-creature-monster-key').value = '';
   state.selectedCreatureCharId = null;
   document.querySelectorAll('#creature-library-list .char-pick-btn').forEach(b => b.classList.remove('selected'));
   e.target.reset();
@@ -406,124 +409,6 @@ document.getElementById('form-add-pet').addEventListener('submit', async (e) => 
   _closeAddPetModal();
 });
 
-// ─── D&D API: Monster Search + Stat Block ─────────────────────────────────────
-
-let _monsterList    = null;
-let _currentMonster = null;
-
-async function _ensureMonsterList() {
-  if (!_monsterList) _monsterList = await getMonsterList();
-  return _monsterList;
-}
-
-function _mod(score) {
-  const m = Math.floor((score - 10) / 2);
-  return m >= 0 ? `+${m}` : `${m}`;
-}
-
-function _renderMonsterStatBlock(data) {
-  _currentMonster = data;
-  document.getElementById('monster-sb-name').textContent = data.name ?? '';
-
-  const AB  = ['strength','dexterity','constitution','intelligence','wisdom','charisma'];
-  const ABL = ['FOR','DES','COS','INT','SAG','CAR'];
-
-  const acStr    = (data.armor_class ?? []).map(a => a.type === 'natural' || a.type === 'armor' ? `${a.value}` : `${a.value} (${a.type})`).join(', ') || '—';
-  const speedStr = Object.entries(data.speed ?? {}).map(([k,v]) => k === 'walk' ? v : `${k} ${v}`).join(', ') || '—';
-
-  const savingThrows = (data.proficiencies ?? [])
-    .filter(p => p.proficiency.index.startsWith('saving-throw'))
-    .map(p => `${p.proficiency.name.replace('Saving Throw: ','')} +${p.value}`)
-    .join(', ');
-
-  const skills = (data.proficiencies ?? [])
-    .filter(p => p.proficiency.index.startsWith('skill'))
-    .map(p => `${p.proficiency.name.replace('Skill: ','')} +${p.value}`)
-    .join(', ');
-
-  const renderList = (arr) => Array.isArray(arr) && arr.length
-    ? arr.map(x => typeof x === 'string' ? x : x.name).join(', ')
-    : null;
-
-  function prop(label, value) {
-    return value ? `<div class="sb-prop"><span class="sb-label">${label}</span> ${value}</div>` : '';
-  }
-
-  const specialHtml = (data.special_abilities ?? []).map(a =>
-    `<p class="sb-action"><strong><em>${a.name}.</em></strong> ${a.desc ?? ''}</p>`
-  ).join('');
-
-  const actionsHtml = (data.actions ?? []).map(a => {
-    let extra = '';
-    if (a.attack_bonus !== undefined) extra += ` <em>Attacco:</em> +${a.attack_bonus} al colpo,`;
-    const dmg = (a.damage ?? []).map(d => [d.damage_dice, d.damage_type?.name].filter(Boolean).join(' ')).join(' + ');
-    if (dmg) extra += ` <em>Danni:</em> ${dmg}.`;
-    return `<p class="sb-action"><strong>${a.name}.</strong> ${a.desc ?? ''}${extra}</p>`;
-  }).join('');
-
-  const legendaryHtml = (data.legendary_actions ?? []).length ? `
-    <div class="sb-section-title">Azioni Leggendarie</div>
-    ${(data.legendary_actions ?? []).map(a =>
-      `<p class="sb-action"><strong>${a.name}.</strong> ${a.desc ?? ''}</p>`
-    ).join('')}` : '';
-
-  const reactionsHtml = (data.reactions ?? []).length ? `
-    <div class="sb-section-title">Reazioni</div>
-    ${(data.reactions ?? []).map(a =>
-      `<p class="sb-action"><strong>${a.name}.</strong> ${a.desc ?? ''}</p>`
-    ).join('')}` : '';
-
-  const sensesStr = Object.entries(data.senses ?? {})
-    .map(([k,v]) => `${k.replace(/_/g,' ')} ${v}`).join(', ') || '—';
-
-  document.getElementById('monster-sb-body').innerHTML = `
-    <div class="sb-meta">${[data.size, data.type, data.alignment].filter(Boolean).join(' • ')}</div>
-    <div class="sb-divider"></div>
-    ${prop('Classe Armatura', acStr)}
-    ${prop('Punti Ferita', `${data.hit_points}${data.hit_points_roll ? ` (${data.hit_points_roll})` : ''}`)}
-    ${prop('Velocità', speedStr)}
-    <div class="sb-divider"></div>
-    <div class="sb-abilities">
-      ${AB.map((ab,i) => `<div class="sb-ability"><div class="sb-ab-name">${ABL[i]}</div><div class="sb-ab-score">${data[ab] ?? '—'}</div><div class="sb-ab-mod">${_mod(data[ab] ?? 10)}</div></div>`).join('')}
-    </div>
-    <div class="sb-divider"></div>
-    ${prop('Tiri Salvezza', savingThrows)}
-    ${prop('Abilità', skills)}
-    ${prop('Immunità ai Danni', renderList(data.damage_immunities))}
-    ${prop('Resistenze ai Danni', renderList(data.damage_resistances))}
-    ${prop('Vulnerabilità', renderList(data.damage_vulnerabilities))}
-    ${prop('Immunità alle Condizioni', renderList(data.condition_immunities))}
-    ${prop('Sensi', sensesStr)}
-    ${prop('Lingue', data.languages || '—')}
-    ${prop('Grado di Sfida', `${data.challenge_rating} (${(data.xp ?? 0).toLocaleString('it-IT')} PE)`)}
-    ${specialHtml ? `<div class="sb-divider"></div><div class="sb-section-title">Capacità Speciali</div>${specialHtml}` : ''}
-    ${actionsHtml ? `<div class="sb-divider"></div><div class="sb-section-title">Azioni</div>${actionsHtml}` : ''}
-    ${reactionsHtml}
-    ${legendaryHtml}
-  `;
-
-  document.getElementById('monster-stat-block-modal').classList.remove('hidden');
-}
-
-// Bottoni del modal
-document.getElementById('btn-monster-add').addEventListener('click', () => {
-  if (!_currentMonster) return;
-  const d = _currentMonster;
-  document.getElementById('input-creature-name').value       = d.name ?? '';
-  document.getElementById('input-creature-hp').value         = d.hit_points ?? '';
-  document.getElementById('input-creature-ac').value         = d.armor_class?.[0]?.value ?? '';
-  document.getElementById('input-creature-initiative').value = _mod(d.dexterity ?? 10);
-  document.getElementById('input-creature-api-index').value  = d.index ?? '';
-  document.getElementById('monster-stat-block-modal').classList.add('hidden');
-});
-document.getElementById('btn-monster-sb-close').addEventListener('click', () => {
-  document.getElementById('monster-stat-block-modal').classList.add('hidden');
-});
-document.getElementById('monster-stat-block-modal').addEventListener('click', (e) => {
-  if (e.target === document.getElementById('monster-stat-block-modal'))
-    document.getElementById('monster-stat-block-modal').classList.add('hidden');
-});
-
 // Dock giocatore — azioni rapide (condizioni, scheda, fine turno, death saves)
 function _onDockClick(e) {
   const btn = e.target.closest('[data-action]');
@@ -543,8 +428,7 @@ function _onDockClick(e) {
     return;
   }
   if (action === 'view-stat-block') {
-    const idx = btn.dataset.apiIndex;
-    if (idx) getMonster(idx).then(_renderMonsterStatBlock).catch(() => { /* API non raggiungibile */ });
+    _openMonsterPane(btn.dataset.monsterKey);
     return;
   }
   if (action === 'dock-sheet')      { cb.onOpenSheet?.(); return; }
@@ -622,48 +506,74 @@ document.addEventListener('dnd:toggle-inspiration', (e) => {
 document.addEventListener('dnd:rerender-grid', () => _rerenderGridFromSnapshot());
 document.addEventListener('dnd:grid-mode-changed', () => _syncGridModeUI());
 
-// Bottone "Scheda mostro" nelle card creature (master-only, riapre il stat block)
-document.getElementById('creature-list').addEventListener('click', async (e) => {
+// ─── Bestiario: scheda mostro accanto alla mappa (solo master) ────────────────
+
+function _openMonsterPane(key) {
+  if (!key || !state.session?.isMaster) return;
+  CombatChrome.set({ drawer: 'monster', monsterKey: key, menuOpen: false });
+}
+
+// Bottone "Scheda mostro" nelle card creature
+document.getElementById('creature-list').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action="view-stat-block"]');
-  if (!btn) return;
-  const idx = btn.dataset.apiIndex;
-  if (!idx) return;
-  btn.disabled = true;   // in attesa della risposta dell'API
-  try {
-    const data = await getMonster(idx);
-    _renderMonsterStatBlock(data);
-  } catch { /* API non raggiungibile */ }
-  finally { btn.disabled = false; }
+  if (btn) _openMonsterPane(btn.dataset.monsterKey);
+});
+document.getElementById('btn-monster-open-book')?.addEventListener('click', () => {
+  if (state.ui.monsterKey) BestiaryUI.open({ monsterKey: state.ui.monsterKey });
+});
+// I dati arrivano dopo il primo render: ridisegna card, dock e titolo del pannello
+document.addEventListener('dnd:monsters-loaded', () => {
+  if (!state.snapshot) return;
+  _renderCombatLists();
+  _refreshMasterDock();
+  CombatChrome.apply();
+});
+
+// ─── Aggiungi creatura: ricerca nel bestiario 2024 ────────────────────────────
+
+document.getElementById('btn-creature-browse').addEventListener('click', () => {
+  _closeAddCreatureModal();
+  BestiaryUI.open();
 });
 
 {
   const searchInput   = document.getElementById('input-monster-search');
   const suggestionBox = document.getElementById('monster-suggestions');
+  const keyInput      = document.getElementById('input-creature-monster-key');
+  const SIZE_OPTION   = { tiny: 'small' };   // il modulo non ha "Minuscola"
 
-  searchInput.addEventListener('focus', () => _ensureMonsterList().catch(() => {}));
+  searchInput.addEventListener('focus', () => loadMonsterData().catch(() => {}));
+
+  function pick(m) {
+    document.getElementById('input-creature-name').value = m.name;
+    document.getElementById('input-creature-hp').value = m.hp;
+    document.getElementById('input-creature-ac').value = m.ac;
+    document.getElementById('input-creature-initiative').value = rollInitiative(m.initBonus || 0);
+    document.getElementById('input-creature-size').value = SIZE_OPTION[m.size] || m.size;
+    keyInput.value = m.key;
+  }
 
   searchInput.addEventListener('input', async () => {
     const q = searchInput.value.trim().toLowerCase();
     suggestionBox.innerHTML = '';
+    if (!q) keyInput.value = '';   // svuotare la ricerca scollega il mostro
     if (q.length < 2) { suggestionBox.classList.add('hidden'); return; }
 
-    const list    = await _ensureMonsterList().catch(() => []);
-    const matches = list.filter(m => m.name.toLowerCase().includes(q)).slice(0, 8);
+    await loadMonsterData().catch(() => {});
+    if (searchInput.value.trim().toLowerCase() !== q) return;   // risposta vecchia
+    const matches = allMonsters().filter(m => m.name.toLowerCase().includes(q))
+      .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 8);
     if (!matches.length) { suggestionBox.classList.add('hidden'); return; }
 
     matches.forEach(m => {
       const li       = document.createElement('li');
       li.className   = 'api-suggestion-item';
-      li.textContent = m.name;
-      li.addEventListener('mousedown', async (ev) => {
+      li.textContent = `${m.name} · GS ${crLabel(m.cr)} · ${m.size}`;
+      li.addEventListener('mousedown', (ev) => {
         ev.preventDefault();
         suggestionBox.classList.add('hidden');
-        searchInput.value  = '';
-        li.textContent     = 'Caricamento…';
-        try {
-          const data = await getMonster(m.index);
-          _renderMonsterStatBlock(data);
-        } catch { li.textContent = m.name; }
+        searchInput.value = m.name;
+        pick(m);
       });
       suggestionBox.appendChild(li);
     });
@@ -1652,6 +1562,8 @@ document.addEventListener('dnd:sheet-changed', () => {
 });
 
 function _renderCombatLists() {
+  // il bottone "Scheda mostro" ha bisogno dei dati: li carica la prima volta (solo master)
+  if (state.session?.isMaster && monsterKeys().size === 0) loadMonsterData().catch(() => {});
   const data = state.snapshot;
   if (!data) return;
   const sorted    = state.tracker.sortedCombatants(data.combatants);

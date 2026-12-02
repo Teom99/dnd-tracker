@@ -31,7 +31,7 @@ export class Combatant {
     );
   }
 
-  async add(name, initiative, hpMax, type, ownerUid, charId = null, armorClass = null, monsterApiIndex = null, size = 'medium') {
+  async add(name, initiative, hpMax, type, ownerUid, charId = null, armorClass = null, monsterKey = null, size = 'medium') {
     const newRef = push(this._ref());
     const data = {
       name,
@@ -48,7 +48,7 @@ export class Combatant {
     // hpMax null = non ancora noto (lo dirà la scheda): segnaposto 1/1, vedi applyMaxHp
     if (hpMax == null) data.hpPending = true;
     if (armorClass !== null && armorClass !== '') data.armorClass = parseInt(armorClass) || 0;
-    if (monsterApiIndex) data.monsterApiIndex = monsterApiIndex;
+    if (monsterKey) data.monsterKey = monsterKey;
     await set(newRef, data);
     return newRef.key;
   }

@@ -68,6 +68,13 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `styles/spellbook.css` | Libro aperto, cornice in cuoio (`--c-binding`/`--c-binding-edge`), elenco, dettaglio, modulo |
 | `data/spells-2024.json` | 339 incantesimi SRD 5.2.1 bilingui IT/EN (solo SRD nel repo) |
 | `scripts/build-spells.py` | Rigenera il JSON (serve rete e `pypdf`; completa i buchi di open5e dal PDF EN; usa `scripts/spell-names-it-en.json`) |
+| `styles/bestiary.css` | Bestiario: finestra a libro aperto (riusa `.sb-*` di spellbook.css) e scheda `.mb` |
+| `data/monsters-2024.json` | 331 mostri SRD 2024 da open5e (solo inglese, sola lettura nel repo) |
+| `scripts/build-monsters.py` | Rigenera il JSON dei mostri (rete, solo standard library) |
+| `src/logic/bestiary.js` | Logica pura del bestiario: filtri/GS/tipi, `feetToMeters`, `rollInitiative`, `numberedNames`, `buildCreatureEntries`, `legacyMonsterKey`, `sanitizeMonster` — test in `test/bestiary.html` |
+| `src/utils/monsterData.js` | Cache condivisa di `data/monsters-2024.json`: `loadMonsterData`, `monsterByKey`, `monsterKeys`, `allMonsters`; emette `dnd:monsters-loaded` |
+| `src/ui/MonsterSheet.js` | `renderStatBlock(m, {compact, showName})`: scheda del mostro (testi sempre in escape) |
+| `src/ui/BestiaryUI.js` | Finestra Bestiario (`open({monsterKey})`, `close`, `init`) e riquadro "Aggiungi allo scontro" |
 | `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `areas`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook`, `sheetImport`, `touchGestures` + campionario `componenti.html`; servire con `python3 -m http.server` |
 | `src/utils/xlsx.js` | `readXlsx(arrayBuffer)` — lettore .xlsx senza librerie (indice dello zip + `DecompressionStream`), valori salvati delle formule, celle unite |
 | `src/logic/sheetImport.js` | Import da Excel, puro: `parseCharacterSheet` (per etichette, non celle fisse), `buildImportUpdate` (`IMPORT_FIELDS`), `importSummary` — test in `test/sheetImport.html` sul file vero `docs/examples/DND_SCHEDA_THEOMIR.xlsx` |
@@ -92,7 +99,8 @@ sessions/{code}/
   combatants/{id}/  name, type (player|creature), initiative, hpMax, hpCurrent, hpPending (true finché la scheda non ha dato l'HP max),
                     conditions/{name: true}, ownerUid, charId, armorClass,
                     currentAction, showHealthHint, inspiration (bool),
-                    size (tiny|small|medium|large|huge|gargantuan)
+                    size (tiny|small|medium|large|huge|gargantuan),
+                    monsterKey (chiave del bestiario 2024; `monsterApiIndex` = vecchio indice dnd5eapi, solo lettura legacy via `legacyMonsterKey`), speed
   grid/{combatantId}/  col, row            (angolo top-left del footprint)
   walls/{col_row}: true
   trajectories/{chiave}/  fromId, toId | toCol+toRow, ownerUid, createdAt   (chiave push; più per giocatore, max 6: oltre, si toglie la più vecchia; il proprietario si legge da ownerUid, le voci vecchie hanno per chiave l'uid; tutte dello stesso colore (`--c-ally`); frecce tra gli stessi due punti, anche in versi opposti, si affiancano con le etichette sfalsate (`GridUI.renderGrid`); freccia con distanza dal segnalino di chi attacca al bersaglio; durano un turno — le cancella CombatTracker.nextTurn/reset, "Svuota mappa" e chi la rimuove; mai dal listener)
@@ -240,6 +248,8 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 
 - Nave attivabile dal master: interruttore "Nave nella campagna" nel menu; spenta (default delle sessioni nuove) la voce "Nave" non compare a nessuno; le sessioni già esistenti restano con la nave
 
+- Bestiario 2024: finestra a libro aperto con 331 mostri SRD (filtri GS/tipo), "Aggiungi allo scontro" con quantità, nome e HP modificabili, "Aggiungi creatura" sul bestiario, scheda mostro nel pannello laterale accanto alla mappa (solo master); via i mostri 2014 e il vecchio modal
+
 ### Bug noti non ancora risolti
 Nessuno al momento.
 
@@ -247,7 +257,7 @@ Nessuno al momento.
 
 ## Schermata di combattimento (rework "Manuale", tappa 2)
 
-- **Stato di interfaccia locale** in `state.ui` (`tool`, `menuOpen`, `drawer`, `detailId`, `spellsOpen`, `moreOpen`, `initSheet` (`'closed' | 'half' | 'full'`), `diceOpen`, `notesOpen`): mai su Firebase. `CombatChrome.apply()` lo scrive su `#view-combat` come `data-tool/menu/drawer/spells/more/init-sheet/density` e il CSS decide cosa si vede. `apply()` non fa `innerHTML`; va chiamata dopo ogni modifica (usa `CombatChrome.set(patch)`) e in coda al listener di sessione.
+- **Stato di interfaccia locale** in `state.ui` (`tool`, `menuOpen`, `drawer` (`detail|log|notes|monster`), `detailId`, `monsterKey`, `spellsOpen`, `moreOpen`, `initSheet` (`'closed' | 'half' | 'full'`), `diceOpen`, `notesOpen`): mai su Firebase. `CombatChrome.apply()` lo scrive su `#view-combat` come `data-tool/menu/drawer/spells/more/init-sheet/density` e il CSS decide cosa si vede. `apply()` non fa `innerHTML`; va chiamata dopo ogni modifica (usa `CombatChrome.set(patch)`) e in coda al listener di sessione.
 - **Foglio dell'iniziativa (telefono)**: `#panel-init` è fisso in basso, sopra il dock (`--dock-h` su `#view-combat`), a tre altezze (`data-init-sheet="closed|half|full"`, trascinabile; velo `.sheet-dim` solo a pieno). Si sovrappone alla mappa senza ridimensionarla (lo shell ha 56px di `padding-bottom` per la maniglia). `CombatChrome.set` passa da `sheetAfterPatch`: aprire un popover del dock chiude il foglio. Mai aperto o chiuso da uno snapshot.
 - **I nodi si spostano, gli handler no**: ogni comando ha lo stesso `id` e lo stesso handler di prima, cambia dove sta nel markup e quando è visibile. Non rinominare un `id`/`data-action` senza aggiornare il JS.
 - **Aggiungere una voce al menu**: un `<button class="btn btn--ghost menu-item" data-icon="nome"><span class="lbl">Etichetta</span></button>` dentro `#topbar-more` nel gruppo giusto; `CombatChrome.hydrateIcons` mette l'icona. Una voce solo-master va dentro `#master-controls`.
@@ -502,6 +512,22 @@ Nessuno al momento.
 - Il JSON si precarica solo quando la scheda si vede (`body.sheet-only`: `openCharacterSheet`/`openLibrarySheet` e i render della scheda con la classe) o quando si apre il popover Incantesimi del dock, non a ogni render della scheda nascosta. Il listener di sessione chiama `refreshSpellLinks()` oltre a `refreshCustom()` quando cambia `customSpells`.
 - I filtri per tempo di lancio sono i gruppi Azione/Azione bonus/Reazione/Minuti/Ore/Altro; la riga mostra il tempo vero dell'incantesimo per minuti, ore e altro (es. "10 minuti"). Lo script prende sempre il tempo di lancio inglese dal PDF (open5e codifica 10 minuti come `1minute`) e segnala come sospetto un numero diverso tra IT ed EN.
 - Attribuzione CC-BY nel piè del libro (con link a licenza e SRD, "testi riformattati"), nella home e in `CREDITS.md`.
+
+---
+
+### Bestiario
+
+**Cosa fa:** solo per il master. Finestra a libro aperto (voce di menu "Bestiario") con i 331 mostri SRD 2024 (inglese): filtri GS e tipo, dettaglio, riquadro "Aggiungi allo scontro" (quantità 1-20, nome e HP modificabili, HP di partenza = medi). "Aggiungi creatura" cerca nello stesso elenco (prime 8 per nome) e riempie nome, HP, CA, iniziativa tirata, taglia e `monsterKey`; "Sfoglia il bestiario" apre la finestra. Sulle card creatura "Scheda mostro" apre il pannello `monster` accanto alla mappa (`CombatChrome.set({drawer:'monster', monsterKey})`).
+
+**File:** `src/logic/bestiary.js`, `src/utils/monsterData.js`, `src/ui/MonsterSheet.js`, `src/ui/BestiaryUI.js`, `styles/bestiary.css`, `Combatant.addMany`, `data/monsters-2024.json`, `scripts/build-monsters.py`, `test/bestiary.html`.
+
+**Invarianti:**
+- Bestiario, "Aggiungi allo scontro", "Scheda mostro" e pannello `monster` solo master: i giocatori non vedono nessuna voce.
+- Nessuna scrittura né ridisegno dal listener di sessione: il pannello `monster` si ridisegna solo quando cambia `state.ui.monsterKey` (`_renderMonsterPane` in `CombatChrome.js`); `monsterKey` è stato locale, azzerato da `CombatChrome.reset` in `exitToHome`; il pannello resta aperto se la creatura viene rimossa.
+- I dati si caricano su richiesta (`loadMonsterData`); la prima render delle card come master avvia il caricamento e `dnd:monsters-loaded` ridisegna card, dock e titolo. "Scheda mostro" compare solo se `legacyMonsterKey(c, monsterKeys())` non è null.
+- Ogni testo dei dati passa da escape/`textContent` (`sanitizeMonster` in lettura).
+- `addMany` scrive tutte le copie in una sola `update()` multi-path; iniziativa = d20 + `initBonus` tirata in silenzio; velocità in metri (piedi × 0,3 al mezzo metro); nomi numerati solo con più di una copia. Un errore del diario dopo l'aggiunta non annulla né segnala fallita l'aggiunta.
+- I vecchi mostri 2014 (dnd5eapi, `getMonster`/`getMonsterList`, modal `#monster-stat-block-modal`) non esistono più; `DndApi.js` serve solo a incantesimi e condizioni.
 
 ---
 

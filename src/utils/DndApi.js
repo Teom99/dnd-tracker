@@ -10,15 +10,6 @@ async function _get(path) {
   return data;
 }
 
-export async function getMonsterList() {
-  const d = await _get('/monsters?limit=500');
-  return d.results ?? [];
-}
-
-export async function getMonster(index) {
-  return _get(`/monsters/${index}`);
-}
-
 export async function getSpellList() {
   const d = await _get('/spells?limit=500');
   return d.results ?? [];

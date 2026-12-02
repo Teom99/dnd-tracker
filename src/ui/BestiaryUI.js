@@ -344,15 +344,19 @@ function mountAddBox(key) {
   go.addEventListener('click', async () => {
     if (go.disabled) return;
     go.disabled = true;
+    let entries = null;
     try {
-      const entries = buildCreatureEntries({ monster: m, name: $('bx-add-name').value, hp: $('bx-add-hp').value, qty: qty.value, ownerUid: state.myUid });
+      entries = buildCreatureEntries({ monster: m, name: $('bx-add-name').value, hp: $('bx-add-hp').value, qty: qty.value, ownerUid: state.myUid });
       await state.combatantManager.addMany(entries);
+    } catch { entries = null; showNotification(T.addFail, 'error'); }
+    if (entries) {
+      // l'aggiunta è riuscita: un errore del diario non deve dire il contrario
       const text = entries.length > 1 ? `Il master ha aggiunto ${entries.length} ${entries[0].name.replace(/ 1$/, '')}` : `Il master ha aggiunto ${entries[0].name}`;
-      await state.session.addLogEvent(text, 'turn');
+      try { await state.session.addLogEvent(text, 'turn'); } catch { /* diario non scritto */ }
       showNotification(text, 'info');
       reset();
-    } catch { showNotification(T.addFail, 'error'); }
-    finally { go.disabled = false; }
+    }
+    go.disabled = false;
   });
 }
 
