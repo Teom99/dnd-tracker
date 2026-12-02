@@ -286,6 +286,7 @@ body.sheet-only .sheet-back-btn {
 .notification { border-left: 4px solid var(--c-gold); }
 .notification-damage { border-left-color: var(--c-foe); }
 .notification-heal   { border-left-color: var(--c-pc); }
+.notification-error  { border-left-color: var(--c-foe); }
 .notification .ico { color: var(--c-mute); }
 .notification-damage .ico { color: var(--c-foe); }
 .notification-heal .ico   { color: var(--c-pc); }
@@ -425,106 +426,6 @@ body.sheet-only .sheet-back-btn {
   outline: none;
   box-shadow: 0 0 0 2px var(--c-reach);
 }
-
-.monster-sb-name {
-  font-family: var(--f-display);
-  font-size: 1.3rem;
-  color: var(--c-heading);
-  text-shadow: 0 0 16px var(--c-reach);
-  text-align: left;
-  margin: 0;
-}
-
-.monster-sb-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  font-size: 0.88rem;
-  line-height: 1.55;
-  max-height: 65dvh;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--c-rule) transparent;
-  padding-right: 0.25rem;
-}
-
-.sb-meta {
-  font-style: italic;
-  color: var(--c-mute);
-  font-size: 0.85rem;
-  margin-bottom: 0.2rem;
-}
-
-.sb-divider {
-  height: 1px;
-  background: var(--c-heading);
-  opacity: 0.35;
-  margin: 0.4rem 0;
-}
-
-.sb-prop {
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-}
-
-.sb-label {
-  font-family: var(--f-display);
-  font-size: 0.82rem;
-  color: var(--c-heading);
-  flex-shrink: 0;
-}
-
-.sb-abilities {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 0.3rem;
-  text-align: center;
-  margin: 0.4rem 0;
-}
-
-.sb-ability {
-  background: var(--c-paper-lo);
-  border: 1px solid var(--c-rule);
-  border-radius: 6px;
-  padding: 0.3rem 0.15rem;
-}
-
-.sb-ab-name {
-  font-family: var(--f-display);
-  font-size: 0.68rem;
-  color: var(--c-heading);
-  letter-spacing: 0.04em;
-}
-
-.sb-ab-score {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--c-text);
-}
-
-.sb-ab-mod {
-  font-size: 0.78rem;
-  color: var(--c-mute);
-}
-
-.sb-section-title {
-  font-family: var(--f-display);
-  font-size: 0.9rem;
-  color: var(--c-heading);
-  border-bottom: 1px solid var(--c-heading);
-  opacity: 0.9;
-  padding-bottom: 0.15rem;
-  margin: 0.5rem 0 0.3rem;
-}
-
-.sb-action {
-  margin: 0.25rem 0;
-  line-height: 1.55;
-}
-
-.sb-action strong { color: var(--c-text); }
-.sb-action em     { color: var(--c-mute); font-style: normal; }
 
 /* ═══════════════════════════════════════════
    D&D API — Monster Search & Condition Desc
@@ -850,20 +751,23 @@ body.is-master .fight-card { cursor: pointer; }
   gap: 14px; padding: 10px 14px;
 }
 #view-combat[data-density="details"] .combat-shell { grid-template-columns: minmax(0, 1fr) 300px; }
-#view-combat:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"]) .combat-shell {
+#view-combat:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"], [data-drawer="monster"]) .combat-shell {
   grid-template-columns: minmax(0, 1fr) 215px minmax(280px, 340px);
 }
-#view-combat[data-density="details"]:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"]) .combat-shell {
+#view-combat[data-density="details"]:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"], [data-drawer="monster"]) .combat-shell {
   grid-template-columns: minmax(0, 1fr) 300px minmax(280px, 340px);
 }
 #panel-side { display: none; }
-#view-combat:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"]) #panel-side { display: flex; }
+#view-combat:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"], [data-drawer="monster"]) #panel-side { display: flex; }
 .drawer-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-shrink: 0; }
 .drawer-head .rule-head { flex: 1; margin: 0; }
 .side-pane { display: none; }
 #view-combat[data-drawer="detail"] .side-pane[data-pane="cards"],
 #view-combat[data-drawer="log"]    .side-pane[data-pane="log"],
-#view-combat[data-drawer="notes"]  .side-pane[data-pane="notes"] { display: flex; }
+#view-combat[data-drawer="notes"]  .side-pane[data-pane="notes"],
+#view-combat[data-drawer="monster"] .side-pane[data-pane="monster"] { display: flex; }
+.side-pane[data-pane="monster"] { flex-direction: column; }
+.monster-pane-link { margin-top: 8px; align-self: flex-start; }
 
 .log-head { justify-content: flex-end; }
 
@@ -1033,8 +937,8 @@ body.is-master .fight-card { cursor: pointer; }
 @media (max-width: 1100px) {
   .combat-shell, #view-combat[data-density="details"] .combat-shell { grid-template-columns: minmax(0, 1fr) 190px; }
   #view-combat[data-density="details"] .combat-shell { grid-template-columns: minmax(0, 1fr) 250px; }
-  #view-combat:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"]) .combat-shell { grid-template-columns: minmax(0, 1fr) 190px; }
-  #view-combat[data-density="details"]:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"]) .combat-shell { grid-template-columns: minmax(0, 1fr) 250px; }
+  #view-combat:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"], [data-drawer="monster"]) .combat-shell { grid-template-columns: minmax(0, 1fr) 190px; }
+  #view-combat[data-density="details"]:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"], [data-drawer="monster"]) .combat-shell { grid-template-columns: minmax(0, 1fr) 250px; }
   #panel-side { position: fixed; top: 56px; right: 0; bottom: 0; width: min(360px, 92vw); z-index: 50; padding: 12px; background: var(--c-paper) var(--paper-grain); border-left: 3px double var(--c-rule); box-shadow: -8px 0 24px var(--c-shadow); }
 }
 
@@ -1046,7 +950,7 @@ body.is-master .fight-card { cursor: pointer; }
   #view-combat { touch-action: pan-x pan-y; }   /* scorre sì, ma il pizzico non ingrandisce la pagina (mappa e maniglia hanno già il loro) */
   .topbar-more { position: fixed; top: 56px; left: 10px; right: 10px; width: auto; }
 
-  .combat-shell, #view-combat[data-density="details"] .combat-shell, #view-combat[data-density="details"]:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"]) .combat-shell, #view-combat:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"]) .combat-shell {
+  .combat-shell, #view-combat[data-density="details"] .combat-shell, #view-combat[data-density="details"]:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"], [data-drawer="monster"]) .combat-shell, #view-combat:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"], [data-drawer="monster"]) .combat-shell {
     display: flex; flex-direction: column; gap: 8px; padding: 8px 10px calc(56px + var(--sheet-safe, 0px)); flex: 1; min-height: 0;   /* la maniglia del foglio chiuso (56px + area sicura se manca il dock) */
   }
   .turn-pill { display: flex; }

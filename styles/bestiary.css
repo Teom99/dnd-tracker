@@ -1,0 +1,51 @@
+/* Bestiario: la cornice, le pagine, l'elenco e il dettaglio sono quelli del libro (.sb-*, spellbook.css).
+   Qui solo ciò che il libro non ha: intervallo di GS, scheda del mostro (.mb). Solo variabili --c-* / --f-*. */
+#bx-close { margin-left: auto; }
+.bx-cr { white-space: nowrap; }
+.bx-crrange { display: flex; gap: 12px; }
+.bx-crrange label { display: flex; align-items: center; gap: 6px; font: 700 12px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--c-mute); }
+.bx-crrange select { min-height: 30px; font: 15px var(--f-body); }
+#bx-add-slot:empty { display: none; }
+#bx-add-slot { margin-top: 18px; padding-top: 12px; border-top: 3px double var(--c-rule); }
+
+/* scheda del mostro */
+.mb { max-width: 68ch; font-size: 17px; line-height: 1.4; }
+.mb-name { margin: 0 0 2px; font: 700 26px/1.1 var(--f-display); color: var(--c-heading); letter-spacing: .03em; }
+.mb-kind { margin: 6px 0 10px; font-style: italic; color: var(--c-mute); }
+.mb-core { padding: 8px 0; border-top: 1.5px solid var(--c-gold); border-bottom: 1.5px solid var(--c-gold); }
+.mb-line { margin: 0 0 3px; }
+.mb-core .mb-line { margin: 0; }
+.mb-line strong, .mb-ename { font-family: var(--f-display); letter-spacing: .04em; color: var(--c-heading); }
+.mb-mute { color: var(--c-mute); }
+.mb-abil { width: 100%; margin: 10px 0; border-collapse: collapse; text-align: center; font-variant-numeric: tabular-nums; }
+.mb-abil th:first-child { width: 22%; }
+.mb-abil th { font: 700 11px var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--c-mute); padding: 3px 8px; }
+.mb-abil tbody th { text-align: left; font-size: 13px; color: var(--c-heading); }
+.mb-abil td { padding: 3px 8px; border-top: 1px dotted var(--c-rule); }
+.mb-sec { margin-top: 16px; }
+.mb-entry { margin: 0 0 .7em; }
+.mb-entry p { margin: 0; }
+.mb-ename { display: inline; margin: 0 .35em 0 0; font-size: 1em; font-style: italic; font-weight: 700; }
+.mb-ename::after { content: "."; }
+.mb-entry .mb-ename + p { display: inline; }
+.mb-entry ul { margin: .3em 0 0; padding-left: 1.3em; }
+.mb-entry table { border-collapse: collapse; margin: .4em 0; font-size: .92em; }
+.mb-entry th, .mb-entry td { border: 1px solid var(--c-rule); padding: 3px 8px; text-align: left; }
+
+/* versione stretta (pannello laterale) */
+.mb--compact { font-size: 15px; line-height: 1.3; }
+.mb--compact .mb-name { font-size: 21px; }
+.mb--compact .mb-abil th, .mb--compact .mb-abil td { padding: 2px 5px; }
+.mb--compact .mb-sec { margin-top: 12px; }
+
+@media (max-width: 720px) {
+  .mb { font-size: 16px; }
+}
+
+.bx-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 10px; }
+.bx-add-f { display: flex; flex-direction: column; gap: 4px; font: 700 12px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--c-mute); }
+.bx-add-name { flex: 1 1 160px; }
+.bx-add-f input { min-height: 34px; font: 16px var(--f-body); min-width: 0; }
+.bx-add-f input[type="number"] { width: 72px; }
+.bx-qty { display: flex; align-items: center; gap: 4px; }
+.bx-qty input { width: 56px; text-align: center; }

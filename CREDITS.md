@@ -34,6 +34,20 @@ segue il tema) e private dello sfondo.
 | `sun` | sun | Lorc |
 | `crescent` | moon | Lorc |
 | `dragon` | dragon-head | Lorc |
+| `type-aberration` | spiral-tentacle | Lorc |
+| `type-beast` | wolf-head | Lorc |
+| `type-celestial` | angel-wings | Lorc |
+| `type-construct` | robot-golem | Lorc |
+| `type-dragon` | spiked-dragon-head | Delapouite |
+| `type-elemental` | fluffy-flame | Lorc |
+| `type-fey` | fairy | Lorc |
+| `type-fiend` | imp | Lorc |
+| `type-giant` | giant | Delapouite |
+| `type-humanoid` | person | Delapouite |
+| `type-monstrosity` | hydra | Lorc |
+| `type-ooze` | slime | Delapouite |
+| `type-plant` | oak | Lorc |
+| `type-undead` | shambling-zombie | Delapouite |
 | `sch-abjuration` | magic-shield | Lorc |
 | `sch-conjuration` | magic-portal | Lorc |
 | `sch-divination` | crystal-ball | Lorc |
@@ -66,3 +80,15 @@ Commons Attribution 4.0 International License, available at https://creativecomm
 I dati inglesi sono passati da [open5e](https://open5e.com) (API v2, documento `srd-2024`) e, dove
 open5e ha dei buchi, completati col PDF inglese ufficiale; il testo italiano è estratto dal PDF
 italiano ufficiale. Il file si rigenera con `scripts/build-spells.py`.
+
+## Mostri
+
+Le schede dei mostri (`data/monsters-2024.json`) provengono dal System Reference Document 5.2.1 di
+Wizards of the Coast, usato secondo i termini della licenza
+[Creative Commons Attribution 4.0 International (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/).
+I dati sono passati da [open5e](https://open5e.com) (API v2, documento `srd-2024`); i testi non sono
+stati modificati e restano in inglese. Il file si rigenera con `scripts/build-monsters.py`.
+
+This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the
+Coast LLC, available at https://www.dndbeyond.com/srd, licensed under the Creative Commons Attribution
+4.0 International License.

@@ -53,10 +53,11 @@ const EXPECTED = ['sword','heal','shield','skull','scroll','spellbook','potion',
   'undo','redo','trash','plus','minus','close','menu','more','copy','zoom-in','zoom-out','zoom-reset','chevron','chevron-left','back','check',
   'edit','eye','eye-off','square','circle','rect','fill','level-up','outline','lock',
   'sch-abjuration','sch-conjuration','sch-divination','sch-enchantment','sch-evocation','sch-illusion','sch-necromancy','sch-transmutation',
-  'concentration','ritual','search','filter','star-outline'];
+  'concentration','ritual','search','filter','star-outline',
+  'type-aberration','type-beast','type-celestial','type-construct','type-dragon','type-elemental','type-fey','type-fiend','type-giant','type-humanoid','type-monstrosity','type-ooze','type-plant','type-undead'];
 
 group('elenco');
-check('ICON_NAMES contiene esattamente i 66 nomi previsti', [...ICON_NAMES].sort(), [...EXPECTED].sort());
+check('ICON_NAMES contiene esattamente gli 80 nomi previsti', [...ICON_NAMES].sort(), [...EXPECTED].sort());
 
 group('ogni icona');
 const bad = { svg: [], color: [], literal: [], draws: [] };

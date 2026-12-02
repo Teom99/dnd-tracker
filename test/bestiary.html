@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — bestiario</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>bestiary.js — logica pura del bestiario</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/bestiary.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { MONSTER_TYPES, SIZES, crLabel, feetToMeters, speedText, filterMonsters, facetCounts, groupByCr, numberedNames, nextNumberedNames, maxSpeedFeet, SIZE_LABELS, rollInitiative, buildCreatureEntries, legacyMonsterKey, sanitizeMonster } from '../src/logic/bestiary.js';
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+
+group('costanti');
+check('14 tipi', Object.keys(MONSTER_TYPES).length, 14);
+check('tipo con nome e icona', MONSTER_TYPES.undead, { name: 'Undead', icon: 'type-undead' });
+check('taglie', SIZES, ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan']);
+
+group('crLabel');
+for (const [cr, w] of [[0, '0'], [0.125, '1/8'], [0.25, '1/4'], [0.5, '1/2'], [1, '1'], [17, '17']]) check(`GS ${cr}`, crLabel(cr), w);
+
+group('feetToMeters');
+for (const [ft, w] of [[30, 9], [5, 1.5], [25, 7.5], [35, 10.5], [40, 12], [0, 0], [120, 36]]) check(`${ft} ft`, feetToMeters(ft), w);
+
+group('speedText');
+check('camminare e volare in sospensione', speedText({ walk: 30, fly: 60, hover: true }), '30 ft (9 m), fly 60 ft (18 m) (hover)');
+check('camminare e nuotare', speedText({ walk: 10, swim: 40 }), '10 ft (3 m), swim 40 ft (12 m)');
+check('ordine fisso', speedText({ walk: 40, climb: 40, fly: 80 }), '40 ft (12 m), climb 40 ft (12 m), fly 80 ft (24 m)');
+check('scavare dopo camminare', speedText({ fly: 10, burrow: 20, walk: 5 }), '5 ft (1.5 m), burrow 20 ft (6 m), fly 10 ft (3 m)');
+check('vuota', speedText({}), '');
+
+const F = [
+  { key: 'a', name: 'Goblin Warrior', cr: 0.25, type: 'fey', size: 'small' },
+  { key: 'b', name: 'Wolf', cr: 0.25, type: 'beast', size: 'medium' },
+  { key: 'c', name: 'Adult Red Dragon', cr: 17, type: 'dragon', size: 'huge' },
+  { key: 'd', name: 'Rat', cr: 0, type: 'beast', size: 'tiny' },
+];
+const keys = (l) => l.map((m) => m.key);
+
+group('filtri');
+check('nome senza maiuscole', keys(filterMonsters(F, { q: 'GOB' })), ['a']);
+check('intervallo GS inclusivo', keys(filterMonsters(F, { crMin: 0, crMax: 0.25 })), ['a', 'b', 'd']);
+check('tipo', keys(filterMonsters(F, { types: ['beast'] })), ['b', 'd']);
+check('tipo e taglia', keys(filterMonsters(F, { types: ['beast'], sizes: ['tiny'] })), ['d']);
+check('nessun filtro', keys(filterMonsters(F, {})), ['a', 'b', 'c', 'd']);
+check('liste vuote = tutti', keys(filterMonsters(F, { types: [], sizes: [] })), ['a', 'b', 'c', 'd']);
+check('filtri assenti', keys(filterMonsters(F)), ['a', 'b', 'c', 'd']);
+check('faccette', facetCounts(F, { types: ['beast'] }),
+  { types: { fey: 1, beast: 2, dragon: 1 }, sizes: { medium: 1, tiny: 1 } });
+
+group('gruppi per GS');
+const G = groupByCr(F);
+check('etichette in ordine', G.map((g) => g.label), ['0', '1/4', '17']);
+check('alfabetico nel gruppo', G.find((g) => g.label === '1/4').monsters.map((m) => m.name), ['Goblin Warrior', 'Wolf']);
+check('gruppo con cr', G.map((g) => g.cr), [0, 0.25, 17]);
+
+group('nomi e iniziativa');
+check('una copia: nome intatto', numberedNames('Goblin Warrior', 1), ['Goblin Warrior']);
+check('tre copie numerate', numberedNames('Goblin Warrior', 3), ['Goblin Warrior 1', 'Goblin Warrior 2', 'Goblin Warrior 3']);
+check('iniziativa minima', rollInitiative(2, () => 0), 3);
+check('iniziativa massima', rollInitiative(2, () => 0.999), 22);
+check('iniziativa con malus', rollInitiative(-1, () => 0), 0);
+
+group('nextNumberedNames');
+{
+  const G = 'Goblin Warrior';
+  check('vuoto, 3', nextNumberedNames(G, 3, []), [`${G} 1`, `${G} 2`, `${G} 3`]);
+  check('vuoto, 1', nextNumberedNames(G, 1, []), [G]);
+  check('dopo 1-3, 2 nuovi', nextNumberedNames(G, 2, [`${G} 1`, `${G} 2`, `${G} 3`]), [`${G} 4`, `${G} 5`]);
+  check('nome nudo conta come 1', nextNumberedNames(G, 1, [G]), [`${G} 2`]);
+  check('nome nudo, 2 nuovi', nextNumberedNames(G, 2, [G]), [`${G} 2`, `${G} 3`]);
+  check('dopo il 7', nextNumberedNames(G, 1, [`${G} 7`]), [`${G} 8`]);
+  check('base diversa', nextNumberedNames(G, 1, ['Goblin Warriors 2']), [G]);
+  check('senza maiuscole', nextNumberedNames(G, 1, ['goblin warrior 2']), [`${G} 3`]);
+}
+
+group('maxSpeedFeet e SIZE_LABELS');
+check('walk 30 fly 60', maxSpeedFeet({ walk: 30, fly: 60 }), 60);
+check('walk 10 swim 40', maxSpeedFeet({ walk: 10, swim: 40 }), 40);
+check('vuota', maxSpeedFeet({}), 0);
+check('undefined', maxSpeedFeet(undefined), 0);
+check('hover ignorato', maxSpeedFeet({ walk: 20, hover: true }), 20);
+check('taglie in italiano', SIZE_LABELS.large + SIZE_LABELS.tiny, 'GrandeMinuscola');
+
+group('buildCreatureEntries');
+{
+  const M = { key: 'goblin-warrior', name: 'Goblin Warrior', hp: 10, ac: 15, size: 'small', initBonus: 2, speed: { walk: 30 } };
+  const rnd = () => 0;
+  const e = buildCreatureEntries({ monster: M, name: '', hp: '', qty: 1, ownerUid: 'u', rnd });
+  check('una voce', e.length, 1);
+  const { conditions, charId, ...rest } = e[0];
+  check('campi', rest, { name: 'Goblin Warrior', initiative: 3, hpMax: 10, hpCurrent: 10, type: 'creature', ownerUid: 'u', faction: 'evil', size: 'small', armorClass: 15, speed: 9, monsterKey: 'goblin-warrior' });
+  check('conditions e charId', [conditions, charId], [{}, null]);
+  const t = buildCreatureEntries({ monster: M, name: 'Goblin del ponte', hp: 12, qty: 3, ownerUid: 'u', rnd });
+  check('nomi numerati', t.map((x) => x.name), ['Goblin del ponte 1', 'Goblin del ponte 2', 'Goblin del ponte 3']);
+  check('hp 12', t.map((x) => x.hpMax), [12, 12, 12]);
+  const f2 = buildCreatureEntries({ monster: { ...M, speed: { walk: 30, fly: 60 } }, name: '', hp: '', qty: 1, ownerUid: 'u', rnd });
+  check('velocità massima', f2[0].speed, 18);
+  const more = buildCreatureEntries({ monster: M, name: '', hp: '', qty: 2, ownerUid: 'u', rnd, existingNames: ['Goblin Warrior 1', 'Goblin Warrior 2', 'Goblin Warrior 3'] });
+  check('seconda tornata', more.map((x) => x.name), ['Goblin Warrior 4', 'Goblin Warrior 5']);
+  const len = (qty, hp = '') => buildCreatureEntries({ monster: M, name: '', hp, qty, ownerUid: 'u', rnd }).length;
+  check('qty 500', len(500), 20); check('qty 0', len(0), 1); check('qty x', len('x'), 1);
+  const hpOf = (hp) => buildCreatureEntries({ monster: M, name: '', hp, qty: 1, ownerUid: 'u', rnd })[0].hpMax;
+  check('hp 0', hpOf(0), 1); check('hp -4', hpOf(-4), 1); check('hp x', hpOf('x'), 10);
+}
+
+group('legacyMonsterKey');
+const K = new Set(['wolf', 'skeleton', 'goblin-warrior']);
+check('monsterKey valida', legacyMonsterKey({ monsterKey: 'wolf' }, K), 'wolf');
+check('indice vecchio coincidente', legacyMonsterKey({ monsterApiIndex: 'skeleton' }, K), 'skeleton');
+check('indice vecchio senza corrispondenza', legacyMonsterKey({ monsterApiIndex: 'goblin' }, K), null);
+check('monsterKey sconosciuta, ripiega sull\'indice', legacyMonsterKey({ monsterKey: 'nope', monsterApiIndex: 'wolf' }, K), 'wolf');
+check('niente', legacyMonsterKey({}, K), null);
+
+group('sanitizeMonster');
+const S = sanitizeMonster({ name: 'X'.repeat(500), cr: 99, hp: -5, ac: '12', actions: 'no', speed: null });
+check('nome accorciato', S.name.length, 120);
+check('GS limitato', S.cr, 30);
+check('PV minimi', S.hp, 1);
+check('CA da stringa', S.ac, 12);
+check('azioni non lista', S.actions, []);
+check('velocità non oggetto', S.speed, {});
+const E = sanitizeMonster(null);
+check('tutti i campi anche da niente', ['key','name','size','type','subcategory','alignment','cr','xp','pb','ac','acDetail','hp','hitDice','initBonus','speed','abilities','saves','skills','senses','passive','languages','immunities','resistances','vulnerabilities','conditionImmunities','traits','actions','bonusActions','reactions','legendaryActions'].filter((k) => !(k in E)), []);
+const R = sanitizeMonster({ initBonus: 99, abilities: { str: 0, dex: 99 }, actions: [{ name: 'A', desc: 'd'.repeat(5000) }, 'x'], speed: { walk: 30, hover: true, fly: 'x' }, size: 'colossal' });
+check('iniziativa limitata', R.initBonus, 20);
+check('punteggi limitati', [R.abilities.str, R.abilities.dex], [1, 30]);
+check('desc accorciata e voci non valide scartate', [R.actions.length, R.actions[0].desc.length], [1, 4000]);
+check('velocità ripulita', R.speed, { walk: 30, hover: true });
+check('taglia sconosciuta', R.size, 'medium');
+
+group('caricamento dei dati veri');
+{
+  const { loadMonsterData, monsterByKey, monsterKeys, allMonsters } = await import('../src/utils/monsterData.js');
+  const list = await loadMonsterData();
+  check('331 mostri', list.length, 331);
+  check('allMonsters = lista', allMonsters().length, 331);
+  check('chiavi', monsterKeys().has('wolf'), true);
+  const w = monsterByKey('adult-copper-dragon');
+  check('drago: GS, CA, velocità', [w.cr, w.ac, speedText(w.speed)], [14, 18, '40 ft (12 m), climb 40 ft (12 m), fly 80 ft (24 m)']);
+  check('nessun tipo scartato', list.filter((m) => !m.type).length, 0);
+  check('chiave assente', monsterByKey('nope'), null);
+}
+
+group('scheda del mostro');
+{
+  const { statBlockSections, renderStatBlock } = await import('../src/ui/MonsterSheet.js');
+  const base = sanitizeMonster({ key: 'x', name: 'X' });
+  const titles = (m) => statBlockSections(m).map((s) => s.title);
+  check('traits e actions, nell\'ordine', titles({ ...base, traits: [{ name: 'T', desc: 't' }], actions: [{ name: 'A', desc: 'a' }] }), ['Traits', 'Actions']);
+  check('nessuna sezione', titles(base), []);
+  check('solo leggendarie', titles({ ...base, legendaryActions: [{ name: 'L', desc: 'l' }] }), ['Legendary Actions']);
+  check('ordine completo', titles({ ...base, legendaryActions: [{ name: 'L', desc: 'l' }], reactions: [{ name: 'R', desc: 'r' }], bonusActions: [{ name: 'B', desc: 'b' }], actions: [{ name: 'A', desc: 'a' }], traits: [{ name: 'T', desc: 't' }] }),
+    ['Traits', 'Actions', 'Bonus Actions', 'Reactions', 'Legendary Actions']);
+  const evil = renderStatBlock({ ...base, name: '<b>X</b>', actions: [{ name: '<u>n</u>', desc: '<img src=x onerror=1>' }] });
+  check('desc in escape: nessun <img', evil.includes('<img'), false);
+  check('nome in escape: nessun <b>', [evil.includes('<b>X'), evil.includes('&lt;b&gt;X')], [false, true]);
+  check('showName false toglie il nome', renderStatBlock({ ...base, name: 'Zork' }, { showName: false }).includes('Zork'), false);
+  check('il testo c\'\u00e8 come testo', evil.includes('&lt;img'), true);
+  const { monsterByKey, loadMonsterData } = await import('../src/utils/monsterData.js');
+  await loadMonsterData();
+  const dr = renderStatBlock(monsterByKey('adult-copper-dragon'));
+  check('drago: CA, GS e velocit\u00e0 presenti', [dr.includes('18'), dr.includes('14'), dr.includes('fly 80 ft (24 m)')], [true, true, true]);
+  check('compatta ha la classe', renderStatBlock(base, { compact: true }).includes('mb--compact'), true);
+}
+
+document.getElementById('summary').textContent =
+  fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+</script>
+</body>
+</html>

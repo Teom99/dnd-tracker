@@ -4,11 +4,13 @@
 // i nodi di ogni comando sono quelli di index.html, spostati di posto.
 import { state } from '../utils/state.js';
 import { icon } from './icons.js';
+import { monsterByKey } from '../utils/monsterData.js';
+import { renderStatBlock } from './MonsterSheet.js';
 import { detailStillValid, readDensity, saveDensity, sheetAfterPatch } from '../logic/combatChrome.js';
 
 const view = () => document.getElementById('view-combat');
 
-const DRAWER_TITLES = { detail: 'Dettaglio', log: 'Diario eventi', notes: 'Cronache' };
+const DRAWER_TITLES = { detail: 'Dettaglio', log: 'Diario eventi', notes: 'Cronache', monster: 'Scheda mostro' };
 
 // Il pannello "Dettaglio" mostra una sola card: tutte le altre si nascondono
 // con una regola CSS generata qui. Funziona anche dopo che la lista viene
@@ -23,7 +25,7 @@ function _applyDetailStyle() {
     : '';
 }
 
-const DEFAULT_UI = () => ({ tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheet: 'closed', diceOpen: false, spellbookOpen: false, notesOpen: false });
+const DEFAULT_UI = () => ({ tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheet: 'closed', diceOpen: false, spellbookOpen: false, bestiaryOpen: false, notesOpen: false, monsterKey: null });
 
 // <el data-icon="nome" [data-icon-size="24"]> → SVG inserito in testa al contenuto
 export function hydrateIcons(root = document) {
@@ -32,6 +34,21 @@ export function hydrateIcons(root = document) {
     el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon, { size }));
     el.dataset.iconDone = '1';
   });
+}
+
+// Scheda mostro: si ridisegna solo quando cambia la chiave (mai a ogni snapshot).
+let _paneKey = null;
+function _renderMonsterPane() {
+  const body = document.getElementById('monster-pane-body');
+  if (!body) return;
+  const key = state.ui.drawer === 'monster' ? state.ui.monsterKey : null;
+  if (key === _paneKey) return;
+  const m = key ? monsterByKey(key) : null;
+  if (key && !m) return;   // dati non ancora caricati: riprova al prossimo apply
+  _paneKey = key;
+  body.innerHTML = m ? renderStatBlock(m, { compact: true, showName: false }) : '';
+  const sc = body.closest('.panel-scroll');
+  if (sc) sc.scrollTop = 0;   // la scheda nuova si legge dall'inizio
 }
 
 // Idempotente, nessun innerHTML. Va chiamata dopo ogni modifica di state.ui
@@ -74,9 +91,10 @@ export function apply() {
   document.getElementById('btn-menu')?.setAttribute('aria-expanded', String(ui.menuOpen));
   document.getElementById('btn-dice')?.setAttribute('aria-expanded', String(ui.diceOpen));
   const title = document.getElementById('drawer-title');
-  const wanted = DRAWER_TITLES[ui.drawer] ?? '';
+  const wanted = ui.drawer === 'monster' ? (monsterByKey(ui.monsterKey)?.name ?? DRAWER_TITLES.monster) : (DRAWER_TITLES[ui.drawer] ?? '');
   if (title && title.textContent !== wanted) title.textContent = wanted;
   _applyDetailStyle();
+  _renderMonsterPane();
 }
 
 export function set(patch) {
@@ -138,7 +156,7 @@ export function init() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (state.ui.spellbookOpen) return;   // Esc lo gestisce il libro degli incantesimi
+    if (state.ui.spellbookOpen || state.ui.bestiaryOpen) return;   // Esc lo gestisce il libro degli incantesimi o il bestiario
     // Esc mentre si scrive (cronaca, campo azione, iniziativa) non deve far sparire il pannello su cui si sta lavorando
     if (e.target?.matches?.('input, textarea, select, [contenteditable]')) return;
     if (state.ui.menuOpen) set({ menuOpen: false });

@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="styles/ship.css">
   <link rel="stylesheet" href="styles/dice.css">
   <link rel="stylesheet" href="styles/spellbook.css">
+  <link rel="stylesheet" href="styles/bestiary.css">
   <script>
     // Tema prima del primo paint (niente lampo chiaro in tema notte).
     // Duplicato minimo di resolveTheme in src/utils/theme.js: tenere allineati.
@@ -250,6 +251,7 @@
           <div id="master-controls" class="hidden">
             <div class="menu-group">Incontro e mappa (master)</div>
             <button id="btn-open-add-creature" type="button" class="btn btn--ghost menu-item" data-icon="monster"><span class="lbl">Aggiungi creatura</span></button>
+            <button id="btn-open-bestiary" type="button" class="btn btn--ghost menu-item" data-icon="dragon"><span class="lbl">Bestiario</span></button>
             <label class="menu-item menu-select">
               <span class="lbl">Progressione</span>
               <select id="select-progression-mode-live" class="select">
@@ -473,6 +475,12 @@
           <div class="panel-scroll">
             <div id="session-notes-list"></div>
           </div>
+        </div>
+
+        <!-- Scheda mostro (solo master): ridisegnata solo quando cambia state.ui.monsterKey -->
+        <div class="side-pane" data-pane="monster">
+          <div class="panel-scroll"><div id="monster-pane-body"></div></div>
+          <button type="button" id="btn-monster-open-book" class="btn btn--ghost btn--sm monster-pane-link" data-icon="dragon"><span class="lbl">Apri nel bestiario</span></button>
         </div>
 
       </aside>
@@ -763,20 +771,6 @@
     </div>
   </div>
 
-  <!-- ═══════════════════════════════════════════════
-       MODAL — Stat block mostro
-  ═══════════════════════════════════════════════ -->
-  <div id="monster-stat-block-modal" class="veil hidden" role="dialog" aria-modal="true" aria-label="Stat block mostro">
-    <div class="modal-frame" style="max-width:640px;">
-      <div class="ds-heading"><span id="monster-sb-name"></span></div>
-      <div id="monster-sb-body" class="monster-sb-body"></div>
-      <div class="ds-sep"><i></i></div>
-      <div class="row" style="gap:8px;">
-        <button id="btn-monster-add"     class="btn btn--primary grow" data-icon="plus"><span class="lbl">Aggiungi all'incontro</span></button>
-        <button id="btn-monster-sb-close" class="btn grow">Chiudi</button>
-      </div>
-    </div>
-  </div>
 
   <!-- ═══════════════════════════════════════════════
        MODAL — Cronache sessioni (archivio)
@@ -820,6 +814,7 @@
   </div>
 
   <div id="spellbook-modal" class="veil hidden" role="dialog" aria-modal="true" aria-labelledby="spellbook-title"></div>
+  <div id="bestiary-modal" class="veil hidden" role="dialog" aria-modal="true" aria-labelledby="bestiary-title"></div>
 
   <div id="scene-upload-modal" class="veil hidden" role="dialog" aria-modal="true" aria-label="Carica immagine scena">
     <div class="modal-frame">
@@ -915,9 +910,10 @@
           <p class="or-divider">oppure inserisci manualmente:</p>
         </div>
         <div class="monster-api-search" id="monster-api-search" style="position:relative;">
-          <input type="text" id="input-monster-search" class="input" placeholder="Cerca mostro D&D 5e…" autocomplete="off">
+          <input type="text" id="input-monster-search" class="input" placeholder="Cerca nel bestiario 2024…" autocomplete="off">
           <ul id="monster-suggestions" class="api-suggestions hidden"></ul>
         </div>
+        <button type="button" id="btn-creature-browse" class="btn btn--ghost btn--sm" data-icon="dragon"><span class="lbl">Sfoglia il bestiario</span></button>
         <input type="text" id="input-creature-name" class="input" placeholder="Nome creatura" maxlength="50">
         <div class="input-row">
           <input type="number" id="input-creature-hp"         class="input" placeholder="HP" min="1" max="9999">
@@ -931,7 +927,7 @@
           <option value="huge">Enorme (3×3)</option>
           <option value="gargantuan">Mastodontica (4×4)</option>
         </select>
-        <input type="hidden" id="input-creature-api-index" value="">
+        <input type="hidden" id="input-creature-monster-key" value="">
         <div class="ds-sep"><i></i></div>
         <div class="row" style="gap:8px;">
           <button type="submit" class="btn btn--primary grow">+ Aggiungi</button>

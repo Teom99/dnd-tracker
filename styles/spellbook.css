@@ -1,7 +1,7 @@
 /* Libro degli incantesimi: un libro aperto. Copertina in cuoio, due pagine di carta con la rilegatura al
    centro; sul telefono una pagina sola. Solo variabili --c-* / --f-*; il colore della scuola arriva dal
    dato, come --sb-school inline. */
-#spellbook-modal { padding: 24px; z-index: 70; }
+#spellbook-modal, #bestiary-modal { padding: 24px; z-index: 70; }
 
 /* copertina */
 .sb-frame {
@@ -147,6 +147,7 @@
   background: color-mix(in srgb, var(--sb-school) 18%, transparent);
 }
 .sb-chip.is-empty { opacity: .45; }
+.sb-chip[hidden] { display: none; }
 .sb-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--c-rule); border-radius: var(--r); overflow: hidden; }
 .sb-seg button { font-size: 12px; padding: 4px 10px; }
 .sb-fact { display: grid; gap: 8px; margin-top: 6px; }
@@ -264,7 +265,7 @@
 
 /* intermedio: la pagina destra si restringe prima della sinistra */
 @media (max-width: 899px) {
-  #spellbook-modal { padding: 12px; }
+  #spellbook-modal, #bestiary-modal { padding: 12px; }
   .sb-frame { --sb-cover: 10px; --sb-gutter: 24px; }
   .sb-frame::before { inset: 3px; }
   .sb-pages { grid-template-columns: minmax(340px, 380px) minmax(0, 1fr); }
@@ -273,7 +274,7 @@
 
 /* telefono: una pagina sola, bordo di copertina sottile, senza rilegatura */
 @media (max-width: 720px) {
-  #spellbook-modal { padding: 0; }
+  #spellbook-modal, #bestiary-modal { padding: 0; }
   .sb-frame { --sb-cover: 7px; border-radius: 0; border: 0; box-shadow: none; }
   .sb-frame::before { inset: 2px; border-radius: 0; }
   .sb-pages {
@@ -288,7 +289,7 @@
   .sb-title { grid-area: title; min-height: 0; padding: 10px 8px 8px 14px; font-size: 17px; }
   .sb-title svg { width: 20px; height: 20px; }
   .sb-lang { grid-area: lang; margin: 0 4px 0 0; align-self: center; }
-  #sb-close { grid-area: close; align-self: center; margin-right: 6px; }
+  #sb-close, #bx-close { grid-area: close; align-self: center; margin-right: 6px; }
   .sb-search { grid-area: search; margin: 0 14px 8px; }
   .sb-ribbon {
     grid-area: ribbon; position: static; width: auto; min-height: 0; margin: 0 14px 8px; padding: 9px 22px 9px 12px;
