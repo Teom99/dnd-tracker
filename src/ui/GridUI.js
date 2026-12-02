@@ -347,8 +347,8 @@ function _touchGeometry() {
 function _beginGesture(container) {
   const svg = container.querySelector('svg');
   const ctm = svg?.getScreenCTM();
-  if (!svg || !ctm) return;
   _clearPendingTool();
+  if (!svg || !ctm) return;
   _stopPaint();
   _panStart = null;   // un pan a un dito in corso si interrompe
   if (_gesture?.raf) cancelAnimationFrame(_gesture.raf);
@@ -391,6 +391,7 @@ function _bindCellPaint(container) {
   // Primo coordinatore dei puntatori touch: tiene la mappa dei dita e avvia/aggiorna il gesto
   // a due dita. Registrato PRIMA del resto, così gli altri handler vedono già lo stato giusto.
   container.addEventListener('pointerdown', (e) => {
+    _gestureClickUntil = 0;   // un tocco vero dopo un gesto non va scartato
     if (e.pointerType !== 'touch') return;
     _touch.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (_touch.size >= 2) _beginGesture(container);
@@ -409,13 +410,17 @@ function _bindCellPaint(container) {
 
   const touchEnd = (e) => {
     if (e.pointerType !== 'touch' || !_touch.has(e.pointerId)) return;
-    // tocco breve senza spostamento: l'azione dello strumento avviene comunque, al rilascio
-    if (!_gesture && _pendingTool && _pendingTool.id === e.pointerId) _firePendingTool();
+    if (_pendingTool && _pendingTool.id === e.pointerId) {
+      // tocco breve senza spostamento: l'azione dello strumento avviene comunque, al rilascio;
+      // un annullamento (pointercancel) invece scarta l'attesa
+      if (!_gesture && e.type === 'pointerup') _firePendingTool(); else _clearPendingTool();
+    }
     _touch.delete(e.pointerId);
     if (_gesture && _touch.size === 0) _endGesture();
   };
   container.addEventListener('pointerup', touchEnd);
   container.addEventListener('pointercancel', touchEnd);
+  container.addEventListener('lostpointercapture', touchEnd);   // un pointerup perso non lascia voci vecchie
   window.addEventListener('pointerup', touchEnd);
   window.addEventListener('pointercancel', touchEnd);
 
