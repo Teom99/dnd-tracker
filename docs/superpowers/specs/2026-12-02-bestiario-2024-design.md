@@ -99,7 +99,7 @@ Lo script verifica che i mostri siano **331** (codice d'uscita ≠ 0 altrimenti)
 - **"Solo master" è una cortesia d'interfaccia**, come la vita nascosta dei nemici oggi: chi è in sessione può leggere tutto `sessions/{code}` e le schede SRD sono pubbliche. Nessuna regola Firebase nuova, nessun nodo nascosto.
 - **`monsterKey` sta nel nodo del combattente**, come oggi `monsterApiIndex`: il nome che i giocatori vedono è già quello scelto dal master (che può rinominare prima di aggiungere per non svelare il mostro).
 - **Iniziativa tirata in silenzio**: scritta direttamente in `initiative`, senza voce di tiro nel diario né animazione dei dadi; nessuno spareggio speciale (vale l'ordinamento attuale).
-- **Script**: fallisce se i mostri non sono 331 o se compare un `action_type` sconosciuto. Tiri salvezza con competenza = `saving_throws` di open5e (non `saving_throws_all`). `hover` resta un booleano ("fly 60 ft (hover)"). "Spellcasting"/"Multiattack" restano dove li mette open5e (tra le azioni). Lo script si scrive e si esegue **per primo**, così il resto si costruisce sui dati veri.
+- **Script**: fallisce se i mostri non sono 331 o se compare un `action_type` sconosciuto. Tiri salvezza = `saving_throws` di open5e, che li dà tutti e sei col bonus già calcolato (verificato: non distingue le competenze). `hover` resta un booleano ("fly 60 ft (hover)"). "Spellcasting"/"Multiattack" restano dove li mette open5e (tra le azioni). Lo script si scrive e si esegue **per primo**, così il resto si costruisce sui dati veri.
 - **Modulo "Aggiungi creatura"**: `monsterKey` resta se il master modifica nome, HP o iniziativa dopo aver scelto un suggerimento; si sostituisce scegliendo un altro suggerimento e si azzera se il campo di ricerca viene svuotato.
 
 ## Vincoli
