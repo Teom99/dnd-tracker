@@ -19,7 +19,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `styles/grid.css` | Griglia SVG, token, muri, movimento, pannello scena |
 | `styles/ship.css` | Pannello nave, ponti, armi, token equipaggio |
 | `styles/dice.css` | Vassoio dei dadi e palco del lancio (volo, rimbalzi, ombra, critici) |
-| `manifest.webmanifest`, `sw.js`, `icons/` | App installabile (PWA): nome "Combat Tracker", icone dal drago (`icons/icon.svg`; PNG 192/512/maskable/apple-touch generati con Chrome headless), service worker "prima la rete" (vedi "PWA" nelle note operative) |
+| `manifest.webmanifest`, `sw.js`, `icons/` | App installabile (PWA): nome "Combat Tracker", icone dal drago (`icons/icon.svg`; PNG 192/512/maskable/apple-touch generati con Chrome headless; favicon 32/16 ridotte dalla 512), service worker "prima la rete" (vedi "PWA" nelle note operative) |
 | `config.js` | `FIREBASE_CONFIG` — da non committare con dati reali |
 | `app.js` | Entry point: event listeners top-level, `_enterCombatView`, `_startListening`, `_rejoinSession` |
 | `src/utils/state.js` | Singleton `state` con tutto lo stato globale (`db`, `auth`, `session`, `myUid`, `myCombatantId`, `snapshot`, ecc.) |
@@ -193,7 +193,7 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 - Log eventi condivisi e realtime su Firebase (`sessions/{code}/logs`)
 - Log azioni attaccante->bersaglio (es. "A ha colpito B infliggendogli N danni")
 - Cancellazione log condivisa (`session.clearLogs`)
-- Favicon: drago SVG inline (da `src/ui/icons.js`, stesso tracciato dell'icona `dragon`)
+- Favicon: la stessa icona del manifest (drago su carta) in PNG, `icons/favicon-32.png`/`favicon-16.png` (ridotte da `icon-512.png` con `sips`) + `icon-192.png`; niente favicon SVG inline: Safari non lo legge e mostrava una lettera al posto del drago nei segnalibri
 - Slot incantesimo con counter numerico +/− e max editabile inline; scritture atomiche con `runTransaction`
 - Campo `spellBonusModifier` per modificatore extra su CD e bonus attacco magia
 - Refactor struttura progetto: `app.js` ridotto, stato in `src/state.js`, logica in moduli separati
