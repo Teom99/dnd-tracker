@@ -1052,7 +1052,6 @@ export function renderPlayerDock(combatant, isActive, progressionData = {}, deat
   const isKO   = c.hpCurrent === 0;
   const tempHp = num(c.tempHp);
   const conditions = c.conditions ? Object.keys(c.conditions) : [];
-  const cardMonsterKey = state.session?.isMaster && c.type === 'creature' ? legacyMonsterKey(c, monsterKeys()) : null;
   const condChips  = conditions.map(cond => {
     const meta = CONDITIONS.find(x => x.name === cond);
     return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${escapeHtml(cond)}</span>`;
@@ -1134,6 +1133,7 @@ export function renderMasterDock(combatant) {
   }
 
   const c     = combatant;
+  const cardMonsterKey = state.session?.isMaster && c.type === 'creature' ? legacyMonsterKey(c, monsterKeys()) : null;
   const isKO  = c.hpCurrent === 0;
   const tempHp = num(c.tempHp);
   const conditions = c.conditions ? Object.keys(c.conditions) : [];
