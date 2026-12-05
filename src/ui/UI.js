@@ -649,11 +649,11 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
     ].filter(Boolean).join(' · ');
 
     const portraitIcon     = isCreature ? icon('monster', { size: 20 }) : isPet ? icon('paw', { size: 20 }) : escapeHtml((c.name || '?').trim().charAt(0).toUpperCase());
-    const canUploadAvatar  = canEdit && c.charId;
+    const canUploadAvatar  = canEdit && (c.charId || c.type === 'creature');
     const rawThumb         = c.avatarThumb;
     const avatarSrc        = safeImageUrl(rawThumb);
     const portraitContent  = avatarSrc ? `<img src="${escapeHtml(avatarSrc)}" class="fc-avatar" alt="">` : portraitIcon;
-    const uploadAttrs      = canUploadAvatar ? ` data-action="upload-avatar" data-id="${attr(c.id)}" data-char-id="${attr(c.charId)}" data-owner-uid="${attr(c.ownerUid)}"` : '';
+    const uploadAttrs      = canUploadAvatar ? ` data-action="upload-avatar" data-id="${attr(c.id)}" data-char-id="${attr(c.charId || '')}" data-owner-uid="${attr(c.ownerUid || '')}"` : '';
     const uploadClass      = canUploadAvatar ? ' fc-portrait--upload' : '';
 
     const portraitHtml  = c.type === 'player'
@@ -844,7 +844,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
     if (action === 'upload-avatar') {
       const charId   = btn.dataset.charId;
       const ownerUid = btn.dataset.ownerUid;
-      if (charId && ownerUid) callbacks.onUploadAvatar?.(id, charId, ownerUid);
+      callbacks.onUploadAvatar?.(id, charId || null, ownerUid || null);
       return;
     }
     if (action === 'toggle-target') {

@@ -3,6 +3,7 @@ import * as UI           from '../ui/UI.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
 import { CharacterSheet } from '../data/CharacterSheet.js';
 import { state }          from '../utils/state.js';
+import { resizeToBase64 } from '../utils/imageUtils.js';
 import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn } from './core.js';
 import { askConfirm } from '../ui/dialogs.js';
 import * as SpellBookUI from '../ui/SpellBookUI.js';
@@ -397,6 +398,11 @@ function _makeCallbacks() {
         if (!file) return;
         input.value = '';
         try {
+          if (!(charId && ownerUid)) {
+            // creatura senza scheda in libreria: il ritratto vive solo sul combattente
+            await state.combatantManager.setAvatarThumb(combatantId, await resizeToBase64(file, 72));
+            return;
+          }
           const isOwn = charId === state.myCurrentCharId && ownerUid === state.myUid;
           const sheet = (isOwn && state.sheet) ? state.sheet : new CharacterSheet(state.db, ownerUid, charId);
           const { thumb } = await sheet.uploadAvatar(file);

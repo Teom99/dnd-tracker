@@ -18,6 +18,7 @@ export const state = {
   selectedJoinCharId:     null,
   libFilter:              'all',   // filtro della libreria in home (solo locale)
   selectedCreatureCharId: null,
+  selectedCreatureAvatar: null, // miniatura (data:image) della creatura scelta in libreria
   sheetReturnView:        'view-combat',
   selectedGridTokenId:    null,
   selectedDockId:         null,

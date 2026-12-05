@@ -380,9 +380,12 @@ document.getElementById('form-add-creature').addEventListener('submit', async (e
     const picked = await loadMonsterData().then(() => allMonsters().find((m) => m.key === monsterKey)).catch(() => null);
     if (picked) speed = feetToMeters(maxSpeedFeet(picked.speed));
   }
-  await state.combatantManager.add(name, initiative, hp, 'creature', state.myUid, charId, ac, monsterKey, size, speed);
+  const avatar = state.selectedCreatureAvatar ?? null;
+  const newKey = await state.combatantManager.add(name, initiative, hp, 'creature', state.myUid, charId, ac, monsterKey, size, speed);
+  if (avatar && newKey) await state.combatantManager.setAvatarThumb(newKey, avatar);
   document.getElementById('input-creature-monster-key').value = '';
   state.selectedCreatureCharId = null;
+  state.selectedCreatureAvatar = null;
   document.querySelectorAll('#creature-library-list .char-pick-btn').forEach(b => b.classList.remove('selected'));
   e.target.reset();
   _closeAddCreatureModal();

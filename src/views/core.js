@@ -56,6 +56,7 @@ export function exitToHome(errorMessage) {
   state.lastHpAction           = null;
   refreshUndoHpButton();
   state.selectedCreatureCharId = null;
+  state.selectedCreatureAvatar = null;
   state.sheetReturnView        = 'view-combat';
   state.selectedGridTokenId    = null;
   // Stato locale che prima sopravviveva all'uscita e si portava dietro nella

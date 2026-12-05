@@ -256,6 +256,8 @@ export async function populateCreaturePicker() {
     const btn = e.target.closest('.char-pick-btn');
     if (!btn) return;
     state.selectedCreatureCharId = btn.dataset.id;
+    const thumb = chars[btn.dataset.id]?.avatarThumb;
+    state.selectedCreatureAvatar = (typeof thumb === 'string' && thumb.startsWith('data:image/')) ? thumb : null;
     document.getElementById('input-creature-name').value = btn.dataset.name;
     list.querySelectorAll('.char-pick-btn').forEach(b => b.classList.remove('selected'));
     btn.classList.add('selected');
