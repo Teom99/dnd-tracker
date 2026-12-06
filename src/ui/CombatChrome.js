@@ -25,7 +25,7 @@ function _applyDetailStyle() {
     : '';
 }
 
-const DEFAULT_UI = () => ({ tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheet: 'closed', diceOpen: false, spellbookOpen: false, bestiaryOpen: false, notesOpen: false, monsterKey: null });
+const DEFAULT_UI = () => ({ tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheet: 'closed', diceOpen: false, spellbookOpen: false, bestiaryOpen: false, notesOpen: false, monsterKey: null, barOpen: false, barTab: 'all' });
 
 // <el data-icon="nome" [data-icon-size="24"]> → SVG inserito in testa al contenuto
 export function hydrateIcons(root = document) {
@@ -67,6 +67,7 @@ export function apply() {
   v.dataset.drawer = ui.drawer ?? '';
   v.dataset.spells = ui.spellsOpen ? 'open' : '';
   v.dataset.more = ui.moreOpen ? 'open' : '';
+  v.dataset.bar = ui.barOpen ? 'open' : '';
   v.dataset.notes = ui.notesOpen ? 'open' : '';
   v.dataset.dice = ui.diceOpen ? 'open' : '';
   v.dataset.initSheet = ui.initSheet;
@@ -139,6 +140,8 @@ export function init() {
     // Note personali: il bottone del dock le alterna, la X e il clic fuori le chiudono
     if (inPath(e, '#btn-notes-close')) { set({ notesOpen: false }); return; }
     if (state.ui.notesOpen && !inPath(e, '#notes-pop, [data-action="dock-notes"]')) set({ notesOpen: false });
+    // Barra azioni (telefono: popover): il bottone "Azioni" del dock la alterna (_onDockClick), il clic fuori la chiude
+    if (state.ui.barOpen && !inPath(e, '#action-bar, [data-action="dock-bar"]')) set({ barOpen: false });
     // "Altro" del dock (telefono): stesso comportamento del popover incantesimi
     if (state.ui.moreOpen && !inPath(e, '#dock-more, [data-action="dock-more"]')) set({ moreOpen: false });
     // Vassoio dei dadi: il bottone in topbar lo alterna, la X e il clic fuori lo chiudono
