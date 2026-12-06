@@ -1096,3 +1096,62 @@ body.is-master .fight-card { cursor: pointer; }
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) {
   #panel-init, .turn-pill-chev { transition: none; }
 }
+
+
+/* ═══════════════════════════════════════════
+   BARRA AZIONI — sopra il dock (telefono: popover)
+═══════════════════════════════════════════ */
+.action-bar { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; padding: 8px 14px 6px; border-top: 1px solid var(--c-rule); background: var(--c-paper) var(--paper-grain); }
+.action-bar[hidden] { display: none; }
+.dock-res, .dock-bar-btn { display: none; }
+.bar-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.bar-res { display: flex; gap: 6px; }
+.bar-slots { display: flex; gap: 12px; flex-wrap: wrap; }
+.bar-lv { display: inline-flex; align-items: center; gap: 7px; }
+.bar-lv-n { font: 600 12px var(--f-display); color: var(--c-mute); min-width: 1.4em; }
+.bar-tabs { display: flex; gap: 4px; margin-left: auto; }
+.bar-tab { min-height: 30px; padding: 2px 10px; font: 600 13px var(--f-body); color: var(--c-mute); background: transparent; border: 1px solid transparent; border-radius: var(--r); cursor: pointer; }
+.bar-tab.on { color: var(--c-heading); border-color: var(--c-rule); background: var(--c-paper-hi); }
+.bar-fold .ico { transition: transform .2s ease; }
+.bar-fold[aria-expanded="true"] .ico { transform: rotate(90deg); }
+.bar-fold[aria-expanded="false"] .ico { transform: rotate(-90deg); }
+.action-bar.is-collapsed .bar-tabs, .action-bar.is-collapsed .bar-tiles { display: none; }
+.action-bar.is-collapsed .bar-fold { margin-left: auto; }
+
+/* risorsa: forma e colore propri; piena = disponibile, vuota = usata */
+.res { --rc: var(--c-mute); display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; color: var(--rc); background: var(--c-paper-hi); border: 1px solid var(--c-rule); border-radius: var(--r); cursor: pointer; transition: box-shadow .12s; }
+.res[data-cost="action"], .tile-cost[data-cost="action"] { --rc: var(--c-act); }
+.res[data-cost="bonus"], .tile-cost[data-cost="bonus"] { --rc: var(--c-bonus); }
+.res[data-cost="reaction"], .tile-cost[data-cost="reaction"] { --rc: var(--c-react); }
+.shp { fill: currentColor; stroke: currentColor; stroke-width: 2; }
+.res.spent .shp { fill: none; }
+.res.spent { opacity: .7; }
+.res:focus-visible, .tile:focus-visible, .bar-tab:focus-visible { outline: 2px solid var(--c-heading); outline-offset: 2px; }
+/* passando su un riquadro si accende la risorsa che costa */
+.action-bar:has(.tile[data-cost="action"]:hover) .res[data-cost="action"],
+.action-bar:has(.tile[data-cost="bonus"]:hover) .res[data-cost="bonus"],
+.action-bar:has(.tile[data-cost="reaction"]:hover) .res[data-cost="reaction"] { box-shadow: 0 0 0 2px var(--rc); }
+
+.bar-tiles { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.tile { --rc: var(--c-mute); position: relative; flex: none; display: inline-flex; align-items: center; gap: 7px; max-width: 220px; min-height: 40px; padding: 4px 10px; font: 600 14px var(--f-body); color: var(--c-text); background: var(--c-paper-hi); border: 1px solid var(--c-rule); border-bottom: 3px solid var(--rc); border-radius: var(--r); cursor: pointer; }
+.tile[data-cost="action"] { --rc: var(--c-act); }
+.tile[data-cost="bonus"] { --rc: var(--c-bonus); }
+.tile[data-cost="reaction"] { --rc: var(--c-react); }
+.tile:hover { background: var(--c-paper-lo); }
+.tile.spent { opacity: .5; }
+.tile.active { border-color: var(--c-gold); background: var(--c-paper-lo); box-shadow: inset 0 0 0 1px var(--c-gold); }
+.tile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-cost { display: inline-flex; color: var(--rc); }
+.tile-lv, .tile-lg { font: 600 11px var(--f-display); color: var(--c-mute); letter-spacing: .04em; }
+
+@media (max-width: 760px) {
+  .dock-bar-btn { display: inline-flex; }
+  .my-dock .dock-res { display: flex; gap: 6px; grid-column: 1 / -1; }
+  .my-dock .dock-res .res { flex: 1; width: auto; }
+  .action-bar { display: none; position: fixed; z-index: 56; left: 10px; right: 10px; bottom: calc(var(--dock-h, 0px) + 59px + 8px); max-height: 60vh; padding: 10px 12px; border: 1px solid var(--c-rule); border-radius: var(--r); box-shadow: 0 10px 28px var(--c-shadow); }
+  #view-combat[data-bar="open"] .action-bar:not([hidden]) { display: flex; }
+  .action-bar .bar-res, .action-bar .bar-fold { display: none; }   /* le risorse sono già nel dock */
+  .bar-tabs { margin-left: 0; flex-wrap: wrap; }
+  .bar-tiles { flex-wrap: wrap; overflow-y: auto; }
+  .tile { max-width: 100%; }
+}

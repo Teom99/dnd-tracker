@@ -26,6 +26,24 @@ export function applyFields(current, fields) {
   return Object.assign(current, fields);
 }
 
+// Alterna una risorsa del turno (azione, azione bonus, reazione): `economy/{chiave}: true` = usata.
+// Nodo assente → nulla (come applyFields); chiave non valida → transazione annullata.
+export function applyEconomyToggle(current, key) {
+  if (current == null) return current;
+  if (!['action', 'bonus', 'reaction'].includes(key)) return undefined;
+  const economy = { ...(current.economy || {}) };
+  if (economy[key]) delete economy[key]; else economy[key] = true;
+  if (Object.keys(economy).length) current.economy = economy; else delete current.economy;
+  return current;
+}
+
+// All'inizio del turno di chi lo prende le risorse tornano disponibili (la reazione anche).
+// Non lo fa "Turno precedente": tornare indietro corregge, non deve cancellare ciò che è stato segnato.
+function startTurn(session, id) {
+  if (id && session.combatants?.[id]) delete session.combatants[id].economy;
+  return session;
+}
+
 // Updater della transazione "Fine turno". `expectedTurnId` è il turno che chi clicca vedeva: se nel frattempo è
 // già cambiato (doppio clic, due client) la transazione si annulla restituendo undefined, invece di avanzare di due.
 // Con expectedTurnId === undefined si avanza comunque (compatibilità).
@@ -36,12 +54,12 @@ export function applyNextTurn(session, aliveIds, expectedTurnId) {
   const currentIndex = aliveIds.indexOf(currentId);
   if (currentIndex === -1) {
     session.currentTurnId = aliveIds[0];
-    return session;
+    return startTurn(session, aliveIds[0]);
   }
   const nextIndex = (currentIndex + 1) % aliveIds.length;
   if (nextIndex === 0) session.round = (session.round ?? 1) + 1;
   session.currentTurnId = aliveIds[nextIndex];
-  return session;
+  return startTurn(session, aliveIds[nextIndex]);
 }
 
 // Updater della transazione "Turno precedente", speculare ad applyNextTurn: dal primo dell'ordine si torna
@@ -75,7 +93,7 @@ export function applyJumpTurn(session, aliveIds, targetId, expectedTurnId) {
   if (!targetId || currentId === targetId || !aliveIds.includes(targetId)) return undefined;
   session.currentTurnId = targetId;
   if (session.round == null) session.round = 1;
-  return session;
+  return startTurn(session, targetId);
 }
 
 // Danno (delta < 0) o cura (delta > 0): il danno consuma prima gli HP temporanei, la cura

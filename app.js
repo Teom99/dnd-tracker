@@ -26,6 +26,7 @@ import { askConfirm, askText, askChoice } from './src/ui/dialogs.js';
 import * as CombatChrome from './src/ui/CombatChrome.js';
 import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
+import * as ActionBarUI from './src/ui/ActionBarUI.js';
 import * as DiceUI from './src/ui/DiceUI.js';
 import * as SpellBookUI from './src/ui/SpellBookUI.js';
 import * as BestiaryUI from './src/ui/BestiaryUI.js';
@@ -422,17 +423,19 @@ function _onDockClick(e) {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
   const action = btn.dataset.action;
-  if (action === 'dock-more') { CombatChrome.set({ moreOpen: !state.ui.moreOpen, spellsOpen: false }); return; }
+  if (action === 'dock-more') { CombatChrome.set({ moreOpen: !state.ui.moreOpen, spellsOpen: false, barOpen: false }); return; }
+  if (action === 'dock-bar') { CombatChrome.set({ barOpen: !state.ui.barOpen, moreOpen: false, spellsOpen: false }); return; }
   if (btn.closest('#dock-more')) CombatChrome.set({ moreOpen: false });
   const cb = makeCallbacks();
   // Per il master il soggetto del dock è la creatura/PG selezionato da carte o iniziativa; per il player è il proprio combattente
   const subjectId = state.session?.isMaster ? state.selectedDockId : state.myCombatantId;
   if (!subjectId) return;
   if (action === 'dock-conditions') { cb.onOpenConditions?.(subjectId); return; }
+  if (action === 'dock-res') { cb.onToggleEconomy?.(subjectId, btn.dataset.cost); return; }
   if (action === 'dock-spells') {
     const open = !state.ui.spellsOpen;
     if (open) UI.renderSpellsPopover(state.sheet ? (state.sheetData || {}) : null);
-    CombatChrome.set({ spellsOpen: open });
+    CombatChrome.set({ spellsOpen: open, barOpen: false });
     return;
   }
   if (action === 'view-stat-block') {
@@ -459,6 +462,20 @@ function _onDockClick(e) {
 document.getElementById('my-dock')?.addEventListener('click', _onDockClick);
 document.getElementById('dock-more')?.addEventListener('click', _onDockClick);
 
+// Rombo di slot (popover Incantesimi e barra azioni): rombo pieno = libero → lo uso
+function _toggleSlot(dia) {
+  const lvl  = dia.dataset.slotLevel;
+  const slot = state.sheetData?.spellSlots?.[lvl] || {};
+  const max  = slot.max ?? 0, used = slot.used ?? 0;
+  const next = dia.classList.contains('free') ? used + 1 : used - 1;
+  state.sheet?.setSpellSlotsUsed(lvl, Math.max(0, Math.min(max, next)));
+}
+ActionBarUI.init({
+  onToggleEconomy: (id, key) => makeCallbacks().onToggleEconomy?.(id, key),
+  onSetAction:     (id, text) => makeCallbacks().onSetAction?.(id, text),
+  onToggleSlot:    _toggleSlot,
+});
+
 // Popover incantesimi: i rombi degli slot (stessa scrittura della scheda) e i comandi del popover
 document.getElementById('spells-pop')?.addEventListener('click', (e) => {
   // composedPath: il popover si ridisegna a ogni snapshot, il bersaglio del clic può essere già staccato
@@ -470,14 +487,7 @@ document.getElementById('spells-pop')?.addEventListener('click', (e) => {
     return null;
   };
   const dia = hit('[data-slot-level]');
-  if (dia) {
-    const lvl  = dia.dataset.slotLevel;
-    const slot = state.sheetData?.spellSlots?.[lvl] || {};
-    const max  = slot.max ?? 0, used = slot.used ?? 0;
-    const next = dia.classList.contains('free') ? used + 1 : used - 1;   // rombo pieno = libero → lo uso
-    state.sheet?.setSpellSlotsUsed(lvl, Math.max(0, Math.min(max, next)));
-    return;
-  }
+  if (dia) { _toggleSlot(dia); return; }
   const link = hit('[data-spell-key]');
   if (link) {
     CombatChrome.set({ spellsOpen: false });
@@ -495,6 +505,7 @@ function _refreshMasterDock() {
   const id  = state.selectedDockId;
   const raw = id ? state.snapshot?.combatants?.[id] : null;
   UI.renderMasterDock(raw ? { ...raw, id } : null);
+  ActionBarUI.render();
 }
 
 // Imposta il soggetto del dock (indipendente dalla selezione/movimento griglia)
@@ -873,7 +884,7 @@ document.getElementById('btn-open-spellbook').addEventListener('click', () => Sp
 document.getElementById('btn-sheet-spellbook')?.addEventListener('click', () => SpellBookUI.open({ from: 'sheet' }));
 document.addEventListener('dnd:open-spell', (e) => { if (e.detail?.key) SpellBookUI.open({ spellKey: e.detail.key, from: e.detail.from }); });
 // Il JSON del libro è arrivato: i nomi di scheda e dock diventano link
-document.addEventListener('dnd:spells-loaded', () => refreshSpellLinks());
+document.addEventListener('dnd:spells-loaded', () => { refreshSpellLinks(); ActionBarUI.render(); });
 document.getElementById('btn-view-scene').addEventListener('click', UI.openSceneLocally);
 document.getElementById('scene-modal').addEventListener('click', (e) => { if (e.target.id === 'scene-modal') UI.closeSceneLocally(); });
 document.addEventListener('keydown', (e) => {
@@ -1551,7 +1562,7 @@ function _renderMyDock() {
   if (!data) return;
   refreshMyTurnButton();
   if (state.session.isMaster) { _refreshMasterDock(); return; }
-  if (!state.myCombatantId) { UI.renderPlayerDock(null, false); return; }
+  if (!state.myCombatantId) { UI.renderPlayerDock(null, false); ActionBarUI.render(); return; }
   const progressionData = {
     mode:           data.progressionMode ?? 'xp',
     xp:             data.xp ?? {},
@@ -1560,6 +1571,7 @@ function _renderMyDock() {
   const myRaw = data.combatants?.[state.myCombatantId];
   const myC   = myRaw ? { ...myRaw, id: state.myCombatantId } : null;
   UI.renderPlayerDock(myC, state.myCombatantId === data.currentTurnId, progressionData, state.sheetData?.deathSaves ?? null);
+  ActionBarUI.render();
 }
 // Dalla scheda (src/views/sheet.js): ridisegna dock e riga dell'iniziativa con i dati nuovi
 document.addEventListener('dnd:sheet-changed', () => {
@@ -1589,9 +1601,11 @@ function _renderCombatLists() {
 }
 
 let _lastCustomSpellsJson = null;   // ultimo customSpells visto dal listener di sessione
+let _lastTurnId;                    // turno dello snapshot precedente (undefined = nessuno ancora visto)
 
 function _startListening() {
   _lastCustomSpellsJson = null;
+  _lastTurnId = undefined;
   // Stacca sempre prima di riattaccare: questa funzione è raggiungibile da
   // quattro punti (crea / entra / rientra dalla lista / restore all'avvio) e
   // senza questo ogni passaggio lasciava attivo il listener precedente.
@@ -1611,6 +1625,13 @@ function _startListening() {
     const data = snap.val();
     if (!data) return;
     state.snapshot = data;
+
+    // Il dock del master segue il turno quando tocca a una creatura (solo stato locale). Si confronta col turno
+    // precedente: una selezione fatta a mano durante il turno resta; al primo snapshot solo se non c'è selezione.
+    if (state.session.isMaster && data.currentTurnId && data.currentTurnId !== _lastTurnId
+        && data.combatants?.[data.currentTurnId]?.type === 'creature'
+        && (_lastTurnId !== undefined || !state.selectedDockId)) state.selectedDockId = data.currentTurnId;
+    _lastTurnId = data.currentTurnId;
 
     // Incantesimi aggiunti (condivisi nella sessione): unica reazione del libro a questo listener.
     // Il libro si ridisegna solo se il sottoalbero è davvero cambiato.

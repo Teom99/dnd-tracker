@@ -489,6 +489,8 @@
     </div>
 
     <!-- Dock personaggio (solo player, non master) -->
+    <!-- Barra azioni: fuori da #my-dock, così il rebuild del dock non la tocca (scritta da src/ui/ActionBarUI.js) -->
+    <div id="action-bar" class="action-bar" role="region" aria-label="Azioni del turno" hidden></div>
     <footer id="my-dock" class="my-dock"></footer>
     <div id="sheet-dim" class="sheet-dim"></div>
     <!-- "Altro" del dock (telefono): le azioni meno frequenti -->
