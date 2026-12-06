@@ -1,5 +1,4 @@
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
-import { resourcesHtml } from './ActionBarUI.js';
 import { combatantView, healthHintKey, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { icon } from './icons.js';
 import * as ActionPicker from './ActionPicker.js';
@@ -1113,9 +1112,7 @@ export function renderPlayerDock(combatant, isActive, progressionData = {}, deat
       </div>` : (conditions.length ? `<div class="dock-conds">${condChips}</div>` : '')}
     </div>
     <div class="dock-stat">${dockAc !== null ? `<b>${dockAc}</b><span>CA</span>` : ''}</div>
-    ${isKO ? '' : `<div class="dock-res">${resourcesHtml(c.economy, 'data-action="dock-res"')}</div>`}
     <div class="dock-actions">
-      ${isKO ? '' : `<button class="btn btn--sm dock-bar-btn" data-action="dock-bar" aria-haspopup="true">${icon('d20')}<span class="lbl">Azioni</span></button>`}
       ${isActive ? `<button class="btn btn--sm" data-action="dock-attack">${icon('sword')}<span class="lbl">Attacca</span></button>` : ''}
       ${isActive ? `<button class="btn btn--sm" data-action="dock-heal">${icon('heal')}<span class="lbl">Cura</span></button>` : ''}
       <button class="btn btn--sm dock-extra" data-action="dock-spells" aria-haspopup="dialog">${icon('spellbook')}<span class="lbl">Incantesimi</span></button>
@@ -1138,7 +1135,6 @@ export function renderMasterDock(combatant) {
   const c     = combatant;
   const cardMonsterKey = state.session?.isMaster && c.type === 'creature' ? legacyMonsterKey(c, monsterKeys()) : null;
   const isKO  = c.hpCurrent === 0;
-  const hasBar = c.type === 'creature' && !isKO;   // la barra del master è solo delle creature
   const tempHp = num(c.tempHp);
   const conditions = c.conditions ? Object.keys(c.conditions) : [];
   const condChips  = conditions.map(cond => {
@@ -1172,9 +1168,7 @@ export function renderMasterDock(combatant) {
       ${conditions.length ? `<div class="dock-conds">${condChips}</div>` : ''}
     </div>
     <div class="dock-stat">${c.armorClass ? `<b>${num(c.armorClass)}</b><span>CA</span>` : ''}</div>
-    ${hasBar ? `<div class="dock-res">${resourcesHtml(c.economy, 'data-action="dock-res"')}</div>` : ''}
     <div class="dock-actions">
-      ${hasBar ? `<button class="btn btn--sm dock-bar-btn" data-action="dock-bar" aria-haspopup="true">${icon('d20')}<span class="lbl">Azioni</span></button>` : ''}
       <button class="btn btn--sm" data-action="dock-attack">${icon('sword')}<span class="lbl">Attacca</span></button>
       <button class="btn btn--sm" data-action="dock-heal">${icon('heal')}<span class="lbl">Cura</span></button>
       <button class="btn btn--sm" data-action="dock-conditions">${icon('star')}<span class="lbl">Condizioni</span></button>

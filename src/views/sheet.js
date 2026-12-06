@@ -347,7 +347,6 @@ function _makeCallbacks() {
     onInitiativeChange: (id, val)                         => state.combatantManager.setInitiative(id, val),
     onOpenConditions:   (id)                              => openConditionModal(id, state.snapshot.combatants?.[id]?.conditions),
     onSetAction:        (id, text)                        => state.combatantManager.setAction(id, text),
-    onToggleEconomy:    (id, key)                         => state.combatantManager.toggleEconomy(id, key),
     // Un'applicazione = uno o più bersagli con la stessa quantità; diventa l'ultima azione annullabile.
     onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null } = {}) => {
       const actor  = state.snapshot.combatants?.[sourceId]?.name ?? 'Qualcuno';

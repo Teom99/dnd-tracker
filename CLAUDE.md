@@ -39,8 +39,6 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/logic/sheetView.js` | Logica pura della scheda: `XP_THRESHOLDS`, `xpProgress`, `levelUpReady`, `sheetSubtitle`, `effectiveXp`, `xpSyncAction`, schede (`SHEET_TABS`, `readSheetTab`/`saveSheetTab`) — test in `test/sheetView.html` |
 | `src/logic/conditionLog.js` | Voce del diario per una condizione (pura): `conditionLogMessage` ("Lyra ha messo Prono a Orco", "… a sé"), `splitOnCondition` (dove colorare il nome) — test in `test/conditionLog.html` |
 | `src/logic/actionLink.js` | Azione dichiarata ↔ scheda (pura): `attackNumbers` (formula unica di scheda ed export), `actionOptions`, `matchAction`, `slotChoices`, `applySlotUse`, `spellDetail`, `attackDetail`, `foldText`, `pickerGroups` (gruppi e filtro del selettore) — test in `test/actionLink.html` |
-| `src/logic/actionBar.js` | Barra azioni (pura): `COMMON_ACTIONS`, `playerTiles`, `monsterTiles`, `tileSpent`, `filterTiles`, `barModel`/`barSignature` — test in `test/actionBar.html` |
-| `src/ui/ActionBarUI.js` | `#action-bar` (statica in index.html, fuori da `#my-dock`): `render` (solo se la firma cambia), `init`, `reset`, `resourcesHtml` (le tre risorse, usate anche dal dock del telefono) |
 | `src/ui/ActionPicker.js` | Selettore dell'azione (combobox a mano, niente `<datalist>`): `attach`, `reattach`, `refresh`, `close`, `openKey` |
 | `test/run.sh` | Esegue le pagine di test in Chrome headless (senza argomenti: tutte tranne componenti), con un profilo temporaneo pulito a ogni lancio: col profilo predefinito Chrome teneva in cache moduli vecchi e dava "modulo non caricato" a intermittenza |
 | `src/logic/LevelUp.js` | Logica XP/milestone, calcolo livello, feature di classe disponibili |
@@ -77,7 +75,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/utils/monsterData.js` | Cache condivisa di `data/monsters-2024.json`: `loadMonsterData`, `monsterByKey`, `monsterKeys`, `allMonsters`; emette `dnd:monsters-loaded` |
 | `src/ui/MonsterSheet.js` | `renderStatBlock(m, {compact, showName})`: scheda del mostro (testi sempre in escape) |
 | `src/ui/BestiaryUI.js` | Finestra Bestiario (`open({monsterKey})`, `close`, `init`) e riquadro "Aggiungi allo scontro" |
-| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `areas`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook`, `sheetImport`, `bestiary`, `touchGestures`, `actionBar` + campionario `componenti.html`; servire con `python3 -m http.server` |
+| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `areas`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook`, `sheetImport`, `bestiary`, `touchGestures` + campionario `componenti.html`; servire con `python3 -m http.server` |
 | `src/utils/xlsx.js` | `readXlsx(arrayBuffer)` — lettore .xlsx senza librerie (indice dello zip + `DecompressionStream`), valori salvati delle formule, celle unite |
 | `src/logic/sheetImport.js` | Import da Excel, puro: `parseCharacterSheet` (per etichette, non celle fisse), `buildImportUpdate` (`IMPORT_FIELDS`), `importSummary` — test in `test/sheetImport.html` sul file vero `docs/examples/DND_SCHEDA_THEOMIR.xlsx` |
 | `src/utils/xlsxWrite.js` | `writeXlsx(sheet)` — scrittore .xlsx senza librerie (zip senza compressione + CRC32, testi inline, 5 stili); serve `sheetFormatPr defaultRowHeight` o Numbers/Quick Look disegnano righe alte zero |
@@ -99,7 +97,6 @@ sessions/{code}/
   shipEnabled                              (nave attiva in questa campagna; assente = attiva, le sessioni nuove nascono con false)
   gridConfig/  cols, rows                  (dimensioni decise dal master, default 20x20)
   combatants/{id}/  name, type (player|creature), initiative, hpMax, hpCurrent, hpPending (true finché la scheda non ha dato l'HP max),
-                    economy/{action|bonus|reaction}: true (risorse del turno usate; azzerato per chi prende il turno da `applyNextTurn`/`applyJumpTurn`, mai da `applyPrevTurn`),
                     conditions/{name: true}, ownerUid, charId, armorClass,
                     currentAction, showHealthHint, inspiration (bool),
                     size (tiny|small|medium|large|huge|gargantuan),
@@ -253,8 +250,6 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 
 - Bestiario 2024: finestra a libro aperto con 331 mostri SRD (filtri GS/tipo), "Aggiungi allo scontro" con quantità, nome e HP modificabili, "Aggiungi creatura" sul bestiario, scheda mostro nel pannello laterale accanto alla mappa (solo master); via i mostri 2014 e il vecchio modal
 
-- Barra azioni stile BG3, tappa 1: `#action-bar` sopra il dock con le tre risorse del turno (azione, azione bonus, reazione: forma e colore propri, `--c-act/--c-bonus/--c-react`), slot a rombi e riquadri (attacchi, trucchetti, incantesimi preparati, azioni comuni); clic su un riquadro = dichiara l'azione (`currentAction`), le risorse si segnano a mano; il master ha la barra della creatura selezionata (azioni dal bestiario) e il dock segue il turno quando tocca a una creatura; vedi "Barra azioni"
-
 ### Bug noti non ancora risolti
 Nessuno al momento.
 
@@ -273,17 +268,6 @@ Nessuno al momento.
 - **Dock**: `_renderMyDock()` in `app.js`; si ridisegna a ogni snapshot di sessione **e** a ogni cambio della scheda (i tiri salvezza contro la morte stanno nella scheda).
 - **Visibilità**: una sola fonte, `combatantView` in `src/logic/visibility.js` (ha test). Dei nemici i giocatori non vedono vita né CA a meno che il master non attivi "Mostra HP" / "Mostra CA". Le **condizioni** le modifica chiunque, su qualunque combattente e in qualunque turno (`canEditConditions`, bottone "Condizioni" nel dettaglio); ispirazione, HP e il resto restano a proprietario/master (`canEdit`).
 - **Transazioni sul combattente avviate dalla scheda** usano `{ applyLocally: false }` (`NO_OPTIMISTIC` in `Combatant.js`): senza, la prima esecuzione su un nodo non ancora in cache applicava un `null` locale e i listener vedevano "combattente rimosso" (il rientro tornava alla home).
-
-## Barra azioni
-
-- **Ricorda, non blocca**: una risorsa usata o un incantesimo senza slot liberi spengono il riquadro (`tileSpent`), che resta cliccabile. Nessun consumo automatico (slot e risorse si segnano a mano; il clic che consuma è per una tappa successiva).
-- **Dati**: `combatants/{id}/economy` (vedi modello dati), scritto da `Combatant.toggleEconomy` (transazione `NO_OPTIMISTIC`, updater puro `applyEconomyToggle`). Leggibile da tutti; il master non vede le risorse dei giocatori perché la sua interfaccia non le mostra (la barra del master è solo delle creature).
-- **Chi ha la barra** (`_context` in `ActionBarUI.js`): il giocatore col proprio personaggio in piedi (riquadri dalla scheda solo se è quella giusta, `sheetMatchesCombatant`; altrimenti solo azioni comuni); il master con una creatura selezionata in piedi (riquadri da `monsterByKey`, più le comuni). KO o nessun soggetto: nessuna barra.
-- **Costo**: attacchi = azione; incantesimi e trucchetti da `castType` del libro (`other` o record non ancora caricato = nessuna risorsa); mostro: `actions`/`bonusActions`/`reactions`, le leggendarie senza risorsa.
-- **Ridisegno**: `ActionBarUI.render()` a ogni snapshot e a ogni cambio scheda, ma riscrive `#action-bar` solo se `barSignature(barModel(...))` cambia, conservando `scrollLeft` e focus (`withPreservedFocus`). Ripiegatura desktop in `localStorage['dnd-bar-collapsed']`; scheda attiva in `state.ui.barTab`.
-- **Telefono**: la barra è un popover (`state.ui.barOpen` → `#view-combat[data-bar]`, bottone "Azioni" `dock-bar`, chiude il foglio dell'iniziativa via `sheetAfterPatch`); le tre risorse stanno nel dock (`.dock-res`, `data-action="dock-res"`), dove su desktop sono nascoste.
-- **Il master segue il turno**: nel listener di sessione, se `currentTurnId` cambia e il nuovo è una creatura, `state.selectedDockId` diventa quel turno (solo stato locale; una selezione a mano durante il turno resta; al primo snapshot solo se non c'è selezione).
-- **Azzeramento**: `startTurn` in `combatantRules.js` toglie `economy` a chi prende il turno (Fine turno, Il mio turno), nella stessa transazione. "Turno precedente" non azzera.
 
 ## Tema e variabili (rework "Manuale")
 

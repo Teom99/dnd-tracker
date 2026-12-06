@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { applyMaxHp, applyFields, applyNextTurn, applyPrevTurn, applyJumpTurn, applyHpDelta, hpChange, applyHpRevert, applyEconomyToggle } from '../src/logic/combatantRules.js';
+import { applyMaxHp, applyFields, applyNextTurn, applyPrevTurn, applyJumpTurn, applyHpDelta, hpChange, applyHpRevert } from '../src/logic/combatantRules.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -132,19 +132,6 @@ check('il colpo di un altro arrivato dopo resta', hpt(applyHpRevert({ hpMax: 30,
 check('annullare non supera il massimo se il bersaglio è stato curato nel frattempo', hpt(applyHpRevert({ hpMax: 30, hpCurrent: 28 }, { hp: -5, temp: 0 })), [30, 0]);
 check('annullare una cura non scende sotto 0', hpt(applyHpRevert({ hpMax: 30, hpCurrent: 2 }, { hp: 6, temp: 0 })), [0, 0]);
 check('combattente rimosso nel frattempo: resta rimosso', applyHpRevert(null, { hp: -5, temp: 0 }), null);
-
-group('risorse del turno (economy)');
-check('applyEconomyToggle(null) resta null', applyEconomyToggle(null, 'action'), null);
-check('chiave sconosciuta: transazione annullata', applyEconomyToggle({ hpMax: 5 }, 'free'), undefined);
-check('segna come usata', applyEconomyToggle({ hpMax: 5 }, 'bonus').economy, { bonus: true });
-check('seconda volta la libera e toglie il nodo', 'economy' in applyEconomyToggle({ economy: { bonus: true } }, 'bonus'), false);
-check('le altre risorse restano', applyEconomyToggle({ economy: { action: true } }, 'reaction').economy, { action: true, reaction: true });
-const used = () => ({ round: 1, currentTurnId: 'a', combatants: { a: { economy: { action: true } }, b: { economy: { action: true, reaction: true } } } });
-check('Fine turno azzera chi prende il turno', applyNextTurn(used(), ['a', 'b'], 'a').combatants.b.economy, undefined);
-check('Fine turno non tocca chi finisce', applyNextTurn(used(), ['a', 'b'], 'a').combatants.a.economy, { action: true });
-check('Il mio turno azzera chi lo prende', applyJumpTurn(used(), ['a', 'b'], 'b', 'a').combatants.b.economy, undefined);
-check('Turno precedente non azzera nessuno', applyPrevTurn({ ...used(), currentTurnId: 'b' }, ['a', 'b'], 'b').combatants.a.economy, { action: true });
-check('turno senza combattenti nel nodo: nessun errore', applyNextTurn({ currentTurnId: 'a' }, ['a', 'b'], 'a').currentTurnId, 'b');
 
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;

@@ -104,7 +104,6 @@ check('false → spenta', isShipEnabled({ shipEnabled: false }), false);
 check('nessuno snapshot → attiva', isShipEnabled(null), true);
 
 group('sheetAfterPatch (foglio dell\'iniziativa)');
-check('aprire la barra azioni chiude il foglio', sheetAfterPatch('half', { barOpen: true }), 'closed');
 check('aprire Incantesimi chiude il foglio', sheetAfterPatch('half', { spellsOpen: true }), 'closed');
 check('aprire i Dadi chiude il foglio da full', sheetAfterPatch('full', { diceOpen: true }), 'closed');
 check('chiudere i Dadi lascia il foglio', sheetAfterPatch('half', { diceOpen: false }), 'half');

@@ -1,5 +1,4 @@
 import * as CombatChrome from '../ui/CombatChrome.js';
-import * as ActionBarUI from '../ui/ActionBarUI.js';
 import { Combatant }    from '../data/Combatant.js';
 import { CombatTracker } from '../logic/CombatTracker.js';
 import * as UI           from '../ui/UI.js';
@@ -69,7 +68,6 @@ export function exitToHome(errorMessage) {
   state.templateOrigin         = null;
   state.trajectoryFrom         = null;
   CombatChrome.reset();
-  ActionBarUI.reset();
   const gridContainer = document.getElementById('grid-container');
   if (gridContainer) gridContainer.innerHTML = '';
   GridUI.clearCursors();

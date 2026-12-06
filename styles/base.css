@@ -27,10 +27,6 @@
   --c-pc:   #3f6b3a;
   --c-foe:  #9a2a1c;
   --c-ally: #2f5f7d;
-  /* risorse del turno (barra azioni): almeno 3:1 su tutte le carte */
-  --c-act:   #3a6b2c;
-  --c-bonus: #a85a0a;
-  --c-react: #6b3f8f;
   /* mappa */
   --c-map:      #e6d6b3;
   --c-map-edge: #8a7350;
@@ -67,9 +63,6 @@
   --c-pc:   #7fb26f;
   --c-foe:  #d9604c;
   --c-ally: #6fa8c9;
-  --c-act:   #8fc47a;
-  --c-bonus: #e0a050;
-  --c-react: #b896d8;
   --c-map:      #262019;
   --c-map-edge: #5a4a34;
   --c-map-line: rgba(233,220,192,.12);
