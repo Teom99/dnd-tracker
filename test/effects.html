@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — effetti attivi</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>effects.js — effetti attivi</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/effects.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { effectDuration, EFFECT_NOTES, sanitizeEffect, listEffects, effectsOn, concentrationOf, addEffect, tickEffects, removeEffect, removeEffectTarget, dropCombatant, restEffects, durationLabel } from "../src/logic/effects.js";
+import { findFeature } from "../src/logic/actionCatalog.js";
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+const finish = () => {
+  document.getElementById('summary').textContent =
+    fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+  document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+};
+
+try {
+  const tl = (t) => effectDuration(t)?.turnsLeft;
+  check('Istantanea', effectDuration('Istantanea'), null);
+  check('1 round', tl('1 round'), 1);
+  check('Conc. 1 minuto', tl('Concentrazione, fino a 1 minuto'), 10);
+  check('Conc. 10 minuti', tl('Concentrazione, fino a 10 minuti'), 100);
+  check('8 ore', tl('8 ore'), null);
+  check('Finché non viene dissolto', tl('Finché non viene dissolto'), null);
+  check('Conc. 6 round', tl('Concentrazione, fino a 6 round'), 6);
+  check('EN Concentration 1 minute', tl('Concentration, up to 1 minute'), 10);
+  check('Fino a 1 minuto', tl('Fino a 1 minuto'), 10);
+  check('vuoto', effectDuration(''), { turnsLeft: null });
+  check('Ira ha durata', findFeature('Ira').duration, '10 minuti');
+
+  const spells = (await (await fetch('../data/spells-2024.json')).json()).spells;
+  const bad = spells.filter(s => (effectDuration(s.it.duration) === null) !== (s.it.duration === 'Istantanea')).map(s => s.key);
+  check('JSON: solo Istantanea è null', bad, []);
+  const keys = new Set(spells.map(s => s.key));
+  check('EFFECT_NOTES: chiavi esistenti', Object.keys(EFFECT_NOTES).filter(k => !keys.has(k)), []);
+
+  const E = (o) => ({ name: 'X', casterId: 'c1', targets: { t1: true }, concentration: false, turnsLeft: null, ...o });
+  let r = addEffect({ a: E({ name: 'Bless', concentration: true }) }, 'b', E({ name: 'Haste', concentration: true }));
+  check('concentrazione sostituita (stesso caster)', Object.keys(r), ['b']);
+  r = addEffect({ a: E({ name: 'Bless', concentration: true }) }, 'b', E({ name: 'Haste', concentration: true, casterId: 'c2' }));
+  check('altro caster: restano entrambe', Object.keys(r), ['a', 'b']);
+  r = addEffect({ a: E({ name: 'Shield' }) }, 'b', E({ name: 'Shield' }));
+  check('stesso nome stesso caster: sostituito', Object.keys(r), ['b']);
+  r = addEffect({ a: E({ name: 'Bless' }) }, 'b', E({ name: 'Bless', casterId: 'c2' }));
+  check('stesso nome altro caster: due voci', Object.keys(r), ['a', 'b']);
+  check('addEffect(null)', Object.keys(addEffect(null, 'a', E())), ['a']);
+  const frozen = Object.freeze({ a: E({ turnsLeft: 1 }) });
+  check('tick 1 → cancellato', tickEffects(frozen, 'c1'), {});
+  check('tick 3 → 2', tickEffects({ a: E({ turnsLeft: 3 }) }, 'c1').a.turnsLeft, 2);
+  check('tick altro caster: invariato', tickEffects({ a: E({ turnsLeft: 3 }) }, 'c2'), undefined);
+  check('tick null: invariato', tickEffects({ a: E() }, 'c1'), undefined);
+  check('tick su null', tickEffects(null, 'c1'), undefined);
+  check('removeEffect assente', removeEffect({ a: E() }, 'zz'), undefined);
+  check('removeEffect', removeEffect({ a: E() }, 'a'), {});
+  check('removeEffectTarget ultimo → voce via', removeEffectTarget({ a: E() }, 'a', 't1'), {});
+  check('removeEffectTarget uno su due', Object.keys(removeEffectTarget({ a: E({ targets: { t1: true, t2: true } }) }, 'a', 't1').a.targets), ['t2']);
+  check('removeEffectTarget assente', removeEffectTarget({ a: E() }, 'a', 'zz'), undefined);
+  const dc = dropCombatant({ a: E({ casterId: 'c9', targets: { t1: true, t2: true } }), b: E({ casterId: 't1' }), c: E({ casterId: 'c9', targets: { t1: true } }) }, 't1');
+  check('dropCombatant', [Object.keys(dc), Object.keys(dc.a.targets)], [['a'], ['t2']]);
+  check('dropCombatant: nulla da fare', dropCombatant({ a: E() }, 'zz'), undefined);
+  const R = { s: E({ turnsLeft: 5, durationText: '1 minuto' }), h: E({ durationText: '24 ore' }), d: E({ durationText: '10 giorni' }), u: E({ durationText: 'Finché non viene dissolto' }) };
+  check('riposo breve', Object.keys(restEffects(R, 'short')), ['h', 'd', 'u']);
+  check('riposo lungo', Object.keys(restEffects(R, 'long')), ['d', 'u']);
+  check('riposo senza effetti', restEffects(null, 'long'), undefined);
+
+  const dirty = { a: 'x', b: { targets: 'no' }, c: { name: 'X', targets: { t: true }, turnsLeft: -3, icon: '<svg' } };
+  const L = listEffects(dirty);
+  check('sporco: solo c', L.map(e => e.id), ['c']);
+  check('sporco: turnsLeft null e icona di ripiego', [L[0].turnsLeft, L[0].icon], [null, 'generic-feature']);
+  check('icona scuola', sanitizeEffect({ name: 'X', targets: { t: true }, icon: 'sch-evocation', school: 'evocation' }).icon, 'sch-evocation');
+  check('icona inesistente', sanitizeEffect({ name: 'X', targets: { t: true }, icon: 'nope' }, () => false).icon, 'generic-feature');
+  check('testo tagliato a 60', sanitizeEffect({ name: 'a'.repeat(99), targets: { t: true } }).name.length, 60);
+  check('listEffects(null)', listEffects(null), []);
+  const l2 = listEffects({ b: E({ createdAt: 2 }), a: E({ createdAt: 1 }) });
+  check('ordine per createdAt', l2.map(e => e.id), ['a', 'b']);
+  const live = new Set(['t1']);
+  check('effectsOn: bersaglio vivo', effectsOn(l2, 't1', live).length, 2);
+  check('effectsOn: bersaglio non in liveIds', effectsOn(l2, 't1', new Set()).length, 0);
+  check('concentrationOf', [concentrationOf(listEffects({ a: E({ concentration: true }) }), 'c1')?.id, concentrationOf(l2, 'c1')], ['a', null]);
+  check('durationLabel turni', durationLabel({ turnsLeft: 3, casterName: 'Lyra' }, 'Lyra'), '3 turni di Lyra');
+  check('durationLabel ore', durationLabel({ turnsLeft: null, durationText: '8 ore' }, 'Lyra'), '8 ore');
+  check('durationLabel dissolto', durationLabel({ turnsLeft: null, durationText: 'Finché non viene dissolto' }, 'L'), 'finché non viene dissolto');
+} catch (err) {
+  check('eccezione: ' + err.message, false, true);
+}
+finish();
+</script>
+</body>
+</html>
