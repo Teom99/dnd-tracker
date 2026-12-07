@@ -98,8 +98,11 @@ try {
   const sp = g('spells').items;
   check('trucchetto prima dei livelli', sp.map(i => i.level), [0, 1, 3]);
   const scudo = sp.find(i => i.level === 1);
-  check('Scudo off', scudo.off, true);
-  check('Scudo offReason', scudo.offReason, 'Nessuno slot di livello I libero');
+  check('Scudo non off (slot III libero)', [scudo.off, scudo.offReason, scudo.act.slotLevel], [false, null, 3]);
+  const spent = buildBar({ ...sheet, spellSlots: { 1: { max: 2, used: 2 }, 3: { max: 2, used: 2 } } }, ctx).find(x => x.id === 'spells').items;
+  check('slot tutti usati: Scudo', [spent[1].off, spent[1].offReason], [true, 'Nessuno slot di livello I o superiore libero']);
+  check('slot tutti usati: Palla di fuoco', [spent[2].off, spent[2].offReason], [true, 'Nessuno slot di livello III o superiore libero']);
+  check('trucchetto mai off', spent[0].off, false);
   check('Ira usi', it('class', 'Ira')?.uses, 3);
   check('Ira costo', it('class', 'Ira')?.cost, 'bonus');
   check('Scurovisione assente', !!it('class', 'Scurovisione'), false);

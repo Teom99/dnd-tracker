@@ -55,7 +55,11 @@ function spellItem(o, ctx, slots) {
   }
   if (MOVE_AFTER.has(key)) act.moveAfter = true;
   let off = false, offReason = null;
-  if (lv > 0 && !slotChoices(slots, lv).some(c => c.level === lv)) { off = true; offReason = `Nessuno slot di livello ${ROMAN[lv - 1]} libero`; }
+  if (lv > 0) {
+    const free = slotChoices(slots, lv);
+    if (free.length) act.slotLevel = free[0].level;   // si usa lo slot più basso disponibile (anche di livello superiore)
+    else { off = true; offReason = `Nessuno slot di livello ${ROMAN[lv - 1]} o superiore libero`; }
+  }
   const school = r?.school && SCHOOLS[r.school] ? r.school : null;
   let icon = 'generic-feature', initials;
   if (r?.custom) {
