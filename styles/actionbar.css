@@ -143,3 +143,6 @@
   pointer-events: auto; width: min(420px, 100%); max-height: min(60vh, 520px);
   box-shadow: 0 10px 30px var(--c-shadow);
 }
+
+/* Barra del master (creatura): in "Altro" niente Incantesimi né Scheda */
+.dock-more.is-monster [data-action="dock-spells"], .dock-more.is-monster [data-action="dock-sheet"] { display: none; }

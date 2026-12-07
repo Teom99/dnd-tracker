@@ -42,7 +42,7 @@ import { readTurn, toggleTurn } from './src/logic/turnUse.js';
 import { actionOptions } from './src/logic/actionLink.js';
 import { spellKeyLookup, allSpells } from './src/utils/spellData.js';
 import { listEffects } from './src/logic/effects.js';
-import { actionIconExists } from './src/utils/actionIcons.js';
+import { actionIconExists, preloadActionIcons } from './src/utils/actionIcons.js';
 import { trajectoryClearButtons, trajectoryKeysOf } from './src/logic/trajectory.js';
 import { listAreas, removableAreas, areaLabel, areaAuthor } from './src/logic/areas.js';
 import { updateHomeAuthUI, loadCharacterLibrary, populateJoinPicker, populateCreaturePicker, saveUserSession, loadUserSessions } from './src/views/home.js';
@@ -732,7 +732,7 @@ document.getElementById('btn-reset').addEventListener('click', async () => {
   // non viene più disegnato, erano celle occupate INVISIBILI che bloccavano
   // per sempre piazzamento e muri.
   await state.session.clearAllGridPositions();
-  await state.session.clearEffects();
+  try { await state.session.clearEffects(); } catch (err) { console.warn('effetti non cancellati', err); }
   await state.tracker.reset();
   await state.session.addLogEvent('Incontro resettato - tutti i combattenti rimossi', 'turn');
 });
@@ -742,14 +742,14 @@ document.getElementById('btn-undo-hp').addEventListener('click', () => undoLastH
 document.getElementById('btn-rest-short').addEventListener('click', async () => {
   if (!await askConfirm({ title: 'Riposo breve', text: 'Tutti i giocatori (e i famigli) recuperano metà della loro vita massima.', confirmLabel: 'Riposo breve' })) return;
   await state.combatantManager.restParty('short');
-  await state.session.restEffects('short');
+  try { await state.session.restEffects('short'); } catch (err) { console.warn('effetti non aggiornati dal riposo', err); }
   await state.session.addLogEvent('Riposo breve — il gruppo recupera metà della vita massima', 'heal');
 });
 
 document.getElementById('btn-rest-long').addEventListener('click', async () => {
   if (!await askConfirm({ title: 'Riposo lungo', text: 'Tutti i giocatori (e i famigli) recuperano tutta la vita e perdono gli HP temporanei.', confirmLabel: 'Riposo lungo' })) return;
   await state.combatantManager.restParty('long');
-  await state.session.restEffects('long');
+  try { await state.session.restEffects('long'); } catch (err) { console.warn('effetti non aggiornati dal riposo', err); }
   await state.session.addLogEvent('Riposo lungo — il gruppo recupera tutta la vita', 'heal');
 });
 
@@ -1614,6 +1614,7 @@ function _renderMasterBar() {
   const monster = key ? monsterByKey(key) : null;
   const live = !!el && !!monster && readActionBarPref() === 'on' && num(raw.hpCurrent) > 0;
   if (live !== state.ui.barLive) CombatChrome.set({ barLive: live });
+  document.getElementById('dock-more')?.classList.toggle('is-monster', live);   // in Altro niente Incantesimi/Scheda
   if (!live) { if (el?.firstChild) ActionBarUI.clear(el); return; }
   const attacksMax = monsterAttacksMax(monster);
   ActionBarUI.render(el, buildMonsterBar(monster, { iconExists: actionIconExists }), readTurn(raw.turnUse, attacksMax), {
@@ -1686,10 +1687,12 @@ function _renderCombatLists() {
   UI.renderCombatantList(players,   data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, state.sheetData?.deathSaves ?? null, progressionData, 'player-list',   'empty-players-msg', sorted, state.selectedDockId);
 }
 
+let _lastTurnId;   // undefined = primo snapshot: il turno non sposta la selezione
 let _lastCustomSpellsJson = null;   // ultimo customSpells visto dal listener di sessione
 
 function _startListening() {
   _lastCustomSpellsJson = null;
+  _lastTurnId = undefined;
   // Stacca sempre prima di riattaccare: questa funzione è raggiungibile da
   // quattro punti (crea / entra / rientra dalla lista / restore all'avvio) e
   // senza questo ogni passaggio lasciava attivo il listener precedente.
@@ -1719,7 +1722,13 @@ function _startListening() {
       if (json !== _lastCustomSpellsJson) { _lastCustomSpellsJson = json; SpellBookUI.refreshCustom(); refreshSpellLinks(); }
     }
 
+    if (data.effects && Object.keys(data.effects).length) preloadActionIcons();   // senza barra le icone non partirebbero mai
     state.effects = listEffects(data.effects, actionIconExists);   // sola lettura: la scadenza gira solo da advanceTurn/takeMyTurn
+
+    // La barra del master segue il turno, anche se a passarlo è un altro client: stato locale, nessuna scrittura
+    if (_lastTurnId !== undefined && data.currentTurnId !== _lastTurnId && state.session?.isMaster
+        && data.combatants?.[data.currentTurnId]?.type === 'creature') state.selectedDockId = data.currentTurnId;
+    _lastTurnId = data.currentTurnId ?? null;
 
     UI.renderLogs(data.logs || {});
     DiceUI.setColors(data.diceColors, state.myUid);
