@@ -27,6 +27,7 @@ let _lastHtml = '';
 let _bound = null;          // contenitore con i listener già legati
 let _preloaded = false;
 let _tipKey = null, _tipTimer = 0, _press = null, _swallowClick = false;
+let _rebuilding = false;   // il nostro innerHTML toglie il riquadro col focus: quel focusout non chiude il riquadro
 
 const tipEl = () => document.getElementById('ab-tip');
 
@@ -114,6 +115,8 @@ function _cellFor(key, root) {
 }
 
 function showTip(btn) {
+  // un timer può reggere un riquadro staccato da un ridisegno: si ritrova quello nuovo con la stessa chiave
+  if (btn && !btn.isConnected) btn = _cellFor(btn.dataset.key, _bound);
   const t = tipEl();
   const it = _items.get(btn?.dataset.key);
   if (!t || !it) return;
@@ -169,10 +172,12 @@ function bind(container) {
     hideTip();
   });
   container.addEventListener('focusin', (e) => {
+    if (_rebuilding) return;
     const b = cellOf(e);
     if (b && b.matches(':focus-visible')) showTip(b);
   });
   container.addEventListener('focusout', (e) => {
+    if (_rebuilding) return;
     if (cellOf(e) && !container.contains(e.relatedTarget)) hideTip();
   });
   // Tocco prolungato (400 ms) = riquadro; tocco breve = clic
@@ -237,16 +242,24 @@ export function render(container, groups, turn, o = {}) {
     return;
   }
   const keep = focusSelector(container);
-  container.innerHTML = html;
-  _lastHtml = html;
-  if (_tipKey) {
-    const b = _cellFor(_tipKey, container);
-    if (b) place(b); else hideTip();
+  const tipKey = _tipKey;
+  _rebuilding = true;
+  try {
+    container.innerHTML = html;
+    _lastHtml = html;
+    if (keep) {
+      const [k, v, visible] = keep;
+      // solo i bottoni: anche la radice .ab ha data-tab
+      const el = [...container.querySelectorAll(`button[data-${k}]`)].find(n => n.dataset[k] === v);
+      if (el) el.focus({ preventScroll: true, focusVisible: visible });
+    }
+  } finally {
+    _rebuilding = false;
   }
-  if (keep) {
-    const [k, v, visible] = keep;
-    const el = [...container.querySelectorAll(`[data-${k}]`)].find(n => n.dataset[k] === v);
-    if (el) { el.focus({ preventScroll: true, focusVisible: visible }); }
+  // il riquadro aperto resta, ancorato al riquadro nuovo con la stessa chiave
+  if (tipKey) {
+    const b = _cellFor(tipKey, container);
+    if (b) showTip(b); else hideTip();
   }
 }
 
