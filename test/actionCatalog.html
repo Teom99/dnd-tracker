@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — catalogo azioni</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>actionCatalog.js — capacità, oggetti e armi</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/actionCatalog.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { findFeature, findItem, weaponIcon, attacksPerAction, catalogIconNames, BASE_ACTIONS, FEATURES, ITEMS, WEAPON_ICONS } from "../src/logic/actionCatalog.js";
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+const finish = () => {
+  document.getElementById('summary').textContent =
+    fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+  document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+};
+
+
+try {
+  group('Capacità');
+  check('Ira', findFeature('Ira')?.id, 'rage');
+  check('ira minuscolo', findFeature('ira')?.id, 'rage');
+  check('Rage', findFeature('Rage')?.id, 'rage');
+  check("L'Ira del barbaro non è Ira", findFeature("L'Ira del barbaro"), null);
+  check('passiva fuori', findFeature('Difesa senza armatura'), null);
+  check('Raffica di colpi: bonus', findFeature('Raffica di colpi')?.cost, 'bonus');
+  check('Raffica: Ki e Punti focus', ['Ki', 'Punti focus'].every(s => findFeature('Raffica di colpi').stat.includes(s)), true);
+  check('Azione impetuosa: senza costo', findFeature('Azione impetuosa')?.cost, null);
+  check('con suffisso tra parentesi', findFeature('Colpo stordente (1 Ki)')?.id, 'stunning-strike');
+  check('articolo iniziale', findFeature("L'Ispirazione bardica")?.id, 'bardic-inspiration');
+  check('accenti ignorati', findFeature('Recuperare energie')?.id, findFeature('recuperare ENERGIE')?.id);
+  check('vuoto', findFeature(''), null);
+  group('Oggetti e armi');
+  check('pozione superiore', findItem('Pozione di guarigione superiore')?.effect, 'heal');
+  check('pozione semplice != superiore', findItem('Pozione di guarigione')?.id !== findItem('Pozione di guarigione superiore')?.id, true);
+  check('corda fuori', findItem('Corda di canapa'), null);
+  check('arma +1', weaponIcon('Spada lunga +1'), weaponIcon('Spada lunga'));
+  check('spada lunga non generica', weaponIcon('Spada lunga') !== 'generic-weapon', true);
+  check('arma sconosciuta', weaponIcon('Coltellaccio'), 'generic-weapon');
+  group('Attacchi per Azione');
+  const ex = { a: { name: 'Attacco extra' } };
+  check('Attacco extra', attacksPerAction({ classFeatures: ex }), 2);
+  check('Guerriero 11', attacksPerAction({ class: 'Guerriero', level: 11, classFeatures: ex }), 3);
+  check('Guerriero 20 EN', attacksPerAction({ class: 'Guerriero', level: 20, classFeatures: { a: { name: 'Extra Attack' } } }), 4);
+  check('multiclasse non somma', attacksPerAction({ class: 'Monaco / Guerriero', level: 10, classFeatures: { a: { name: 'Attacco extra' }, b: { name: 'Attacco extra' } } }), 2);
+  check('vuota', attacksPerAction({}), 1);
+  check('null', attacksPerAction(null), 1);
+  group('Catalogo');
+  check('8 azioni base', BASE_ACTIONS.length, 8);
+  const all = [...BASE_ACTIONS, ...FEATURES, ...ITEMS];
+  check('id unici', new Set(all.map(x => x.id)).size, all.length);
+  const names = catalogIconNames();
+  check('icone kebab-case', names.every(n => /^[a-z0-9-]+$/.test(n)), true);
+  check('icone uniche e ordinate', names, [...new Set(names)].sort());
+  check('include fallback e azioni base', ['generic-weapon', 'generic-feature', 'generic-item', 'sprint', 'channel-divinity'].every(n => names.includes(n)), true);
+  check('ogni icona del catalogo è elencata', [...all, ...WEAPON_ICONS].every(x => names.includes(x.icon)), true);
+} catch (err) {
+  check('eccezione: ' + err.message, false, true);
+}
+finish();
+</script>
+</body>
+</html>
