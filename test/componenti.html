@@ -173,7 +173,6 @@ flash();
 // Effetti: stessi markup della mappa (effectBadges) e della card (effectsHtml), dati di prova
 import { effectBadges } from '../src/ui/GridUI.js';
 import { effectsHtml } from '../src/ui/UI.js';
-import { state } from '../src/utils/state.js';
 import { loadActionIcons } from '../src/utils/actionIcons.js';
 const fx = [
   { id: 'e1', name: 'Benedizione', icon: 'sch-enchantment', school: 'enchantment', casterId: 'lyra', casterName: 'Lyra', ownerUid: 'me', targets: ['orco', 'lyra'], concentration: true, turnsLeft: 9, durationText: 'Concentrazione, fino a 1 minuto', note: '+1d4 a TxC e TS' },
@@ -189,9 +188,8 @@ function drawFx() {
     tok(30, 40, 17, 'O', 'var(--c-foe)', fx, null) +
     tok(80, 40, 17, 'L', 'var(--c-pc)', [fx[0]], fx[0]) +
     tok(150, 55, 37, 'B', 'var(--c-ally)', fx.slice(1), null);
-  state.effects = fx.slice(0, 2);
   const list = [{ id: 'orco', name: 'Orco' }, { id: 'lyra', name: 'Lyra' }];
-  document.getElementById('fx-card').innerHTML = effectsHtml(list[0], list, 'me', false) + '<hr>' + effectsHtml(list[1], list, 'me', false);
+  document.getElementById('fx-card').innerHTML = effectsHtml(fx.slice(0, 2), list[0], list, 'me', false) + '<hr>' + effectsHtml(fx.slice(0, 2), list[1], list, 'me', false);
 }
 drawFx();
 loadActionIcons().then(drawFx);

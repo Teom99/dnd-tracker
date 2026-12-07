@@ -395,8 +395,8 @@ function _makeCallbacks() {
     },
     onInitiativeChange: (id, val)                         => state.combatantManager.setInitiative(id, val),
     onOpenConditions:   (id)                              => openConditionModal(id, state.snapshot.combatants?.[id]?.conditions),
-    onRemoveEffect:       (effectId)           => state.session.removeEffect(effectId).catch(err => UI.showError('Effetto non tolto: ' + err.message)),
-    onRemoveEffectTarget: (effectId, targetId) => state.session.removeEffectTarget(effectId, targetId).catch(err => UI.showError('Effetto non tolto: ' + err.message)),
+    onRemoveEffect:       (effectId)           => canRemoveEffect(effectId) && state.session.removeEffect(effectId).catch(err => UI.showError('Effetto non tolto: ' + err.message)),
+    onRemoveEffectTarget: (effectId, targetId) => canRemoveEffect(effectId) && state.session.removeEffectTarget(effectId, targetId).catch(err => UI.showError('Effetto non tolto: ' + err.message)),
     onSetAction:        (id, text)                        => state.combatantManager.setAction(id, text),
     // Un'applicazione = uno o più bersagli con la stessa quantità; diventa l'ultima azione annullabile.
     onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null, spent = null, itemId = null, statLabel = null, effect = null } = {}) => {
@@ -472,6 +472,9 @@ function _makeCallbacks() {
     },
   };
 }
+
+// Stessa regola della X nella card: chi ha creato l'effetto o il master
+const canRemoveEffect = (id) => state.session?.isMaster || (state.effects || []).some(e => e.id === id && e.ownerUid && e.ownerUid === state.myUid);
 
 export function makeCallbacks() {
   return _makeCallbacks();

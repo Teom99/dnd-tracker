@@ -28,6 +28,7 @@
 <script type="module">
 import { effectDuration, EFFECT_NOTES, sanitizeEffect, listEffects, effectsOn, concentrationOf, addEffect, tickEffects, removeEffect, removeEffectTarget, dropCombatant, restEffects, durationLabel, castLogText, effectColor } from "../src/logic/effects.js";
 import { findFeature } from "../src/logic/actionCatalog.js";
+import { effectsHtml } from "../src/ui/UI.js";
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
 const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
@@ -122,6 +123,18 @@ try {
   check('castLogText sé e altri', castLogText('Lyra', 'Benedizione', ['Lyra', 'Bran']), 'Lyra lancia Benedizione su sé, Bran');
   check('durationLabel dissolto', durationLabel({ turnsLeft: null, durationText: 'Finché non viene dissolto' }, 'L'), 'finché non viene dissolto');
   check('effectColor scuola / capacità / scuola finta', [effectColor({ school: 'abjuration' }), effectColor({ school: null }), effectColor({ school: 'toString' })], ['#4f7fb8', 'var(--c-gold)', 'var(--c-gold)']);
+  {
+    const list = [{ id: 'o', name: 'Orco' }, { id: 'l', name: '<b>Lyra' }];
+    const fxA = { id: 'a', name: 'Scudo', icon: 'sch-abjuration', school: 'abjuration', casterId: 'l', casterName: 'x', ownerUid: 'me', targets: ['o'], concentration: false, turnsLeft: null, durationText: '', note: '<img src=x>' };
+    const fxB = { ...fxA, id: 'b', name: 'Benedizione', ownerUid: 'altro', turnsLeft: 3, note: '', concentration: true };
+    const meta = (html) => [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('.fx-txt small')].map(n => n.textContent);
+    const html = effectsHtml([fxA, fxB], list[0], list, 'me', false);
+    check('effectsHtml unisce con " · " e salta i vuoti', meta(html), ['<img src=x> · da <b>Lyra · finché non viene dissolto', '3 turni di <b>Lyra']);
+    check('effectsHtml escape di nota e lanciatore', [html.includes('<img'), html.includes('<b>Lyra')], [false, false]);
+    check('effectsHtml X solo a chi ha creato / al master', [(html.match(/data-action="remove-effect-target"/g) || []).length, (effectsHtml([fxA, fxB], list[0], list, 'me', true).match(/remove-effect-target/g) || []).length], [1, 2]);
+    check('effectsHtml concentrazione sulla card del lanciatore', /data-action="remove-effect"[^-]/.test(effectsHtml([fxB], list[1], list, 'x', true)), true);
+    check('effectsHtml vuoto senza effetti', effectsHtml([], list[0], list, 'me', false), '');
+  }
 } catch (err) {
   check('eccezione: ' + err.message, false, true);
 }

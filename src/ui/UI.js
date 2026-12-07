@@ -523,8 +523,8 @@ export const hpBarInner = (c) => {
 
 // Sezione "Effetti" della card: effetti su questo combattente e, se lancia una concentrazione, la sua riga.
 // X a chi ha creato l'effetto e al master: sul bersaglio toglie solo lui, sulla concentrazione tutta la voce.
-export function effectsHtml(c, fullList, myUid, isMaster) {
-  const list = state.effects || [];
+export function effectsHtml(effects, c, fullList, myUid, isMaster) {
+  const list = effects || [];
   const liveIds = new Set(fullList.map(x => x.id));
   const nameOf = (id) => fullList.find(x => x.id === id)?.name;
   const on = effectsOn(list, c.id, liveIds);
@@ -536,7 +536,8 @@ export function effectsHtml(c, fullList, myUid, isMaster) {
   const ico = (e) => `<span class="fx-ico" style="--fx:${effectColor(e)};">${actionIconSvg(e.icon, { size: 16 })}</span>`;
   const rows = on.map(e => {
     const caster = nameOf(e.casterId) || e.casterName;
-    const meta = [e.note, caster && e.turnsLeft == null ? `da ${caster}` : '', durationLabel(e, caster)]   // "9 turni di Lyra" dice già chi.filter(Boolean).map(escapeHtml).join(' · ');
+    // "da X" solo senza conteggio: "9 turni di Lyra" dice già chi
+    const meta = [e.note, caster && e.turnsLeft == null ? `da ${caster}` : '', durationLabel(e, caster)].filter(Boolean).map(escapeHtml).join(' · ');
     return `<li class="fx-row">${ico(e)}<span class="fx-txt"><b>${escapeHtml(e.name)}</b><small>${meta}</small></span>${x(e, 'remove-effect-target', `Togli ${e.name} da ${c.name || 'questo combattente'}`)}</li>`;
   });
   if (conc) {
@@ -736,7 +737,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
         </div>
       ` : ''}
 
-      ${effectsHtml(c, fullList, myUid, listIsMaster)}
+      ${effectsHtml(state.effects, c, fullList, myUid, listIsMaster)}
 
       ${xpSectionHtml}
 
