@@ -210,7 +210,8 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
       reRender();
       document.dispatchEvent(new CustomEvent('dnd:grid-mode-changed'));
     },
-    state.templatePreset
+    state.templatePreset,
+    state.effects
   );
   renderTokenBar(gridPos, combatants);
   updateTokenSizeControl(combatants);

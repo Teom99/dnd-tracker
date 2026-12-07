@@ -44,6 +44,8 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/utils/actionIcons.js` | Cache di `data/action-icons.json`: `loadActionIcons`, `preloadActionIcons`, `actionIconExists`, `actionIconSvg`; emette `dnd:action-icons-loaded` |
 | `src/logic/actionCatalog.js` | Catalogo (puro) di capacità di classe e oggetti noti: nome → `{cost, icon}` (match senza articolo/maiuscole, prefisso solo se seguito da cifra/+/( ), `catalogIconNames()` — test in `test/actionCatalog.html` |
 | `src/logic/actionBar.js` | Barra azioni, logica pura: `buildBar(sheet, ctx)` (gruppi Azioni/Armi e classe/Incantesimi/Oggetti con `off`/`offReason`), `validBar` (la config `bar` di capacità/oggetti, mai chiavi ereditate), `activatePlan(item, myId)` (cosa apre un clic: damage/heal/area/confirm/declare + preset), `applyItemUse`/`applyStatUse` (updater delle transazioni) — test in `test/actionBar.html` |
+| `src/logic/effects.js` | Effetti attivi (puri): `effectDuration`, `EFFECT_NOTES`, `sanitizeEffect`/`listEffects`, `effectsOn`, `concentrationOf`, `effectColor`, `durationLabel`, `castLogText` e gli updater delle transazioni (`addEffect`, `tickEffects`, `removeEffect`, `removeEffectTarget`, `dropCombatant`, `restEffects`) — test in `test/effects.html` |
+| `test/effects.html` | Test della logica degli effetti attivi (durata, sanificazione, scadenza, rimozioni, riposi, etichette, colore) |
 | `src/logic/turnUse.js` | Segnalini del turno (puri): `readTurn`, `spendTurn`, `undoTurn`, `toggleTurn`, `turnChanged` (Annulla restituisce solo ciò che è davvero cambiato) — test in `test/turnUse.html` |
 | `src/views/actionBar.js` | `activate(item)`: esegue il piano (finestra Attacca/Cura docked, strumento Area, conferma, dichiarazione); ascolta `dnd:area-placed` |
 | `src/ui/IconPicker.js` | Scelta dell'icona (griglia con ricerca) per capacità, oggetti e incantesimi aggiunti |
@@ -269,6 +271,8 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 - Bestiario 2024: finestra a libro aperto con 331 mostri SRD (filtri GS/tipo), "Aggiungi allo scontro" con quantità, nome e HP modificabili, "Aggiungi creatura" sul bestiario, scheda mostro nel pannello laterale accanto alla mappa (solo master); via i mostri 2014 e il vecchio modal
 
 - Barra azioni stile BG3, tappa 1 (giocatore): barra a icone al posto del dock con Azione/Azione bonus/Reazione come segnalini, attacchi, incantesimi (con slot e area dal libro), capacità e oggetti; clic = l'azione vera (finestra Attacca/Cura docked, area a un clic, conferma per lanci e usi), consumo di slot/quantità/usi/segnalino alla conferma e restituzione con "Annulla"; riquadro descrittivo, icone di game-icons.net, scelta dell'icona e del costo dalla scheda. Tappe 2-3 da fare. Spec in `docs/superpowers/specs/2026-12-07-barra-azioni-bg3-design.md`
+
+- Effetti attivi: gli incantesimi e le capacità con una durata (dalla finestra Attacca/Cura, da "Lancia" della barra azioni o dalla conferma di un lancio) creano un effetto condiviso su `sessions/{code}/effects`; sui segnalini fino a 3 cerchietti con icona nel colore della scuola più "+N" e il segno della concentrazione su chi la mantiene; nella card la sezione "Effetti" (icona, nome, nota, chi, quanto manca) con la X per chi l'ha creato e il master; scadenza a turni di chi lancia, pulizia con rimozione del combattente, reset e riposi; "Annulla" toglie l'effetto appena creato
 
 ### Bug noti non ancora risolti
 Nessuno al momento.
@@ -588,6 +592,22 @@ Nessuno al momento.
 - `bar` di capacità/oggetti passa sempre da `validBar` (costo con `hasOwnProperty`, icona `^[a-z0-9-]{1,40}$` esistente o `sch-<scuola>`); config non valida = voce assente. Le voci riconosciute dal catalogo (`actionCatalog.js`) hanno costo/icona automatici e nella scheda mostrano solo un segno in sola lettura. L'import Excel scrive le note `barLostNotes` perché sovrascrive e perde i `bar`
 - **Icone**: tracciati SVG da game-icons.net (crediti in `CREDITS.md`) letti da `data/action-icons.json`, mai fetch a runtime e passano da un controllo di caratteri prima dell'SVG. Per cambiarne una: modifica la voce in `scripts/action-icons-src.json` (`nome: "autore/icona"`) e rilancia `python3 scripts/build-action-icons.py` (rete; rigenera JSON e CREDITS); la galleria `test/actionIcons.html` serve a controllare/segnare le dubbie. Le icone scelte a mano da una scheda stanno in `bar.icon`
 - **Limiti noti**: gli usi in `classStats` non si recuperano con i riposi (si ripristinano a mano dalla scheda); "Annulla" di un uso/oggetto/slot ha +1 senza tetto (non confronta col massimo). Non provato su Firebase reale con due client (transazioni su `inventory/{id}` e `classStats`)
+
+### Effetti attivi
+
+**Cosa fa:** un incantesimo o una capacità con durata, confermati, lasciano un effetto sui bersagli (o su chi lancia se è personale, un'area o non ci sono bersagli). Tutti vedono tutti gli effetti, anche sulle creature nemiche. Sul segnalino: cerchietti sul bordo in alto a destra (fino a 3, colore `SCHOOLS[school].color` o `--c-gold` per le capacità, poi "+N"), e chi mantiene una concentrazione ha il cerchietto `concentration` a sinistra della fila. Nella card (dettaglio) la sezione "Effetti": una riga per effetto con icona, nome, nota (`EFFECT_NOTES`), "da <lanciatore>" (se non c'è il conteggio a turni), `durationLabel` ("3 turni di Lyra", "8 ore", "finché non viene dissolto"); sulla card del lanciatore "Concentrazione: <nome>".
+
+**File:** `src/logic/effects.js` (pura, `test/effects.html`), `src/data/Session.js` (`addEffect`, `tickEffects`, `removeEffect`, `removeEffectTarget`, `dropCombatantEffects`, `restEffects`, `clearEffects`), `src/views/core.js` (`createEffect`, scadenza in `advanceTurn`/`takeMyTurn`, `dropCombatantEffects` in `removeCombatant`, `undoLastHpAction`), `src/views/sheet.js` (`onApplyToTargets` con `effect`, `onCastBuff`, `onRemoveEffect`, `onRemoveEffectTarget`), `src/views/actionBar.js` (`confirmCast`), `src/ui/UI.js` (modalità `'buff'` di `openDockActionModal` = finestra "Lancia"; `effectsHtml` nella card), `src/ui/GridUI.js` (`effectBadges`, ultimo parametro `effects` di `renderGrid`), `app.js` (`state.effects` nel listener), `styles/combat.css` (`.fx-*`).
+
+**Firebase paths:** `sessions/{code}/effects/{pushId}` (vedi il modello dati).
+
+**Invarianti:**
+- In lettura sempre `listEffects(data.effects, actionIconExists)` → `state.effects`; i bersagli che non esistono più si ignorano (`effectsOn` con gli id vivi). Quando arriva `data/action-icons.json` (`dnd:action-icons-loaded`) `state.effects` si ricalcola dallo snapshot (prima l'icona sconosciuta era quella di riserva) e si ridisegnano card, dock e mappa: nessuna scrittura
+- Nessuna scrittura nel listener: la scadenza (`tickEffects`, un turno di chi lancia) gira solo in `advanceTurn`/`takeMyTurn`
+- **Chi toglie**: la X compare a chi ha creato l'effetto (`ownerUid`) e al master. Sulla card di un bersaglio toglie solo quel bersaglio (`removeEffectTarget`; l'ultimo cancella la voce); sulla riga "Concentrazione" del lanciatore cancella l'intera voce (`removeEffect`). Una nuova concentrazione dello stesso lanciatore sostituisce la precedente (`addEffect`)
+- Pulizia: `removeCombatant` lo toglie dai bersagli e cancella i suoi effetti; "Resetta incontro" svuota `effects/`; riposo breve toglie gli effetti a turni, riposo lungo tutti tranne giorni/"finché non viene dissolto"
+- `rememberHpAction` va chiamata **prima** della voce di diario (`onCastBuff`, `confirmCast`): un diario fallito non deve lasciare un effetto che "Annulla" non toglie
+- I cerchietti sul segnalino hanno `pointer-events="none"` (i clic sulla mappa passano dalle celle `[data-c]`): niente tooltip, i dettagli sono nella card. Campionario in `test/componenti.html` ("Effetti: segnalini e card", `?theme=night` per il tema notte)
 
 ### Dadi
 

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../styles/base.css">
 <link rel="stylesheet" href="../styles/combat.css">
 <link rel="stylesheet" href="../styles/spellbook.css">
+<link rel="stylesheet" href="../styles/grid.css">
 <style>
   /* Solo impaginazione del campionario: i componenti arrivano da styles/ */
   body { display: block; }
@@ -26,8 +27,8 @@
 </style>
 <script>
   (function() {
-    var saved = null;
-    try { saved = localStorage.getItem('dnd-theme'); } catch (e) {}
+    var saved = new URLSearchParams(location.search).get('theme');   // ?theme=night per gli screenshot
+    try { saved = saved || localStorage.getItem('dnd-theme'); } catch (e) {}
     document.documentElement.dataset.theme = (saved === 'light' || saved === 'night') ? saved
       : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'light');
   })();
@@ -100,6 +101,14 @@
   </section>
 
   <section>
+    <h2 class="rule-head">Effetti: segnalini e card</h2>
+    <div class="line" style="align-items:flex-start">
+      <svg id="fx-tokens" viewBox="0 0 220 110" width="440" height="220" style="background:var(--c-map);border:1px solid var(--c-rule);border-radius:var(--r)"></svg>
+      <div class="fight-card" id="fx-card" style="flex:1;min-width:260px;padding:10px"></div>
+    </div>
+  </section>
+
+  <section>
     <h2 class="rule-head">Notifiche</h2>
     <div class="notification-stack demo-stack">
       <div class="notification notification-damage">Lyra subisce 7 danni</div>
@@ -160,6 +169,32 @@ function flash() {
 }
 document.getElementById('replay').addEventListener('click', flash);
 flash();
+
+// Effetti: stessi markup della mappa (effectBadges) e della card (effectsHtml), dati di prova
+import { effectBadges } from '../src/ui/GridUI.js';
+import { effectsHtml } from '../src/ui/UI.js';
+import { state } from '../src/utils/state.js';
+import { loadActionIcons } from '../src/utils/actionIcons.js';
+const fx = [
+  { id: 'e1', name: 'Benedizione', icon: 'sch-enchantment', school: 'enchantment', casterId: 'lyra', casterName: 'Lyra', ownerUid: 'me', targets: ['orco', 'lyra'], concentration: true, turnsLeft: 9, durationText: 'Concentrazione, fino a 1 minuto', note: '+1d4 a TxC e TS' },
+  { id: 'e2', name: 'Scudo della fede', icon: 'sch-abjuration', school: 'abjuration', casterId: 'bran', casterName: 'Bran', ownerUid: 'altro', targets: ['orco'], concentration: false, turnsLeft: null, durationText: '', note: '+2 CA' },
+  { id: 'e3', name: 'Velocità', icon: 'sch-transmutation', school: 'transmutation', casterId: 'bran', casterName: 'Bran', ownerUid: 'altro', targets: ['orco'], concentration: false, turnsLeft: 3, durationText: '', note: '' },
+  { id: 'e4', name: 'Ispirazione bardica', icon: 'generic-feature', school: null, casterId: 'bran', casterName: 'Bran', ownerUid: 'altro', targets: ['orco'], concentration: false, turnsLeft: null, durationText: '10 minuti', note: '' },
+];
+function drawFx() {
+  const tok = (cx, cy, r, letter, ring, on, conc) =>
+    `<circle cx="${cx}" cy="${cy}" r="${r - 3.5}" fill="var(--c-paper-hi)"/><circle cx="${cx}" cy="${cy}" r="${r - 1.75}" fill="none" stroke="${ring}" stroke-width="3.5"/>` +
+    `<text x="${cx}" y="${cy + 5.4}" text-anchor="middle" font-size="15" class="sq-name">${letter}</text>` + effectBadges(cx, cy, r, r > 20 ? 2 : 1, on, conc);
+  document.getElementById('fx-tokens').innerHTML =
+    tok(30, 40, 17, 'O', 'var(--c-foe)', fx, null) +
+    tok(80, 40, 17, 'L', 'var(--c-pc)', [fx[0]], fx[0]) +
+    tok(150, 55, 37, 'B', 'var(--c-ally)', fx.slice(1), null);
+  state.effects = fx.slice(0, 2);
+  const list = [{ id: 'orco', name: 'Orco' }, { id: 'lyra', name: 'Lyra' }];
+  document.getElementById('fx-card').innerHTML = effectsHtml(list[0], list, 'me', false) + '<hr>' + effectsHtml(list[1], list, 'me', false);
+}
+drawFx();
+loadActionIcons().then(drawFx);
 </script>
 </body>
 </html>

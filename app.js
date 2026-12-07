@@ -1602,7 +1602,13 @@ function _renderActionBar() {
     isActive: id === data.currentTurnId,
   });
 }
-document.addEventListener('dnd:action-icons-loaded', () => _renderMyDock());
+// Icone pronte: gli effetti letti prima avevano l'icona di riserva (listEffects controlla che l'icona esista); nessuna scrittura
+document.addEventListener('dnd:action-icons-loaded', () => {
+  if (state.snapshot) state.effects = listEffects(state.snapshot.effects, actionIconExists);
+  _renderMyDock();
+  _renderCombatLists();
+  _rerenderGridFromSnapshot();
+});
 document.addEventListener('dnd:spells-loaded', () => _renderMyDock());
 document.getElementById('btn-toggle-action-bar')?.addEventListener('click', () => {
   saveActionBarPref(readActionBarPref() === 'on' ? 'off' : 'on');

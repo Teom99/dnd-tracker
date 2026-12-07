@@ -7,6 +7,8 @@ import { combatantView, healthHintText, hpBarSegments } from '../logic/visibilit
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { inkFor } from '../logic/dice.js';
 import { pinchView, touchIntent, TOUCH_HOLD_MS } from '../logic/touchGestures.js';
+import { effectsOn, concentrationOf, effectColor } from '../logic/effects.js';
+import { actionIconSvg } from '../utils/actionIcons.js';
 // Griglia quadrata. 1 cella = 1 m. Dimensioni guidate da gridConfig.
 // Zoom via viewBox: _zoom scala il viewBox, _panX/_panY traslano l'origine.
 // Distanza a diagonali alternate (variante DMG 5-10-5: la 1ª diagonale costa 1,
@@ -734,8 +736,36 @@ export function combatantsInArea(area, gridPos, combatants, cols, rows) {
  * @param onStrokeEnd (changes) => void        — fine di una modifica colore (pennellata, secchiello o forma); changes = [{key, before, after}], per l'undo/redo locale
  * @param drawFill 'outline' | 'filled'        — forme: solo contorno (spesso drawSize caselle) o piene
  * @param templatePreset { meters } | null     — misura fissa dell'area (incantesimo dalla barra azioni)
+ * @param effects        state.effects (listEffects) — cerchietti degli effetti sul bordo dei segnalini
  */
-export function renderGrid(container, gridPos, combatants, myCombatantId, myOwnedIds, isMaster, selectedId, currentTurnId, gridConfig, walls, editMode, onSelect, onMove, onSetWall, areas, placingShape, templateOrigin, onSetTemplateOrigin, onCommitTemplate, paint, drawMode, drawColor, onSetPaint, onCursorMove, drawTool, onPaintCells, drawSize, drawShape, onStrokeEnd, drawFill, trajectories, trajectoryFrom, trajTool, onTrajectoryPick, templatePreset) {
+// Effetti sul bordo del segnalino, in alto a destra: fino a 3 cerchietti con icona (colore della scuola), poi "+N";
+// chi lancia una concentrazione ha il cerchietto "concentration" a sinistra della fila. Testi solo in escape.
+export function effectBadges(cx, cy, rOuter, n, on, conc) {
+  if (!on.length && !conc) return '';
+  const r = 6 + (n - 1) * 1.5;   // 1×1: diametro 12 su 40, l'icona resta leggibile zoomando (è vettoriale)
+  const step = 2 * Math.asin(Math.min(1, (r + 0.8) / rOuter));
+  const at = (i) => { const a = -Math.PI * 75 / 180 + i * step; return [cx + rOuter * Math.cos(a), cy + rOuter * Math.sin(a)]; };
+  const disc = (bx, by, color, body) => `<g pointer-events="none"><circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${r}" fill="var(--c-paper-hi)" stroke="${color}" stroke-width="1.3"/>${body}</g>`;
+  const s = +(r * 1.35).toFixed(1);   // lato dell'icona dentro il cerchietto
+  const glyph = (bx, by, color, svg) => `<g transform="translate(${(bx - s / 2).toFixed(1)} ${(by - s / 2).toFixed(1)})" style="color:${color}">${svg}</g>`;
+  let out = '';
+  const shown = on.length > 3 ? on.slice(0, 3) : on;
+  shown.forEach((e, i) => {
+    const [bx, by] = at(i), color = effectColor(e);
+    out += disc(bx, by, color, glyph(bx, by, color, actionIconSvg(e.icon, { size: s })));
+  });
+  if (on.length > 3) {
+    const [bx, by] = at(3);
+    out += disc(bx, by, 'var(--c-rule)', `<text x="${bx.toFixed(1)}" y="${(by + r * 0.4).toFixed(1)}" text-anchor="middle" font-size="${(r * 1.05).toFixed(1)}" font-weight="700" fill="var(--c-text)">+${on.length - 3}</text>`);
+  }
+  if (conc) {
+    const [bx, by] = at(-1);
+    out += disc(bx, by, 'var(--c-heading)', glyph(bx, by, 'var(--c-heading)', `<svg viewBox="0 0 512 512" width="${s}" height="${s}" fill="currentColor"><path d="${iconPath('concentration')}"/></svg>`));
+  }
+  return out;
+}
+
+export function renderGrid(container, gridPos, combatants, myCombatantId, myOwnedIds, isMaster, selectedId, currentTurnId, gridConfig, walls, editMode, onSelect, onMove, onSetWall, areas, placingShape, templateOrigin, onSetTemplateOrigin, onCommitTemplate, paint, drawMode, drawColor, onSetPaint, onCursorMove, drawTool, onPaintCells, drawSize, drawShape, onStrokeEnd, drawFill, trajectories, trajectoryFrom, trajTool, onTrajectoryPick, templatePreset, effects) {
   const pos   = gridPos    || {};
   const comb  = combatants || {};
   const wall  = walls      || {};
@@ -843,6 +873,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   }
 
   // 2) Token (un rect per footprint)
+  const liveIds = new Set(Object.keys(comb));
   Object.entries(pos).forEach(([id, p]) => {
     if (p == null || p.col == null) return;
     const occ = comb[id];
@@ -911,6 +942,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
         inner += `<g transform="translate(${(cx - fsz / 2).toFixed(1)} ${(cy - fsz / 2).toFixed(1)}) scale(${(fsz / 512).toFixed(4)})" fill="var(--c-dead)" pointer-events="none"><path d="${iconPath('skull')}"/></g>`;
       }
     }
+    inner += effectBadges(cx, cy, rOuter, n, effectsOn(effects || [], id, liveIds), concentrationOf(effects || [], id));
     inner += `<text x="${cx}" y="${(y + w + 9).toFixed(1)}" text-anchor="middle" class="sq-nm" pointer-events="none">${esc((occ.name || '').trim().slice(0, 12).toUpperCase())}</text>`;
 
     // Distanza dal token selezionato (etichetta sopra il token)

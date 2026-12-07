@@ -42,8 +42,8 @@ async function confirmCast(item, preset, myId) {
   const effectId = preset.effect ? await createEffect(preset.effect, myId, []) : null;   // personale o capacità: su chi lancia
   const me = myName(myId);
   const slot = used.slot ? ` (slot ${ROMAN[used.slot.level - 1]})` : '';
+  rememberHpAction({ delta: 0, actorName: me, entries: [], ...used, effectId, label: item.name });   // prima del diario: un diario fallito non deve rendere l'effetto non annullabile
   await state.session.addLogEvent(`${me} ${spell ? 'lancia' : 'usa'} ${item.name}${slot}`, 'action', { actor: me });
-  rememberHpAction({ delta: 0, actorName: me, entries: [], ...used, effectId, label: item.name });
   if (preset.moveAfter) {   // teletrasporto: si passa a Muovi col proprio segnalino già scelto
     setTool('move');
     state.selectedGridTokenId = myId;

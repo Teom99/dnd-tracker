@@ -622,6 +622,18 @@ body.is-master .fight-card { cursor: pointer; }
 .fc-hp .hp-text { font-weight: 700; font-size: 13px; color: var(--c-text); }
 .fc-conds { display: flex; flex-wrap: wrap; gap: 4px; }
 .fc-conds:empty { display: none; }
+.fx { display: grid; gap: 3px; }
+.fx-head { font-family: var(--f-display); font-size: 11px; letter-spacing: .06em; color: var(--c-mute); }
+.fx-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.fx-row { display: flex; align-items: center; gap: 8px; padding: 3px 4px 3px 0; border-bottom: 1px solid var(--c-rule-soft); }
+.fx-row:last-child { border-bottom: none; }
+.fx-ico { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  color: var(--fx); background: var(--c-paper-hi); border: 1.5px solid var(--fx); }
+.fx-txt { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.fx-txt b { font-size: 12.5px; color: var(--c-text); }
+.fx-txt small { font-size: 11px; color: var(--c-mute); overflow-wrap: anywhere; }
+.fx-conc .fx-txt b { color: var(--c-heading); }
+.fx-x { flex: none; }
 .fc-action-note { font-size: 11px; color: var(--c-mute); font-style: italic; }
 .fc-action-note.hint-full     { color: var(--c-gold); }
 .fc-action-note.hint-good     { color: var(--c-pc); }

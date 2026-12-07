@@ -66,6 +66,9 @@ export function listEffects(raw, iconExists) {
 export const effectsOn = (list, combatantId, liveIds) =>
   liveIds.has(combatantId) ? list.filter(e => e.targets.includes(combatantId)) : [];
 
+// Colore di un effetto (card e segnalino): scuola (dato, SCHOOLS) o oro per le capacità
+export const effectColor = (e) => (e.school && has(SCHOOLS, e.school) ? SCHOOLS[e.school].color : 'var(--c-gold)');
+
 export const concentrationOf = (list, casterId) =>
   list.find(e => e.concentration && e.casterId === casterId) || null;
 

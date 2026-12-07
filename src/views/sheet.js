@@ -395,6 +395,8 @@ function _makeCallbacks() {
     },
     onInitiativeChange: (id, val)                         => state.combatantManager.setInitiative(id, val),
     onOpenConditions:   (id)                              => openConditionModal(id, state.snapshot.combatants?.[id]?.conditions),
+    onRemoveEffect:       (effectId)           => state.session.removeEffect(effectId).catch(err => UI.showError('Effetto non tolto: ' + err.message)),
+    onRemoveEffectTarget: (effectId, targetId) => state.session.removeEffectTarget(effectId, targetId).catch(err => UI.showError('Effetto non tolto: ' + err.message)),
     onSetAction:        (id, text)                        => state.combatantManager.setAction(id, text),
     // Un'applicazione = uno o più bersagli con la stessa quantità; diventa l'ultima azione annullabile.
     onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null, spent = null, itemId = null, statLabel = null, effect = null } = {}) => {
@@ -431,8 +433,8 @@ function _makeCallbacks() {
       const nameOf = (id) => state.snapshot?.combatants?.[id]?.name ?? 'qualcuno';
       const me = nameOf(sourceId);
       const slot = used.slot ? ` (slot ${ROMAN[used.slot.level - 1]})` : '';
+      rememberHpAction({ delta: 0, actorName: me, entries: [], ...used, effectId, label: name });   // prima del diario: un diario fallito non deve rendere l'effetto non annullabile
       await state.session.addLogEvent(castLogText(me, name + slot, targetIds.map(nameOf)), 'action', { actor: me });
-      rememberHpAction({ delta: 0, actorName: me, entries: [], ...used, effectId, label: name });
     },
     onToggleHealthHint: (id, current)                     => state.combatantManager.setHealthHint(id, !current),
     onToggleShowAC:     (id, current)                     => state.combatantManager.setShowAC(id, !current),

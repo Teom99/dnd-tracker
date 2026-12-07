@@ -12,6 +12,7 @@ import { actionOptions, matchAction, slotChoices, spellDetail, attackDetail, ROM
 import { safeSceneUrl, sceneAction } from '../logic/sceneView.js';
 import { splitOnCondition } from '../logic/conditionLog.js';
 import { legacyMonsterKey } from '../logic/bestiary.js';
+import { effectsOn, concentrationOf, durationLabel, effectColor } from '../logic/effects.js';
 import { monsterKeys } from '../utils/monsterData.js';
 
 let _prevSceneUrl = null;   // ultima scena vista da questo client (vedi renderScene)
@@ -520,6 +521,30 @@ export const hpBarInner = (c) => {
           ${s.temp > 0 ? `<i class="temp" style="width:${(s.temp * 100).toFixed(2)}%"></i>` : ''}`;
 };
 
+// Sezione "Effetti" della card: effetti su questo combattente e, se lancia una concentrazione, la sua riga.
+// X a chi ha creato l'effetto e al master: sul bersaglio toglie solo lui, sulla concentrazione tutta la voce.
+export function effectsHtml(c, fullList, myUid, isMaster) {
+  const list = state.effects || [];
+  const liveIds = new Set(fullList.map(x => x.id));
+  const nameOf = (id) => fullList.find(x => x.id === id)?.name;
+  const on = effectsOn(list, c.id, liveIds);
+  const conc = concentrationOf(list, c.id);
+  if (!on.length && !conc) return '';
+  const canRemove = (e) => isMaster || (e.ownerUid && e.ownerUid === myUid);
+  const x = (e, action, label) => canRemove(e)
+    ? `<button class="btn btn--ghost btn--sm btn--icon fx-x" data-id="${attr(c.id)}" data-effect-id="${attr(e.id)}" data-action="${action}" aria-label="${attr(label)}" title="${attr(label)}">${icon('close', { size: 14 })}</button>` : '';
+  const ico = (e) => `<span class="fx-ico" style="--fx:${effectColor(e)};">${actionIconSvg(e.icon, { size: 16 })}</span>`;
+  const rows = on.map(e => {
+    const caster = nameOf(e.casterId) || e.casterName;
+    const meta = [e.note, caster && e.turnsLeft == null ? `da ${caster}` : '', durationLabel(e, caster)]   // "9 turni di Lyra" dice già chi.filter(Boolean).map(escapeHtml).join(' · ');
+    return `<li class="fx-row">${ico(e)}<span class="fx-txt"><b>${escapeHtml(e.name)}</b><small>${meta}</small></span>${x(e, 'remove-effect-target', `Togli ${e.name} da ${c.name || 'questo combattente'}`)}</li>`;
+  });
+  if (conc) {
+    rows.push(`<li class="fx-row fx-conc">${`<span class="fx-ico" style="--fx:var(--c-heading);">${icon('concentration', { size: 16 })}</span>`}<span class="fx-txt"><b>Concentrazione: ${escapeHtml(conc.name)}</b><small>${escapeHtml(durationLabel(conc, c.name))}</small></span>${x(conc, 'remove-effect', `Termina ${conc.name}`)}</li>`);
+  }
+  return `<div class="fx"><span class="fx-head">Effetti</span><ul class="fx-list">${rows.join('')}</ul></div>`;
+}
+
 export function renderCombatantList(combatants, currentTurnId, myUid, masterUid, callbacks, acMap = {}, myDeathSaves = null, progressionData = {}, listId = 'combatant-list', emptyMsgId = 'empty-list-msg', allCombatants = null, selectedDockId = null) {
   const list     = document.getElementById(listId);
   const emptyMsg = document.getElementById(emptyMsgId);
@@ -711,6 +736,8 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
         </div>
       ` : ''}
 
+      ${effectsHtml(c, fullList, myUid, listIsMaster)}
+
       ${xpSectionHtml}
 
       ${canEdit && !isMaster ? `
@@ -900,6 +927,8 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
       return;
     }
     if (action === 'open-conditions') { callbacks.onOpenConditions(id); return; }
+    if (action === 'remove-effect')        { callbacks.onRemoveEffect?.(btn.dataset.effectId); return; }
+    if (action === 'remove-effect-target') { callbacks.onRemoveEffectTarget?.(btn.dataset.effectId, id); return; }
     if (action === 'edit-initiative') { openInitiativeEdit(btn, id, callbacks.onInitiativeChange); return; }
     if (action === 'edit-hp-max')     { openHpMaxEdit(btn, id, callbacks.onSetMaxHp); return; }
     if (action === 'edit-ac')         { openAcEdit(btn, id, callbacks.onSetAc); return; }
