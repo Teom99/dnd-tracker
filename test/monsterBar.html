@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — barra del master</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>monsterBar.js — barra del master</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/monsterBar.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { monsterAction, multiattackCount, buildMonsterBar, monsterAttacksMax, monsterIconNames } from "../src/logic/monsterBar.js";
+import { sanitizeMonster } from "../src/logic/bestiary.js";
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+const finish = () => {
+  document.getElementById('summary').textContent =
+    fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+  document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+};
+
+try {
+  const all = (await (await fetch('../data/monsters-2024.json')).json()).monsters.map(sanitizeMonster);
+  const mon = (k) => all.find(m => m.key.endsWith(k));
+  const act = (m, n) => m.actions.find(a => a.name === n);
+
+  group('Goblin');
+  const gob = mon('goblin-warrior');
+  const sc = monsterAction(act(gob, 'Scimitar'), 'actions');
+  check('Scimitar', [sc.avg, sc.type, sc.attack, sc.cost, sc.icon], [5, 'target', true, 'action', 'scimitar']);
+  check('Redirect Attack: reazione', monsterAction(mon('goblin-boss').reactions[0], 'reactions').cost, 'reaction');
+  check('Nimble Escape: bonus, dichiarazione', (({ cost, type }) => [cost, type])(monsterAction(gob.bonusActions[0], 'bonusActions')), ['bonus', 'declare']);
+  check('Multiattacco goblin boss', multiattackCount(act(mon('goblin-boss'), 'Multiattack').desc), 2);
+  check('monsterAttacksMax', [monsterAttacksMax(mon('goblin-boss')), monsterAttacksMax(gob)], [2, 1]);
+
+  group('Drago rosso adulto');
+  const dr = mon('adult-red-dragon');
+  const fb = monsterAction(act(dr, 'Fire Breath'), 'actions');
+  check('Fire Breath', [fb.type, fb.area, fb.avg, fb.attack], ['area', { tool: 'cone', meters: 18, fromSelf: false }, 59, false]);
+  const rend = monsterAction(act(dr, 'Rend'), 'actions');
+  check('Rend somma 13 + 5 (plus non condizionale)', [rend.avg, rend.icon], [18, 'monster-claw']);
+  check('Spellcasting: dichiarazione', monsterAction(act(dr, 'Spellcasting'), 'actions').type, 'declare');
+  check('leggendarie senza costo', monsterAction(dr.legendaryActions[0], 'legendaryActions').cost, null);
+  check('Multiattacco drago', multiattackCount(act(dr, 'Multiattack').desc), 3);
+
+  group('Lettura');
+  check('plus condizionale non sommato', monsterAction({ name: 'X', desc: 'Melee Attack Roll: +4, reach 5 ft. 5 (1d6 + 2) Slashing damage, plus 2 (1d4) Slashing damage if the attack roll had Advantage.' }).avg, 5);
+  check('Boar Gore: extra condizionale prima del danno non sommato', monsterAction(mon('boar').actions[0]).avg, 4);
+  check('Rhinoceros Gore', monsterAction(mon('rhinoceros').actions[0]).avg, 14);
+  check('Minotaur Skeleton Gore', monsterAction(mon('minotaur-skeleton').actions[0]).avg, 11);
+  check('Pit Fiend Bite: veleno "While Poisoned" non sommato', monsterAction(mon('pit-fiend').actions.find(a => a.name === 'Bite')).avg, 18);
+  check('"one Bite and two Claw"', multiattackCount('The beast makes one Bite and two Claw attacks.'), 3);
+  check('cifre', multiattackCount('The thing makes 4 attacks.'), 4);
+  check('ignoto', multiattackCount('Does something odd.'), 1);
+  const emn = monsterAction({ name: 'Aura', desc: 'Wisdom Saving Throw: DC 12, each creature in a 15-foot Emanation originating from the doppelganger. Failure: 7 (2d6) Psychic damage.' });
+  check('Emanation da sé', [emn.type, emn.area, emn.avg], ['area', { tool: 'circle', meters: 4.5, fromSelf: true }, 7]);
+  const ln = monsterAction({ name: 'Bolt', desc: 'Dexterity Saving Throw: DC 18, each creature in a 60-foot-long, 5-foot-wide Line. Failure: 54 (12d8) Acid damage. Success: Half damage.' });
+  check('Line', [ln.area.tool, ln.area.meters, ln.avg], ['line', 18, 54]);
+  const sph = monsterAction({ name: 'Boom', desc: 'Dexterity Saving Throw: DC 17, each creature in a 5-foot-radius Sphere [Area of Effect]|XPHB|Sphere centered on that point. Failure: 24 (7d6) Bludgeoning damage.' });
+  check('Sphere con segnaposto', [sph.area.tool, sph.area.meters], ['circle', 1.5]);
+  check('TS senza area → target', monsterAction({ name: 'Y', desc: 'Constitution Saving Throw: DC 12, one creature. Failure: 9 (2d8) Poison damage.' }).type, 'target');
+
+  group('Barra');
+  check('mostro vuoto: solo base', buildMonsterBar({}).map(g => g.id), ['base']);
+  const bar = buildMonsterBar(gob, { iconExists: (n) => n === 'scimitar' });
+  check('gruppi goblin', bar.map(g => g.id), ['base', 'attacks', 'bonus']);
+  check('icona mancante → ripiego', bar.find(g => g.id === 'attacks').items[1].icon, 'generic-weapon');
+  const bd = buildMonsterBar(dr);
+  check('gruppi drago', bd.map(g => g.id), ['base', 'attacks', 'other', 'legendary']);
+  check('Multiattacco è base in Altre azioni', bd.find(g => g.id === 'other').items[0].act, { type: 'base', name: 'Multiattack', attack: false, avg: null, area: null, declare: true });
+
+  group('Tutti i mostri');
+  let bad = [];
+  for (const m of all) {
+    try {
+      for (const g of buildMonsterBar(m)) for (const it of g.items) {
+        if (!['target', 'area', 'base'].includes(it.act.type) || it.kind === 'monster' && !it.icon) bad.push(m.key + '/' + it.name);
+      }
+    } catch (e) { bad.push(m.key + ': ' + e.message); }
+  }
+  check(`${all.length} mostri, nessuna eccezione, ogni azione ha un tipo`, bad, []);
+  const names = monsterIconNames();
+  const used = new Set(all.flatMap(m => buildMonsterBar(m).flatMap(g => g.items.filter(i => i.kind === 'monster').map(i => i.icon))));
+  const known = new Set([...names, 'generic-feature']);
+  const outside = [...used].filter(n => !known.has(n) && /^monster-/.test(n));
+  check('ogni icona monster-* usata è in monsterIconNames', outside, []);
+} catch (e) {
+  fail++;
+  const d = document.createElement('div'); d.className = 't ko'; d.textContent = 'ECCEZIONE ' + e.message; out.append(d);
+}
+finish();
+</script>
+</body>
+</html>

@@ -13,11 +13,11 @@ export const BASE_ACTIONS = [
   { id: 'ready', name: 'Preparare', icon: 'hourglass', cost: 'action', text: 'Scegli un innesco e un\'azione: la compi come reazione quando si verifica.' },
 ];
 
-const F = (id, names, cost, icon, stat, text, effect = 'utility', uses) =>
-  ({ id, names, cost, icon, stat, text, effect, ...(uses ? { uses } : {}) });
+const F = (id, names, cost, icon, stat, text, effect = 'utility', uses, duration) =>
+  ({ id, names, cost, icon, stat, text, effect, ...(uses ? { uses } : {}), ...(duration ? { duration } : {}) });
 
 export const FEATURES = [
-  F('rage', ['Ira', 'Rage'], 'bonus', 'rage', ['Ira', 'Ire', 'Rage'], 'Vantaggio alle prove e ai TS di Forza, danni bonus in mischia, resistenza a contundente, perforante e tagliente.', 'utility', 'long'),
+  F('rage', ['Ira', 'Rage'], 'bonus', 'rage', ['Ira', 'Ire', 'Rage'], 'Vantaggio alle prove e ai TS di Forza, danni bonus in mischia, resistenza a contundente, perforante e tagliente.', 'utility', 'long', '10 minuti'),
   F('reckless-attack', ['Attacco irruento', 'Reckless Attack'], null, 'reckless-attack', [], 'Vantaggio agli attacchi di Forza in questo turno; gli attacchi contro di te hanno vantaggio.', 'attack'),
   F('bardic-inspiration', ['Ispirazione bardica', 'Bardic Inspiration'], 'bonus', 'bardic-inspiration', ['Ispirazione bardica', 'Bardic Inspiration'], 'Un alleato entro 18 m aggiunge il dado di ispirazione a una prova, un attacco o un TS.', 'utility', 'long'),
   F('channel-divinity', ['Incanalare divinità', 'Incanalare Divinità', 'Channel Divinity'], 'action', 'channel-divinity', ['Incanalare divinità', 'Channel Divinity'], 'Attingi al potere divino per l\'effetto della tua classe o sottoclasse.', 'utility', 'short'),

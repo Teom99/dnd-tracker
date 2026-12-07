@@ -16,7 +16,13 @@ export const TABS = [
   { id: 'spells', label: 'Incantesimi', icon: 'spellbook', groups: ['spells'] },
   { id: 'items', label: 'Oggetti', icon: 'potion', groups: ['items'] },
 ];
-const TAB_OF = Object.fromEntries(TABS.flatMap(t => (t.groups || []).map(g => [g, t.id])));
+// Barra del master per una creatura (gruppi di buildMonsterBar)
+export const MONSTER_TABS = [
+  TABS[0], TABS[1],
+  { id: 'attacks', label: 'Attacchi', icon: 'sword', groups: ['attacks', 'other'] },
+  { id: 'reactions', label: 'Bonus e reazioni', icon: 'shield', groups: ['bonus', 'reactions', 'legendary'] },
+];
+const TAB_OF = Object.fromEntries([...TABS, ...MONSTER_TABS].flatMap(t => (t.groups || []).map(g => [g, t.id])));
 const COST_LABEL = { action: 'Azione', bonus: 'Azione bonus', reaction: 'Reazione' };
 const FALLBACK = { base: 'sword', weapon: 'sword', spell: 'scroll', item: 'potion', feature: 'star' };
 const TIP_DELAY = 250, LONG_PRESS = 400;
@@ -78,13 +84,14 @@ const svc = (action, ic, label, { id = '', cls = '' } = {}) =>
 
 function markup(groups, turn, o) {
   const c = o.combatant;
-  const tab = TABS.some(t => t.id === o.tab) ? o.tab : 'all';
+  const tabs = o.monsterKey ? MONSTER_TABS : TABS;
+  const tab = tabs.some(t => t.id === o.tab) ? o.tab : 'all';
   const head = c ? `<div class="ab-portrait">${dockFrame(c, dockXp(c, o.progressionData))}
       <div class="hpbar hpbar--ally ab-hp">${hpBarInner(c)}</div>
       <span class="ab-hpn">${num(c.hpCurrent)} / ${num(c.hpMax)}${num(c.tempHp) > 0 ? ` <b>+${num(c.tempHp)}</b>` : ''}</span></div>` : '';
   return `<div class="ab" data-tab="${tab}">${head}
     <div class="ab-res">${pips(turn, o.attacksMax)}${slotRows(o.slots)}</div>
-    <div class="ab-tabs" role="toolbar" aria-label="Filtra le azioni">${TABS.map(t => {
+    <div class="ab-tabs" role="toolbar" aria-label="Filtra le azioni">${tabs.map(t => {
       const dis = t.groups && !groups.some(g => t.groups.includes(g.id));
       return `<button type="button" class="ab-tab" data-tab="${t.id}" aria-pressed="${t.id === tab}" aria-label="${t.label}" title="${t.label}"${dis ? ' disabled' : ''}>${icon(t.icon, { size: 20 })}</button>`;
     }).join('')}</div>
@@ -93,7 +100,9 @@ function markup(groups, turn, o) {
     <div class="ab-service">
       <div class="ab-svc-grid">
         ${o.isActive ? svc('dock-attack', 'sword', 'Attacca') + svc('dock-heal', 'heal', 'Cura') : ''}
-        ${svc('dock-conditions', 'condition', 'Condizioni', { cls: 'ab-svc--desk' })}${svc('dock-sheet', 'scroll', 'Scheda', { cls: 'ab-svc--desk' })}
+        ${svc('dock-conditions', 'condition', 'Condizioni', { cls: 'ab-svc--desk' })}${o.monsterKey
+          ? `<button type="button" class="btn btn--ghost btn--icon ab-svc" data-action="view-stat-block" data-monster-key="${attr(o.monsterKey)}" aria-label="Scheda mostro" title="Scheda mostro">${icon('monster', { size: 20 })}</button>`
+          : svc('dock-sheet', 'scroll', 'Scheda', { cls: 'ab-svc--desk' })}
         ${svc('ab-dice', 'd20', 'Dadi', { id: 'btn-ab-dice' })}${svc('dock-notes', 'edit', 'Note', { id: 'btn-ab-notes', cls: 'ab-svc--desk' })}
         ${svc('dock-more', 'plus', 'Altro', { cls: 'ab-svc--phone' })}
       </div>
@@ -228,7 +237,8 @@ function focusSelector(container) {
 
 /**
  * groups: buildBar(...); turn: readTurn(...).
- * o: { onActivate(item), onToggleTurn(which), tab, onTab(tab), combatant, progressionData, slots, attacksMax, isActive }
+ * o: { onActivate(item), onToggleTurn(which), tab, onTab(tab), combatant, progressionData, slots, attacksMax, isActive,
+ *      monsterKey (barra del master: linguette dei gruppi del mostro e "Scheda mostro" al posto di Scheda) }
  */
 export function render(container, groups, turn, o = {}) {
   if (!container) return;

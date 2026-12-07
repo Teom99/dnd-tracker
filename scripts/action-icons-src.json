@@ -395,6 +395,19 @@
   "turn-undead": "lorc/crowned-skull",
   "uncanny-dodge": "darkzaitzev/acrobatic",
   "warhammer": "delapouite/warhammer",
-  "wild-shape": "delapouite/bear-head"
+  "wild-shape": "delapouite/bear-head",
+  "monster-bite": "skoll/fangs",
+  "monster-claw": "lorc/claw-slashes",
+  "monster-tail": "delapouite/reptile-tail",
+  "monster-slam": "lorc/fist",
+  "monster-tentacle": "lorc/curled-tentacle",
+  "monster-sting": "lorc/wasp-sting",
+  "monster-horn": "lorc/bull-horns",
+  "monster-breath": "lorc/dragon-breath",
+  "monster-spellcasting": "delapouite/spell-book",
+  "monster-wing": "lorc/bat-wing",
+  "monster-melee": "lorc/crossed-swords",
+  "monster-ranged": "delapouite/bow-arrow",
+  "monster-save": "lorc/hazard-sign"
  }
 }

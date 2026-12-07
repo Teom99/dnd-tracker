@@ -4,7 +4,8 @@ import * as ActionPicker from '../ui/ActionPicker.js';
 import { CharacterSheet } from '../data/CharacterSheet.js';
 import { state }          from '../utils/state.js';
 import { resizeToBase64 } from '../utils/imageUtils.js';
-import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn, spendResources } from './core.js';
+import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn, spendResources, createEffect } from './core.js';
+import { castLogText } from '../logic/effects.js';
 import { askConfirm, openSheet } from '../ui/dialogs.js';
 import { pickIcon } from '../ui/IconPicker.js';
 import { validBar } from '../logic/actionBar.js';
@@ -394,9 +395,11 @@ function _makeCallbacks() {
     },
     onInitiativeChange: (id, val)                         => state.combatantManager.setInitiative(id, val),
     onOpenConditions:   (id)                              => openConditionModal(id, state.snapshot.combatants?.[id]?.conditions),
+    onRemoveEffect:       (effectId)           => canRemoveEffect(effectId) && state.session.removeEffect(effectId).catch(err => UI.showError('Effetto non tolto: ' + err.message)),
+    onRemoveEffectTarget: (effectId, targetId) => canRemoveEffect(effectId) && state.session.removeEffectTarget(effectId, targetId).catch(err => UI.showError('Effetto non tolto: ' + err.message)),
     onSetAction:        (id, text)                        => state.combatantManager.setAction(id, text),
     // Un'applicazione = uno o più bersagli con la stessa quantità; diventa l'ultima azione annullabile.
-    onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null, spent = null, itemId = null, statLabel = null } = {}) => {
+    onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null, spent = null, itemId = null, statLabel = null, effect = null } = {}) => {
       const actor  = state.snapshot.combatants?.[sourceId]?.name ?? 'Qualcuno';
       let using    = actionText || state.snapshot.combatants?.[sourceId]?.currentAction || null;
       // Slot, quantità dell'oggetto, uso della capacità e segnalino si consumano qui, alla conferma
@@ -417,8 +420,21 @@ function _makeCallbacks() {
           using
         });
       }
+      // Incantesimo con durata: effetto sui bersagli (o su chi lancia, se è un'area o personale)
+      const effectId = effect ? await createEffect(effect, sourceId, effect.onCaster ? [] : targetIds) : null;
       const me = state.session.isMaster ? 'Il master' : (state.snapshot.combatants?.[state.myCombatantId]?.name ?? actor);
-      rememberHpAction({ delta, actorName: me, entries, ...used });
+      rememberHpAction({ delta, actorName: me, entries, ...used, effectId });
+    },
+    // Finestra "Lancia" (barra azioni, incantesimo senza danni): consumo, effetto sui bersagli spuntati, diario
+    onCastBuff: async (sourceId, targetIds, p = {}) => {
+      const name = p.effect?.name || p.text || 'Incantesimo';
+      const used = await spendResources(sourceId, { slotLevel: p.slotLevel ?? null, itemId: p.itemId ?? null, itemName: name, statLabel: p.statLabel ?? null, spent: p.spent ?? null });
+      const effectId = p.effect ? await createEffect(p.effect, sourceId, targetIds) : null;
+      const nameOf = (id) => state.snapshot?.combatants?.[id]?.name ?? 'qualcuno';
+      const me = nameOf(sourceId);
+      const slot = used.slot ? ` (slot ${ROMAN[used.slot.level - 1]})` : '';
+      rememberHpAction({ delta: 0, actorName: me, entries: [], ...used, effectId, label: name });   // prima del diario: un diario fallito non deve rendere l'effetto non annullabile
+      await state.session.addLogEvent(castLogText(me, name + slot, targetIds.map(nameOf)), 'action', { actor: me });
     },
     onToggleHealthHint: (id, current)                     => state.combatantManager.setHealthHint(id, !current),
     onToggleShowAC:     (id, current)                     => state.combatantManager.setShowAC(id, !current),
@@ -456,6 +472,9 @@ function _makeCallbacks() {
     },
   };
 }
+
+// Stessa regola della X nella card: chi ha creato l'effetto o il master
+const canRemoveEffect = (id) => state.session?.isMaster || (state.effects || []).some(e => e.id === id && e.ownerUid && e.ownerUid === state.myUid);
 
 export function makeCallbacks() {
   return _makeCallbacks();

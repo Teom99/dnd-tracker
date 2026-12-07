@@ -1,5 +1,6 @@
 import { applyNextTurn, applyPrevTurn, applyJumpTurn } from '../logic/combatantRules.js';
 import { applyDiceColorClaim } from '../logic/dice.js';
+import * as fx from '../logic/effects.js';
 import { LEGACY_AREA_KEY } from '../logic/areas.js';
 import { ref, set, get, update, remove, onValue, onDisconnect, runTransaction, push, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import {
@@ -175,6 +176,22 @@ export class Session {
     );
     return committed;
   }
+
+  // Effetti attivi: transazioni sul nodo effects (updater puri in logic/effects.js; undefined = annulla)
+  async _fxTx(updater) {
+    const { committed } = await runTransaction(ref(this._db, `sessions/${this.code}/effects`), updater, { applyLocally: false });
+    return committed;
+  }
+  async addEffect(record) {
+    const id = push(ref(this._db, `sessions/${this.code}/effects`)).key;
+    return (await this._fxTx((raw) => fx.addEffect(raw, id, record))) ? id : null;
+  }
+  tickEffects(newTurnId)             { return this._fxTx((raw) => fx.tickEffects(raw, newTurnId)); }
+  removeEffect(id)                   { return this._fxTx((raw) => fx.removeEffect(raw, id)); }
+  removeEffectTarget(id, targetId)   { return this._fxTx((raw) => fx.removeEffectTarget(raw, id, targetId)); }
+  dropCombatantEffects(combatantId)  { return this._fxTx((raw) => fx.dropCombatant(raw, combatantId)); }
+  restEffects(kind)                  { return this._fxTx((raw) => fx.restEffects(raw, kind)); }
+  async clearEffects() { await set(ref(this._db, `sessions/${this.code}/effects`), null); }
 
   async setGridPosition(combatantId, col, row) {
     await set(ref(this._db, `sessions/${this.code}/grid/${combatantId}`), { col, row });

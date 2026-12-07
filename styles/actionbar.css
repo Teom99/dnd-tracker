@@ -128,7 +128,9 @@
   .ab[data-tab="base"] .ab-group:not([data-tabid="base"]),
   .ab[data-tab="weapons"] .ab-group:not([data-tabid="weapons"]),
   .ab[data-tab="spells"] .ab-group:not([data-tabid="spells"]),
-  .ab[data-tab="items"] .ab-group:not([data-tabid="items"]) { display: none; }
+  .ab[data-tab="items"] .ab-group:not([data-tabid="items"]),
+  .ab[data-tab="attacks"] .ab-group:not([data-tabid="attacks"]),
+  .ab[data-tab="reactions"] .ab-group:not([data-tabid="reactions"]) { display: none; }
 }
 
 /* Finestra Attacca/Cura aperta dalla barra azioni: niente velo, sopra la barra, mappa cliccabile
@@ -141,3 +143,6 @@
   pointer-events: auto; width: min(420px, 100%); max-height: min(60vh, 520px);
   box-shadow: 0 10px 30px var(--c-shadow);
 }
+
+/* Barra del master (creatura): in "Altro" niente Incantesimi né Scheda */
+.dock-more.is-monster [data-action="dock-spells"], .dock-more.is-monster [data-action="dock-sheet"] { display: none; }

@@ -29,8 +29,9 @@ import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
 import * as SpellBookUI from './src/ui/SpellBookUI.js';
 import * as BestiaryUI from './src/ui/BestiaryUI.js';
-import { loadMonsterData, preloadMonsterData, allMonsters } from './src/utils/monsterData.js';
-import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet } from './src/logic/bestiary.js';
+import { loadMonsterData, preloadMonsterData, allMonsters, monsterByKey, monsterKeys } from './src/utils/monsterData.js';
+import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
+import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet, legacyMonsterKey } from './src/logic/bestiary.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
 import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref } from './src/logic/combatChrome.js';
 import * as ActionBarUI from './src/ui/ActionBarUI.js';
@@ -40,7 +41,8 @@ import { attacksPerAction } from './src/logic/actionCatalog.js';
 import { readTurn, toggleTurn } from './src/logic/turnUse.js';
 import { actionOptions } from './src/logic/actionLink.js';
 import { spellKeyLookup, allSpells } from './src/utils/spellData.js';
-import { actionIconExists } from './src/utils/actionIcons.js';
+import { listEffects } from './src/logic/effects.js';
+import { actionIconExists, preloadActionIcons } from './src/utils/actionIcons.js';
 import { trajectoryClearButtons, trajectoryKeysOf } from './src/logic/trajectory.js';
 import { listAreas, removableAreas, areaLabel, areaAuthor } from './src/logic/areas.js';
 import { updateHomeAuthUI, loadCharacterLibrary, populateJoinPicker, populateCreaturePicker, saveUserSession, loadUserSessions } from './src/views/home.js';
@@ -514,7 +516,7 @@ function _refreshMasterDock() {
 // Imposta il soggetto del dock (indipendente dalla selezione/movimento griglia)
 function _setDockSubject(id) {
   state.selectedDockId = id;
-  _refreshMasterDock();
+  _renderMyDock();             // dock del master o barra della creatura
   _renderCombatLists();        // aggiorna l'evidenziazione delle carte
   _rerenderGridFromSnapshot(); // aggiorna l'evidenziazione della tabella iniziativa
 }
@@ -547,7 +549,7 @@ document.getElementById('btn-monster-open-book')?.addEventListener('click', () =
 document.addEventListener('dnd:monsters-loaded', () => {
   if (!state.snapshot) return;
   _renderCombatLists();
-  _refreshMasterDock();
+  _renderMyDock();
   CombatChrome.apply();
 });
 
@@ -730,6 +732,7 @@ document.getElementById('btn-reset').addEventListener('click', async () => {
   // non viene più disegnato, erano celle occupate INVISIBILI che bloccavano
   // per sempre piazzamento e muri.
   await state.session.clearAllGridPositions();
+  try { await state.session.clearEffects(); } catch (err) { console.warn('effetti non cancellati', err); }
   await state.tracker.reset();
   await state.session.addLogEvent('Incontro resettato - tutti i combattenti rimossi', 'turn');
 });
@@ -739,12 +742,14 @@ document.getElementById('btn-undo-hp').addEventListener('click', () => undoLastH
 document.getElementById('btn-rest-short').addEventListener('click', async () => {
   if (!await askConfirm({ title: 'Riposo breve', text: 'Tutti i giocatori (e i famigli) recuperano metà della loro vita massima.', confirmLabel: 'Riposo breve' })) return;
   await state.combatantManager.restParty('short');
+  try { await state.session.restEffects('short'); } catch (err) { console.warn('effetti non aggiornati dal riposo', err); }
   await state.session.addLogEvent('Riposo breve — il gruppo recupera metà della vita massima', 'heal');
 });
 
 document.getElementById('btn-rest-long').addEventListener('click', async () => {
   if (!await askConfirm({ title: 'Riposo lungo', text: 'Tutti i giocatori (e i famigli) recuperano tutta la vita e perdono gli HP temporanei.', confirmLabel: 'Riposo lungo' })) return;
   await state.combatantManager.restParty('long');
+  try { await state.session.restEffects('long'); } catch (err) { console.warn('effetti non aggiornati dal riposo', err); }
   await state.session.addLogEvent('Riposo lungo — il gruppo recupera tutta la vita', 'heal');
 });
 
@@ -1566,7 +1571,9 @@ NotesPop.init();
 
 // Barra azioni a icone: al posto del dock per il giocatore con la scheda collegata (preferenza accesa).
 // KO: resta il dock, che ha i tiri salvezza contro la morte.
+// Master: barra della creatura selezionata (state.selectedDockId) se viva e col mostro del bestiario caricato.
 function _renderActionBar() {
+  if (state.session?.isMaster) { _renderMasterBar(); return; }
   const el = document.getElementById('action-bar');
   const data = state.snapshot;
   const id = state.myCombatantId;
@@ -1598,7 +1605,39 @@ function _renderActionBar() {
     isActive: id === data.currentTurnId,
   });
 }
-document.addEventListener('dnd:action-icons-loaded', () => _renderMyDock());
+function _renderMasterBar() {
+  const el = document.getElementById('action-bar');
+  const data = state.snapshot;
+  const id = state.selectedDockId;
+  const raw = id ? data?.combatants?.[id] : null;
+  const key = raw?.type === 'creature' ? legacyMonsterKey(raw, monsterKeys()) : null;
+  const monster = key ? monsterByKey(key) : null;
+  const live = !!el && !!monster && readActionBarPref() === 'on' && num(raw.hpCurrent) > 0;
+  if (live !== state.ui.barLive) CombatChrome.set({ barLive: live });
+  document.getElementById('dock-more')?.classList.toggle('is-monster', live);   // in Altro niente Incantesimi/Scheda
+  if (!live) { if (el?.firstChild) ActionBarUI.clear(el); return; }
+  const attacksMax = monsterAttacksMax(monster);
+  ActionBarUI.render(el, buildMonsterBar(monster, { iconExists: actionIconExists }), readTurn(raw.turnUse, attacksMax), {
+    onActivate: (item) => activateBarItem(item, id),
+    onToggleTurn: (which) => state.combatantManager.setTurnUse(id, (r) => toggleTurn(r, which, attacksMax))
+      .catch(err => UI.showError('Segnalino non salvato: ' + err.message)),
+    tab: state.ui.barTab,
+    onTab: (tab) => { CombatChrome.set({ barTab: tab }); _renderActionBar(); },
+    combatant: { ...raw, id },
+    progressionData: { mode: 'milestone' },   // niente anello XP per le creature
+    slots: null,
+    attacksMax,
+    isActive: id === data.currentTurnId,
+    monsterKey: key,
+  });
+}
+// Icone pronte: gli effetti letti prima avevano l'icona di riserva (listEffects controlla che l'icona esista); nessuna scrittura
+document.addEventListener('dnd:action-icons-loaded', () => {
+  if (state.snapshot) state.effects = listEffects(state.snapshot.effects, actionIconExists);
+  _renderMyDock();
+  _renderCombatLists();
+  _rerenderGridFromSnapshot();
+});
 document.addEventListener('dnd:spells-loaded', () => _renderMyDock());
 document.getElementById('btn-toggle-action-bar')?.addEventListener('click', () => {
   saveActionBarPref(readActionBarPref() === 'on' ? 'off' : 'on');
@@ -1648,10 +1687,12 @@ function _renderCombatLists() {
   UI.renderCombatantList(players,   data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, state.sheetData?.deathSaves ?? null, progressionData, 'player-list',   'empty-players-msg', sorted, state.selectedDockId);
 }
 
+let _lastTurnId;   // undefined = primo snapshot: il turno non sposta la selezione
 let _lastCustomSpellsJson = null;   // ultimo customSpells visto dal listener di sessione
 
 function _startListening() {
   _lastCustomSpellsJson = null;
+  _lastTurnId = undefined;
   // Stacca sempre prima di riattaccare: questa funzione è raggiungibile da
   // quattro punti (crea / entra / rientra dalla lista / restore all'avvio) e
   // senza questo ogni passaggio lasciava attivo il listener precedente.
@@ -1680,6 +1721,14 @@ function _startListening() {
       state.customSpells = custom;
       if (json !== _lastCustomSpellsJson) { _lastCustomSpellsJson = json; SpellBookUI.refreshCustom(); refreshSpellLinks(); }
     }
+
+    if (data.effects && Object.keys(data.effects).length) preloadActionIcons();   // senza barra le icone non partirebbero mai
+    state.effects = listEffects(data.effects, actionIconExists);   // sola lettura: la scadenza gira solo da advanceTurn/takeMyTurn
+
+    // La barra del master segue il turno, anche se a passarlo è un altro client: stato locale, nessuna scrittura
+    if (_lastTurnId !== undefined && data.currentTurnId !== _lastTurnId && state.session?.isMaster
+        && data.combatants?.[data.currentTurnId]?.type === 'creature') state.selectedDockId = data.currentTurnId;
+    _lastTurnId = data.currentTurnId ?? null;
 
     UI.renderLogs(data.logs || {});
     DiceUI.setColors(data.diceColors, state.myUid);

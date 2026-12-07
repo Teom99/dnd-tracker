@@ -1,6 +1,7 @@
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { combatantView, healthHintKey, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { icon } from './icons.js';
+import { actionIconSvg } from '../utils/actionIcons.js';
 import * as ActionPicker from './ActionPicker.js';
 import { state } from '../utils/state.js';
 import { spellKeyLookup, preloadSpellData, allSpells } from '../utils/spellData.js';
@@ -11,6 +12,7 @@ import { actionOptions, matchAction, slotChoices, spellDetail, attackDetail, ROM
 import { safeSceneUrl, sceneAction } from '../logic/sceneView.js';
 import { splitOnCondition } from '../logic/conditionLog.js';
 import { legacyMonsterKey } from '../logic/bestiary.js';
+import { effectsOn, concentrationOf, durationLabel, effectColor } from '../logic/effects.js';
 import { monsterKeys } from '../utils/monsterData.js';
 
 let _prevSceneUrl = null;   // ultima scena vista da questo client (vedi renderScene)
@@ -519,6 +521,31 @@ export const hpBarInner = (c) => {
           ${s.temp > 0 ? `<i class="temp" style="width:${(s.temp * 100).toFixed(2)}%"></i>` : ''}`;
 };
 
+// Sezione "Effetti" della card: effetti su questo combattente e, se lancia una concentrazione, la sua riga.
+// X a chi ha creato l'effetto e al master: sul bersaglio toglie solo lui, sulla concentrazione tutta la voce.
+export function effectsHtml(effects, c, fullList, myUid, isMaster) {
+  const list = effects || [];
+  const liveIds = new Set(fullList.map(x => x.id));
+  const nameOf = (id) => fullList.find(x => x.id === id)?.name;
+  const on = effectsOn(list, c.id, liveIds);
+  const conc = concentrationOf(list, c.id);
+  if (!on.length && !conc) return '';
+  const canRemove = (e) => isMaster || (e.ownerUid && e.ownerUid === myUid);
+  const x = (e, action, label) => canRemove(e)
+    ? `<button class="btn btn--ghost btn--sm btn--icon fx-x" data-id="${attr(c.id)}" data-effect-id="${attr(e.id)}" data-action="${action}" aria-label="${attr(label)}" title="${attr(label)}">${icon('close', { size: 14 })}</button>` : '';
+  const ico = (e) => `<span class="fx-ico" style="--fx:${effectColor(e)};">${actionIconSvg(e.icon, { size: 16 })}</span>`;
+  const rows = on.map(e => {
+    const caster = nameOf(e.casterId) || e.casterName;
+    // "da X" solo senza conteggio: "9 turni di Lyra" dice già chi
+    const meta = [e.note, caster && e.turnsLeft == null ? `da ${caster}` : '', durationLabel(e, caster)].filter(Boolean).map(escapeHtml).join(' · ');
+    return `<li class="fx-row">${ico(e)}<span class="fx-txt"><b>${escapeHtml(e.name)}</b><small>${meta}</small></span>${x(e, 'remove-effect-target', `Togli ${e.name} da ${c.name || 'questo combattente'}`)}</li>`;
+  });
+  if (conc) {
+    rows.push(`<li class="fx-row fx-conc">${`<span class="fx-ico" style="--fx:var(--c-heading);">${icon('concentration', { size: 16 })}</span>`}<span class="fx-txt"><b>Concentrazione: ${escapeHtml(conc.name)}</b><small>${escapeHtml(durationLabel(conc, c.name))}</small></span>${x(conc, 'remove-effect', `Termina ${conc.name}`)}</li>`);
+  }
+  return `<div class="fx"><span class="fx-head">Effetti</span><ul class="fx-list">${rows.join('')}</ul></div>`;
+}
+
 export function renderCombatantList(combatants, currentTurnId, myUid, masterUid, callbacks, acMap = {}, myDeathSaves = null, progressionData = {}, listId = 'combatant-list', emptyMsgId = 'empty-list-msg', allCombatants = null, selectedDockId = null) {
   const list     = document.getElementById(listId);
   const emptyMsg = document.getElementById(emptyMsgId);
@@ -710,6 +737,8 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
         </div>
       ` : ''}
 
+      ${effectsHtml(state.effects, c, fullList, myUid, listIsMaster)}
+
       ${xpSectionHtml}
 
       ${canEdit && !isMaster ? `
@@ -899,6 +928,8 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
       return;
     }
     if (action === 'open-conditions') { callbacks.onOpenConditions(id); return; }
+    if (action === 'remove-effect')        { callbacks.onRemoveEffect?.(btn.dataset.effectId); return; }
+    if (action === 'remove-effect-target') { callbacks.onRemoveEffectTarget?.(btn.dataset.effectId, id); return; }
     if (action === 'edit-initiative') { openInitiativeEdit(btn, id, callbacks.onInitiativeChange); return; }
     if (action === 'edit-hp-max')     { openHpMaxEdit(btn, id, callbacks.onSetMaxHp); return; }
     if (action === 'edit-ac')         { openAcEdit(btn, id, callbacks.onSetAc); return; }
@@ -1072,7 +1103,7 @@ export function dockFrame(c, { levelUpReady, xpPct, xpText }) {
   const dockAvatar   = typeof dockRawThumb === 'string' && dockRawThumb.startsWith('data:image/') ? dockRawThumb : null;
   const dockPortrait = dockAvatar
     ? `<img src="${escapeHtml(dockAvatar)}" class="fc-avatar" alt="">`
-    : (c.type === 'pet' ? icon('paw', { size: 20 }) : escapeHtml((c.name || '?').trim().charAt(0).toUpperCase()));
+    : (c.type === 'pet' ? icon('paw', { size: 20 }) : c.type === 'creature' ? icon('monster', { size: 22 }) : escapeHtml((c.name || '?').trim().charAt(0).toUpperCase()));
   return `<div class="fc-pframe dock-pframe${levelUpReady ? ' lvlup' : ''}" style="--xp:${(levelUpReady ? 1 : xpPct).toFixed(3)};"${xpText ? ` title="${xpText}"` : ''}>
       <div class="dock-portrait">${dockPortrait}</div>
     </div>`;
@@ -1227,9 +1258,14 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
   _dockActionSel.clear();
 
   const isDmg      = mode === 'damage';
+  const isBuff     = mode === 'buff';   // "Lancia": incantesimo senza danni, nessuna quantità, bersagli facoltativi
   const confirmBtn = document.getElementById('btn-dock-action-confirm');
-  document.getElementById('dock-action-title').innerHTML = `${icon(isDmg ? 'sword' : 'heal')} ${isDmg ? 'Attacca' : 'Cura'}`;
-  confirmBtn.textContent = 'Conferma';
+  const fx = preset?.effect;
+  document.getElementById('dock-action-title').innerHTML = isBuff
+    ? `${actionIconSvg(fx?.icon, { size: 20 }) || icon('scroll')} Lancia ${escapeHtml(fx?.name ?? preset?.text ?? '')}`
+    : `${icon(isDmg ? 'sword' : 'heal')} ${isDmg ? 'Attacca' : 'Cura'}`;
+  document.getElementById('dock-action-amount').style.display = isBuff ? 'none' : '';
+  confirmBtn.textContent = isBuff ? 'Lancia' : 'Conferma';
   confirmBtn.className   = 'btn btn--primary grow';
 
   const me    = combatants.find(c => c.id === myId);
@@ -1244,7 +1280,7 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
   for (const t of preset?.targets ?? []) toggleDockTarget(t);
   document.getElementById('dock-action-text').value   = preset ? (preset.text ?? '') : (me?.currentAction || '');
   if (preset?.slotLevel) _slotPick.set('dock', preset.slotLevel);
-  document.getElementById('dock-action-amount').value = '';
+  document.getElementById('dock-action-amount').value = preset?.amount ?? '';   // creature: danno medio
   const dockInput = document.getElementById('dock-action-text');
   const dockBox   = document.getElementById('dock-action-detail');
   ActionPicker.close();
@@ -1276,13 +1312,18 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
     confirmBtn.addEventListener('click', () => {
       const amt        = parseInt(document.getElementById('dock-action-amount').value);
       const actionText = document.getElementById('dock-action-text').value.trim() || null;
+      const p = _dockActionPreset || {};
+      if (_dockActionMode === 'buff') {   // senza bersagli l'effetto va su chi lancia
+        _dockActionCb?.onCastBuff(_dockActionMyId, [..._dockActionSel], { ...p, slotLevel: selectedSlotLevel(actionText, 'dock', _dockActionMyId) });
+        closeDockAction();
+        return;
+      }
       if (_dockActionSel.size === 0) { _flashError(confirmBtn, 'Scegli un bersaglio'); return; }
       if (!amt || amt <= 0)          { _flashError(confirmBtn, 'Inserisci una quantità'); return; }
       const delta = _dockActionMode === 'damage' ? -amt : amt;
-      const p = _dockActionPreset || {};
       _dockActionCb?.onApplyToTargets(_dockActionMyId, [..._dockActionSel], delta, actionText, {
         slotLevel: selectedSlotLevel(actionText, 'dock', _dockActionMyId),
-        spent: p.spent ?? null, itemId: p.itemId ?? null, statLabel: p.statLabel ?? null,
+        spent: p.spent ?? null, itemId: p.itemId ?? null, statLabel: p.statLabel ?? null, effect: p.effect ?? null,
       });
       closeDockAction();
     });
@@ -1294,7 +1335,7 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
   const barTop = preset?.docked && bar?.offsetParent ? bar.getBoundingClientRect().top : null;
   modal.style.setProperty('--dock-bottom', barTop != null ? `${Math.max(0, window.innerHeight - barTop + 8)}px` : '');
   modal.classList.remove('hidden');
-  setTimeout(() => document.getElementById('dock-action-amount')?.focus(), 50);
+  setTimeout(() => document.getElementById(isBuff ? 'btn-dock-action-confirm' : 'dock-action-amount')?.focus(), 50);
 }
 
 

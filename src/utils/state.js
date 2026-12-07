@@ -48,5 +48,6 @@ export const state = {
   // campi del combattente.
   _sessionUnsubs:         [],
   _sheetUnsub:            null,
+  effects:                [],   // effetti attivi già sanificati (listEffects); arrivano dal listener di sessione
   customSpells:           {},   // mappa grezza sessions/{code}/customSpells (la UI la sanifica); arriva dal listener di sessione
 };

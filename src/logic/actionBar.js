@@ -4,6 +4,7 @@ import { actionOptions, attackNumbers, slotChoices, normName, foldText, ROMAN } 
 import { BASE_ACTIONS, findFeature, findItem, weaponIcon } from './actionCatalog.js';
 import { SCHOOLS } from './spellBook.js';
 import { feetToMeters } from './bestiary.js';
+import { effectDuration, EFFECT_NOTES } from './effects.js';
 
 export const MOVE_AFTER = new Set(['srd-2024_misty-step', 'srd-2024_dimension-door']);
 export const AREA_TO_TOOL = { sphere: 'circle', emanation: 'circle', cylinder: 'circle', cube: 'circle', cone: 'cone', line: 'line' };
@@ -34,13 +35,20 @@ const isCost = (t) => Object.prototype.hasOwnProperty.call(COST_LABEL, t);
 const costOf = (t) => (isCost(t) ? t : null);
 const num = (v) => { const n = parseInt(String(v ?? '').match(/-?\d+/)?.[0], 10); return Number.isFinite(n) ? n : null; };
 const get = (m, k) => (m instanceof Map ? m.get(k) : m?.[k]);
-const tip = (title, type, big = '', row = '', text = '') => ({ title, type, big, row, text });
+export const tip = (title, type, big = '', row = '', text = '') => ({ title, type, big, row, text });
 
 function areaOf(r) {
   const { shape, feet } = r.area;
   const tool = AREA_TO_TOOL[shape];
   if (!tool) return null;
   return { tool, meters: feetToMeters(shape === 'cube' ? feet / 2 : feet) };
+}
+
+// Effetto che il clic può creare (null se istantaneo). onCaster: resta su chi lo lancia (gittata personale, area, capacità).
+function effectOf(name, icon, school, durationText, concentration, onCaster, key) {
+  const d = effectDuration(durationText);
+  if (!d) return null;
+  return { name, icon, school, concentration: !!concentration, durationText: durationText || '', turnsLeft: d.turnsLeft, note: (key && EFFECT_NOTES[key]) || '', onCaster };
 }
 
 function spellItem(o, ctx, slots) {
@@ -74,6 +82,9 @@ function spellItem(o, ctx, slots) {
     else { icon = school ? `sch-${school}` : 'generic-feature'; initials = o.name.trim().slice(0, 2).toUpperCase(); }
   } else if (key && ctx.iconExists?.(key)) icon = key;
   const type = [lv === 0 ? 'Trucchetto' : `Livello ${lv}`, school ? SCHOOLS[school].it : null, r?.concentration ? 'concentrazione' : null].filter(Boolean).join(' · ');
+  const effect = effectOf(o.name, icon, school, it.duration, r?.concentration,
+    !!r?.area || /^(incantatore|personale|s[eé]|self)\b/i.test(String(it.range ?? '').trim()) || /^self\b/i.test(String(r?.en?.range ?? '')), key);
+  if (effect) act.effect = effect;
   return {
     key: `spell:${key || normName(o.name)}`, kind: 'spell', name: o.name, icon, ...(initials ? { initials } : {}),
     color: school ? `school:${school}` : 'text', cost: r ? costOf(r.castType) : 'action', level: lv, uses: null, off, offReason,
@@ -95,15 +106,20 @@ export function validBar(b, iconExists) {
   return { cost, icon: n, statLabel: sl && sl.length <= 60 ? sl : null };
 }
 
-export function buildBar(sheet, ctx = {}) {
-  const ok = (n, fb) => (ctx.iconExists ? (ctx.iconExists(n) ? n : fb) : n);
-  const groups = [{
+// Gruppo "Azioni" (azioni base): lo stesso per la barra dei giocatori e quella del master.
+export function baseGroup(ok = (n) => n) {
+  return {
     id: 'base', label: 'Azioni',
     items: BASE_ACTIONS.map(b => ({
       key: `base:${b.id}`, kind: 'base', name: b.name, icon: ok(b.icon, 'generic-feature'), color: 'text', cost: b.cost, level: null,
       uses: null, off: false, offReason: null, tip: tip(b.name, 'Azione', '', '', b.text), act: { type: 'base', name: b.name },
     })),
-  }];
+  };
+}
+
+export function buildBar(sheet, ctx = {}) {
+  const ok = (n, fb) => (ctx.iconExists ? (ctx.iconExists(n) ? n : fb) : n);
+  const groups = [baseGroup(ok)];
   if (!sheet || typeof sheet !== 'object') return groups;
   const push = (id, label, items) => { if (items.length) groups.push({ id, label, items }); };
   const opts = actionOptions(sheet);
@@ -142,11 +158,12 @@ export function buildBar(sheet, ctx = {}) {
     const st = stats.find(s => labels.includes(foldText(s.label)));
     const uses = st ? num(st.value) : null;
     const off = uses === 0;
+    const effect = c.duration ? effectOf(f.name.trim(), ok(c.icon, 'generic-feature'), null, c.duration, false, true) : null;
     feats.push({
       key: `feature:${c.id}`, kind: 'feature', name: f.name.trim(), icon: ok(c.icon, 'generic-feature'), color: 'gold', cost: c.cost, level: null, uses,
       off, offReason: off ? 'Usi esauriti' : null,
       tip: tip(f.name.trim(), c.cost ? `${COST_LABEL[c.cost]} · Capacità` : 'Capacità', uses != null ? `${uses} usi` : '', '', c.text),
-      act: { type: { 'heal-self': 'heal', attack: 'target' }[c.effect] || 'cast', name: f.name.trim(), featureId: c.id, ...(st ? { statLabel: st.label } : {}) },
+      act: { type: { 'heal-self': 'heal', attack: 'target' }[c.effect] || 'cast', name: f.name.trim(), featureId: c.id, ...(st ? { statLabel: st.label } : {}), ...(effect ? { effect } : {}) },
     });
   }
   push('class', 'Capacità', feats);
@@ -175,13 +192,19 @@ export function buildBar(sheet, ctx = {}) {
 // Clic su un riquadro (pura): quale finestra si apre e con che cosa. Niente si consuma qui:
 // `spent`, `slotLevel`, `itemId`, `statLabel` si spendono solo alla conferma.
 const OPEN = { target: 'damage', heal: 'heal', area: 'area', cast: 'confirm', base: 'declare' };
-export function activatePlan(item, myId = null) {
+// attacksMax: solo per le creature (Multiattacco; anche sulle azioni base), viaggia nel segnalino speso fino a spendResources.
+export function activatePlan(item, myId = null, { attacksMax = null } = {}) {
   const a = item?.act || {};
+  const monster = item?.kind === 'monster';
   const preset = {
     text: a.name ?? item?.name ?? '',
-    spent: item?.cost ? { cost: item.cost, ...(a.attack ? { attack: true } : {}) } : null,
+    spent: item?.cost ? { cost: item.cost, ...(a.attack ? { attack: true } : {}), ...(attacksMax ? { attacksMax } : {}) } : null,
     docked: true,
   };
+  if (monster) {
+    if (a.avg != null) preset.amount = a.avg;   // danno medio, correggibile nella finestra
+    if (/^multiattack\b/i.test(a.name ?? '')) preset.spent = null;   // si dichiara e basta: l'Azione la spendono gli attacchi ("1 di 2")
+  }
   if (item?.kind === 'spell' && item.level > 0) preset.slotLevel = item.off ? null : (a.slotLevel ?? null);
   if (a.area) preset.area = a.area;
   if (a.heal) preset.heal = true;
@@ -190,7 +213,14 @@ export function activatePlan(item, myId = null) {
   if (a.type === 'heal' && item.kind !== 'spell' && myId) preset.targets = [myId];
   if (item?.kind === 'item') preset.itemId = item.key.slice('item:'.length);
   if (a.statLabel) preset.statLabel = a.statLabel;
-  return { open: OPEN[a.type] || 'confirm', preset };
+  let open = OPEN[a.type] || 'confirm';
+  if (a.effect) {
+    preset.effect = a.effect;
+    if (a.type === 'cast') {
+      if (a.effect.onCaster) { if (myId) preset.targets = [myId]; } else open = 'buff';
+    }
+  }
+  return { open, preset };
 }
 
 // Transazione relativa sulla quantità di un oggetto dell'inventario. Voce assente o quantità che

@@ -140,26 +140,7 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
     state.templatePlacingShape,
     state.templateOrigin,
     (col, row) => { state.templateOrigin = { col, row }; reRender(); document.dispatchEvent(new CustomEvent('dnd:grid-mode-changed')); },
-    (shape, originCol, originRow, size, angleDeg) => {
-      const mine = { shape, originCol, originRow, size, angleDeg };
-      state.session.addArea(state.myUid, mine, areasToDrop(listAreas(state.snapshot), state.myUid));
-      // Area di un incantesimo della barra: si esce dal piazzamento e si apre Attacca con chi è dentro
-      const pending = state.pendingAreaAction;
-      if (pending) {
-        state.pendingAreaAction = null;
-        state.templatePreset = null;
-        state.templatePlacingShape = null;
-        const cfg = state.snapshot?.gridConfig;
-        const targets = GridUI.combatantsInArea(mine, state.snapshot?.grid, state.snapshot?.combatants, cfg?.cols, cfg?.rows);
-        document.dispatchEvent(new CustomEvent('dnd:area-placed', { detail: { item: pending, targets } }));
-      }
-      // La forma resta selezionata: si può piazzare subito un'altra area (Annulla o un'altra forma per cambiare)
-      state.templateOrigin       = null;
-      reRender();
-      // La guida a passi e i bottoni dell'area si riallineano subito (il listener di sessione
-      // scatta prima che queste due righe azzerino lo stato)
-      document.dispatchEvent(new CustomEvent('dnd:grid-mode-changed'));
-    },
+    commitArea,
     state.snapshot?.paint ?? {},
     state.drawMode,
     state.drawColor,
@@ -210,11 +191,37 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
       reRender();
       document.dispatchEvent(new CustomEvent('dnd:grid-mode-changed'));
     },
-    state.templatePreset
+    state.templatePreset,
+    state.effects
   );
   renderTokenBar(gridPos, combatants);
   updateTokenSizeControl(combatants);
   updateUndoRedoButtons();
+}
+
+// Conferma di un'area (clic sulla mappa, o emanazione di una creatura centrata sul suo segnalino).
+// Area di un'azione della barra: si esce dal piazzamento e si apre Attacca con chi è dentro.
+export function commitArea(shape, originCol, originRow, size, angleDeg) {
+  const mine = { shape, originCol, originRow, size, angleDeg };
+  state.session.addArea(state.myUid, mine, areasToDrop(listAreas(state.snapshot), state.myUid));
+  const pending = state.pendingAreaAction;
+  if (pending) {
+    state.pendingAreaAction = null;
+    state.templatePreset = null;
+    state.templatePlacingShape = null;
+    const cfg = state.snapshot?.gridConfig;
+    const targets = GridUI.combatantsInArea(mine, state.snapshot?.grid, state.snapshot?.combatants, cfg?.cols, cfg?.rows);
+    document.dispatchEvent(new CustomEvent('dnd:area-placed', { detail: { item: pending, targets } }));
+  }
+  // La forma resta selezionata: si può piazzare subito un'altra area (Annulla o un'altra forma per cambiare)
+  state.templateOrigin = null;
+  if (state.snapshot) {
+    const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
+    renderGrid(state.snapshot.grid || {}, state.snapshot.combatants || {}, state.snapshot.currentTurnId ?? null, sorted, state.snapshot.gridConfig || null, state.snapshot.walls || {});
+  }
+  // La guida a passi e i bottoni dell'area si riallineano subito (il listener di sessione
+  // scatta prima che queste righe azzerino lo stato)
+  document.dispatchEvent(new CustomEvent('dnd:grid-mode-changed'));
 }
 
 // Attiva/disattiva la modalità di piazzamento di un template ad area.

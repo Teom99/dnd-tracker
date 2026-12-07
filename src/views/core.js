@@ -48,6 +48,7 @@ export function exitToHome(errorMessage) {
   document.getElementById('ship-panel')?.classList.add('hidden');
   detachSessionListeners();
   state.customSpells    = {};
+  state.effects         = [];
   localStorage.removeItem('dnd_session_code');
   localStorage.removeItem('dnd_combatant_id');
   state.myCombatantId          = null;
@@ -122,6 +123,7 @@ export function openConditionModal(combatantId, conditionsObj) {
 export async function removeCombatant(id) {
   await state.session.clearGridPosition(id);
   await state.combatantManager.remove(id);
+  try { await state.session.dropCombatantEffects(id); } catch (err) { console.warn('effetti non aggiornati', err); }
   // Le traiettorie che partivano da lui o lo avevano per bersaglio non hanno più senso
   const linked = Object.entries(state.snapshot?.trajectories ?? {})
     .filter(([, t]) => t?.fromId === id || t?.toId === id).map(([k]) => k);
@@ -140,7 +142,7 @@ export function closeConditionModal() {
 function _hpActionSummary(a) {
   const names = a.entries.map(e => e.name).join(', ');
   const extra = [a.slot && `slot di livello ${ROMAN[a.slot.level - 1]}`, a.item && `1 ${a.item.name}`,
-    a.stat && `un uso di ${a.stat.label}`].filter(Boolean).join(' · ');
+    a.stat && `un uso di ${a.stat.label}`, a.effectId && 'effetto attivo'].filter(Boolean).join(' · ');
   if (!a.entries.length) return extra || a.label || 'azione';
   return `${Math.abs(a.delta)} ${a.delta < 0 ? 'danni a' : 'PF di cura a'} ${names}${extra ? ' · ' + extra : ''}`;
 }
@@ -161,8 +163,9 @@ export async function spendResources(sourceId, { slotLevel = null, itemId = null
   if (statLabel && state.sheet) {
     await state.sheet.useStat(statLabel, -1).then(ok => { if (ok) out.stat = { label: statLabel, charId }; }, err('Uso non scalato'));
   }
-  if (spent?.cost && sourceId && sourceId === state.myCombatantId && state.combatantManager) {
-    const attacksMax = attacksPerAction(state.sheetData);
+  // Il master spende anche per le creature (barra del master): attacksMax arriva col segnalino, non dalla scheda
+  if (spent?.cost && sourceId && (sourceId === state.myCombatantId || state.session?.isMaster) && state.combatantManager) {
+    const attacksMax = spent.attacksMax ?? attacksPerAction(state.sheetData);
     let changed = false;   // dall'ultima esecuzione dell'updater (la transazione può ripeterlo)
     const upd = (raw) => { const next = spendTurn(raw, spent.cost, { attack: !!spent.attack, attacksMax }); changed = turnChanged(raw, next, attacksMax); return next; };
     await state.combatantManager.setTurnUse(sourceId, upd)
@@ -171,9 +174,29 @@ export async function spendResources(sourceId, { slotLevel = null, itemId = null
   return out;
 }
 
+// Crea l'effetto di un lancio confermato (barra azioni). Senza bersagli, o se resta su chi lancia
+// (gittata personale, area, capacità), va su chi lancia: targets non è mai vuoto. Ritorna l'id o null.
+export async function createEffect(effect, casterId, targetIds = []) {
+  if (!effect || !casterId || !state.session) return null;
+  const ids = effect.onCaster || !targetIds?.length ? [casterId] : targetIds;
+  const rec = {
+    name: effect.name, icon: effect.icon ?? null, school: effect.school ?? null,
+    casterId, casterName: state.snapshot?.combatants?.[casterId]?.name ?? '', ownerUid: state.myUid ?? null,
+    targets: Object.fromEntries(ids.map(id => [id, true])), concentration: !!effect.concentration,
+    turnsLeft: effect.turnsLeft ?? null, durationText: effect.durationText || '', note: effect.note || '',
+    createdAt: Date.now(),   // sanitizeEffect vuole un numero: un serverTimestamp si leggerebbe 0
+  };
+  try {
+    return await state.session.addEffect(rec);
+  } catch (err) {
+    UI.showError('Effetto non creato: ' + (err?.message ?? err), 'error-message-combat');
+    return null;
+  }
+}
+
 export function rememberHpAction(action) {
   const a = action;
-  state.lastHpAction = (a?.entries?.length || a?.slot || a?.item || a?.stat || a?.turn) ? a : null;
+  state.lastHpAction = (a?.entries?.length || a?.slot || a?.item || a?.stat || a?.turn || a?.effectId) ? a : null;
   refreshUndoHpButton();
   if (!state.lastHpAction) return;
   const hp = a.entries.length > 0;
@@ -209,8 +232,9 @@ export async function undoLastHpAction() {
     if (sameSheet(a.slot) && await state.sheet.useSpellSlot(a.slot.level, -1)) back.push(`lo slot di livello ${ROMAN[a.slot.level - 1]}`);
     if (sameSheet(a.item) && await state.sheet.useItem(a.item.id, +1)) back.push(`1 ${a.item.name}`);
     if (sameSheet(a.stat) && await state.sheet.useStat(a.stat.label, +1)) back.push(`un uso di ${a.stat.label}`);
+    if (a.effectId && await state.session.removeEffect(a.effectId)) back.push("l'effetto");
     const backTxt = back.length ? ` e restituito ${back.join(', ')}` : '';
-    if (!done.length && !back.length && !a.turn) { UI.showNotification('Niente da annullare: i bersagli non sono più in sessione.', 'info', 'undo'); return; }
+    if (!done.length && !back.length && !a.turn && !a.effectId) { UI.showNotification('Niente da annullare: i bersagli non sono più in sessione.', 'info', 'undo'); return; }
     const what = a.entries.length ? (a.delta < 0 ? 'il danno' : 'la cura') : (a.label || "l'azione");
     const onWho = done.length ? ` su ${done.join(', ')}` : '';
     await state.session.addLogEvent(`${a.actorName} ha annullato ${what}${onWho}${backTxt}`, 'undo', { actor: a.actorName });
@@ -240,6 +264,7 @@ export async function advanceTurn() {
   if (advanced && nextActive) {
     // nuovo turno: segnalini pieni; se non va, il diario del turno si scrive comunque
     try { await state.combatantManager?.setTurnUse(nextActive.id, () => null); } catch (err) { console.warn('turnUse non azzerato', err); }
+    try { await state.session.tickEffects(nextActive.id); } catch (err) { console.warn('effetti non aggiornati', err); }
     await state.session.addLogEvent(`È il turno di ${nextActive.name}!`, 'turn', { actor: nextActive.name });
   }
   return advanced;
@@ -275,7 +300,10 @@ export async function takeMyTurn() {
   if (currentId === myId) return false;
   const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
   const went = await state.tracker.jumpTo(sorted, myId, currentId);
-  if (went) { try { await state.combatantManager?.setTurnUse(myId, () => null); } catch (err) { console.warn('turnUse non azzerato', err); } }
+  if (went) {
+    try { await state.combatantManager?.setTurnUse(myId, () => null); } catch (err) { console.warn('turnUse non azzerato', err); }
+    try { await state.session.tickEffects(myId); } catch (err) { console.warn('effetti non aggiornati', err); }
+  }
   if (went) await state.session.addLogEvent(`${me.name} prende il turno`, 'turn', { actor: me.name });
   return went;
 }
