@@ -6,7 +6,7 @@ import { state } from '../utils/state.js';
 import { icon } from './icons.js';
 import { monsterByKey } from '../utils/monsterData.js';
 import { renderStatBlock } from './MonsterSheet.js';
-import { detailStillValid, readDensity, saveDensity, sheetAfterPatch } from '../logic/combatChrome.js';
+import { detailStillValid, readDensity, saveDensity, sheetAfterPatch, readActionBarPref } from '../logic/combatChrome.js';
 
 const view = () => document.getElementById('view-combat');
 
@@ -25,7 +25,7 @@ function _applyDetailStyle() {
     : '';
 }
 
-const DEFAULT_UI = () => ({ tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheet: 'closed', diceOpen: false, spellbookOpen: false, bestiaryOpen: false, notesOpen: false, monsterKey: null });
+const DEFAULT_UI = () => ({ tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheet: 'closed', diceOpen: false, spellbookOpen: false, bestiaryOpen: false, notesOpen: false, monsterKey: null, barTab: 'all', barLive: false });
 
 // <el data-icon="nome" [data-icon-size="24"]> → SVG inserito in testa al contenuto
 export function hydrateIcons(root = document) {
@@ -83,6 +83,16 @@ export function apply() {
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
   });
+  // barLive: la barra azioni è davvero in vista (preferenza accesa + giocatore con scheda collegata), la decide app.js
+  v.dataset.actionBar = ui.barLive ? 'on' : 'off';
+  const barBtn = document.getElementById('btn-toggle-action-bar');
+  if (barBtn) {
+    const on = readActionBarPref() === 'on';
+    barBtn.setAttribute('aria-checked', String(on));
+    const lbl = barBtn.querySelector('.lbl');
+    const txt = on ? 'Barra azioni: accesa' : 'Barra azioni: spenta';
+    if (lbl && lbl.textContent !== txt) lbl.textContent = txt;
+  }
   document.querySelectorAll('#grid-tools [data-tool]').forEach(b => {
     const on = b.dataset.tool === ui.tool;
     b.classList.toggle('active', on);
@@ -90,6 +100,7 @@ export function apply() {
   });
   document.getElementById('btn-menu')?.setAttribute('aria-expanded', String(ui.menuOpen));
   document.getElementById('btn-dice')?.setAttribute('aria-expanded', String(ui.diceOpen));
+  document.getElementById('btn-ab-dice')?.setAttribute('aria-expanded', String(ui.diceOpen));
   const title = document.getElementById('drawer-title');
   const wanted = ui.drawer === 'monster' ? (monsterByKey(ui.monsterKey)?.name ?? DRAWER_TITLES.monster) : (DRAWER_TITLES[ui.drawer] ?? '');
   if (title && title.textContent !== wanted) title.textContent = wanted;
@@ -142,9 +153,9 @@ export function init() {
     // "Altro" del dock (telefono): stesso comportamento del popover incantesimi
     if (state.ui.moreOpen && !inPath(e, '#dock-more, [data-action="dock-more"]')) set({ moreOpen: false });
     // Vassoio dei dadi: il bottone in topbar lo alterna, la X e il clic fuori lo chiudono
-    if (e.target.closest('#btn-dice')) { set({ diceOpen: !state.ui.diceOpen, menuOpen: false }); return; }
+    if (inPath(e, '#btn-dice, #btn-ab-dice')) { set({ diceOpen: !state.ui.diceOpen, menuOpen: false }); return; }
     if (inPath(e, '#dice-pop [data-dice="close"]')) { set({ diceOpen: false }); return; }
-    if (state.ui.diceOpen && !inPath(e, '#dice-pop, #btn-dice')) set({ diceOpen: false });
+    if (state.ui.diceOpen && !inPath(e, '#dice-pop, #btn-dice, #btn-ab-dice')) set({ diceOpen: false });
     // Foglio dell'iniziativa (telefono): la maniglia (#turn-pill) la gestisce InitSheet.js (tocco e
     // trascinamento); X chiude, il velo (solo a pieno) riporta a metà
     if (e.target.closest('#btn-init-close')) { set({ initSheet: 'closed' }); return; }

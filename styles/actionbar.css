@@ -1,0 +1,132 @@
+/* ═══════════════════════════════════════════
+   BARRA AZIONI (stile BG3) — al posto del dock quando è accesa
+   #view-combat[data-action-bar="on"]: lo decide app.js (preferenza + giocatore con scheda collegata)
+═══════════════════════════════════════════ */
+.action-bar { display: none; }
+#view-combat[data-action-bar="on"] #my-dock { display: none; }
+#view-combat[data-action-bar="on"] .action-bar {
+  display: flex; justify-content: center; flex-shrink: 0; position: relative; z-index: 57;
+  padding: 8px 10px calc(env(safe-area-inset-bottom, 0px) + 8px);
+  border-top: 3px double var(--c-rule);
+  background: var(--c-paper) var(--paper-grain);
+}
+/* i popover del dock stanno sopra la barra, più alta del dock */
+@media (min-width: 761px) {
+  #view-combat[data-action-bar="on"] .spells-pop:not(.dice-pop) { bottom: calc(var(--dock-h, 0px) + 8px); }
+}
+
+.ab { display: flex; align-items: stretch; min-width: 0; max-width: 100%; }
+.ab > * + * { border-left: 1px solid var(--c-rule); }
+
+/* ritratto, vita e anello XP (gli stessi del dock) */
+.ab-portrait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 74px; padding-right: 10px; flex: none; }
+.ab-portrait .dock-pframe { width: 56px; height: 56px; }
+.ab-portrait .dock-portrait { font-size: 24px; }
+.ab-hp { width: 62px; height: 7px; }
+.ab-hpn { font-size: 12px; color: var(--c-mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ab-hpn b { color: var(--c-ally); font-weight: 700; }
+
+/* segnalini del turno e slot (sola lettura) */
+.ab-res { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 10px; flex: none; }
+.ab-pips { display: flex; gap: 6px; align-items: flex-start; }
+.ab-pip { position: relative; display: grid; justify-items: center; gap: 1px; width: 24px; min-height: 24px; padding: 3px; background: none; border: 0; border-radius: var(--r); cursor: pointer; color: var(--c-mute); }
+.ab-pip i { display: block; width: 18px; height: 18px; }
+.ab-pip small { font-size: 10px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ab-pip.used i { opacity: .22; }
+.ab-pip:focus-visible { outline: 2px solid var(--c-gold); outline-offset: 1px; }
+.ab-pip--action i, .ab-cost--action { border-radius: 50%; background: var(--c-cost-action); }
+.ab-pip--bonus i, .ab-cost--bonus { background: var(--c-cost-bonus); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.ab-pip--reaction i, .ab-cost--reaction { background: var(--c-cost-reaction); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.ab-slots { display: grid; grid-template-rows: repeat(4, auto); grid-auto-flow: column; gap: 4px 10px; }
+.ab-slot { display: flex; gap: 4px; align-items: center; font: 12px var(--f-display); color: var(--c-mute); }
+.ab-slot span { min-width: 16px; }
+.ab-dia { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--c-gold); }
+.ab-dia.full { background: var(--c-gold); }
+
+/* linguette: solo telefono */
+.ab-tabs { display: none; }
+
+/* gruppi: due file di riquadri da 48px */
+.ab-groups { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.ab-group { display: flex; flex-direction: column; gap: 4px; padding: 0 8px; flex: none; }
+.ab-group + .ab-group { border-left: 1px solid var(--c-rule); }
+.ab-gl { font: 500 11px var(--f-display); letter-spacing: .08em; text-transform: lowercase; color: var(--c-mute); padding-left: 2px; }
+.ab-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 48px); grid-auto-columns: 48px; gap: 4px; }
+.ab-ic {
+  position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0;
+  background: var(--c-paper-hi); border: 1.5px solid var(--c-rule); border-radius: 6px;
+  cursor: pointer; transition: transform .08s, border-color .08s;
+  -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+}
+.ab-ic .ico { width: 32px; height: 32px; }
+.ab-ic:hover { transform: translateY(-2px); border-color: var(--c-gold); }
+.ab-ic:focus-visible { outline: 2px solid var(--c-gold); outline-offset: 1px; border-color: var(--c-gold); }
+.ab-ic.off { opacity: .35; filter: grayscale(1); }
+.ab-ic.fb .ico { opacity: .45; }
+.ab-ic .ab-cost { position: absolute; top: 3px; left: 3px; width: 9px; height: 9px; }
+.ab-lv { position: absolute; top: 1px; right: 4px; font: 700 11px var(--f-display); color: var(--c-gold); }
+.ab-n { position: absolute; bottom: 1px; right: 4px; font: 700 11px var(--f-body); color: var(--c-text); }
+.ab-ini { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font: 700 13px var(--f-display); color: var(--c-text); text-shadow: 0 0 3px var(--c-paper-hi), 0 0 3px var(--c-paper-hi); }
+
+/* comandi di servizio e Fine turno */
+.ab-service { display: flex; align-items: center; gap: 10px; padding-left: 10px; flex: none; }
+.ab-svc-grid { display: grid; grid-template-rows: repeat(2, 40px); grid-auto-flow: column; grid-auto-columns: 40px; gap: 4px; }
+.ab-svc { width: 40px; height: 40px; min-height: 0; padding: 0; justify-content: center; }
+.ab-end { align-self: center; white-space: nowrap; padding: 12px 14px; font-family: var(--f-display); font-size: 15px; }
+
+/* riquadro descrittivo: uno solo, figlio di <body> */
+.ab-tip {
+  position: fixed; z-index: 90; pointer-events: none; width: 280px; max-width: calc(100vw - 16px);
+  padding: 12px 14px; background: var(--c-paper) var(--paper-grain);
+  border: 1px solid var(--c-gold); border-radius: 8px; box-shadow: 0 10px 30px var(--c-shadow);
+}
+.ab-tip[hidden] { display: none; }
+.ab-tip h4 { margin: 0; font: 700 18px var(--f-display); color: var(--c-heading); }
+.ab-tip-ty { display: flex; gap: 6px; align-items: center; margin: 2px 0 8px; font-size: 13px; color: var(--c-mute); }
+.ab-tip-ty .ab-cost { display: inline-block; width: 12px; height: 12px; flex: none; }
+.ab-tip-big { margin: 2px 0; font: 700 20px var(--f-body); color: var(--c-text); }
+.ab-tip-row { font-size: 13px; color: var(--c-mute); }
+.ab-tip p { margin: 8px 0 0; font-size: 14px; line-height: 1.35; color: var(--c-text); display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden; }
+.ab-tip-foot { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--c-rule); font-size: 12px; color: var(--c-mute); }
+.ab-tip-off { color: var(--c-foe); }
+
+@media (prefers-reduced-motion: reduce) { .ab-ic { transition: none; } .ab-ic:hover { transform: none; } }
+
+.ab-svc--phone { display: none; }
+
+/* Telefono: in alto ritratto, segnalini, slot e Fine turno; poi i riquadri su due file;
+   in fondo una sola fila di linguette a sinistra e i comandi a destra (Condizioni, Scheda e Note in "Altro") */
+@media (max-width: 760px) {
+  #view-combat[data-action-bar="on"] .action-bar { padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 6px); }
+  .ab {
+    display: grid; width: 100%; row-gap: 6px;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "portrait res res end" "groups groups groups groups" "tabs tabs svc svc";
+  }
+  .ab > * + * { border-left: 0; }
+  .ab-portrait { grid-area: portrait; width: auto; gap: 2px; padding-right: 6px; }
+  .ab-portrait .dock-pframe { width: 36px; height: 36px; }
+  .ab-portrait .dock-portrait { font-size: 16px; }
+  .ab-hpn { font-size: 11px; }
+  .ab-hp { display: none; }
+  .ab-res { grid-area: res; flex-direction: row; align-items: center; gap: 6px; padding: 0 6px; border-left: 1px solid var(--c-rule); overflow-x: auto; scrollbar-width: none; }
+  .ab-slots { grid-template-rows: repeat(2, auto); gap: 2px 8px; }
+  .ab-service { display: contents; }
+  .ab-svc-grid { grid-area: svc; justify-self: end; grid-template-rows: 36px; grid-auto-columns: 36px; }
+  .ab-svc { width: 36px; height: 36px; }
+  .ab-svc--desk { display: none; }
+  .ab-svc--phone { display: inline-flex; }
+  .ab-end { grid-area: end; padding: 8px 10px; font-size: 14px; }
+  .ab-pips { gap: 2px; }
+  .ab-tabs { grid-area: tabs; display: flex; gap: 2px; align-items: center; }
+  .ab-tab { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; background: none; border: 1px solid transparent; border-radius: 6px; color: var(--c-mute); cursor: pointer; }
+  .ab-tab[aria-pressed="true"] { color: var(--c-heading); border-color: var(--c-rule); background: var(--c-paper-hi); }
+  .ab-tab:disabled { opacity: .35; cursor: default; }
+  .ab-tab:focus-visible { outline: 2px solid var(--c-gold); outline-offset: 1px; }
+  .ab-groups { grid-area: groups; contain: inline-size; border-top: 1px solid var(--c-rule); border-bottom: 1px solid var(--c-rule); padding: 6px 0; }
+  .ab-group { padding: 0 6px; }
+  .ab[data-tab="base"] .ab-group:not([data-tabid="base"]),
+  .ab[data-tab="weapons"] .ab-group:not([data-tabid="weapons"]),
+  .ab[data-tab="spells"] .ab-group:not([data-tabid="spells"]),
+  .ab[data-tab="items"] .ab-group:not([data-tabid="items"]) { display: none; }
+}

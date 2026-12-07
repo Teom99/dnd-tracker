@@ -1,0 +1,259 @@
+// Barra azioni a icone del giocatore (stile BG3): ritratto, segnalini del turno, slot, gruppi di
+// riquadri da buildBar, comandi di servizio. Un solo riquadro descrittivo #ab-tip su <body>.
+// La barra non ha campi di testo: il rebuild via innerHTML conserva solo il focus da tastiera.
+import { icon } from './icons.js';
+import { dockXp, dockFrame, hpBarInner } from './UI.js';
+import { attr, num } from '../utils/sanitize.js';
+import { ROMAN } from '../logic/actionLink.js';
+import { SCHOOLS } from '../logic/spellBook.js';
+import { actionIconSvg, actionIconExists, preloadActionIcons } from '../utils/actionIcons.js';
+import { preloadSpellData } from '../utils/spellData.js';
+
+export const TABS = [
+  { id: 'all', label: 'Tutto', icon: 'menu', groups: null },
+  { id: 'base', label: 'Azioni base', icon: 'footprints', groups: ['base'] },
+  { id: 'weapons', label: 'Armi e classe', icon: 'sword', groups: ['weapons', 'class'] },
+  { id: 'spells', label: 'Incantesimi', icon: 'spellbook', groups: ['spells'] },
+  { id: 'items', label: 'Oggetti', icon: 'potion', groups: ['items'] },
+];
+const TAB_OF = Object.fromEntries(TABS.flatMap(t => (t.groups || []).map(g => [g, t.id])));
+const COST_LABEL = { action: 'Azione', bonus: 'Azione bonus', reaction: 'Reazione' };
+const FALLBACK = { base: 'sword', weapon: 'sword', spell: 'scroll', item: 'potion', feature: 'star' };
+const TIP_DELAY = 250, LONG_PRESS = 400;
+
+let _items = new Map();     // data-key → Item dell'ultimo render
+let _cbs = {};
+let _lastHtml = '';
+let _bound = null;          // contenitore con i listener già legati
+let _preloaded = false;
+let _tipKey = null, _tipTimer = 0, _press = null, _swallowClick = false;
+
+const tipEl = () => document.getElementById('ab-tip');
+
+function colorOf(c) {
+  if (typeof c === 'string' && c.startsWith('school:')) return SCHOOLS[c.slice(7)]?.color ?? 'var(--c-text)';
+  return { gold: 'var(--c-gold)', pc: 'var(--c-pc)' }[c] || 'var(--c-text)';
+}
+
+function cell(it) {
+  const name = actionIconExists(it.icon) || it.icon.startsWith('sch-') ? it.icon : (FALLBACK[it.kind] || 'star');
+  const svg = actionIconSvg(name) || icon(FALLBACK[it.kind] || 'star', { size: 32 });
+  const fb = it.initials || name !== it.icon;
+  return `<button type="button" class="ab-ic${it.off ? ' off' : ''}${fb ? ' fb' : ''}" data-key="${attr(it.key)}" style="color:${colorOf(it.color)}" aria-label="${attr(it.name)}${it.off ? ` (${attr(it.offReason || 'non disponibile')})` : ''}" aria-describedby="ab-tip">${svg}`
+    + (it.cost ? `<i class="ab-cost ab-cost--${it.cost}"></i>` : '')
+    + (it.level > 0 ? `<span class="ab-lv">${ROMAN[it.level - 1]}</span>` : '')
+    + (it.uses != null ? `<span class="ab-n">${num(it.uses)}</span>` : '')
+    + (it.initials ? `<span class="ab-ini">${attr(it.initials)}</span>` : '')
+    + '</button>';
+}
+
+function pips(turn, attacksMax) {
+  const t = turn || { action: 'full', attacksLeft: 1, bonus: true, reaction: true };
+  const one = (which, used, label, extra = '') => {
+    const state = used ? 'usata' : 'disponibile';
+    return `<button type="button" class="ab-pip ab-pip--${which}${used ? ' used' : ''}" data-turn="${which}" aria-pressed="${used}" aria-label="${label}: ${state}" title="${label}: ${state} (clic per cambiare)"><i></i>${extra}</button>`;
+  };
+  return `<div class="ab-pips">`
+    + one('action', t.action === 'spent', 'Azione', t.action === 'partial' ? `<small>${t.attacksLeft} di ${Math.max(num(attacksMax), t.attacksLeft + 1)}</small>` : '')
+    + one('bonus', !t.bonus, 'Azione bonus')
+    + one('reaction', !t.reaction, 'Reazione')
+    + `</div>`;
+}
+
+function slotRows(slots) {
+  const rows = [];
+  for (let lv = 1; lv <= 9; lv++) {
+    const max = Math.max(0, Math.floor(num(slots?.[lv]?.max)));
+    if (!max) continue;
+    const free = max - Math.min(max, Math.max(0, Math.floor(num(slots[lv].used))));
+    rows.push(`<div class="ab-slot" title="Slot di livello ${lv}: ${free} su ${max}"><span>${ROMAN[lv - 1]}</span>${Array.from({ length: max }, (_, k) => `<i class="ab-dia${k < free ? ' full' : ''}"></i>`).join('')}</div>`);
+  }
+  return rows.length ? `<div class="ab-slots">${rows.join('')}</div>` : '';
+}
+
+// cls: ab-svc--desk solo su schermo largo, ab-svc--phone solo su telefono (dove Condizioni, Scheda e Note stanno in "Altro")
+const svc = (action, ic, label, { id = '', cls = '' } = {}) =>
+  `<button type="button" class="btn btn--ghost btn--icon ab-svc ${cls}" ${id ? `id="${id}" ` : ''}data-action="${action}" aria-label="${label}" title="${label}">${icon(ic, { size: 20 })}</button>`;
+
+function markup(groups, turn, o) {
+  const c = o.combatant;
+  const tab = TABS.some(t => t.id === o.tab) ? o.tab : 'all';
+  const head = c ? `<div class="ab-portrait">${dockFrame(c, dockXp(c, o.progressionData))}
+      <div class="hpbar hpbar--ally ab-hp">${hpBarInner(c)}</div>
+      <span class="ab-hpn">${num(c.hpCurrent)} / ${num(c.hpMax)}${num(c.tempHp) > 0 ? ` <b>+${num(c.tempHp)}</b>` : ''}</span></div>` : '';
+  return `<div class="ab" data-tab="${tab}">${head}
+    <div class="ab-res">${pips(turn, o.attacksMax)}${slotRows(o.slots)}</div>
+    <div class="ab-tabs" role="toolbar" aria-label="Filtra le azioni">${TABS.map(t => {
+      const dis = t.groups && !groups.some(g => t.groups.includes(g.id));
+      return `<button type="button" class="ab-tab" data-tab="${t.id}" aria-pressed="${t.id === tab}" aria-label="${t.label}" title="${t.label}"${dis ? ' disabled' : ''}>${icon(t.icon, { size: 20 })}</button>`;
+    }).join('')}</div>
+    <div class="ab-groups">${groups.map(g => `<div class="ab-group" data-tabid="${TAB_OF[g.id] || 'all'}">
+      <span class="ab-gl">${attr(g.label)}</span><div class="ab-grid">${g.items.map(cell).join('')}</div></div>`).join('')}</div>
+    <div class="ab-service">
+      <div class="ab-svc-grid">
+        ${o.isActive ? svc('dock-attack', 'sword', 'Attacca') + svc('dock-heal', 'heal', 'Cura') : ''}
+        ${svc('dock-conditions', 'star', 'Condizioni', { cls: 'ab-svc--desk' })}${svc('dock-sheet', 'scroll', 'Scheda', { cls: 'ab-svc--desk' })}
+        ${svc('ab-dice', 'blast', 'Dadi', { id: 'btn-ab-dice' })}${svc('dock-notes', 'edit', 'Note', { id: 'btn-ab-notes', cls: 'ab-svc--desk' })}
+        ${svc('dock-more', 'plus', 'Altro', { cls: 'ab-svc--phone' })}
+      </div>
+      ${o.isActive ? `<button type="button" class="btn btn--primary ab-end" data-action="dock-end-turn">Fine turno</button>` : ''}
+    </div>
+  </div>`;
+}
+
+// ─── Riquadro descrittivo ────────────────────────────────────────────────────
+export function hideTip() {
+  clearTimeout(_tipTimer);
+  _tipKey = null;
+  const t = tipEl();
+  if (t) t.hidden = true;
+}
+
+function _cellFor(key, root) {
+  return [...(root || document).querySelectorAll('.ab-ic[data-key]')].find(b => b.dataset.key === key) || null;
+}
+
+function showTip(btn) {
+  const t = tipEl();
+  const it = _items.get(btn?.dataset.key);
+  if (!t || !it) return;
+  _tipKey = it.key;
+  const tip = it.tip || {};
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; n.textContent = text; return n; };
+  t.replaceChildren();
+  t.append(el('h4', '', tip.title || it.name));
+  const ty = el('div', 'ab-tip-ty', tip.type || '');
+  if (it.cost) ty.prepend(el('i', `ab-cost ab-cost--${it.cost}`, ''));
+  t.append(ty);
+  if (tip.big) t.append(el('div', 'ab-tip-big', tip.big));
+  if (tip.row) t.append(el('div', 'ab-tip-row', tip.row));
+  if (tip.text) t.append(el('p', '', tip.text));
+  const foot = [it.cost ? `Costo: ${COST_LABEL[it.cost]}` : null, it.uses != null ? `Rimasti: ${num(it.uses)}` : null].filter(Boolean);
+  if (foot.length || it.off) {
+    const f = el('div', 'ab-tip-foot', '');
+    foot.forEach(s => f.append(el('span', '', s)));
+    if (it.off) f.append(el('span', 'ab-tip-off', it.offReason || 'Non disponibile ora'));
+    t.append(f);
+  }
+  t.hidden = false;
+  place(btn);
+}
+
+function place(btn) {
+  const t = tipEl();
+  if (!t || t.hidden || !btn) return;
+  const r = btn.getBoundingClientRect();
+  const w = t.offsetWidth, h = t.offsetHeight;
+  t.style.left = Math.round(Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2))) + 'px';
+  const above = r.top - h - 10;
+  t.style.top = Math.round(above >= 8 ? above : r.bottom + 10) + 'px';
+}
+
+// ─── Eventi (legati una volta al contenitore) ────────────────────────────────
+function bind(container) {
+  if (_bound === container) return;
+  _bound = container;
+  const cellOf = (e) => e.target.closest?.('.ab-ic[data-key]');
+  container.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch') return;
+    const b = cellOf(e);
+    if (!b || b.dataset.key === _tipKey) return;
+    clearTimeout(_tipTimer);
+    _tipTimer = setTimeout(() => showTip(b), TIP_DELAY);
+  });
+  container.addEventListener('pointerout', (e) => {
+    if (e.pointerType === 'touch') return;
+    const b = cellOf(e);
+    if (!b || b.contains(e.relatedTarget)) return;
+    if (document.activeElement === b && b.matches(':focus-visible')) return;
+    hideTip();
+  });
+  container.addEventListener('focusin', (e) => {
+    const b = cellOf(e);
+    if (b && b.matches(':focus-visible')) showTip(b);
+  });
+  container.addEventListener('focusout', (e) => {
+    if (cellOf(e) && !container.contains(e.relatedTarget)) hideTip();
+  });
+  // Tocco prolungato (400 ms) = riquadro; tocco breve = clic
+  container.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    const b = cellOf(e);
+    if (!b) return;
+    _swallowClick = false;
+    _press = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { _swallowClick = true; showTip(b); }, LONG_PRESS) };
+  });
+  const endPress = () => { if (_press) clearTimeout(_press.timer); _press = null; };
+  container.addEventListener('pointermove', (e) => {
+    if (_press && Math.hypot(e.clientX - _press.x, e.clientY - _press.y) > 8) endPress();
+  });
+  container.addEventListener('pointerup', endPress);
+  container.addEventListener('pointercancel', endPress);
+  container.addEventListener('contextmenu', (e) => { if (cellOf(e)) e.preventDefault(); });
+  // un tocco altrove chiude il riquadro aperto col tocco prolungato
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' && _tipKey && !e.composedPath().some(n => n.matches?.('.ab-ic'))) hideTip();
+  });
+  container.addEventListener('click', (e) => {
+    const path = e.composedPath();
+    const hit = (sel) => path.find(n => n.matches?.(sel));
+    const b = hit('.ab-ic[data-key]');
+    if (b) {
+      if (_swallowClick) { _swallowClick = false; return; }
+      const it = _items.get(b.dataset.key);
+      if (it) _cbs.onActivate?.(it);
+      return;
+    }
+    const pip = hit('[data-turn]');
+    if (pip) { _cbs.onToggleTurn?.(pip.dataset.turn); return; }
+    const tab = hit('.ab-tab[data-tab]');
+    if (tab) _cbs.onTab?.(tab.dataset.tab);
+  });
+}
+
+// Selettore del controllo col focus, per ritrovarlo dopo il rebuild
+function focusSelector(container) {
+  const a = document.activeElement;
+  if (!a || !container.contains(a)) return null;
+  for (const k of ['key', 'turn', 'tab', 'action']) {
+    if (a.dataset?.[k] != null) return [k, a.dataset[k], a.matches(':focus-visible')];
+  }
+  return null;
+}
+
+/**
+ * groups: buildBar(...); turn: readTurn(...).
+ * o: { onActivate(item), onToggleTurn(which), tab, onTab(tab), combatant, progressionData, slots, attacksMax, isActive }
+ */
+export function render(container, groups, turn, o = {}) {
+  if (!container) return;
+  if (!_preloaded) { _preloaded = true; preloadActionIcons(); preloadSpellData(); }
+  bind(container);
+  _cbs = o;
+  _items = new Map(groups.flatMap(g => g.items.map(it => [it.key, it])));
+  const html = markup(groups, turn, o);
+  if (html === _lastHtml && container.firstElementChild) {
+    if (_tipKey && !_items.has(_tipKey)) hideTip();
+    return;
+  }
+  const keep = focusSelector(container);
+  container.innerHTML = html;
+  _lastHtml = html;
+  if (_tipKey) {
+    const b = _cellFor(_tipKey, container);
+    if (b) place(b); else hideTip();
+  }
+  if (keep) {
+    const [k, v, visible] = keep;
+    const el = [...container.querySelectorAll(`[data-${k}]`)].find(n => n.dataset[k] === v);
+    if (el) { el.focus({ preventScroll: true, focusVisible: visible }); }
+  }
+}
+
+// La barra non è più in vista (spenta, master, scheda non collegata): via contenuto e riquadro
+export function clear(container) {
+  hideTip();
+  _lastHtml = '';
+  _items = new Map();
+  if (container) container.innerHTML = '';
+}

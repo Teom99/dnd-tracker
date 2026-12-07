@@ -52,6 +52,18 @@ export function saveDensity(v) {
   try { localStorage.setItem(DENSITY_KEY, v); } catch { /* storage non disponibile */ }
 }
 
+const ACTION_BAR_KEY = 'dnd-action-bar';
+
+// Barra azioni a icone del giocatore: accesa salvo scelta contraria (spenta = dock classico)
+export function readActionBarPref() {
+  try { return localStorage.getItem(ACTION_BAR_KEY) === 'off' ? 'off' : 'on'; } catch { return 'on'; }
+}
+
+export function saveActionBarPref(v) {
+  if (v !== 'on' && v !== 'off') return;
+  try { localStorage.setItem(ACTION_BAR_KEY, v); } catch { /* storage non disponibile */ }
+}
+
 // Chi viene dopo nell'ordine di turno, con le stesse regole di CombatTracker.nextTurn:
 // i giocatori KO restano (tiri salvezza), le creature KO sono saltate.
 // `sorted` è la lista ordinata per iniziativa. Null se non c'è un "poi".

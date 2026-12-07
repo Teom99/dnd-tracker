@@ -32,7 +32,15 @@ import * as BestiaryUI from './src/ui/BestiaryUI.js';
 import { loadMonsterData, preloadMonsterData, allMonsters } from './src/utils/monsterData.js';
 import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet } from './src/logic/bestiary.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
-import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled } from './src/logic/combatChrome.js';
+import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref } from './src/logic/combatChrome.js';
+import * as ActionBarUI from './src/ui/ActionBarUI.js';
+import { activate as activateBarItem } from './src/views/actionBar.js';
+import { buildBar } from './src/logic/actionBar.js';
+import { attacksPerAction } from './src/logic/actionCatalog.js';
+import { readTurn, toggleTurn } from './src/logic/turnUse.js';
+import { actionOptions } from './src/logic/actionLink.js';
+import { spellKeyLookup, allSpells } from './src/utils/spellData.js';
+import { actionIconExists } from './src/utils/actionIcons.js';
 import { trajectoryClearButtons, trajectoryKeysOf } from './src/logic/trajectory.js';
 import { listAreas, removableAreas, areaLabel, areaAuthor } from './src/logic/areas.js';
 import { updateHomeAuthUI, loadCharacterLibrary, populateJoinPicker, populateCreaturePicker, saveUserSession, loadUserSessions } from './src/views/home.js';
@@ -457,6 +465,7 @@ function _onDockClick(e) {
   }
 }
 document.getElementById('my-dock')?.addEventListener('click', _onDockClick);
+document.getElementById('action-bar')?.addEventListener('click', _onDockClick);
 document.getElementById('dock-more')?.addEventListener('click', _onDockClick);
 
 // Popover incantesimi: i rombi degli slot (stessa scrittura della scheda) e i comandi del popover
@@ -1546,10 +1555,53 @@ async function _pickDiceColor(color) {
 DiceUI.initTray({ onRoll: _rollDice, onPickColor: _pickDiceColor });
 NotesPop.init();
 
+// Barra azioni a icone: al posto del dock per il giocatore con la scheda collegata (preferenza accesa).
+// KO: resta il dock, che ha i tiri salvezza contro la morte.
+function _renderActionBar() {
+  const el = document.getElementById('action-bar');
+  const data = state.snapshot;
+  const id = state.myCombatantId;
+  const myRaw = id ? data?.combatants?.[id] : null;
+  const live = !!el && !!myRaw && !state.session?.isMaster && readActionBarPref() === 'on'
+    && UI.isLinkedAction(id) && num(myRaw.hpCurrent) > 0;
+  if (live !== state.ui.barLive) CombatChrome.set({ barLive: live });
+  if (!live) { if (el?.firstChild) ActionBarUI.clear(el); return; }
+  const sheet = state.sheetData;
+  const keyOf = spellKeyLookup(sheet);
+  const byName = new Map(actionOptions(sheet).filter(o => o.kind !== 'attack').map(o => [o.name, keyOf(o.level, o.id)]));
+  const all = allSpells();
+  const attacksMax = attacksPerAction(sheet);
+  const groups = buildBar(sheet, {
+    spellKeyOf: (n) => byName.get(n) ?? null,
+    spellsByKey: all ? new Map(all.map(r => [r.key, r])) : null,
+    iconExists: actionIconExists,
+  });
+  ActionBarUI.render(el, groups, readTurn(myRaw.turnUse, attacksMax), {
+    onActivate: activateBarItem,
+    onToggleTurn: (which) => state.combatantManager.setTurnUse(id, (raw) => toggleTurn(raw, which, attacksMax))
+      .catch(err => UI.showError('Segnalino non salvato: ' + err.message)),
+    tab: state.ui.barTab,
+    onTab: (tab) => { CombatChrome.set({ barTab: tab }); _renderActionBar(); },
+    combatant: { ...myRaw, id },
+    progressionData: { mode: data.progressionMode ?? 'xp', xp: data.xp ?? {}, levelUpGranted: data.levelUpGranted ?? {} },
+    slots: sheet.spellSlots,
+    attacksMax,
+    isActive: id === data.currentTurnId,
+  });
+}
+document.addEventListener('dnd:action-icons-loaded', () => _renderMyDock());
+document.addEventListener('dnd:spells-loaded', () => _renderMyDock());
+document.getElementById('btn-toggle-action-bar')?.addEventListener('click', () => {
+  saveActionBarPref(readActionBarPref() === 'on' ? 'off' : 'on');
+  CombatChrome.apply();
+  _renderMyDock();
+});
+
 function _renderMyDock() {
   const data = state.snapshot;
   if (!data) return;
   refreshMyTurnButton();
+  _renderActionBar();
   if (state.session.isMaster) { _refreshMasterDock(); return; }
   if (!state.myCombatantId) { UI.renderPlayerDock(null, false); return; }
   const progressionData = {

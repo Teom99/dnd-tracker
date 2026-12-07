@@ -9,6 +9,7 @@ import * as NotesPop     from '../ui/NotesPop.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
 import * as SpellBookUI  from '../ui/SpellBookUI.js';
 import * as BestiaryUI   from '../ui/BestiaryUI.js';
+import * as ActionBarUI  from '../ui/ActionBarUI.js';
 import { state }         from '../utils/state.js';
 import { conditionLogMessage } from '../logic/conditionLog.js';
 import { ROMAN }         from '../logic/actionLink.js';
@@ -69,6 +70,7 @@ export function exitToHome(errorMessage) {
   state.templateOrigin         = null;
   state.trajectoryFrom         = null;
   CombatChrome.reset();
+  ActionBarUI.clear(document.getElementById('action-bar'));
   const gridContainer = document.getElementById('grid-container');
   if (gridContainer) gridContainer.innerHTML = '';
   GridUI.clearCursors();

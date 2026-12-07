@@ -512,7 +512,7 @@ const _hpFlash = new Map(); // combatantId → { dir: 'dmg'|'heal', until: times
 const HP_FLASH_MS = 2500;   // deve combaciare con la durata di dmg-flash/heal-pulse in base.css
 
 // Barra della vita (.hpbar): vita in verde/rosso, PV temporanei in azzurro all'estremità destra
-const hpBarInner = (c) => {
+export const hpBarInner = (c) => {
   const s = hpBarSegments(c.hpCurrent, c.hpMax, c.tempHp);
   return `<i class="trail" style="transform:scaleX(${s.hp.toFixed(4)});"></i>
           <i class="fill"  style="transform:scaleX(${s.hp.toFixed(4)});"></i>
@@ -1043,20 +1043,8 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-export function renderPlayerDock(combatant, isActive, progressionData = {}, deathSaves = null) {
-  const dock = document.getElementById('my-dock');
-  if (!dock) return;
-  if (!combatant) { dock.innerHTML = ''; return; }
-
-  const c      = combatant;
-  const isKO   = c.hpCurrent === 0;
-  const tempHp = num(c.tempHp);
-  const conditions = c.conditions ? Object.keys(c.conditions) : [];
-  const condChips  = conditions.map(cond => {
-    const meta = CONDITIONS.find(x => x.name === cond);
-    return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${escapeHtml(cond)}</span>`;
-  }).join('');
-
+// Progressione del ritratto del dock (anello XP): condivisa con la barra azioni
+export function dockXp(c, progressionData = {}) {
   const { mode = 'xp', xp = {}, levelUpGranted = {} } = progressionData;
   const combXp = num(xp[c.id]);
   const level  = c.level ?? 1;
@@ -1075,21 +1063,44 @@ export function renderPlayerDock(combatant, isActive, progressionData = {}, deat
       xpText = `XP ${combXp.toLocaleString('it')} / ${hi.toLocaleString('it')}`;
     }
   }
+  return { mode, level, levelUpReady, xpPct, xpText };
+}
 
-  const successes = isKO ? (deathSaves?.successes ?? 0) : 0;
-  const failures  = isKO ? (deathSaves?.failures  ?? 0) : 0;
-
+// Ritratto con l'anello XP (dock e barra azioni)
+export function dockFrame(c, { levelUpReady, xpPct, xpText }) {
   const dockRawThumb = c.avatarThumb;
   const dockAvatar   = typeof dockRawThumb === 'string' && dockRawThumb.startsWith('data:image/') ? dockRawThumb : null;
   const dockPortrait = dockAvatar
     ? `<img src="${escapeHtml(dockAvatar)}" class="fc-avatar" alt="">`
     : (c.type === 'pet' ? icon('paw', { size: 20 }) : escapeHtml((c.name || '?').trim().charAt(0).toUpperCase()));
+  return `<div class="fc-pframe dock-pframe${levelUpReady ? ' lvlup' : ''}" style="--xp:${(levelUpReady ? 1 : xpPct).toFixed(3)};"${xpText ? ` title="${xpText}"` : ''}>
+      <div class="dock-portrait">${dockPortrait}</div>
+    </div>`;
+}
+
+export function renderPlayerDock(combatant, isActive, progressionData = {}, deathSaves = null) {
+  const dock = document.getElementById('my-dock');
+  if (!dock) return;
+  if (!combatant) { dock.innerHTML = ''; return; }
+
+  const c      = combatant;
+  const isKO   = c.hpCurrent === 0;
+  const tempHp = num(c.tempHp);
+  const conditions = c.conditions ? Object.keys(c.conditions) : [];
+  const condChips  = conditions.map(cond => {
+    const meta = CONDITIONS.find(x => x.name === cond);
+    return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${escapeHtml(cond)}</span>`;
+  }).join('');
+
+  const { mode, level, levelUpReady, xpPct, xpText } = dockXp(c, progressionData);
+
+  const successes = isKO ? (deathSaves?.successes ?? 0) : 0;
+  const failures  = isKO ? (deathSaves?.failures  ?? 0) : 0;
+
   const dockAc = c.armorClass == null ? null : num(c.armorClass, null);
 
   dock.innerHTML = `
-    <div class="fc-pframe dock-pframe${levelUpReady ? ' lvlup' : ''}" style="--xp:${(levelUpReady ? 1 : xpPct).toFixed(3)};"${xpText ? ` title="${xpText}"` : ''}>
-      <div class="dock-portrait">${dockPortrait}</div>
-    </div>
+    ${dockFrame(c, { levelUpReady, xpPct, xpText })}
     <div class="dock-id">
       <b>${escapeHtml(c.name)}</b>
       <span>${level ? `Livello ${num(level, 1)}` : (c.type === 'pet' ? 'Compagno' : '')}</span>

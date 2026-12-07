@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="styles/dice.css">
   <link rel="stylesheet" href="styles/spellbook.css">
   <link rel="stylesheet" href="styles/bestiary.css">
+  <link rel="stylesheet" href="styles/actionbar.css">
   <script>
     // Tema prima del primo paint (niente lampo chiaro in tema notte).
     // Duplicato minimo di resolveTheme in src/utils/theme.js: tenere allineati.
@@ -242,6 +243,7 @@
           <button id="btn-upload-scene" class="btn btn--ghost menu-item" title="Carica immagine scena" data-icon="picture"><span class="lbl">Carica scena</span></button>
           <button id="btn-view-scene" class="btn btn--ghost menu-item hidden" title="Rivedi l'ultima scena caricata" data-icon="picture"><span class="lbl">Rivedi scena</span></button>
           <button id="btn-toggle-ship" class="btn btn--ghost menu-item" title="Pannello nave" data-icon="ship"><span class="lbl">Nave</span></button>
+          <button id="btn-toggle-action-bar" class="btn btn--ghost menu-item player-only" role="menuitemcheckbox" aria-checked="true" title="Barra azioni a icone al posto del dock classico" data-icon="sword"><span class="lbl">Barra azioni: accesa</span></button>
 
           <div class="menu-group">Gruppo</div>
           <button id="btn-undo-hp" class="btn btn--ghost menu-item hidden" data-icon="undo"><span class="lbl">Annulla ultimo danno/cura</span></button>
@@ -490,6 +492,8 @@
 
     <!-- Dock personaggio (solo player, non master) -->
     <footer id="my-dock" class="my-dock"></footer>
+    <!-- Barra azioni a icone (giocatore con scheda): al posto del dock se accesa; scritta da src/ui/ActionBarUI.js -->
+    <footer id="action-bar" class="action-bar"></footer>
     <div id="sheet-dim" class="sheet-dim"></div>
     <!-- "Altro" del dock (telefono): le azioni meno frequenti -->
     <div id="dock-more" class="spells-pop dock-more" role="menu">
@@ -942,5 +946,7 @@
   <script type="module" src="app.js"></script>
 
   <input type="file" id="avatar-file-input" accept="image/*" style="display:none">
+  <!-- Riquadro descrittivo della barra azioni: uno solo, riempito via textContent -->
+  <div id="ab-tip" class="ab-tip" role="tooltip" hidden></div>
 </body>
 </html>
