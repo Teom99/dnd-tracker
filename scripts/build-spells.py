@@ -777,6 +777,16 @@ def read_pdf(path, lang):
 
 # ---------------------------------------------------------------- abbinamento -
 
+AREA_RE = re.compile(
+    r'(\d+)-foot(?:-radius|-long)?,?(?: \d+-foot-(?:wide|high))? ?(?:radius )?'
+    r'(Sphere|Cube|Cone|Line|Emanation|Cylinder)', re.I)
+
+
+def spell_area(desc_en):
+    m = AREA_RE.search(desc_en or '')
+    return {'shape': m.group(2).lower(), 'feet': int(m.group(1))} if m else None
+
+
 def sig_of(level, school, classes, v, s, m, ritual, conc):
     return (level, school, tuple(sorted(classes)), v, s, m, ritual, conc)
 
@@ -1085,6 +1095,7 @@ def main():
         e, it = en[key], pairs[key]
         e = dict(e)
         e['it'] = it['it']
+        e['area'] = spell_area(e['en']['desc'])
         spells.append(e)
     sus = suspects(spells)
     for key, it in pairs.items():      # gli override saltano il controllo della firma: lo si rifa' qui
