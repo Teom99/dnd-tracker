@@ -163,8 +163,9 @@ export async function spendResources(sourceId, { slotLevel = null, itemId = null
   if (statLabel && state.sheet) {
     await state.sheet.useStat(statLabel, -1).then(ok => { if (ok) out.stat = { label: statLabel, charId }; }, err('Uso non scalato'));
   }
-  if (spent?.cost && sourceId && sourceId === state.myCombatantId && state.combatantManager) {
-    const attacksMax = attacksPerAction(state.sheetData);
+  // Il master spende anche per le creature (barra del master): attacksMax arriva col segnalino, non dalla scheda
+  if (spent?.cost && sourceId && (sourceId === state.myCombatantId || state.session?.isMaster) && state.combatantManager) {
+    const attacksMax = spent.attacksMax ?? attacksPerAction(state.sheetData);
     let changed = false;   // dall'ultima esecuzione dell'updater (la transazione può ripeterlo)
     const upd = (raw) => { const next = spendTurn(raw, spent.cost, { attack: !!spent.attack, attacksMax }); changed = turnChanged(raw, next, attacksMax); return next; };
     await state.combatantManager.setTurnUse(sourceId, upd)
@@ -265,8 +266,15 @@ export async function advanceTurn() {
     try { await state.combatantManager?.setTurnUse(nextActive.id, () => null); } catch (err) { console.warn('turnUse non azzerato', err); }
     try { await state.session.tickEffects(nextActive.id); } catch (err) { console.warn('effetti non aggiornati', err); }
     await state.session.addLogEvent(`È il turno di ${nextActive.name}!`, 'turn', { actor: nextActive.name });
+    followTurn(nextActive);
   }
   return advanced;
+}
+
+// Client del master: la selezione del dock (e quindi la barra) salta sulla creatura che ha il turno.
+// Stato locale, solo dopo un cambio di turno riuscito: mai dal listener.
+function followTurn(c) {
+  if (state.session?.isMaster && c?.type === 'creature') document.dispatchEvent(new CustomEvent('dnd:dock-select', { detail: { id: c.id } }));
 }
 
 // Turno precedente: chiunque, come advanceTurn. Utile se qualcuno ha passato il turno per sbaglio.
@@ -285,6 +293,7 @@ export async function previousTurn() {
   const went = await state.tracker.prevTurn(sorted, currentId);
   if (went && prev) {
     await state.session.addLogEvent(`Si torna al turno di ${prev.name}`, 'turn', { actor: prev.name });
+    followTurn(prev);
   }
   return went;
 }

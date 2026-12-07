@@ -192,13 +192,19 @@ export function buildBar(sheet, ctx = {}) {
 // Clic su un riquadro (pura): quale finestra si apre e con che cosa. Niente si consuma qui:
 // `spent`, `slotLevel`, `itemId`, `statLabel` si spendono solo alla conferma.
 const OPEN = { target: 'damage', heal: 'heal', area: 'area', cast: 'confirm', base: 'declare' };
-export function activatePlan(item, myId = null) {
+// attacksMax: solo per le creature (Multiattacco; anche sulle azioni base), viaggia nel segnalino speso fino a spendResources.
+export function activatePlan(item, myId = null, { attacksMax = null } = {}) {
   const a = item?.act || {};
+  const monster = item?.kind === 'monster';
   const preset = {
     text: a.name ?? item?.name ?? '',
-    spent: item?.cost ? { cost: item.cost, ...(a.attack ? { attack: true } : {}) } : null,
+    spent: item?.cost ? { cost: item.cost, ...(a.attack ? { attack: true } : {}), ...(attacksMax ? { attacksMax } : {}) } : null,
     docked: true,
   };
+  if (monster) {
+    if (a.avg != null) preset.amount = a.avg;   // danno medio, correggibile nella finestra
+    if (/^multiattack\b/i.test(a.name ?? '')) preset.spent = null;   // si dichiara e basta: l'Azione la spendono gli attacchi ("1 di 2")
+  }
   if (item?.kind === 'spell' && item.level > 0) preset.slotLevel = item.off ? null : (a.slotLevel ?? null);
   if (a.area) preset.area = a.area;
   if (a.heal) preset.heal = true;

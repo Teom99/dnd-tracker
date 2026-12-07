@@ -1103,7 +1103,7 @@ export function dockFrame(c, { levelUpReady, xpPct, xpText }) {
   const dockAvatar   = typeof dockRawThumb === 'string' && dockRawThumb.startsWith('data:image/') ? dockRawThumb : null;
   const dockPortrait = dockAvatar
     ? `<img src="${escapeHtml(dockAvatar)}" class="fc-avatar" alt="">`
-    : (c.type === 'pet' ? icon('paw', { size: 20 }) : escapeHtml((c.name || '?').trim().charAt(0).toUpperCase()));
+    : (c.type === 'pet' ? icon('paw', { size: 20 }) : c.type === 'creature' ? icon('monster', { size: 22 }) : escapeHtml((c.name || '?').trim().charAt(0).toUpperCase()));
   return `<div class="fc-pframe dock-pframe${levelUpReady ? ' lvlup' : ''}" style="--xp:${(levelUpReady ? 1 : xpPct).toFixed(3)};"${xpText ? ` title="${xpText}"` : ''}>
       <div class="dock-portrait">${dockPortrait}</div>
     </div>`;
@@ -1280,7 +1280,7 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
   for (const t of preset?.targets ?? []) toggleDockTarget(t);
   document.getElementById('dock-action-text').value   = preset ? (preset.text ?? '') : (me?.currentAction || '');
   if (preset?.slotLevel) _slotPick.set('dock', preset.slotLevel);
-  document.getElementById('dock-action-amount').value = '';
+  document.getElementById('dock-action-amount').value = preset?.amount ?? '';   // creature: danno medio
   const dockInput = document.getElementById('dock-action-text');
   const dockBox   = document.getElementById('dock-action-detail');
   ActionPicker.close();

@@ -7,7 +7,11 @@ import { askConfirm } from '../ui/dialogs.js';
 import { activatePlan } from '../logic/actionBar.js';
 import { toolTransition } from '../logic/combatChrome.js';
 import { ROMAN } from '../logic/actionLink.js';
-import { toggleTemplatePlacement } from '../logic/grid.js';
+import { toggleTemplatePlacement, commitArea } from '../logic/grid.js';
+import { footprintOf } from '../logic/gridMath.js';
+import { monsterAttacksMax } from '../logic/monsterBar.js';
+import { legacyMonsterKey } from '../logic/bestiary.js';
+import { monsterByKey, monsterKeys } from '../utils/monsterData.js';
 import { makeCallbacks } from './sheet.js';
 import { spendResources, rememberHpAction, createEffect } from './core.js';
 
@@ -52,15 +56,36 @@ async function confirmCast(item, preset, myId) {
   }
 }
 
-export async function activate(item) {
-  const myId = state.myCombatantId;
+// Piano del clic per chi agisce: per una creatura (anche le azioni base) gli attacchi per azione vengono dal suo Multiattacco
+function planFor(item, actorId) {
+  if (actorId === state.myCombatantId) return activatePlan(item, actorId);
+  const key = legacyMonsterKey(state.snapshot?.combatants?.[actorId] ?? {}, monsterKeys());
+  const m = key ? monsterByKey(key) : null;
+  return activatePlan(item, actorId, { attacksMax: m ? monsterAttacksMax(m) : 1 });
+}
+
+// Emanazione: centrata sul segnalino di chi agisce, senza clic. false se non è sulla mappa (si piazza a mano).
+function areaFromSelf(item, actorId, area) {
+  const pos = state.snapshot?.grid?.[actorId];
+  if (!area.fromSelf || !pos) return false;
+  // shortcut: centro del footprint come origine, l'emanazione di una creatura grande non parte dal suo bordo
+  const off = Math.floor((footprintOf(state.snapshot.combatants?.[actorId]?.size) - 1) / 2);
+  state.pendingAreaAction = { ...item, actorId };
+  commitArea('circle', pos.col + off, pos.row + off, area.meters, 0);
+  return true;
+}
+
+// actorId: chi agisce (il proprio personaggio, o la creatura della barra del master)
+export async function activate(item, actorId = state.myCombatantId) {
+  const myId = actorId;
   if (!item || !myId || !state.snapshot) return;
-  const { open, preset } = activatePlan(item, myId);
+  const { open, preset } = planFor(item, myId);
   try {
     if (open === 'damage' || open === 'heal' || open === 'buff') return openWindow(open, myId, preset);
     if (open === 'area') {
+      if (areaFromSelf(item, myId, preset.area)) return;
       setTool('area');
-      state.pendingAreaAction = item;
+      state.pendingAreaAction = { ...item, actorId: myId };   // dnd:area-placed riapre la finestra per lui
       state.templatePreset = { meters: preset.area.meters };
       state.templatePlacingShape = null;   // toggle sotto: sempre acceso, anche se la forma era già scelta
       toggleTemplatePlacement(preset.area.tool);
@@ -80,9 +105,11 @@ export async function activate(item) {
 // Area piazzata (logic/grid.js): finestra Attacca (o Cura) con le creature dentro già spuntate.
 // preset.effect (area con durata) passa con la conferma: va su chi lancia (onCaster).
 document.addEventListener('dnd:area-placed', (e) => {
-  const myId = state.myCombatantId;
   const { item, targets } = e.detail || {};
+  const myId = item?.actorId ?? state.myCombatantId;
   if (!myId || !item) return;
-  const { preset } = activatePlan(item, myId);
-  openWindow(preset.heal ? 'heal' : 'damage', myId, { ...preset, targets });
+  const { preset } = planFor(item, myId);
+  // l'emanazione non colpisce chi la emana
+  const hit = preset.area?.fromSelf ? (targets || []).filter(t => t !== myId) : targets;
+  openWindow(preset.heal ? 'heal' : 'damage', myId, { ...preset, targets: hit });
 });

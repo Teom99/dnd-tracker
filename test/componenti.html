@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../styles/combat.css">
 <link rel="stylesheet" href="../styles/spellbook.css">
 <link rel="stylesheet" href="../styles/grid.css">
+<link rel="stylesheet" href="../styles/actionbar.css">
 <style>
   /* Solo impaginazione del campionario: i componenti arrivano da styles/ */
   body { display: block; }
@@ -148,6 +149,12 @@
   </section>
 
   <section>
+    <h2 class="rule-head">Barra del master (Goblin Boss dal bestiario)</h2>
+    <div id="view-combat" data-action-bar="on" style="position:static;height:auto;display:block"><div class="action-bar" id="ab-sample"></div></div>
+    <div id="ab-tip" class="ab-tip" role="tooltip" hidden></div>
+  </section>
+
+  <section>
     <h2 class="rule-head">Colori</h2>
     <div class="swatches" id="swatches"></div>
   </section>
@@ -193,6 +200,34 @@ function drawFx() {
 }
 drawFx();
 loadActionIcons().then(drawFx);
+
+// Barra del master: record vero del bestiario, stessi buildMonsterBar e ActionBarUI.render dell'app
+import { loadMonsterData, monsterByKey } from '../src/utils/monsterData.js';
+import { buildMonsterBar, monsterAttacksMax } from '../src/logic/monsterBar.js';
+import { actionIconExists } from '../src/utils/actionIcons.js';
+import { readTurn } from '../src/logic/turnUse.js';
+import * as ActionBarUI from '../src/ui/ActionBarUI.js';
+let abTab = 'all';
+function drawBar() {
+  const m = monsterByKey('goblin-boss');
+  if (!m) return;
+  const attacksMax = monsterAttacksMax(m);
+  ActionBarUI.render(document.getElementById('ab-sample'), buildMonsterBar(m, { iconExists: actionIconExists }), readTurn({ attacksUsed: 1, bonus: false }, attacksMax), {
+    combatant: { id: 'gob', name: 'Goblin Boss', type: 'creature', hpCurrent: 14, hpMax: 21 },
+    progressionData: { mode: 'milestone' }, slots: null, attacksMax, isActive: true, monsterKey: 'goblin-boss',
+    tab: abTab, onTab: (t) => { abTab = t; drawBar(); }, onActivate: () => {}, onToggleTurn: () => {},
+  });
+}
+Promise.all([loadMonsterData(), loadActionIcons()]).then(drawBar);
+// ?bar: solo questa sezione, per gli screenshot (?bar=390: larghezza del telefono, Chrome headless non scende sotto 500)
+const barQ = new URLSearchParams(location.search).get('bar');
+if (barQ != null) {
+  const keep = document.getElementById('ab-sample').closest('section');
+  document.querySelectorAll('.sheet > *').forEach(n => { if (n !== keep) n.hidden = true; });
+  document.querySelector('.sheet').style.cssText = 'max-width:none;padding:0';
+  keep.style.minWidth = '0';   // come nell'app: la barra non si allarga oltre lo schermo
+  if (+barQ > 0) keep.style.width = barQ + 'px';
+}
 </script>
 </body>
 </html>

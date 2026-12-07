@@ -167,6 +167,18 @@ try {
   check('area che cura', [mcwPlan.open, mcwPlan.preset.heal], ['area', true]);
   check('area che non cura', activatePlan(it2('spells', 'Palla di fuoco'), 'me').preset.heal, undefined);
 
+  group('mostri (barra del master)');
+  const scim = { key: 'monster:actions:0', kind: 'monster', name: 'Scimitar', cost: 'action', off: false, act: { type: 'target', name: 'Scimitar', attack: true, avg: 5, area: null, declare: false } };
+  check('attacco: danno medio e attacchi per azione', activatePlan(scim, 'gob', { attacksMax: 2 }),
+    { open: 'damage', preset: { text: 'Scimitar', spent: { cost: 'action', attack: true, attacksMax: 2 }, docked: true, amount: 5 } });
+  const breath = { key: 'monster:actions:2', kind: 'monster', name: 'Fire Breath', cost: 'action', off: false, act: { type: 'area', name: 'Fire Breath', attack: false, avg: 59, area: { tool: 'cone', meters: 18, fromSelf: false }, declare: false } };
+  const brp = activatePlan(breath, 'drg');
+  check('soffio: area e danno medio', [brp.open, brp.preset.area.tool, brp.preset.amount, brp.preset.spent], ['area', 'cone', 59, { cost: 'action' }]);
+  const multi = { key: 'monster:actions:1', kind: 'monster', name: 'Multiattack', cost: 'action', off: false, act: { type: 'base', name: 'Multiattack', attack: false, avg: null, area: null, declare: true } };
+  check('Multiattacco: dichiarazione senza spendere', activatePlan(multi, 'gob', { attacksMax: 2 }), { open: 'declare', preset: { text: 'Multiattack', spent: null, docked: true } });
+  check('azione base di una creatura: attacksMax nel segnalino', activatePlan(it2('base', 'Scatto'), 'gob', { attacksMax: 2 }).preset.spent, { cost: 'action', attacksMax: 2 });
+  check('senza attacksMax: come prima', activatePlan(it2('weapons', 'Spada lunga'), 'me').preset.spent, { cost: 'action', attack: true });
+
   group('effetto nel piano');
   const bp = (key, lv = 1) => buildBar({ spells: { [lv]: { x: { name: by.get(key).en.name, prepared: true } } }, spellSlots: { [lv]: { max: 1, used: 0 } } }, ctx).find(x => x.id === 'spells').items[0];
   const bl = activatePlan(bp('srd-2024_bless'), 'me');

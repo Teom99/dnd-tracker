@@ -29,8 +29,9 @@ import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
 import * as SpellBookUI from './src/ui/SpellBookUI.js';
 import * as BestiaryUI from './src/ui/BestiaryUI.js';
-import { loadMonsterData, preloadMonsterData, allMonsters } from './src/utils/monsterData.js';
-import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet } from './src/logic/bestiary.js';
+import { loadMonsterData, preloadMonsterData, allMonsters, monsterByKey, monsterKeys } from './src/utils/monsterData.js';
+import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
+import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet, legacyMonsterKey } from './src/logic/bestiary.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
 import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref } from './src/logic/combatChrome.js';
 import * as ActionBarUI from './src/ui/ActionBarUI.js';
@@ -515,7 +516,7 @@ function _refreshMasterDock() {
 // Imposta il soggetto del dock (indipendente dalla selezione/movimento griglia)
 function _setDockSubject(id) {
   state.selectedDockId = id;
-  _refreshMasterDock();
+  _renderMyDock();             // dock del master o barra della creatura
   _renderCombatLists();        // aggiorna l'evidenziazione delle carte
   _rerenderGridFromSnapshot(); // aggiorna l'evidenziazione della tabella iniziativa
 }
@@ -548,7 +549,7 @@ document.getElementById('btn-monster-open-book')?.addEventListener('click', () =
 document.addEventListener('dnd:monsters-loaded', () => {
   if (!state.snapshot) return;
   _renderCombatLists();
-  _refreshMasterDock();
+  _renderMyDock();
   CombatChrome.apply();
 });
 
@@ -1570,7 +1571,9 @@ NotesPop.init();
 
 // Barra azioni a icone: al posto del dock per il giocatore con la scheda collegata (preferenza accesa).
 // KO: resta il dock, che ha i tiri salvezza contro la morte.
+// Master: barra della creatura selezionata (state.selectedDockId) se viva e col mostro del bestiario caricato.
 function _renderActionBar() {
+  if (state.session?.isMaster) { _renderMasterBar(); return; }
   const el = document.getElementById('action-bar');
   const data = state.snapshot;
   const id = state.myCombatantId;
@@ -1600,6 +1603,31 @@ function _renderActionBar() {
     slots: sheet.spellSlots,
     attacksMax,
     isActive: id === data.currentTurnId,
+  });
+}
+function _renderMasterBar() {
+  const el = document.getElementById('action-bar');
+  const data = state.snapshot;
+  const id = state.selectedDockId;
+  const raw = id ? data?.combatants?.[id] : null;
+  const key = raw?.type === 'creature' ? legacyMonsterKey(raw, monsterKeys()) : null;
+  const monster = key ? monsterByKey(key) : null;
+  const live = !!el && !!monster && readActionBarPref() === 'on' && num(raw.hpCurrent) > 0;
+  if (live !== state.ui.barLive) CombatChrome.set({ barLive: live });
+  if (!live) { if (el?.firstChild) ActionBarUI.clear(el); return; }
+  const attacksMax = monsterAttacksMax(monster);
+  ActionBarUI.render(el, buildMonsterBar(monster, { iconExists: actionIconExists }), readTurn(raw.turnUse, attacksMax), {
+    onActivate: (item) => activateBarItem(item, id),
+    onToggleTurn: (which) => state.combatantManager.setTurnUse(id, (r) => toggleTurn(r, which, attacksMax))
+      .catch(err => UI.showError('Segnalino non salvato: ' + err.message)),
+    tab: state.ui.barTab,
+    onTab: (tab) => { CombatChrome.set({ barTab: tab }); _renderActionBar(); },
+    combatant: { ...raw, id },
+    progressionData: { mode: 'milestone' },   // niente anello XP per le creature
+    slots: null,
+    attacksMax,
+    isActive: id === data.currentTurnId,
+    monsterKey: key,
   });
 }
 // Icone pronte: gli effetti letti prima avevano l'icona di riserva (listEffects controlla che l'icona esista); nessuna scrittura
