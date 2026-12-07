@@ -35,7 +35,7 @@ const isCost = (t) => Object.prototype.hasOwnProperty.call(COST_LABEL, t);
 const costOf = (t) => (isCost(t) ? t : null);
 const num = (v) => { const n = parseInt(String(v ?? '').match(/-?\d+/)?.[0], 10); return Number.isFinite(n) ? n : null; };
 const get = (m, k) => (m instanceof Map ? m.get(k) : m?.[k]);
-const tip = (title, type, big = '', row = '', text = '') => ({ title, type, big, row, text });
+export const tip = (title, type, big = '', row = '', text = '') => ({ title, type, big, row, text });
 
 function areaOf(r) {
   const { shape, feet } = r.area;
@@ -106,15 +106,20 @@ export function validBar(b, iconExists) {
   return { cost, icon: n, statLabel: sl && sl.length <= 60 ? sl : null };
 }
 
-export function buildBar(sheet, ctx = {}) {
-  const ok = (n, fb) => (ctx.iconExists ? (ctx.iconExists(n) ? n : fb) : n);
-  const groups = [{
+// Gruppo "Azioni" (azioni base): lo stesso per la barra dei giocatori e quella del master.
+export function baseGroup(ok = (n) => n) {
+  return {
     id: 'base', label: 'Azioni',
     items: BASE_ACTIONS.map(b => ({
       key: `base:${b.id}`, kind: 'base', name: b.name, icon: ok(b.icon, 'generic-feature'), color: 'text', cost: b.cost, level: null,
       uses: null, off: false, offReason: null, tip: tip(b.name, 'Azione', '', '', b.text), act: { type: 'base', name: b.name },
     })),
-  }];
+  };
+}
+
+export function buildBar(sheet, ctx = {}) {
+  const ok = (n, fb) => (ctx.iconExists ? (ctx.iconExists(n) ? n : fb) : n);
+  const groups = [baseGroup(ok)];
   if (!sheet || typeof sheet !== 'object') return groups;
   const push = (id, label, items) => { if (items.length) groups.push({ id, label, items }); };
   const opts = actionOptions(sheet);
