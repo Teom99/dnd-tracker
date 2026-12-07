@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — barra azioni</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>actionBar.js — barra dalla scheda</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/actionBar.html</code></p>
+<div id="out"></div>
+<details><summary>Tabella dei 339 incantesimi</summary><pre id="table" style="font-size:11px"></pre></details>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { spellKind, buildBar, MOVE_AFTER, AREA_TO_TOOL, SPELL_KIND_EXCEPTIONS } from "../src/logic/actionBar.js";
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+const finish = () => {
+  document.getElementById('summary').textContent =
+    fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+  document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+};
+
+try {
+  const spells = (await (await fetch('../data/spells-2024.json')).json()).spells;
+  const by = new Map(spells.map(s => [s.key, s]));
+  const byName = new Map();
+  for (const s of spells) { byName.set(s.it.name.toLowerCase(), s.key); byName.set(s.en.name.toLowerCase(), s.key); }
+  const spellKeyOf = (n) => byName.get(String(n).toLowerCase()) ?? null;
+  const rec = (n) => by.get(spellKeyOf(n));
+
+  group('spellKind');
+  check('Dardo di fuoco', spellKind(rec('Dardo di fuoco')), 'attack');
+  check('Cura ferite', spellKind(rec('Cura ferite')), 'heal');
+  check('Palla di fuoco', spellKind(rec('Palla di fuoco')), 'area');
+  check('Scudo', spellKind(rec('Scudo')), 'utility');
+  check('Benedizione', spellKind(rec('Benedizione')), 'utility');
+  check('Passo velato', spellKind(rec('Passo velato')), 'utility');
+  check('Passo velato in MOVE_AFTER', MOVE_AFTER.has(rec('Passo velato').key), true);
+  check('Parola guaritrice', spellKind(rec('Parola guaritrice')), 'heal');
+  check('MOVE_AFTER: solo chiavi del libro', [...MOVE_AFTER].every(k => by.has(k)), true);
+  check('eccezioni: solo chiavi del libro', Object.keys(SPELL_KIND_EXCEPTIONS).every(k => by.has(k)), true);
+  check('AREA_TO_TOOL cono', AREA_TO_TOOL.cone, 'cone');
+  const tbl = spells.map(s => `${spellKind(s).padEnd(8)} ${s.key}${s.area ? ' ' + s.area.shape + ' ' + s.area.feet : ''}`).join('\n');
+  document.getElementById('table').textContent = tbl;
+
+  group('buildBar');
+  const sheet = {
+    abilities: { str: 16, dex: 14, con: 14, int: 10, wis: 10, cha: 10 }, proficiencyBonus: 2,
+    attacks: { a1: { name: 'Spada lunga', ability: 'str', proficient: true, damageFormula: '1d8', damageType: 'tagliente' } },
+    cantrips: { c1: 'Dardo di fuoco' },
+    spells: { 3: { s1: { name: 'Palla di fuoco', prepared: true } }, 1: { s2: { name: 'Scudo', prepared: true } } },
+    spellSlots: { 1: { max: 2, used: 2 }, 3: { max: 2, used: 0 } },
+    classFeatures: { f1: { name: 'Ira' }, f2: { name: 'Scurovisione' } },
+    classStats: { x: { label: 'Ire', value: '3' } },
+    inventory: {
+      i1: { name: 'Pozione di guarigione', quantity: 2 },
+      i2: { name: 'Corda', quantity: 1 },
+      i3: { name: 'Pergamena di scudo', quantity: 0, bar: { cost: 'action', icon: 'scroll' } },
+    },
+  };
+  const ctx = { spellKeyOf, spellsByKey: by, iconExists: () => true };
+  const bar = buildBar(sheet, ctx);
+  const g = (id) => bar.find(x => x.id === id);
+  const it = (gid, name) => g(gid)?.items.find(i => i.name === name);
+  check('ordine gruppi', bar.map(x => x.id), ['base', 'weapons', 'class', 'spells', 'items']);
+  const sp = g('spells').items;
+  check('trucchetto prima dei livelli', sp.map(i => i.level), [0, 1, 3]);
+  const scudo = sp.find(i => i.level === 1);
+  check('Scudo off', scudo.off, true);
+  check('Scudo offReason', scudo.offReason, 'Nessuno slot di livello I libero');
+  check('Ira usi', it('class', 'Ira')?.uses, 3);
+  check('Ira costo', it('class', 'Ira')?.cost, 'bonus');
+  check('Scurovisione assente', !!it('class', 'Scurovisione'), false);
+  check('Corda assente', !!it('items', 'Corda'), false);
+  check('Pozione c\'è', !!it('items', 'Pozione di guarigione'), true);
+  check('Pozione heal', it('items', 'Pozione di guarigione').act.type, 'heal');
+  check('Pergamena off', it('items', 'Pergamena di scudo')?.off, true);
+  check('Pergamena icona', it('items', 'Pergamena di scudo')?.icon, 'scroll');
+  const pf = sp.find(i => i.level === 3);
+  check('Palla di fuoco area', pf.act.area, { tool: 'circle', meters: 6 });
+  check('Palla di fuoco slot', pf.act.slotLevel, 3);
+  check('Palla di fuoco colore', pf.color, 'school:evocation');
+  const sl = it('weapons', 'Spada lunga');
+  check('Spada lunga act', [sl.act.type, sl.act.attack, sl.icon], ['target', true, 'longsword']);
+  check('icona mancante: riserva', buildBar(sheet, { ...ctx, iconExists: () => false }).find(x => x.id === 'weapons').items[0].icon, 'generic-weapon');
+
+  group('Casi limite');
+  check('scheda nulla: solo base', buildBar(null, ctx).map(x => x.id), ['base']);
+  const miss = buildBar({ cantrips: { c: 'Fulmine fantasma' } }, ctx).find(x => x.id === 'spells').items[0];
+  check('fuori libro: icona e act', [miss.icon, miss.act.type], ['generic-feature', 'target']);
+  const cust = { key: 'custom_a', custom: true, level: 0, school: 'illusion', castType: 'action', concentration: false, attack: false, save: null, damageTypes: [], it: { name: 'Mio', desc: '' }, en: { name: '', desc: '' } };
+  const c2 = { spellKeyOf: (n) => n === 'Mio' ? 'custom_a' : null, spellsByKey: new Map([['custom_a', cust], ['custom_b', { ...cust, key: 'custom_b', icon: 'fire' }]]), iconExists: () => true };
+  const ci = buildBar({ cantrips: { c: 'Mio' } }, c2).find(x => x.id === 'spells').items[0];
+  check('custom senza icon', [ci.icon, ci.initials], ['sch-illusion', 'MI']);
+  const c3 = { ...c2, spellKeyOf: () => 'custom_b' };
+  check('custom con icon', buildBar({ cantrips: { c: 'Mio' } }, c3).find(x => x.id === 'spells').items[0].icon, 'fire');
+} catch (e) {
+  fail++;
+  const d = document.createElement('div'); d.className = 't ko'; d.textContent = 'ECCEZIONE ' + e.message; out.append(d);
+}
+finish();
+</script>
+</body>
+</html>
