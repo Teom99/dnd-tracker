@@ -30,7 +30,8 @@ export function spellKind(r) {
 
 const KIND_ACT = { attack: 'target', heal: 'heal', area: 'area', utility: 'cast' };
 const COST_LABEL = { action: 'Azione', bonus: 'Azione bonus', reaction: 'Reazione' };
-const costOf = (t) => (COST_LABEL[t] ? t : null);
+const isCost = (t) => Object.prototype.hasOwnProperty.call(COST_LABEL, t);
+const costOf = (t) => (isCost(t) ? t : null);
 const num = (v) => { const n = parseInt(String(v ?? '').match(/-?\d+/)?.[0], 10); return Number.isFinite(n) ? n : null; };
 const get = (m, k) => (m instanceof Map ? m.get(k) : m?.[k]);
 const tip = (title, type, big = '', row = '', text = '') => ({ title, type, big, row, text });
@@ -85,7 +86,7 @@ function spellItem(o, ctx, slots) {
 export function validBar(b, iconExists) {
   if (!b || typeof b !== 'object') return null;
   const cost = b.cost ?? null;
-  if (cost !== null && !COST_LABEL[cost]) return null;
+  if (cost !== null && !isCost(cost)) return null;
   const n = b.icon;
   if (typeof n !== 'string' || !/^[a-z0-9-]{1,40}$/.test(n)) return null;
   const school = n.startsWith('sch-') && Object.prototype.hasOwnProperty.call(SCHOOLS, n.slice(4));

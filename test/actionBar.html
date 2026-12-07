@@ -126,6 +126,7 @@ try {
   const furia = hb({}, { f1: { name: 'Furia del drago', description: 'Soffio.', bar: { cost: 'bonus', icon: 'rage', statLabel: 'Soffi' } } }).find(x => x.id === 'class').items[0];
   check('capacità a mano: costo, usi, risorsa', [furia.cost, furia.icon, furia.uses, furia.act.statLabel], ['bonus', 'rage', 2, 'Soffi']);
   check('capacità con bar non valido: assente', hb({}, { f1: { name: 'Furia del drago', bar: { cost: 'boh', icon: '<script>' } } }).some(x => x.id === 'class'), false);
+  check('costo ereditato (constructor): assente', hb({}, { f1: { name: 'Furia del drago', bar: { cost: 'constructor', icon: 'rage' } } }).some(x => x.id === 'class'), false);
   check('icona inesistente: assente', hb({}, { f1: { name: 'Furia del drago', bar: { cost: null, icon: 'rage' } } }, () => false).some(x => x.id === 'class'), false);
   check('icona di scuola ammessa', hb({}, { f1: { name: 'Furia del drago', bar: { icon: 'sch-evocation' } } }, () => false).find(x => x.id === 'class').items[0].icon, 'sch-evocation');
   check('capacità senza bar: assente', hb({}, { f1: { name: 'Furia del drago' } }).some(x => x.id === 'class'), false);
