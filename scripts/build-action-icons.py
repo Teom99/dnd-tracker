@@ -1,4 +1,4 @@
-#!/usr/bin/env python3 -I
+#!/usr/bin/env python3
 """Genera data/action-icons.json e la sezione icone di CREDITS.md da scripts/action-icons-src.json.
 Solo libreria standard. Esce con codice != 0 se un'icona non si scarica o una chiave non è nel libro."""
 import json, re, sys, urllib.request
@@ -7,7 +7,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / 'scripts' / '.icon-cache'
 URL = 'https://raw.githubusercontent.com/game-icons/icons/master/%s.svg'
-AUTHORS = {'lorc': 'Lorc', 'delapouite': 'Delapouite', 'skoll': 'Skoll', 'sbed': 'Sbed', 'zeromancer': 'Zeromancer'}
+AUTHORS = {'lorc': 'Lorc', 'delapouite': 'Delapouite', 'skoll': 'Skoll', 'sbed': 'Sbed', 'zeromancer': 'Zeromancer', 'cathelineau': 'Cathelineau',
+           'lord-berandas': 'Lord Berandas', 'darkzaitzev': 'DarkZaitzev', 'felbrigg': 'Felbrigg', 'carl-olsen': 'Carl Olsen',
+           'caro-asercion': 'Caro Asercion', 'willdabeast': 'Willdabeast', 'faithtoken': 'Faithtoken', 'badges': 'Badges'}
 BG = 'M0 0h512v512H0z'
 
 def fetch(path):
@@ -46,8 +48,8 @@ rows = ['| Nome nel sito | Nome originale | Autore |', '|---|---|---|']
 rows += ['| `%s` | %s | %s |' % (k, n, a) for k, n, a in credits if k]
 spell_rows = sorted({(n, a) for k, n, a in credits if not k})
 sec = ('## Icone della barra azioni\n\nIcone da [game-icons.net](https://game-icons.net), licenza '
-       '[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Gli incantesimi usano 60 icone '
-       '(nome originale e autore sotto); le altre hanno un nome nel sito.\n\n' + '\n'.join(rows) +
+       '[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Gli incantesimi usano %d icone '
+       '(nome originale e autore sotto); le altre hanno un nome nel sito.\n\n' % len(spell_rows) + '\n'.join(rows) +
        '\n\nIcone degli incantesimi: ' + ', '.join('%s (%s)' % s for s in spell_rows) + '.\n')
 c = ROOT / 'CREDITS.md'
 t = c.read_text()

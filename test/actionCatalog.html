@@ -92,6 +92,8 @@ try {
   check('icone uniche e ordinate', names, [...new Set(names)].sort());
   check('include fallback e azioni base', ['generic-weapon', 'generic-feature', 'generic-item', 'sprint', 'channel-divinity'].every(n => names.includes(n)), true);
   check('ogni icona del catalogo è elencata', [...all, ...WEAPON_ICONS].every(x => names.includes(x.icon)), true);
+  const iconData = await (await fetch('../data/action-icons.json')).json();
+  check('ogni icona del catalogo ha il disegno in action-icons.json', names.filter(n => !iconData[n]), []);
 } catch (err) {
   check('eccezione: ' + err.message, false, true);
 }
