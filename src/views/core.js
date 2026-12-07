@@ -13,7 +13,7 @@ import * as ActionBarUI  from '../ui/ActionBarUI.js';
 import { state }         from '../utils/state.js';
 import { conditionLogMessage } from '../logic/conditionLog.js';
 import { ROMAN }         from '../logic/actionLink.js';
-import { undoTurn, spendTurn } from '../logic/turnUse.js';
+import { undoTurn, spendTurn, turnChanged } from '../logic/turnUse.js';
 import { attacksPerAction } from '../logic/actionCatalog.js';
 
 export function initCombatManagers(code) {
@@ -37,6 +37,7 @@ export function exitToHome(errorMessage) {
   NotesPop.flush();   // prima di staccare la scheda: l'ultimo pezzo scritto non va perso
   closeAllSheets();
   ActionPicker.close();
+  UI.closeDockAction();   // la finestra docked non ha velo: resterebbe sopra la home e "aperta" nella sessione dopo
   SpellBookUI.close({ force: true });
   BestiaryUI.close();
   document.dispatchEvent(new CustomEvent('dnd:reset-draw-history'));   // la pila undo vive in logic/grid.js (niente import circolare)
@@ -162,8 +163,10 @@ export async function spendResources(sourceId, { slotLevel = null, itemId = null
   }
   if (spent?.cost && sourceId && sourceId === state.myCombatantId && state.combatantManager) {
     const attacksMax = attacksPerAction(state.sheetData);
-    await state.combatantManager.setTurnUse(sourceId, (raw) => spendTurn(raw, spent.cost, { attack: !!spent.attack, attacksMax }))
-      .then(() => { out.turn = { combatantId: sourceId, spent }; }, err('Segnalino non aggiornato'));
+    let changed = false;   // dall'ultima esecuzione dell'updater (la transazione può ripeterlo)
+    const upd = (raw) => { const next = spendTurn(raw, spent.cost, { attack: !!spent.attack, attacksMax }); changed = turnChanged(raw, next, attacksMax); return next; };
+    await state.combatantManager.setTurnUse(sourceId, upd)
+      .then((ok) => { if (ok && changed) out.turn = { combatantId: sourceId, spent }; }, err('Segnalino non aggiornato'));
   }
   return out;
 }

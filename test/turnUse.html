@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { readTurn, spendTurn, toggleTurn, undoTurn } from "../src/logic/turnUse.js";
+import { readTurn, spendTurn, toggleTurn, undoTurn, turnChanged } from "../src/logic/turnUse.js";
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -71,6 +71,13 @@ try {
   check('toggle azione spenta: torna piena', readTurn(toggleTurn(r, 'action', 2), 2).action, 'full');
   check('toggle azione piena: spesa', readTurn(toggleTurn(null, 'action', 2), 2).action, 'spent');
   check('toggle bonus', [readTurn(toggleTurn(null, 'bonus', 1), 1).bonus, readTurn(toggleTurn(toggleTurn(null, 'bonus', 1), 'bonus', 1), 1).bonus], [false, true]);
+  const reacted = spendTurn(null, 'reaction', {});
+  check('reazione già usata → Scudo: nessun cambio', turnChanged(reacted, spendTurn(reacted, 'reaction', {}), 1), false);
+  check('reazione libera → Scudo: cambio', turnChanged(null, reacted, 1), true);
+  const dashed = spendTurn(null, 'action', { attack: false, attacksMax: 2 });
+  check('Scatto poi attacco: nessun cambio', turnChanged(dashed, A(dashed), 2), false);
+  check('primo attacco su due: cambio', turnChanged(null, A(null), 2), true);
+  check('secondo attacco su due: cambio', turnChanged(a1, A(a1), 2), true);
 } catch (err) {
   check('eccezione: ' + err.message, false, true);
 }

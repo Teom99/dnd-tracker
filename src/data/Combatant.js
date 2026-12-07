@@ -31,12 +31,14 @@ export class Combatant {
     );
   }
 
+  // false = combattente non più in sessione (transazione annullata)
   async setTurnUse(id, updater) {
-    await runTransaction(
+    const r = await runTransaction(
       ref(this._db, `sessions/${this._code}/combatants/${id}`),
       (current) => applyTurnUse(current, updater),
       NO_OPTIMISTIC
     );
+    return r.committed;
   }
 
   async add(name, initiative, hpMax, type, ownerUid, charId = null, armorClass = null, monsterKey = null, size = 'medium', speed = null) {

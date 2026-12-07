@@ -55,3 +55,8 @@ export function toggleTurn(raw, which, attacksMax) {
   }
   return t;
 }
+
+// true se il segnalino visibile è cambiato: solo così l'azione lo ha davvero speso (e Annulla lo restituisce)
+export function turnChanged(before, after, attacksMax) {
+  return JSON.stringify(readTurn(before, attacksMax)) !== JSON.stringify(readTurn(after, attacksMax));
+}

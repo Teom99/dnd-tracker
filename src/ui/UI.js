@@ -1206,10 +1206,12 @@ export function toggleDockTarget(id) {
   c.classList.toggle('selected', _dockActionSel.has(id));
 }
 
-function _closeDockAction() {
+export function closeDockAction() {
   ActionPicker.close();
   document.getElementById('dock-action-modal')?.classList.add('hidden');
   _dockActionPreset = null;
+  _dockActionMyId = null;
+  _dockActionSel.clear();
 }
 
 // preset (barra azioni): { text, targets, slotLevel, spent, itemId, statLabel, docked }. Con `docked` la
@@ -1267,10 +1269,10 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
       if (_dockActionSel.has(tid)) _dockActionSel.delete(tid); else _dockActionSel.add(tid);
       c.classList.toggle('selected');
     });
-    document.getElementById('btn-dock-action-cancel').addEventListener('click', _closeDockAction);
-    modal.addEventListener('click', (e) => { if (e.target === modal) _closeDockAction(); });
+    document.getElementById('btn-dock-action-cancel').addEventListener('click', closeDockAction);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeDockAction(); });
     // Esc chiude (anche dal campo: il selettore dell'azione, se aperto, si prende Esc prima e si ferma lì)
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isDockActionOpen()) _closeDockAction(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isDockActionOpen()) closeDockAction(); });
     confirmBtn.addEventListener('click', () => {
       const amt        = parseInt(document.getElementById('dock-action-amount').value);
       const actionText = document.getElementById('dock-action-text').value.trim() || null;
@@ -1282,7 +1284,7 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
         slotLevel: selectedSlotLevel(actionText, 'dock', _dockActionMyId),
         spent: p.spent ?? null, itemId: p.itemId ?? null, statLabel: p.statLabel ?? null,
       });
-      _closeDockAction();
+      closeDockAction();
     });
   }
 
