@@ -12,6 +12,7 @@ import * as BestiaryUI   from '../ui/BestiaryUI.js';
 import { state }         from '../utils/state.js';
 import { conditionLogMessage } from '../logic/conditionLog.js';
 import { ROMAN }         from '../logic/actionLink.js';
+import { undoTurn }      from '../logic/turnUse.js';
 
 export function initCombatManagers(code) {
   state.combatantManager = new Combatant(state.db, code);
@@ -162,6 +163,7 @@ export async function undoLastHpAction() {
   state.lastHpAction = null;   // subito: un secondo clic (toast + menu) non annulla due volte
   refreshUndoHpButton();
   try {
+    if (a.turn) await state.combatantManager.setTurnUse(a.turn.combatantId, (raw) => undoTurn(raw, a.turn.spent));
     const done = [];
     for (const e of a.entries) {
       if (await state.combatantManager.revertHp(e.id, e.change)) done.push(e.name);
@@ -200,6 +202,7 @@ export async function advanceTurn() {
   const nextActive = currentIdx === -1 ? active[0] : active[(currentIdx + 1) % active.length];
   const advanced = await state.tracker.nextTurn(sorted, currentId);
   if (advanced && nextActive) {
+    await state.combatantManager?.setTurnUse(nextActive.id, () => null);   // nuovo turno: segnalini pieni
     await state.session.addLogEvent(`È il turno di ${nextActive.name}!`, 'turn', { actor: nextActive.name });
   }
   return advanced;
@@ -235,6 +238,7 @@ export async function takeMyTurn() {
   if (currentId === myId) return false;
   const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
   const went = await state.tracker.jumpTo(sorted, myId, currentId);
+  if (went) await state.combatantManager?.setTurnUse(myId, () => null);
   if (went) await state.session.addLogEvent(`${me.name} prende il turno`, 'turn', { actor: me.name });
   return went;
 }

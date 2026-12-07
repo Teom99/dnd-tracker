@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { applyMaxHp, applyFields, applyNextTurn, applyPrevTurn, applyJumpTurn, applyHpDelta, hpChange, applyHpRevert } from '../src/logic/combatantRules.js';
+import { applyMaxHp, applyFields, applyNextTurn, applyPrevTurn, applyJumpTurn, applyHpDelta, hpChange, applyHpRevert, applyTurnUse } from '../src/logic/combatantRules.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -68,6 +68,11 @@ check('abbassare e rialzare il max non cura (12/30 → 12/12 → 12/30)', hp(app
 check('nodo vecchio senza hpMax: non viene curato', hp(applyMaxHp({ hpCurrent: 5 }, 30)), [5, 30]);
 check('hpCurrent mancante: parte dal nuovo max', hp(applyMaxHp({ hpMax: 30 }, 30)), [30, 30]);
 check('gli HP temporanei non vengono toccati', applyMaxHp({ hpMax: 30, hpCurrent: 12, tempHp: 5 }, 40).tempHp, 5);
+
+group('applyTurnUse');
+let called = false;
+check('applyTurnUse(null) si annulla senza chiamare l\'updater', [applyTurnUse(null, () => { called = true; }), called], [undefined, false]);
+check('applyTurnUse scrive e null toglie', [applyTurnUse({ a: 1 }, () => ({ bonus: false })).turnUse, applyTurnUse({ turnUse: {} }, () => null).turnUse], [{ bonus: false }, null]);
 
 group('applyFields');
 check('aggiorna solo i campi passati', applyFields({ name: 'A', hpCurrent: 5 }, { name: 'B' }), { name: 'B', hpCurrent: 5 });
