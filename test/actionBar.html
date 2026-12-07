@@ -167,6 +167,26 @@ try {
   check('area che cura', [mcwPlan.open, mcwPlan.preset.heal], ['area', true]);
   check('area che non cura', activatePlan(it2('spells', 'Palla di fuoco'), 'me').preset.heal, undefined);
 
+  group('effetto nel piano');
+  const bp = (key, lv = 1) => buildBar({ spells: { [lv]: { x: { name: by.get(key).en.name, prepared: true } } }, spellSlots: { [lv]: { max: 1, used: 0 } } }, ctx).find(x => x.id === 'spells').items[0];
+  const bl = activatePlan(bp('srd-2024_bless'), 'me');
+  check('Benedizione: buff', [bl.open, bl.preset.effect.concentration, bl.preset.effect.turnsLeft, bl.preset.effect.note, bl.preset.effect.onCaster], ['buff', true, 10, '+1d4 a TxC e TS', false]);
+  const sh = activatePlan(bp('srd-2024_shield'), 'me');
+  check('Scudo: su sé', [sh.open, sh.preset.targets, sh.preset.effect.turnsLeft], ['confirm', ['me'], 1]);
+  check('Palla di fuoco: niente effetto', activatePlan(bp('srd-2024_fireball', 3), 'me').preset.effect, undefined);
+  check('Raggio di luna: onCaster', activatePlan(bp('srd-2024_moonbeam', 2), 'me').preset.effect.onCaster, true);
+  const hp = activatePlan(bp('srd-2024_hold-person', 2), 'me');
+  check('Blocca persone (utility nel libro): buff', [hp.open, hp.preset.effect.onCaster], ['buff', false]);
+  const atk = buildBar({ spells: { 1: { x: { name: 'Mio', prepared: true } } }, spellSlots: { 1: { max: 1, used: 0 } } },
+    { ...ctx, spellKeyOf: () => 'k', spellsByKey: new Map([['k', { key: 'k', level: 1, attack: true, castType: 'action', en: { name: 'Mio', duration: '1 minute', range: '60 feet' } }]]) }).find(x => x.id === 'spells').items[0];
+  const ap = activatePlan(atk, 'me');
+  check('attacco con durata: damage con effetto', [ap.open, ap.preset.effect.onCaster], ['damage', false]);
+  const ir = activatePlan(it2('class', 'Ira'), 'me');
+  check('Ira: effetto', [ir.open, ir.preset.effect.turnsLeft, ir.preset.effect.onCaster, ir.preset.targets], ['confirm', 100, true, ['me']]);
+  const cu = buildBar({ spells: { 1: { x: { name: 'Mio', prepared: true } } }, spellSlots: { 1: { max: 1, used: 0 } } },
+    { ...ctx, spellKeyOf: () => 'custom_1', spellsByKey: new Map([['custom_1', { key: 'custom_1', custom: true, level: 1, castType: 'action', it: { name: 'Mio', duration: '1 minuto', range: '9 metri' }, en: {} }]]) }).find(x => x.id === 'spells').items[0];
+  check('aggiunto a mano: effetto', [cu.act.effect?.turnsLeft, cu.act.effect?.onCaster], [10, false]);
+
   group('applyItemUse / applyStatUse');
   check('oggetto −1', applyItemUse({ name: 'P', quantity: 2 }, -1), { name: 'P', quantity: 1 });
   check('oggetto senza quantità vale 1', applyItemUse({ name: 'P' }, -1), { name: 'P', quantity: 0 });

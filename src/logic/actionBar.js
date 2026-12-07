@@ -4,6 +4,7 @@ import { actionOptions, attackNumbers, slotChoices, normName, foldText, ROMAN } 
 import { BASE_ACTIONS, findFeature, findItem, weaponIcon } from './actionCatalog.js';
 import { SCHOOLS } from './spellBook.js';
 import { feetToMeters } from './bestiary.js';
+import { effectDuration, EFFECT_NOTES } from './effects.js';
 
 export const MOVE_AFTER = new Set(['srd-2024_misty-step', 'srd-2024_dimension-door']);
 export const AREA_TO_TOOL = { sphere: 'circle', emanation: 'circle', cylinder: 'circle', cube: 'circle', cone: 'cone', line: 'line' };
@@ -43,6 +44,13 @@ function areaOf(r) {
   return { tool, meters: feetToMeters(shape === 'cube' ? feet / 2 : feet) };
 }
 
+// Effetto che il clic può creare (null se istantaneo). onCaster: resta su chi lo lancia (gittata personale, area, capacità).
+function effectOf(name, icon, school, durationText, concentration, onCaster, key) {
+  const d = effectDuration(durationText);
+  if (!d) return null;
+  return { name, icon, school, concentration: !!concentration, durationText: durationText || '', turnsLeft: d.turnsLeft, note: (key && EFFECT_NOTES[key]) || '', onCaster };
+}
+
 function spellItem(o, ctx, slots) {
   const key = ctx.spellKeyOf?.(o.name) ?? null;
   const r = key ? get(ctx.spellsByKey, key) : null;
@@ -74,6 +82,9 @@ function spellItem(o, ctx, slots) {
     else { icon = school ? `sch-${school}` : 'generic-feature'; initials = o.name.trim().slice(0, 2).toUpperCase(); }
   } else if (key && ctx.iconExists?.(key)) icon = key;
   const type = [lv === 0 ? 'Trucchetto' : `Livello ${lv}`, school ? SCHOOLS[school].it : null, r?.concentration ? 'concentrazione' : null].filter(Boolean).join(' · ');
+  const effect = effectOf(o.name, icon, school, it.duration, r?.concentration,
+    !!r?.area || /^(incantatore|personale|s[eé]|self)\b/i.test(String(it.range ?? '').trim()) || /^self\b/i.test(String(r?.en?.range ?? '')), key);
+  if (effect) act.effect = effect;
   return {
     key: `spell:${key || normName(o.name)}`, kind: 'spell', name: o.name, icon, ...(initials ? { initials } : {}),
     color: school ? `school:${school}` : 'text', cost: r ? costOf(r.castType) : 'action', level: lv, uses: null, off, offReason,
@@ -142,11 +153,12 @@ export function buildBar(sheet, ctx = {}) {
     const st = stats.find(s => labels.includes(foldText(s.label)));
     const uses = st ? num(st.value) : null;
     const off = uses === 0;
+    const effect = c.duration ? effectOf(f.name.trim(), ok(c.icon, 'generic-feature'), null, c.duration, false, true) : null;
     feats.push({
       key: `feature:${c.id}`, kind: 'feature', name: f.name.trim(), icon: ok(c.icon, 'generic-feature'), color: 'gold', cost: c.cost, level: null, uses,
       off, offReason: off ? 'Usi esauriti' : null,
       tip: tip(f.name.trim(), c.cost ? `${COST_LABEL[c.cost]} · Capacità` : 'Capacità', uses != null ? `${uses} usi` : '', '', c.text),
-      act: { type: { 'heal-self': 'heal', attack: 'target' }[c.effect] || 'cast', name: f.name.trim(), featureId: c.id, ...(st ? { statLabel: st.label } : {}) },
+      act: { type: { 'heal-self': 'heal', attack: 'target' }[c.effect] || 'cast', name: f.name.trim(), featureId: c.id, ...(st ? { statLabel: st.label } : {}), ...(effect ? { effect } : {}) },
     });
   }
   push('class', 'Capacità', feats);
@@ -190,7 +202,14 @@ export function activatePlan(item, myId = null) {
   if (a.type === 'heal' && item.kind !== 'spell' && myId) preset.targets = [myId];
   if (item?.kind === 'item') preset.itemId = item.key.slice('item:'.length);
   if (a.statLabel) preset.statLabel = a.statLabel;
-  return { open: OPEN[a.type] || 'confirm', preset };
+  let open = OPEN[a.type] || 'confirm';
+  if (a.effect) {
+    preset.effect = a.effect;
+    if (a.type === 'cast') {
+      if (a.effect.onCaster) { if (myId) preset.targets = [myId]; } else open = 'buff';
+    }
+  }
+  return { open, preset };
 }
 
 // Transazione relativa sulla quantità di un oggetto dell'inventario. Voce assente o quantità che
