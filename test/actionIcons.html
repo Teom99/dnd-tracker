@@ -35,6 +35,7 @@
 
 <script type="module">
 import { SCHOOLS, CLASSES } from "../src/logic/spellBook.js";
+import { monsterIconNames } from "../src/logic/monsterBar.js";
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -79,6 +80,7 @@ try {
   check('ogni valore è un array non vuoto di stringhe', keys.filter(k => !Array.isArray(icons[k]) || !icons[k].length || icons[k].some(d => typeof d !== 'string' || !d)), []);
   check('ogni chiave srd-2024_ esiste nel libro', spellKeys.filter(k => !spells.has(k)), []);
   check('nomi icona del catalogo ben formati', keys.filter(k => !k.startsWith('srd-2024_') && !/^[a-z0-9-]+$/.test(k)), []);
+  check('ogni icona dei mostri esiste', monsterIconNames().filter(n => !icons[n]), []);
   const seen = new Map(), dup = [];
   for (const k of spellKeys) { const id = icons[k].join('|'); if (seen.has(id)) dup.push([seen.get(id), k]); else seen.set(id, k); }
   check('nessuna icona ripetuta tra due incantesimi', dup, []);
