@@ -92,3 +92,13 @@ stati modificati e restano in inglese. Il file si rigenera con `scripts/build-mo
 This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the
 Coast LLC, available at https://www.dndbeyond.com/srd, licensed under the Creative Commons Attribution
 4.0 International License.
+
+## Icone della barra azioni
+
+Icone da [game-icons.net](https://game-icons.net), licenza [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Gli incantesimi usano 60 icone (nome originale e autore sotto); le altre hanno un nome nel sito.
+
+| Nome nel sito | Nome originale | Autore |
+|---|---|---|
+| `channel-divinity` | cross-flare | Lorc |
+
+Icone degli incantesimi: andromeda-chain (Lorc), armor-upgrade (Delapouite), arrow-cluster (Lorc), berry-bush (Delapouite), burning-meteor (Lorc), burning-round-shot (Lorc), candlebright (Lorc), carnival-mask (Delapouite), compass (Lorc), cross-shield (Delapouite), curling-vines (Lorc), dust-cloud (Lorc), fairy (Lorc), feather (Lorc), feathered-wing (Lorc), fire-ray (Lorc), fire-spell-cast (Delapouite), flaming-arrow (Lorc), fluffy-flame (Lorc), focused-lightning (Lorc), fog (Delapouite), greek-temple (Delapouite), healing (Delapouite), health-increase (Sbed), heart-beats (Delapouite), heart-wings (Delapouite), ice-spear (Lorc), interdiction (Lorc), invisible (Delapouite), lantern-flame (Lorc), leaf-swirl (Lorc), life-in-the-balance (Lorc), lightning-storm (Lorc), magic-palm (Lorc), magic-shield (Lorc), melting-metal (Delapouite), moon (Lorc), nested-hearts (Delapouite), prayer (Lorc), prayer-beads (Delapouite), remedy (Delapouite), shadow-grasp (Lorc), shatter (Lorc), shouting (Lorc), silenced (Delapouite), sleepy (Lorc), sound-waves (Skoll), spark-spirit (Lorc), sparkles (Delapouite), spider-web (Lorc), sun-spear (Delapouite), third-eye (Lorc), thor-fist (Lorc), tree-face (cathelineau), tree-growth (Delapouite), whirlwind (Lorc), wing-cloak (Lorc), winged-sword (Lorc), wolf-howl (Lorc), wood-club (Delapouite).
