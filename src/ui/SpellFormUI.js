@@ -7,6 +7,8 @@ import { SCHOOLS, CLASSES, CAST_TYPES, levelLabel, formLang } from '../logic/spe
 import { askConfirm } from './dialogs.js';
 import { allSpells } from '../utils/spellData.js';
 import { SpellBookStore } from '../data/SpellBookStore.js';
+import { pickIcon } from './IconPicker.js';
+import { loadActionIcons, actionIconSvg } from '../utils/actionIcons.js';
 
 const FT = {
   it: {
@@ -15,6 +17,7 @@ const FT = {
     fName: (l) => `Nome (${l})`, fNameOther: (l) => `Nome in ${l} (facoltativo)`, fLevel: 'Livello', fSchool: 'Scuola',
     fClasses: 'Classi', fCast: 'Tempo di lancio', fCastText: 'Tempo di lancio, a parole', fRange: 'Gittata', fComps: 'Componenti',
     fMat: 'Materiale', fDur: 'Durata', fDesc: 'Descrizione', fHigher: 'Ai livelli superiori (facoltativo)',
+    fIcon: 'Icona nella barra azioni', iconPick: 'Scegli', iconClear: 'Togli', iconNone: 'Nessuna: la barra usa la scuola e le iniziali.',
     langName: { it: 'italiano', en: 'inglese' }, ritual: 'Rituale', concentration: 'Concentrazione',
     save: 'Salva', saving: 'Salvo…', cancel: 'Annulla', nameReq: 'Serve almeno il nome.',
     writeErr: 'Scrittura non riuscita. Riprova.', gone: 'Questo incantesimo è stato eliminato da un altro giocatore.',
@@ -26,6 +29,7 @@ const FT = {
     fName: (l) => `Name (${l})`, fNameOther: (l) => `Name in ${l} (optional)`, fLevel: 'Level', fSchool: 'School',
     fClasses: 'Classes', fCast: 'Casting time', fCastText: 'Casting time, in words', fRange: 'Range', fComps: 'Components',
     fMat: 'Material', fDur: 'Duration', fDesc: 'Description', fHigher: 'At Higher Levels (optional)',
+    fIcon: 'Action bar icon', iconPick: 'Choose', iconClear: 'Remove', iconNone: 'None: the bar uses the school and initials.',
     langName: { it: 'Italian', en: 'English' }, ritual: 'Ritual', concentration: 'Concentration',
     save: 'Save', saving: 'Saving…', cancel: 'Cancel', nameReq: 'A name is required.',
     writeErr: 'The write failed. Try again.', gone: 'This spell was deleted by another player.',
@@ -105,6 +109,11 @@ export function renderForm(container, { spell, lang: wanted, onSaved, onCancel, 
       </div>
       ${fld('sf-mat', tt.fMat, txt('sf-mat', L.material))}
       ${fld('sf-desc', tt.fDesc, `<textarea class="input" id="sf-desc" name="sf-desc" rows="8" maxlength="8000">${esc(L.desc || '')}</textarea>`)}
+      <div class="field"><span class="sb-flabel">${esc(tt.fIcon)}</span>
+        <input type="hidden" id="sf-icon" name="sf-icon" value="${esc(spell?.icon || '')}">
+        <div class="sf-iconrow"><span id="sf-iconprev" class="bar-mark"></span><span id="sf-iconname"></span>
+          <button type="button" class="btn btn--sm" data-act="icon-pick">${esc(tt.iconPick)}</button>
+          <button type="button" class="btn btn--sm btn--ghost" data-act="icon-clear">${esc(tt.iconClear)}</button></div></div>
       ${fld('sf-higher', tt.fHigher, `<textarea class="input" id="sf-higher" name="sf-higher" rows="3" maxlength="8000">${esc(L.higher || '')}</textarea>`)}
       <p class="sb-formerr" id="sf-err" role="alert"></p>
       <div class="sb-formact">
@@ -119,10 +128,21 @@ export function renderForm(container, { spell, lang: wanted, onSaved, onCancel, 
     if (!b) return;
     if (b.dataset.fc) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
     else if (b.dataset.act === 'form-cancel') _form?.opts.onCancel?.();
+    else if (b.dataset.act === 'icon-pick') pickIcon({ current: $('sf-icon').value || null }).then((n) => { if (n && $('sf-icon')) { $('sf-icon').value = n; showIcon(tt); } });
+    else if (b.dataset.act === 'icon-clear') { $('sf-icon').value = ''; showIcon(tt); }
   });
+  showIcon(tt);
+  loadActionIcons().then(() => showIcon(tt), () => {});
   _form.initial = snapshot();
   container.scrollTop = 0;
   $('sf-name').focus({ preventScroll: true });
+}
+
+function showIcon(tt) {
+  const n = $('sf-icon')?.value || '';
+  if (!$('sf-iconprev')) return;
+  $('sf-iconprev').innerHTML = n ? actionIconSvg(n, { size: 28 }) : '';
+  $('sf-iconname').textContent = n ? n.replace(/-/g, ' ') : tt.iconNone;
 }
 
 function setBusy(on) {
@@ -145,6 +165,7 @@ function payloadFrom(base) {
     components: { v: $('sf-v').checked, s: $('sf-s').checked, m: $('sf-m').checked },
     [lang]: lg, [o]: other,
   };
+  if (/^[a-z0-9-]{1,40}$/.test($('sf-icon').value)) p.icon = $('sf-icon').value;
   if (base) {
     p.attack = !!base.attack;
     if (base.save) p.save = base.save;

@@ -327,3 +327,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .sb-row, .sb-chip { transition: background-color .12s, border-color .12s; }
 }
+
+.sf-iconrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sf-iconrow #sf-iconname { color: var(--c-mute); flex: 1 1 auto; min-width: 0; }

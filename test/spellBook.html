@@ -136,6 +136,8 @@ check('nome non escapato', cs.it.name, '<b>X</b>');
 check('castType di ripiego', cs.castType, 'other');
 check('en completo anche se assente', typeof cs.en.name, 'string');
 const cs2 = sanitizeCustomSpell('p2', { level: 1, school: 'abjuration', it: { name: 'Y' }, createdByName: 'A'.repeat(100), updatedByName: 5 });
+check('icon valida', sanitizeCustomSpell('p3', { level: 1, school: 'evocation', it: { name: 'Z' }, icon: 'fireball' }).icon, 'fireball');
+check('icon non valida scartata', sanitizeCustomSpell('p3', { level: 1, school: 'evocation', it: { name: 'Z' }, icon: 'a b' }).icon, undefined);
 check('createdByName troncato a 80', cs2.createdByName.length, 80);
 check('updatedByName non stringa -> vuoto', cs2.updatedByName, '');
 check('autori assenti -> vuoto', sanitizeCustomSpell('p3', { level: 1, school: 'abjuration', it: { name: 'Y' } }).createdByName, '');

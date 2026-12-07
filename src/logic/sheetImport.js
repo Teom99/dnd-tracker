@@ -758,6 +758,13 @@ export function characterFromSheetData(src) {
   return d;
 }
 
+// La scheda attuale ha capacità o oggetti messi nella barra a mano? L'import li sovrascrive: lo si dice.
+export const BAR_LOST_NOTE = 'Le impostazioni della barra azioni di capacità e oggetti si perdono.';
+export function barLostNotes(sheetData) {
+  const has = (o) => Object.values(o && typeof o === 'object' ? o : {}).some(x => x && typeof x === 'object' && x.bar);
+  return has(sheetData?.classFeatures) || has(sheetData?.inventory) ? [BAR_LOST_NOTE] : [];
+}
+
 function spellCount(d) {
   return (d.cantrips?.length || 0) + Object.values(d.spells || {}).reduce((t, l) => t + (l?.length || 0), 0);
 }

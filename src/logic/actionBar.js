@@ -81,6 +81,19 @@ function spellItem(o, ctx, slots) {
   };
 }
 
+// `bar` scritto a mano su una capacità o un oggetto: dato non fidato. Non valido → null (la voce non compare).
+export function validBar(b, iconExists) {
+  if (!b || typeof b !== 'object') return null;
+  const cost = b.cost ?? null;
+  if (cost !== null && !COST_LABEL[cost]) return null;
+  const n = b.icon;
+  if (typeof n !== 'string' || !/^[a-z0-9-]{1,40}$/.test(n)) return null;
+  const school = n.startsWith('sch-') && Object.prototype.hasOwnProperty.call(SCHOOLS, n.slice(4));
+  if (!school && iconExists && !iconExists(n)) return null;
+  const sl = typeof b.statLabel === 'string' ? b.statLabel.trim() : '';
+  return { cost, icon: n, statLabel: sl && sl.length <= 60 ? sl : null };
+}
+
 export function buildBar(sheet, ctx = {}) {
   const ok = (n, fb) => (ctx.iconExists ? (ctx.iconExists(n) ? n : fb) : n);
   const groups = [{
@@ -107,8 +120,21 @@ export function buildBar(sheet, ctx = {}) {
   const stats = Object.values(sheet.classStats || {}).filter(s => s && typeof s === 'object');
   const seen = new Set();
   const feats = [];
-  for (const f of Object.values(sheet.classFeatures || {})) {
+  for (const [fid, f] of Object.entries(sheet.classFeatures || {})) {
     const c = f && typeof f.name === 'string' ? findFeature(f.name) : null;
+    const hb = !c && f && typeof f.name === 'string' ? validBar(f.bar, ctx.iconExists) : null;
+    if (hb) {   // capacità non nel catalogo, messa nella barra a mano
+      const st = hb.statLabel ? stats.find(s => foldText(s.label) === foldText(hb.statLabel)) : null;
+      const uses = st ? num(st.value) : null;
+      const off = uses === 0, nm = f.name.trim();
+      feats.push({
+        key: `feature:${fid}`, kind: 'feature', name: nm, icon: hb.icon, color: 'gold', cost: hb.cost, level: null, uses,
+        off, offReason: off ? 'Usi esauriti' : null,
+        tip: tip(nm, hb.cost ? `${COST_LABEL[hb.cost]} · Capacità` : 'Capacità', uses != null ? `${uses} usi` : '', '', typeof f.description === 'string' ? f.description : ''),
+        act: { type: 'cast', name: nm, featureId: fid, ...(st ? { statLabel: st.label } : {}) },
+      });
+      continue;
+    }
     if (!c || seen.has(c.id)) continue;
     seen.add(c.id);
     const labels = c.stat.map(foldText);
@@ -130,7 +156,7 @@ export function buildBar(sheet, ctx = {}) {
   push('items', 'Oggetti', Object.entries(sheet.inventory || {}).flatMap(([id, i]) => {
     if (!i || typeof i.name !== 'string') return [];
     const c = findItem(i.name);
-    const bar = i.bar && typeof i.bar === 'object' ? i.bar : null;
+    const bar = validBar(i.bar, ctx.iconExists);
     if (!c && !bar) return [];
     const qty = Number(i.quantity ?? 1) || 0;
     const cost = costOf(bar?.cost ?? c?.cost);

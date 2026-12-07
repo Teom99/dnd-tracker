@@ -121,6 +121,17 @@ try {
   check('Spada lunga act', [sl.act.type, sl.act.attack, sl.icon], ['target', true, 'longsword']);
   check('icona mancante: riserva', buildBar(sheet, { ...ctx, iconExists: () => false }).find(x => x.id === 'weapons').items[0].icon, 'generic-weapon');
 
+  group('"nella barra" a mano');
+  const hb = (inv, cf, ic = () => true) => buildBar({ classFeatures: cf, inventory: inv, classStats: { s1: { label: 'Soffi', value: '2 / 3' } } }, { ...ctx, iconExists: ic });
+  const furia = hb({}, { f1: { name: 'Furia del drago', description: 'Soffio.', bar: { cost: 'bonus', icon: 'rage', statLabel: 'Soffi' } } }).find(x => x.id === 'class').items[0];
+  check('capacità a mano: costo, usi, risorsa', [furia.cost, furia.icon, furia.uses, furia.act.statLabel], ['bonus', 'rage', 2, 'Soffi']);
+  check('capacità con bar non valido: assente', hb({}, { f1: { name: 'Furia del drago', bar: { cost: 'boh', icon: '<script>' } } }).some(x => x.id === 'class'), false);
+  check('icona inesistente: assente', hb({}, { f1: { name: 'Furia del drago', bar: { cost: null, icon: 'rage' } } }, () => false).some(x => x.id === 'class'), false);
+  check('icona di scuola ammessa', hb({}, { f1: { name: 'Furia del drago', bar: { icon: 'sch-evocation' } } }, () => false).find(x => x.id === 'class').items[0].icon, 'sch-evocation');
+  check('capacità senza bar: assente', hb({}, { f1: { name: 'Furia del drago' } }).some(x => x.id === 'class'), false);
+  check('oggetto a mano', hb({ i1: { name: 'Pietra strana', quantity: 2, bar: { cost: 'action', icon: 'rage' } } }, {}).find(x => x.id === 'items').items[0].cost, 'action');
+  check('oggetto con bar non valido: assente', hb({ i1: { name: 'Pietra strana', bar: { cost: 'x', icon: 'rage' } } }, {}).some(x => x.id === 'items'), false);
+
   group('activatePlan');
   const sheet2 = { ...sheet,
     spells: { 1: { s2: { name: 'Scudo', prepared: true }, s4: { name: 'Cura ferite', prepared: true } }, 2: { s5: { name: 'Passo velato', prepared: true } }, 3: { s1: { name: 'Palla di fuoco', prepared: true } } },

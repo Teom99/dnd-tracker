@@ -32,7 +32,7 @@ function _shield() {
   setTimeout(() => s.remove(), 300);
 }
 
-function _show({ title, text = '', rows = null, notes = null, field = null, buttons = [], cancelId = null }) {
+function _show({ title, text = '', rows = null, notes = null, field = null, content = null, buttons = [], cancelId = null }) {
   return new Promise((resolve) => {
     const previous = document.activeElement;
     const uid = 'sd' + Math.random().toString(36).slice(2, 8);
@@ -132,6 +132,8 @@ function _show({ title, text = '', rows = null, notes = null, field = null, butt
       row.append(el);
       return el;
     });
+    // `content(done)`: nodo costruito da chi chiama (es. selettore di icone); `done(id, value)` chiude il foglio
+    if (content) frame.append(content((id, value) => finish({ id, value })));
     frame.append(row);
     veil.append(frame);
 
@@ -144,7 +146,7 @@ function _show({ title, text = '', rows = null, notes = null, field = null, butt
         return;
       }
       if (e.key === 'Tab') {
-        const f = [...frame.querySelectorAll('input, button')];
+        const f = [...frame.querySelectorAll('input, button, select')];
         if (!f.length) return;
         const first = f[0], last = f[f.length - 1];
         if (!frame.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }

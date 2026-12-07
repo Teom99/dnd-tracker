@@ -2,7 +2,7 @@
 // La lettura del file è in src/utils/xlsx.js, la conversione (pura, testata) in src/logic/sheetImport.js.
 // Due ingressi: dalla scheda aperta (sostituisce tutta la scheda) e dalla libreria in home (crea un personaggio).
 import { readXlsx } from '../utils/xlsx.js';
-import { parseCharacterSheet, importSummary, characterFromSheetData } from '../logic/sheetImport.js';
+import { parseCharacterSheet, importSummary, characterFromSheetData, barLostNotes } from '../logic/sheetImport.js';
 import { characterToSheet, exportFileName } from '../logic/sheetExport.js';
 import { writeXlsx } from '../utils/xlsxWrite.js';
 import { askConfirm, openSheet } from '../ui/dialogs.js';
@@ -53,6 +53,7 @@ export async function importIntoCurrentSheet() {
   ];
   const fileHasSpells = data.cantrips.length || Object.keys(data.spells).length || Object.keys(data.spellSlots).length;
   if (hasSpells(state.sheetData) && !fileHasSpells) lines.push('Il foglio non ha incantesimi: quelli della scheda attuale e gli slot verranno tolti.');
+  lines.push(...barLostNotes(state.sheetData));
   const rows = importSummary(data, characterFromSheetData(state.sheetData));   // "adesso → diventa" dove cambia
   if (rows.some(r => r.before !== undefined)) lines.push('Barrato com\'è adesso, sotto come diventa.');
   // Conferma esplicita del giocatore; "Scarica prima…" salva una copia e ripropone la conferma

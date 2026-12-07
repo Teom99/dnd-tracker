@@ -130,6 +130,13 @@ export class CharacterSheet {
     });
   }
 
+  // "Nella barra" a mano: `path` = classFeatures/{id} o inventory/{id}. cfg null toglie solo `bar`.
+  async setBarConfig(path, cfg) {
+    if (!/^(classFeatures|inventory)\/[\w-]+$/.test(path)) throw new Error('percorso non valido');
+    const bar = cfg ? { cost: cfg.cost || null, icon: cfg.icon, ...(cfg.statLabel ? { statLabel: cfg.statLabel } : {}) } : null;
+    await update(this._ref(path), { bar });
+  }
+
   async addAttack(attackData) {
     const newRef = push(this._ref('attacks'));
     await set(newRef, {

@@ -189,6 +189,7 @@ export function sanitizeCustomSpell(id, raw) {
     concentration: !!raw.concentration,
     components: { v: !!c.v, s: !!c.s, m: !!c.m },
     attack: !!raw.attack,
+    icon: typeof raw.icon === 'string' && /^[a-z0-9-]{1,40}$/.test(raw.icon) ? raw.icon : undefined,
     save: typeof raw.save === 'string' && SAVE_KEYS.includes(raw.save) ? raw.save : null,
     createdByName: str(raw.createdByName, 80),
     updatedByName: str(raw.updatedByName, 80),

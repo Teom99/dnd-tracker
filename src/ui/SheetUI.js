@@ -1,3 +1,5 @@
+import { findFeature, findItem } from '../logic/actionCatalog.js';
+import { validBar } from '../logic/actionBar.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { num } from '../utils/sanitize.js';
 import { icon } from './icons.js';
@@ -388,6 +390,13 @@ export function renderSpellsByLevel(spells, onRemove, onTogglePrepared, onAddSpe
   restoreFocusState(container, focusSnap);
 }
 
+// Comando "nella barra": riconosciuto dal catalogo → segno in sola lettura; altrimenti bottone a interruttore
+function barControl(action, id, name, known, bar) {
+  if (known) return `<span class="bar-mark" title="Nella barra azioni" aria-label="Nella barra azioni">${icon('check', { size: 14 })}</span>`;
+  const on = !!validBar(bar);
+  return `<button class="btn btn--ghost btn--sm btn--icon bar-btn" data-action="${action}" data-id="${id}" aria-pressed="${on}" aria-label="Nella barra azioni: ${escapeHtml(name)}" title="Nella barra azioni">${icon('star', { size: 16 })}</button>`;
+}
+
 // ─── Inventory ───────────────────────────────────────────────────────────────
 
 export function renderInventory(inventory, editingId, callbacks = {}) {
@@ -424,6 +433,7 @@ export function renderInventory(inventory, editingId, callbacks = {}) {
         </div>
         <span class="qty" data-action="edit-qty" data-id="${id}" title="Modifica quantità">${item.quantity ?? 1}</span>
         <span class="inv-actions">
+          ${barControl('bar-item', id, item.name, !!findItem(item.name), item.bar)}
           <button class="btn btn--ghost btn--sm btn--icon" data-action="edit-item" data-id="${id}" aria-label="Modifica" title="Modifica">${icon('edit', { size: 16 })}</button>
           <button class="btn btn--ghost btn--sm btn--icon" data-action="remove-item" data-id="${id}" aria-label="Rimuovi">${icon('close', { size: 16 })}</button>
         </span>
@@ -443,6 +453,8 @@ export function renderInventory(inventory, editingId, callbacks = {}) {
         callbacks.onRemove?.(id);
       } else if (action === 'edit-item' || action === 'edit-qty') {
         callbacks.onEdit?.(id);
+      } else if (action === 'bar-item') {
+        callbacks.onBar?.(id);
       } else if (action === 'cancel-item') {
         callbacks.onCancel?.();
       } else if (action === 'save-item') {
@@ -473,7 +485,7 @@ export function bindDeathSaves(onSet) {
 
 // ─── Class Features ──────────────────────────────────────────────────────────
 
-export function renderClassFeatures(classFeatures, classStats, onRemoveFeature, onRemoveStat, onEditFeature) {
+export function renderClassFeatures(classFeatures, classStats, onRemoveFeature, onRemoveStat, onEditFeature, onBar) {
   const container = document.getElementById('class-features-list');
   if (!container) return;
 
@@ -501,6 +513,7 @@ export function renderClassFeatures(classFeatures, classStats, onRemoveFeature, 
         <span class="class-feature-name">${escapeHtml(f.name)}</span>
         ${f.level ? `<span class="class-feature-level-badge">Lv.${f.level}</span>` : ''}
         <div class="class-feature-actions">
+          ${barControl('bar-feature', id, f.name, !!findFeature(f.name), f.bar)}
           <button class="btn btn--ghost btn--sm btn--icon" data-action="remove-feature" data-id="${id}" aria-label="Rimuovi">${icon('close', { size: 16 })}</button>
         </div>
       </summary>
@@ -526,6 +539,8 @@ export function renderClassFeatures(classFeatures, classStats, onRemoveFeature, 
     container.addEventListener('click', (e) => {
       const removeFeature = e.target.closest('[data-action="remove-feature"]');
       if (removeFeature) { onRemoveFeature?.(removeFeature.dataset.id); return; }
+      const barBtn = e.target.closest('[data-action="bar-feature"]');
+      if (barBtn) { e.preventDefault(); onBar?.(barBtn.dataset.id); return; }   // dentro <summary>: niente apri/chiudi
       const removeStat = e.target.closest('[data-action="remove-stat"]');
       if (removeStat)    { onRemoveStat?.(removeStat.dataset.id); return; }
       const saveBtn = e.target.closest('.cf-save-btn');
