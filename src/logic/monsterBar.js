@@ -42,7 +42,8 @@ function parseDamage(desc) {
   const text = desc.split(/\bSuccess:/)[0];
   let avg = 0, dice = [];
   for (const m of text.matchAll(/(\d+) \(([^)]+)\) [A-Za-z]+ damage(?=([^.,;(]*))/g)) {
-    if (/\b(if|when)\b/i.test(m[3])) continue;
+    const before = text.slice(0, m.index); // la frase fino al danno: "If …, the target takes an extra N"
+    if (/\b(if|when|while)\b/i.test(before.slice(before.lastIndexOf('. ') + 2) + m[3])) continue;
     avg += parseInt(m[1], 10); dice.push(m[2].trim());
   }
   return dice.length ? { avg, dice: dice.join(' + ') } : { avg: null, dice: '' };
