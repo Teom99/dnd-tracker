@@ -136,6 +136,8 @@ check('nome non escapato', cs.it.name, '<b>X</b>');
 check('castType di ripiego', cs.castType, 'other');
 check('en completo anche se assente', typeof cs.en.name, 'string');
 const cs2 = sanitizeCustomSpell('p2', { level: 1, school: 'abjuration', it: { name: 'Y' }, createdByName: 'A'.repeat(100), updatedByName: 5 });
+check('icon valida', sanitizeCustomSpell('p3', { level: 1, school: 'evocation', it: { name: 'Z' }, icon: 'fireball' }).icon, 'fireball');
+check('icon non valida scartata', sanitizeCustomSpell('p3', { level: 1, school: 'evocation', it: { name: 'Z' }, icon: 'a b' }).icon, undefined);
 check('createdByName troncato a 80', cs2.createdByName.length, 80);
 check('updatedByName non stringa -> vuoto', cs2.updatedByName, '');
 check('autori assenti -> vuoto', sanitizeCustomSpell('p3', { level: 1, school: 'abjuration', it: { name: 'Y' } }).createdByName, '');
@@ -224,6 +226,18 @@ try {
   check('tempo di lancio: stesso numero in IT ed EN', sp.filter((s) => num(s.it.castingTime) !== num(s.en.castingTime)).map((s) => s.key), []);
   const ten = sp.find((s) => s.key === 'srd-2024_scrying');
   check('Scrying: 10 minuti in entrambe', [ten.en.castingTime, ten.it.castingTime], ['10 minutes', '10 minuti']);
+  group('area');
+  const areaOf = (k) => sp.find((s) => s.key === 'srd-2024_' + k).area;
+  check('Fireball: sfera 20', areaOf('fireball'), { shape: 'sphere', feet: 20 });
+  check('Thunderwave: cubo 15', areaOf('thunderwave'), { shape: 'cube', feet: 15 });
+  check('Burning Hands: cono 15', areaOf('burning-hands'), { shape: 'cone', feet: 15 });
+  check('Lightning Bolt: linea 100', areaOf('lightning-bolt'), { shape: 'line', feet: 100 });
+  check('Spirit Guardians: emanazione 15', areaOf('spirit-guardians'), { shape: 'emanation', feet: 15 });
+  check('Alarm: area incidentale, nessuna', areaOf('alarm'), null);
+  check('Druidcraft: area incidentale, nessuna', areaOf('druidcraft'), null);
+  check('Entangle: cubo 20', areaOf('entangle'), { shape: 'cube', feet: 20 });
+  check('Call Lightning: cilindro 60', areaOf('call-lightning'), { shape: 'cylinder', feet: 60 });
+  check('Cure Wounds: nessuna area', areaOf('cure-wounds'), null);
   check('sanitize accetta tutti i reali', sp.every(s => sanitizeCustomSpell('k', s) !== null), true);
 } catch (e) { check('fetch dati reali: ' + e.message, false, true); }
 

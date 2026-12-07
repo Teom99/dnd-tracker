@@ -512,7 +512,7 @@ const _hpFlash = new Map(); // combatantId → { dir: 'dmg'|'heal', until: times
 const HP_FLASH_MS = 2500;   // deve combaciare con la durata di dmg-flash/heal-pulse in base.css
 
 // Barra della vita (.hpbar): vita in verde/rosso, PV temporanei in azzurro all'estremità destra
-const hpBarInner = (c) => {
+export const hpBarInner = (c) => {
   const s = hpBarSegments(c.hpCurrent, c.hpMax, c.tempHp);
   return `<i class="trail" style="transform:scaleX(${s.hp.toFixed(4)});"></i>
           <i class="fill"  style="transform:scaleX(${s.hp.toFixed(4)});"></i>
@@ -1043,20 +1043,8 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-export function renderPlayerDock(combatant, isActive, progressionData = {}, deathSaves = null) {
-  const dock = document.getElementById('my-dock');
-  if (!dock) return;
-  if (!combatant) { dock.innerHTML = ''; return; }
-
-  const c      = combatant;
-  const isKO   = c.hpCurrent === 0;
-  const tempHp = num(c.tempHp);
-  const conditions = c.conditions ? Object.keys(c.conditions) : [];
-  const condChips  = conditions.map(cond => {
-    const meta = CONDITIONS.find(x => x.name === cond);
-    return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${escapeHtml(cond)}</span>`;
-  }).join('');
-
+// Progressione del ritratto del dock (anello XP): condivisa con la barra azioni
+export function dockXp(c, progressionData = {}) {
   const { mode = 'xp', xp = {}, levelUpGranted = {} } = progressionData;
   const combXp = num(xp[c.id]);
   const level  = c.level ?? 1;
@@ -1075,21 +1063,44 @@ export function renderPlayerDock(combatant, isActive, progressionData = {}, deat
       xpText = `XP ${combXp.toLocaleString('it')} / ${hi.toLocaleString('it')}`;
     }
   }
+  return { mode, level, levelUpReady, xpPct, xpText };
+}
 
-  const successes = isKO ? (deathSaves?.successes ?? 0) : 0;
-  const failures  = isKO ? (deathSaves?.failures  ?? 0) : 0;
-
+// Ritratto con l'anello XP (dock e barra azioni)
+export function dockFrame(c, { levelUpReady, xpPct, xpText }) {
   const dockRawThumb = c.avatarThumb;
   const dockAvatar   = typeof dockRawThumb === 'string' && dockRawThumb.startsWith('data:image/') ? dockRawThumb : null;
   const dockPortrait = dockAvatar
     ? `<img src="${escapeHtml(dockAvatar)}" class="fc-avatar" alt="">`
     : (c.type === 'pet' ? icon('paw', { size: 20 }) : escapeHtml((c.name || '?').trim().charAt(0).toUpperCase()));
+  return `<div class="fc-pframe dock-pframe${levelUpReady ? ' lvlup' : ''}" style="--xp:${(levelUpReady ? 1 : xpPct).toFixed(3)};"${xpText ? ` title="${xpText}"` : ''}>
+      <div class="dock-portrait">${dockPortrait}</div>
+    </div>`;
+}
+
+export function renderPlayerDock(combatant, isActive, progressionData = {}, deathSaves = null) {
+  const dock = document.getElementById('my-dock');
+  if (!dock) return;
+  if (!combatant) { dock.innerHTML = ''; return; }
+
+  const c      = combatant;
+  const isKO   = c.hpCurrent === 0;
+  const tempHp = num(c.tempHp);
+  const conditions = c.conditions ? Object.keys(c.conditions) : [];
+  const condChips  = conditions.map(cond => {
+    const meta = CONDITIONS.find(x => x.name === cond);
+    return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${escapeHtml(cond)}</span>`;
+  }).join('');
+
+  const { mode, level, levelUpReady, xpPct, xpText } = dockXp(c, progressionData);
+
+  const successes = isKO ? (deathSaves?.successes ?? 0) : 0;
+  const failures  = isKO ? (deathSaves?.failures  ?? 0) : 0;
+
   const dockAc = c.armorClass == null ? null : num(c.armorClass, null);
 
   dock.innerHTML = `
-    <div class="fc-pframe dock-pframe${levelUpReady ? ' lvlup' : ''}" style="--xp:${(levelUpReady ? 1 : xpPct).toFixed(3)};"${xpText ? ` title="${xpText}"` : ''}>
-      <div class="dock-portrait">${dockPortrait}</div>
-    </div>
+    ${dockFrame(c, { levelUpReady, xpPct, xpText })}
     <div class="dock-id">
       <b>${escapeHtml(c.name)}</b>
       <span>${level ? `Livello ${num(level, 1)}` : (c.type === 'pet' ? 'Compagno' : '')}</span>
@@ -1180,15 +1191,39 @@ export function renderMasterDock(combatant) {
 let _dockActionMode = 'damage';
 let _dockActionMyId = null;
 let _dockActionCb   = null;
+let _dockActionPreset = null;
 const _dockActionSel = new Set();
 
-export function openDockActionModal(mode, myId, combatants, callbacks) {
+export function isDockActionOpen() {
+  return !!document.getElementById('dock-action-modal') && !document.getElementById('dock-action-modal').classList.contains('hidden');
+}
+
+// Clic su un segnalino della mappa o una riga dell'iniziativa a finestra aperta: spunta/toglie il bersaglio
+export function toggleDockTarget(id) {
+  const c = [...document.querySelectorAll('#dock-action-targets .target-chip')].find(x => x.dataset.targetId === id);
+  if (!c) return;   // non bersagliabile (es. creatura a 0 PF)
+  if (_dockActionSel.has(id)) _dockActionSel.delete(id); else _dockActionSel.add(id);
+  c.classList.toggle('selected', _dockActionSel.has(id));
+}
+
+export function closeDockAction() {
+  ActionPicker.close();
+  document.getElementById('dock-action-modal')?.classList.add('hidden');
+  _dockActionPreset = null;
+  _dockActionMyId = null;
+  _dockActionSel.clear();
+}
+
+// preset (barra azioni): { text, targets, slotLevel, spent, itemId, statLabel, docked }. Con `docked` la
+// finestra sta sopra la barra senza velo: la mappa resta cliccabile (clic su un segnalino = bersaglio).
+export function openDockActionModal(mode, myId, combatants, callbacks, preset = null) {
   const modal = document.getElementById('dock-action-modal');
   if (!modal) return;
 
   _dockActionMode = mode;
   _dockActionMyId = myId;
   _dockActionCb   = callbacks;
+  _dockActionPreset = preset;
   _dockActionSel.clear();
 
   const isDmg      = mode === 'damage';
@@ -1206,7 +1241,9 @@ export function openDockActionModal(mode, myId, combatants, callbacks) {
     chips.push(chip(x.id, `${dot(x)}${escapeHtml(x.name)}`));
   });
   document.getElementById('dock-action-targets').innerHTML = chips.join('');
-  document.getElementById('dock-action-text').value   = me?.currentAction || '';
+  for (const t of preset?.targets ?? []) toggleDockTarget(t);
+  document.getElementById('dock-action-text').value   = preset ? (preset.text ?? '') : (me?.currentAction || '');
+  if (preset?.slotLevel) _slotPick.set('dock', preset.slotLevel);
   document.getElementById('dock-action-amount').value = '';
   const dockInput = document.getElementById('dock-action-text');
   const dockBox   = document.getElementById('dock-action-detail');
@@ -1232,20 +1269,30 @@ export function openDockActionModal(mode, myId, combatants, callbacks) {
       if (_dockActionSel.has(tid)) _dockActionSel.delete(tid); else _dockActionSel.add(tid);
       c.classList.toggle('selected');
     });
-    document.getElementById('btn-dock-action-cancel').addEventListener('click', () => { ActionPicker.close(); modal.classList.add('hidden'); });
-    modal.addEventListener('click', (e) => { if (e.target === modal) { ActionPicker.close(); modal.classList.add('hidden'); } });
+    document.getElementById('btn-dock-action-cancel').addEventListener('click', closeDockAction);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeDockAction(); });
+    // Esc chiude (anche dal campo: il selettore dell'azione, se aperto, si prende Esc prima e si ferma lì)
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isDockActionOpen()) closeDockAction(); });
     confirmBtn.addEventListener('click', () => {
       const amt        = parseInt(document.getElementById('dock-action-amount').value);
       const actionText = document.getElementById('dock-action-text').value.trim() || null;
       if (_dockActionSel.size === 0) { _flashError(confirmBtn, 'Scegli un bersaglio'); return; }
       if (!amt || amt <= 0)          { _flashError(confirmBtn, 'Inserisci una quantità'); return; }
       const delta = _dockActionMode === 'damage' ? -amt : amt;
-      _dockActionCb?.onApplyToTargets(_dockActionMyId, [..._dockActionSel], delta, actionText, { slotLevel: selectedSlotLevel(actionText, 'dock', _dockActionMyId) });
-      ActionPicker.close();
-      modal.classList.add('hidden');
+      const p = _dockActionPreset || {};
+      _dockActionCb?.onApplyToTargets(_dockActionMyId, [..._dockActionSel], delta, actionText, {
+        slotLevel: selectedSlotLevel(actionText, 'dock', _dockActionMyId),
+        spent: p.spent ?? null, itemId: p.itemId ?? null, statLabel: p.statLabel ?? null,
+      });
+      closeDockAction();
     });
   }
 
+  modal.classList.toggle('is-docked', !!preset?.docked);
+  modal.setAttribute('aria-modal', preset?.docked ? 'false' : 'true');
+  const bar = document.getElementById('action-bar');
+  const barTop = preset?.docked && bar?.offsetParent ? bar.getBoundingClientRect().top : null;
+  modal.style.setProperty('--dock-bottom', barTop != null ? `${Math.max(0, window.innerHeight - barTop + 8)}px` : '');
   modal.classList.remove('hidden');
   setTimeout(() => document.getElementById('dock-action-amount')?.focus(), 50);
 }

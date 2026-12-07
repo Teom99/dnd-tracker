@@ -25,6 +25,8 @@ export const state = {
   gridEditMode:           false,
   templatePlacingShape:   null,  // 'circle' | 'cone' | 'line' mentre si sta piazzando un template area
   templateOrigin:         null,  // { col, row } una volta fissata l'origine, in attesa della conferma
+  templatePreset:         null,  // { meters } misura fissa dell'area (incantesimo dalla barra azioni)
+  pendingAreaAction:      null,  // riquadro della barra che aspetta l'area piazzata per aprire Attacca
   drawMode:               false, // true quando la modalità "disegna sulla mappa" è attiva
   drawColor:              '#e74c3c', // colore correntemente selezionato per il disegno; null = gomma
   drawTool:               'brush', // 'brush' | 'bucket' | 'rect' | 'square' | 'circle' — strumento di disegno attivo
@@ -32,7 +34,7 @@ export const state = {
   drawSize:               1, // lato in caselle (1-4) del blocco pennello/gomma, centrato sulla cella sotto il cursore
   drawShape:              'square', // 'square' | 'round' — forma del blocco pennello/gomma
   // Stato di interfaccia della schermata di combattimento: locale al client, mai su Firebase
-  ui: { tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheet: 'closed', diceOpen: false, spellbookOpen: false, bestiaryOpen: false, notesOpen: false, monsterKey: null },
+  ui: { tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheet: 'closed', diceOpen: false, spellbookOpen: false, bestiaryOpen: false, notesOpen: false, monsterKey: null, barTab: 'all', barLive: false },
   trajectoryFrom:         null,  // id del combattente di partenza mentre si traccia una traiettoria
   ship:                   null,
   shipData:               null,

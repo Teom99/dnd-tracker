@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { toolTransition, toolFromState, detailStillValid, readDensity, saveDensity, nextInTurnOrder, isShipEnabled, sheetAfterPatch } from '../src/logic/combatChrome.js';
+import { toolTransition, toolFromState, detailStillValid, readDensity, saveDensity, nextInTurnOrder, isShipEnabled, sheetAfterPatch, readActionBarPref, saveActionBarPref } from '../src/logic/combatChrome.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -50,7 +50,7 @@ group('toolTransition');
 check('muovi → disegna', toolTransition('move', 'draw'), { tool: 'draw', reset: [] });
 check('riclic sullo strumento attivo → torna a muovi e annulla il disegno', toolTransition('draw', 'draw'), { tool: 'move', reset: ['drawMode'] });
 check('riclic su muovi resta muovi', toolTransition('move', 'move'), { tool: 'move', reset: [] });
-check('da area: annulla forma e origine', toolTransition('area', 'traj'), { tool: 'traj', reset: ['templatePlacingShape', 'templateOrigin'] });
+check('da area: annulla forma, origine, misura fissa e azione in attesa', toolTransition('area', 'traj'), { tool: 'traj', reset: ['templatePlacingShape', 'templateOrigin', 'templatePreset', 'pendingAreaAction'] });
 check('da traiettoria: annulla il primo punto', toolTransition('traj', 'move'), { tool: 'move', reset: ['trajectoryFrom'] });
 check('da muri: esce dalla modifica griglia', toolTransition('walls', 'draw'), { tool: 'draw', reset: ['gridEditMode'] });
 
@@ -84,6 +84,17 @@ let threw = false;
 try { check('storage bloccato: legge compatta', readDensity(), 'compact'); saveDensity('details'); } catch { threw = true; }
 check('storage bloccato: non lancia', threw, false);
 if (real) Object.defineProperty(window, 'localStorage', real); else delete window.localStorage;
+
+group('barra azioni (preferenza)');
+localStorage.removeItem('dnd-action-bar');
+check('default accesa', readActionBarPref(), 'on');
+saveActionBarPref('off');
+check('spenta e riletta', readActionBarPref(), 'off');
+saveActionBarPref('boh');
+check('valore non valido ignorato', localStorage.getItem('dnd-action-bar'), 'off');
+localStorage.setItem('dnd-action-bar', 'boh');
+check('valore salvato non valido → accesa', readActionBarPref(), 'on');
+localStorage.removeItem('dnd-action-bar');
 
 group('nextInTurnOrder (chi viene dopo)');
 const lyra = { id: 'l', type: 'player', hpCurrent: 24 }, gob = { id: 'g', type: 'creature', hpCurrent: 7 };

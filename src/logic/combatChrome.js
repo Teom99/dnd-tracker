@@ -7,7 +7,7 @@ export const TOOLS = ['move', 'area', 'traj', 'draw', 'walls'];
 // Cosa va azzerato in `state` uscendo da ciascuno strumento
 const RESET_ON_EXIT = {
   move:  [],
-  area:  ['templatePlacingShape', 'templateOrigin'],
+  area:  ['templatePlacingShape', 'templateOrigin', 'templatePreset', 'pendingAreaAction'],
   draw:  ['drawMode'],
   walls: ['gridEditMode'],
   traj:  ['trajectoryFrom'],
@@ -50,6 +50,18 @@ export function readDensity() {
 export function saveDensity(v) {
   if (!DENSITIES.includes(v)) return;
   try { localStorage.setItem(DENSITY_KEY, v); } catch { /* storage non disponibile */ }
+}
+
+const ACTION_BAR_KEY = 'dnd-action-bar';
+
+// Barra azioni a icone del giocatore: accesa salvo scelta contraria (spenta = dock classico)
+export function readActionBarPref() {
+  try { return localStorage.getItem(ACTION_BAR_KEY) === 'off' ? 'off' : 'on'; } catch { return 'on'; }
+}
+
+export function saveActionBarPref(v) {
+  if (v !== 'on' && v !== 'off') return;
+  try { localStorage.setItem(ACTION_BAR_KEY, v); } catch { /* storage non disponibile */ }
 }
 
 // Chi viene dopo nell'ordine di turno, con le stesse regole di CombatTracker.nextTurn:

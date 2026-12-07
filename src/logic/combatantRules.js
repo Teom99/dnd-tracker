@@ -115,3 +115,10 @@ export function applyHpRevert(current, change) {
   current.tempHp    = Math.max(0, (current.tempHp ?? 0) - (change.temp ?? 0));
   return current;
 }
+
+// Segnalini del turno: applica `updater(turnUse)` solo se il combattente esiste ancora (null toglie il campo).
+export function applyTurnUse(current, updater) {
+  if (current == null) return undefined;
+  current.turnUse = updater(current.turnUse ?? null);
+  return current;
+}

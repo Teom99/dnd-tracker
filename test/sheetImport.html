@@ -27,7 +27,7 @@
 
 <script type="module">
 import { readXlsx } from "../src/utils/xlsx.js";
-import { parseCharacterSheet, buildImportUpdate, importSummary, IMPORT_FIELDS, characterFromSheetData } from "../src/logic/sheetImport.js";
+import { parseCharacterSheet, buildImportUpdate, importSummary, IMPORT_FIELDS, characterFromSheetData, barLostNotes } from "../src/logic/sheetImport.js";
 import { characterToSheet, exportFileName } from "../src/logic/sheetExport.js";
 import { writeXlsx } from "../src/utils/xlsxWrite.js";
 
@@ -226,6 +226,12 @@ group('export: testi ostili');
   const rows = importSummary(after, before);
   check('anteprima: "adesso" solo dove cambia', rows.filter(r => r.before).map(r => r.label), ['Combattimento']);
   check('anteprima: valore attuale', rows.find(r => r.before).before.startsWith('PF 27'), true);
+}
+
+{
+  check('nota barra: assente senza bar', barLostNotes(STORED), []);
+  check('nota barra: da una capacità', barLostNotes({ ...STORED, classFeatures: { f1: { name: 'X', bar: { icon: 'rage' } } } }).length, 1);
+  check('nota barra: da un oggetto', barLostNotes({ inventory: { i: { name: 'X', bar: { icon: 'rage' } } } }).length, 1);
 }
 
 finish();

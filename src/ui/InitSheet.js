@@ -94,18 +94,23 @@ function _scrollToActiveTurn() {
 }
 
 function _watchDock() {
-  const dock = $('my-dock'), view = $('view-combat');
+  const dock = $('my-dock'), bar = $('action-bar'), view = $('view-combat');
   if (!dock || !view || typeof ResizeObserver === 'undefined') return;
+  // conta quello in vista tra dock e barra azioni (l'altro ha display:none)
+  const visible = () => (bar && getComputedStyle(bar).display !== 'none' ? bar : dock);
   const probe = document.createElement('div');   // misura env(safe-area-inset-bottom)
   probe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-bottom,0px)';
   document.body.appendChild(probe);
   const upd = () => {
-    const h = getComputedStyle(dock).display === 'none' ? 0 : Math.round(dock.getBoundingClientRect().height);
+    const el = visible();
+    const h = getComputedStyle(el).display === 'none' ? 0 : Math.round(el.getBoundingClientRect().height);
     view.style.setProperty('--dock-h', h + 'px');
     _safe = h > 0 ? 0 : Math.round(probe.getBoundingClientRect().height);
     view.style.setProperty('--sheet-safe', _safe + 'px');
   };
-  new ResizeObserver(upd).observe(dock);
+  const ro = new ResizeObserver(upd);
+  ro.observe(dock);
+  if (bar) ro.observe(bar);
   window.addEventListener('resize', upd);
   upd();
 }

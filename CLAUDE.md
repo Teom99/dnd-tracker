@@ -40,6 +40,17 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/logic/conditionLog.js` | Voce del diario per una condizione (pura): `conditionLogMessage` ("Lyra ha messo Prono a Orco", "… a sé"), `splitOnCondition` (dove colorare il nome) — test in `test/conditionLog.html` |
 | `src/logic/actionLink.js` | Azione dichiarata ↔ scheda (pura): `attackNumbers` (formula unica di scheda ed export), `actionOptions`, `matchAction`, `slotChoices`, `applySlotUse`, `spellDetail`, `attackDetail`, `foldText`, `pickerGroups` (gruppi e filtro del selettore) — test in `test/actionLink.html` |
 | `src/ui/ActionPicker.js` | Selettore dell'azione (combobox a mano, niente `<datalist>`): `attach`, `reattach`, `refresh`, `close`, `openKey` |
+| `src/ui/ActionBarUI.js` | Barra azioni a icone del giocatore (`#action-bar`, al posto del dock se `localStorage['dnd-action-bar']` non è `'off'`): `render(container, groups, turn, opts)`, `clear`, `hideTip` (riquadro unico `#ab-tip`, testo via `textContent`); clic sui riquadri → `src/views/actionBar.js` `activate(item)`; stili in `styles/actionbar.css`. La decide `_renderActionBar` in `app.js` (`state.ui.barLive` → `#view-combat[data-action-bar]`): solo giocatore non KO con scheda collegata (`isLinkedAction`) |
+| `src/utils/actionIcons.js` | Cache di `data/action-icons.json`: `loadActionIcons`, `preloadActionIcons`, `actionIconExists`, `actionIconSvg`; emette `dnd:action-icons-loaded` |
+| `src/logic/actionCatalog.js` | Catalogo (puro) di capacità di classe e oggetti noti: nome → `{cost, icon}` (match senza articolo/maiuscole, prefisso solo se seguito da cifra/+/( ), `catalogIconNames()` — test in `test/actionCatalog.html` |
+| `src/logic/actionBar.js` | Barra azioni, logica pura: `buildBar(sheet, ctx)` (gruppi Azioni/Armi e classe/Incantesimi/Oggetti con `off`/`offReason`), `validBar` (la config `bar` di capacità/oggetti, mai chiavi ereditate), `activatePlan(item, myId)` (cosa apre un clic: damage/heal/area/confirm/declare + preset), `applyItemUse`/`applyStatUse` (updater delle transazioni) — test in `test/actionBar.html` |
+| `src/logic/turnUse.js` | Segnalini del turno (puri): `readTurn`, `spendTurn`, `undoTurn`, `toggleTurn`, `turnChanged` (Annulla restituisce solo ciò che è davvero cambiato) — test in `test/turnUse.html` |
+| `src/views/actionBar.js` | `activate(item)`: esegue il piano (finestra Attacca/Cura docked, strumento Area, conferma, dichiarazione); ascolta `dnd:area-placed` |
+| `src/ui/IconPicker.js` | Scelta dell'icona (griglia con ricerca) per capacità, oggetti e incantesimi aggiunti |
+| `styles/actionbar.css` | Barra azioni, riquadro `#ab-tip`, finestra Attacca/Cura docked (`.is-docked`), layout telefono; solo variabili (`--c-cost-action/bonus/reaction` in `base.css`) |
+| `data/action-icons.json` | 394 icone (game-icons.net, tracciati SVG) per incantesimi SRD e catalogo; artefatto committato |
+| `scripts/build-action-icons.py` | Rigenera `data/action-icons.json` da `scripts/action-icons-src.json` (nome → autore/icona; rete, cache in `scripts/.icon-cache` ignorata) e i crediti in `CREDITS.md` |
+| `scripts/add-spell-areas.py` | Aggiunge `area` (`{shape, feet}` o null) a ogni incantesimo di `data/spells-2024.json` (regex + `AREA_OVERRIDES`; la stessa logica è in `build-spells.py`) |
 | `test/run.sh` | Esegue le pagine di test in Chrome headless (senza argomenti: tutte tranne componenti), con un profilo temporaneo pulito a ogni lancio: col profilo predefinito Chrome teneva in cache moduli vecchi e dava "modulo non caricato" a intermittenza |
 | `src/logic/LevelUp.js` | Logica XP/milestone, calcolo livello, feature di classe disponibili |
 | `src/logic/grid.js` | `renderGrid`, `renderTokenBar` — orchestrazione render griglia |
@@ -101,6 +112,7 @@ sessions/{code}/
                     currentAction, showHealthHint, inspiration (bool),
                     size (tiny|small|medium|large|huge|gargantuan),
                     monsterKey (chiave del bestiario 2024; `monsterApiIndex` = vecchio indice dnd5eapi, solo lettura legacy via `legacyMonsterKey`), speed
+                    turnUse/  attacksUsed, actionSpent, bonus, reaction   (segnalini del turno della barra azioni; assente = tutto pieno; reset solo da `advanceTurn`/`takeMyTurn` su chi riceve il turno)
   grid/{combatantId}/  col, row            (angolo top-left del footprint)
   walls/{col_row}: true
   trajectories/{chiave}/  fromId, toId | toCol+toRow, ownerUid, createdAt   (chiave push; più per giocatore, max 6: oltre, si toglie la più vecchia; il proprietario si legge da ownerUid, le voci vecchie hanno per chiave l'uid; tutte dello stesso colore (`--c-ally`); frecce tra gli stessi due punti, anche in versi opposti, si affiancano con le etichette sfalsate (`GridUI.renderGrid`); freccia con distanza dal segnalino di chi attacca al bersaglio; durano un turno — le cancella CombatTracker.nextTurn/reset, "Svuota mappa" e chi la rimuove; mai dal listener)
@@ -110,6 +122,7 @@ sessions/{code}/
              il vecchio nodo singolo `template/` si legge ancora come area `legacy` e si toglie scrivendo null)
   diceColors/{uid}/  color, name          (colore dei dadi di ciascun giocatore, esclusivo: transazione Session.claimDiceColor)
   customSpells/{id}/  level, school, classes[], castType, ritual, concentration, components{v,s,m}, it{name,castingTime,range,duration,material,desc,higher}, en{…},
+                      icon (opzionale: nome in `action-icons.json` o `sch-<scuola>`, per la barra azioni),
                       createdByUid, createdByName, updatedByName, updatedAt
                       (incantesimi aggiunti a mano, condivisi con la sessione: li modifica/elimina chiunque ci sia; sempre da `sanitizeCustomSpell` in lettura)
   logs/{logId}/
@@ -129,6 +142,7 @@ characters/{uid}/{charId}/
   inventory/, deathSaves/{successes, failures}, tempHp, hitDiceUsed,
   spellBonusModifier, spellcastingAbility, size, ...
   spellFavorites/{key}: true               (preferiti del libro incantesimi; null = rimosso)
+  classFeatures/{id}/bar, inventory/{id}/bar   {cost: action|bonus|reaction|null, icon, statLabel}  (opzionale: porta la voce nella barra azioni; sempre da `validBar` in lettura)
 
 userSessions/{uid}/{code}/
   combatantId, characterName, role, charId, lastSeen
@@ -250,6 +264,8 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 
 - Bestiario 2024: finestra a libro aperto con 331 mostri SRD (filtri GS/tipo), "Aggiungi allo scontro" con quantità, nome e HP modificabili, "Aggiungi creatura" sul bestiario, scheda mostro nel pannello laterale accanto alla mappa (solo master); via i mostri 2014 e il vecchio modal
 
+- Barra azioni stile BG3, tappa 1 (giocatore): barra a icone al posto del dock con Azione/Azione bonus/Reazione come segnalini, attacchi, incantesimi (con slot e area dal libro), capacità e oggetti; clic = l'azione vera (finestra Attacca/Cura docked, area a un clic, conferma per lanci e usi), consumo di slot/quantità/usi/segnalino alla conferma e restituzione con "Annulla"; riquadro descrittivo, icone di game-icons.net, scelta dell'icona e del costo dalla scheda. Tappe 2-3 da fare. Spec in `docs/superpowers/specs/2026-12-07-barra-azioni-bg3-design.md`
+
 ### Bug noti non ancora risolti
 Nessuno al momento.
 
@@ -264,7 +280,7 @@ Nessuno al momento.
 - **Aggiungere uno strumento alla mappa**: bottone `[data-tool]` in `#grid-tools`, riga `.opt-<nome>` in `#grid-options` (visibile con `#view-combat[data-tool="nome"]`), nome in `TOOLS` e nelle tabelle di `src/logic/combatChrome.js` (`RESET_ON_EXIT`, `toolFromState`), clic gestito da `_selectTool` in `app.js`. Cambiando strumento si annulla ciò che il precedente aveva a metà (`toolTransition`).
 - **Pannello laterale** (`#panel-side`): dettaglio, diario, cronache o scheda mostro (`monster`, solo master, `state.ui.monsterKey`) secondo `data-drawer`. Il dettaglio mostra una sola card tramite una regola CSS generata (`#detail-style`) sul `data-combatant-id`; si chiude da solo se il combattente sparisce.
 - **Clic dentro un popover che si ridisegna**: i controlli "clic fuori" usano `e.composedPath()` (helper `inPath` in `CombatChrome.js`), mai `e.target.closest`: la scrittura su Firebase scatta i listener in modo sincrono e il bersaglio del clic può essere già stato ricostruito.
-- **Eventi tra moduli** (come `dnd:dock-select`): `dnd:toggle-inspiration`, `dnd:rerender-grid`, `dnd:grid-mode-changed`, `dnd:sheet-changed`, `dnd:open-spell` (detail `{key}`: apre il libro sul dettaglio), `dnd:spells-loaded`, `dnd:monsters-loaded` (JSON dei mostri pronto), `dnd:bestiary-detail` (detail `{monsterKey}`: il bestiario mostra un mostro) — evitano import circolari tra `GridUI`/`logic/grid.js`/`app.js`.
+- **Eventi tra moduli** (come `dnd:dock-select`): `dnd:toggle-inspiration`, `dnd:rerender-grid`, `dnd:grid-mode-changed`, `dnd:sheet-changed`, `dnd:open-spell` (detail `{key}`: apre il libro sul dettaglio), `dnd:spells-loaded`, `dnd:monsters-loaded` (JSON dei mostri pronto), `dnd:bestiary-detail` (detail `{monsterKey}`: il bestiario mostra un mostro), `dnd:action-icons-loaded` (JSON delle icone pronto: ridisegna dock/barra), `dnd:area-placed` (detail `{item, targets}`: area della barra piazzata, apre Attacca/Cura con i bersagli già spuntati) — evitano import circolari tra `GridUI`/`logic/grid.js`/`app.js`.
 - **Dock**: `_renderMyDock()` in `app.js`; si ridisegna a ogni snapshot di sessione **e** a ogni cambio della scheda (i tiri salvezza contro la morte stanno nella scheda).
 - **Visibilità**: una sola fonte, `combatantView` in `src/logic/visibility.js` (ha test). Dei nemici i giocatori non vedono vita né CA a meno che il master non attivi "Mostra HP" / "Mostra CA". Le **condizioni** le modifica chiunque, su qualunque combattente e in qualunque turno (`canEditConditions`, bottone "Condizioni" nel dettaglio); ispirazione, HP e il resto restano a proprietario/master (`canEdit`).
 - **Transazioni sul combattente avviate dalla scheda** usano `{ applyLocally: false }` (`NO_OPTIMISTIC` in `Combatant.js`): senza, la prima esecuzione su un nodo non ancora in cache applicava un `null` locale e i listener vedevano "combattente rimosso" (il rientro tornava alla home).
@@ -549,6 +565,25 @@ Nessuno al momento.
 - I vecchi mostri 2014 (dnd5eapi, `getMonster`/`getMonsterList`, modal `#monster-stat-block-modal`) non esistono più; `DndApi.js` serve solo a incantesimi e condizioni.
 
 ---
+
+### Barra azioni
+
+**Cosa fa:** per il giocatore con una scheda collegata (`isLinkedAction`) e vivo, `#action-bar` sostituisce il dock: ritratto con vita e anello XP, segnalini Azione (cerchio, "1 di 2" con più attacchi) / Azione bonus (triangolo) / Reazione (rombo), slot a rombi in sola lettura, riquadri a icona in gruppi (Azioni, Armi e classe, Incantesimi, Oggetti), servizio (Attacca, Cura, Condizioni, Scheda, Dadi, Note, Fine turno). Su telefono riquadri su due file con linguette di filtro (`state.ui.barTab`, solo CSS). Riquadro descrittivo `#ab-tip` (passaggio 250 ms, focus da tastiera, tocco prolungato).
+
+**File:** `src/logic/actionCatalog.js`, `src/logic/actionBar.js`, `src/logic/turnUse.js`, `src/ui/ActionBarUI.js`, `src/views/actionBar.js`, `src/ui/IconPicker.js`, `src/utils/actionIcons.js`, `styles/actionbar.css`, `data/action-icons.json`, `app.js` (`_renderActionBar`), `src/views/core.js` (`spendResources`, `undoLastHpAction`), test `actionBar`, `actionCatalog`, `actionIcons`, `turnUse`.
+
+**Firebase paths:** `sessions/{code}/combatants/{id}/turnUse`; `characters/{uid}/{charId}/classFeatures/{id}/bar`, `inventory/{id}/bar`; `area` negli incantesimi del JSON e `icon` negli `customSpells`.
+
+**Invarianti:**
+- **Il consumo avviene solo alla conferma** (Danno/Cura, Conferma, foglio "Lancia/Usa"), mai al clic sull'icona. `spendResources` (`core.js`) spende slot, quantità dell'oggetto, uso della capacità (`classStats`) e segnalino con transazioni relative separate (`CharacterSheet.useSpellSlot/useItem/useStat`, `Combatant.setTurnUse`, tutte `applyLocally: false`); un errore su una non ferma le altre. Un'icona spenta apre comunque la finestra senza spendere ciò che manca
+- **"Annulla" restituisce solo ciò che è stato davvero speso**: il segnalino solo se `turnChanged` (reazione già usata, Scatto dopo l'azione non cambiano nulla), slot/quantità/uso solo se la scheda aperta è ancora quella. Un lancio confermato prende il posto dell'ultima azione annullabile. La dichiarazione di un'azione base non si annulla (si riaccende col clic sul segnalino)
+- **`turnUse` si azzera solo in `advanceTurn` e `takeMyTurn`** (`core.js`, dopo il successo, su chi riceve il turno, in try/catch così il diario del turno si scrive comunque); mai dal listener
+- La finestra Attacca/Cura **docked** (`.is-docked`, senza velo, sopra la barra) mentre è aperta fa spuntare i segnalini cliccati come bersagli invece di selezionarli (`logic/grid.js`); `exitToHome` la chiude (`UI.closeDockAction`) e azzera `templatePreset`/`pendingAreaAction`
+- **Preferenza** `localStorage['dnd-action-bar']`: accesa di default (interruttore `#btn-toggle-action-bar`, solo giocatori). La barra c'è solo con scheda collegata e personaggio non a 0 PV (a 0 torna il dock con i tiri salvezza contro la morte); il master e chi non ha scheda vedono il dock
+- **Area dagli incantesimi**: `area` `{shape: sphere|cube|emanation|cylinder|cone|line, feet}` nel JSON (`scripts/add-spell-areas.py`, con `AREA_OVERRIDES` per i falsi positivi); il cerchio si piazza con un solo clic (`templatePreset`), poi `dnd:area-placed` apre Attacca/Cura (Cura se `act.heal`). I `customSpells` non hanno `area`
+- `bar` di capacità/oggetti passa sempre da `validBar` (costo con `hasOwnProperty`, icona `^[a-z0-9-]{1,40}$` esistente o `sch-<scuola>`); config non valida = voce assente. Le voci riconosciute dal catalogo (`actionCatalog.js`) hanno costo/icona automatici e nella scheda mostrano solo un segno in sola lettura. L'import Excel scrive le note `barLostNotes` perché sovrascrive e perde i `bar`
+- **Icone**: tracciati SVG da game-icons.net (crediti in `CREDITS.md`) letti da `data/action-icons.json`, mai fetch a runtime e passano da un controllo di caratteri prima dell'SVG. Per cambiarne una: modifica la voce in `scripts/action-icons-src.json` (`nome: "autore/icona"`) e rilancia `python3 scripts/build-action-icons.py` (rete; rigenera JSON e CREDITS); la galleria `test/actionIcons.html` serve a controllare/segnare le dubbie. Le icone scelte a mano da una scheda stanno in `bar.icon`
+- **Limiti noti**: gli usi in `classStats` non si recuperano con i riposi (si ripristinano a mano dalla scheda); "Annulla" di un uso/oggetto/slot ha +1 senza tetto (non confronta col massimo). Non provato su Firebase reale con due client (transazioni su `inventory/{id}` e `classStats`)
 
 ### Dadi
 

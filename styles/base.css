@@ -27,6 +27,10 @@
   --c-pc:   #3f6b3a;
   --c-foe:  #9a2a1c;
   --c-ally: #2f5f7d;
+  /* segnalini del turno (barra azioni) */
+  --c-cost-action:   #3f6b3a;
+  --c-cost-bonus:    #b0651c;
+  --c-cost-reaction: #7a4a9a;
   /* mappa */
   --c-map:      #e6d6b3;
   --c-map-edge: #8a7350;
@@ -63,6 +67,9 @@
   --c-pc:   #7fb26f;
   --c-foe:  #d9604c;
   --c-ally: #6fa8c9;
+  --c-cost-action:   #7fb26f;
+  --c-cost-bonus:    #e0a050;
+  --c-cost-reaction: #b98be0;
   --c-map:      #262019;
   --c-map-edge: #5a4a34;
   --c-map-line: rgba(233,220,192,.12);

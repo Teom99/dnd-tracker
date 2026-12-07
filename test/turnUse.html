@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — segnalini del turno</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>turnUse.js — segnalini del turno</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/turnUse.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { readTurn, spendTurn, toggleTurn, undoTurn, turnChanged } from "../src/logic/turnUse.js";
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+const finish = () => {
+  document.getElementById('summary').textContent =
+    fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+  document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+};
+
+try {
+  const A = (raw, o) => spendTurn(raw, 'action', { attack: true, attacksMax: 2, ...o });
+  check('null = tutto pieno', readTurn(null, 2), { action: 'full', attacksLeft: 2, bonus: true, reaction: true });
+  let r = A(null);
+  check('un attacco su due: parziale', readTurn(r, 2), { action: 'partial', attacksLeft: 1, bonus: true, reaction: true });
+  r = A(r);
+  check('due attacchi: speso', readTurn(r, 2).action, 'spent');
+  check('oltre il limite resta speso, niente negativi', [readTurn(A(r), 2), A(r).attacksUsed], [{ action: 'spent', attacksLeft: 0, bonus: true, reaction: true }, 2]);
+  check('incantesimo: azione subito spesa', readTurn(spendTurn(null, 'action', { attack: false, attacksMax: 2 }), 2).action, 'spent');
+  check('bonus', readTurn(spendTurn(null, 'bonus', {}), 1).bonus, false);
+  check('reazione', readTurn(spendTurn(null, 'reaction', {}), 1).reaction, false);
+  check('costo null: invariato', spendTurn(null, null, {}), null);
+  const a1 = A(null);
+  check('undo attacco: torna a prima', undoTurn(A(a1), { cost: 'action', attack: true }), a1);
+  check('undo non va sotto zero', undoTurn(null, { cost: 'action', attack: true }).attacksUsed, 0);
+  check('undo bonus', readTurn(undoTurn(spendTurn(null, 'bonus', {}), { cost: 'bonus' }), 1).bonus, true);
+  check('undo incantesimo dopo un attacco', readTurn(undoTurn(spendTurn(a1, 'action', { attack: false }), { cost: 'action', attack: false }), 2), readTurn(a1, 2));
+  check('toggle azione spenta: torna piena', readTurn(toggleTurn(r, 'action', 2), 2).action, 'full');
+  check('toggle azione piena: spesa', readTurn(toggleTurn(null, 'action', 2), 2).action, 'spent');
+  check('toggle bonus', [readTurn(toggleTurn(null, 'bonus', 1), 1).bonus, readTurn(toggleTurn(toggleTurn(null, 'bonus', 1), 'bonus', 1), 1).bonus], [false, true]);
+  const reacted = spendTurn(null, 'reaction', {});
+  check('reazione già usata → Scudo: nessun cambio', turnChanged(reacted, spendTurn(reacted, 'reaction', {}), 1), false);
+  check('reazione libera → Scudo: cambio', turnChanged(null, reacted, 1), true);
+  const dashed = spendTurn(null, 'action', { attack: false, attacksMax: 2 });
+  check('Scatto poi attacco: nessun cambio', turnChanged(dashed, A(dashed), 2), false);
+  check('primo attacco su due: cambio', turnChanged(null, A(null), 2), true);
+  check('secondo attacco su due: cambio', turnChanged(a1, A(a1), 2), true);
+} catch (err) {
+  check('eccezione: ' + err.message, false, true);
+}
+finish();
+</script>
+</body>
+</html>

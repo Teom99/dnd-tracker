@@ -4,8 +4,10 @@ import * as ActionPicker from '../ui/ActionPicker.js';
 import { CharacterSheet } from '../data/CharacterSheet.js';
 import { state }          from '../utils/state.js';
 import { resizeToBase64 } from '../utils/imageUtils.js';
-import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn } from './core.js';
-import { askConfirm } from '../ui/dialogs.js';
+import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn, spendResources } from './core.js';
+import { askConfirm, openSheet } from '../ui/dialogs.js';
+import { pickIcon } from '../ui/IconPicker.js';
+import { validBar } from '../logic/actionBar.js';
 import * as SpellBookUI from '../ui/SpellBookUI.js';
 import { preloadSpellData } from '../utils/spellData.js';
 import { importIntoCurrentSheet, downloadCurrentSheet } from './sheetImport.js';
@@ -18,6 +20,7 @@ let editingInventoryId = null;
 const inventoryCallbacks = {
   onRemove: async (id) => { if (await askConfirm({ title: 'Rimuovere l\'oggetto?', confirmLabel: 'Rimuovi', danger: true })) state.sheet.removeInventoryItem(id); },
   onEdit:   (id) => { editingInventoryId = id; SheetUI.renderInventory(state.sheetData.inventory, editingInventoryId, inventoryCallbacks); },
+  onBar:    (id) => editBar('inventory', id),
   onCancel: ()    => { editingInventoryId = null; SheetUI.renderInventory(state.sheetData.inventory, editingInventoryId, inventoryCallbacks); },
   onSave:   async (id, data) => {
     try {
@@ -29,6 +32,50 @@ const inventoryCallbacks = {
     }
   }
 };
+
+// "Nella barra" a mano per una capacità o un oggetto: costo, risorsa (solo capacità), poi icona.
+// Due fogli uno dopo l'altro (i fogli stanno in coda: non se ne apre uno dentro l'altro).
+async function editBar(kind, id) {
+  const item = state.sheetData?.[kind]?.[id];
+  if (!item || !state.sheet) return;
+  const cur = validBar(item.bar);
+  const COSTS = [['', 'Nessuno'], ['action', 'Azione'], ['bonus', 'Azione bonus'], ['reaction', 'Reazione']];
+  const stats = kind === 'classFeatures' ? Object.values(state.sheetData.classStats || {}).map(s => s?.label).filter(l => typeof l === 'string' && l && l.length <= 60) : [];
+  let costSel, statSel;
+  const r = await openSheet({
+    title: `Nella barra: ${item.name}`,
+    content: () => {
+      const wrap = document.createElement('div'); wrap.className = 'bar-opts';
+      const fs = document.createElement('fieldset');
+      const lg = document.createElement('legend'); lg.textContent = 'Costo';
+      fs.append(lg);
+      for (const [v, l] of COSTS) {
+        const lb = document.createElement('label');
+        const r = document.createElement('input'); r.type = 'radio'; r.name = 'bar-cost'; r.value = v; r.checked = v === (cur?.cost ?? '');
+        lb.append(r, document.createTextNode(l)); fs.append(lb);
+      }
+      costSel = fs; wrap.append(fs);
+      if (stats.length) {
+        const lb = document.createElement('label'); lb.textContent = 'Risorsa che si consuma ';
+        statSel = document.createElement('select'); statSel.className = 'select';
+        for (const l of ['', ...stats]) { const o = document.createElement('option'); o.value = l; o.textContent = l || 'Nessuna'; o.selected = l === (cur?.statLabel ?? ''); statSel.append(o); }
+        lb.append(statSel); wrap.append(lb);
+      }
+      return wrap;
+    },
+    buttons: [{ id: 'next', label: 'Scegli l\'icona', kind: 'primary' }, ...(item.bar ? [{ id: 'off', label: 'Togli dalla barra', kind: 'plain' }] : []), { id: 'cancel', label: 'Annulla', kind: 'plain' }],
+    cancelId: 'cancel',
+  });
+  if (!r) return;
+  try {
+    if (r.id === 'off') { await state.sheet.setBarConfig(`${kind}/${id}`, null); return; }
+    const cost = costSel.querySelector('input:checked')?.value || null;
+    const statLabel = statSel?.value || null;
+    const icon = await pickIcon({ current: cur?.icon });
+    if (!icon) return;
+    await state.sheet.setBarConfig(`${kind}/${id}`, { cost, icon, statLabel });
+  } catch (err) { UI.showError('Errore salvataggio: ' + err.message); }
+}
 
 export async function onDeathSave(type, count) {
   if (!state.sheet) return;
@@ -152,6 +199,7 @@ export function setupSheetListener() {
       (id) => state.sheet.removeClassFeature(id),
       (id) => state.sheet.removeClassStat(id),
       (id, name, desc) => state.sheet.updateClassFeature(id, name, desc),
+      (id) => editBar('classFeatures', id),
     );
   });
 }
@@ -348,19 +396,12 @@ function _makeCallbacks() {
     onOpenConditions:   (id)                              => openConditionModal(id, state.snapshot.combatants?.[id]?.conditions),
     onSetAction:        (id, text)                        => state.combatantManager.setAction(id, text),
     // Un'applicazione = uno o più bersagli con la stessa quantità; diventa l'ultima azione annullabile.
-    onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null } = {}) => {
+    onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null, spent = null, itemId = null, statLabel = null } = {}) => {
       const actor  = state.snapshot.combatants?.[sourceId]?.name ?? 'Qualcuno';
       let using    = actionText || state.snapshot.combatants?.[sourceId]?.currentAction || null;
-      // Incantesimo collegato alla scheda: lo slot si consuma qui, alla conferma (transazione relativa)
-      let slot = null;
-      if (slotLevel && state.sheet) {
-        try {
-          if (await state.sheet.useSpellSlot(slotLevel, +1)) {
-            slot = { level: slotLevel, charId: state.myCurrentCharId };
-            using = `${using ?? 'Incantesimo'} (slot ${ROMAN[slotLevel - 1]})`;
-          }
-        } catch (err) { UI.showError('Slot non scalato: ' + (err?.message ?? err), 'error-message-combat'); }
-      }
+      // Slot, quantità dell'oggetto, uso della capacità e segnalino si consumano qui, alla conferma
+      const used = await spendResources(sourceId, { slotLevel, itemId, itemName: actionText, statLabel, spent });
+      if (used.slot) using = `${using ?? 'Incantesimo'} (slot ${ROMAN[slotLevel - 1]})`;
       const amount = Math.abs(delta);
       const entries = [];
       for (const targetId of targetIds) {
@@ -377,7 +418,7 @@ function _makeCallbacks() {
         });
       }
       const me = state.session.isMaster ? 'Il master' : (state.snapshot.combatants?.[state.myCombatantId]?.name ?? actor);
-      rememberHpAction({ delta, actorName: me, entries, slot });
+      rememberHpAction({ delta, actorName: me, entries, ...used });
     },
     onToggleHealthHint: (id, current)                     => state.combatantManager.setHealthHint(id, !current),
     onToggleShowAC:     (id, current)                     => state.combatantManager.setShowAC(id, !current),

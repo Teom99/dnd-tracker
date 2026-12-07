@@ -9,9 +9,12 @@ import * as NotesPop     from '../ui/NotesPop.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
 import * as SpellBookUI  from '../ui/SpellBookUI.js';
 import * as BestiaryUI   from '../ui/BestiaryUI.js';
+import * as ActionBarUI  from '../ui/ActionBarUI.js';
 import { state }         from '../utils/state.js';
 import { conditionLogMessage } from '../logic/conditionLog.js';
 import { ROMAN }         from '../logic/actionLink.js';
+import { undoTurn, spendTurn, turnChanged } from '../logic/turnUse.js';
+import { attacksPerAction } from '../logic/actionCatalog.js';
 
 export function initCombatManagers(code) {
   state.combatantManager = new Combatant(state.db, code);
@@ -34,6 +37,7 @@ export function exitToHome(errorMessage) {
   NotesPop.flush();   // prima di staccare la scheda: l'ultimo pezzo scritto non va perso
   closeAllSheets();
   ActionPicker.close();
+  UI.closeDockAction();   // la finestra docked non ha velo: resterebbe sopra la home e "aperta" nella sessione dopo
   SpellBookUI.close({ force: true });
   BestiaryUI.close();
   document.dispatchEvent(new CustomEvent('dnd:reset-draw-history'));   // la pila undo vive in logic/grid.js (niente import circolare)
@@ -66,8 +70,11 @@ export function exitToHome(errorMessage) {
   state.selectedDockId         = null;
   state.templatePlacingShape   = null;
   state.templateOrigin         = null;
+  state.templatePreset         = null;
+  state.pendingAreaAction      = null;
   state.trajectoryFrom         = null;
   CombatChrome.reset();
+  ActionBarUI.clear(document.getElementById('action-bar'));
   const gridContainer = document.getElementById('grid-container');
   if (gridContainer) gridContainer.innerHTML = '';
   GridUI.clearCursors();
@@ -132,17 +139,46 @@ export function closeConditionModal() {
 
 function _hpActionSummary(a) {
   const names = a.entries.map(e => e.name).join(', ');
-  const slot  = a.slot ? ` · slot di livello ${ROMAN[a.slot.level - 1]}` : '';
-  if (!a.entries.length) return `slot di livello ${ROMAN[a.slot.level - 1]}`;
-  return `${Math.abs(a.delta)} ${a.delta < 0 ? 'danni a' : 'PF di cura a'} ${names}${slot}`;
+  const extra = [a.slot && `slot di livello ${ROMAN[a.slot.level - 1]}`, a.item && `1 ${a.item.name}`,
+    a.stat && `un uso di ${a.stat.label}`].filter(Boolean).join(' · ');
+  if (!a.entries.length) return extra || a.label || 'azione';
+  return `${Math.abs(a.delta)} ${a.delta < 0 ? 'danni a' : 'PF di cura a'} ${names}${extra ? ' · ' + extra : ''}`;
+}
+
+// Spende ciò che un'azione confermata consuma (barra azioni o finestra Attacca/Cura): slot, quantità
+// dell'oggetto, uso della capacità, segnalino del turno. Ogni voce è una transazione relativa; ritorna
+// ciò che è stato davvero speso, per l'annullamento. Un errore su una voce non ferma le altre.
+export async function spendResources(sourceId, { slotLevel = null, itemId = null, itemName = null, statLabel = null, spent = null } = {}) {
+  const charId = state.myCurrentCharId;
+  const out = { slot: null, item: null, stat: null, turn: null };
+  const err = (what) => (e) => UI.showError(`${what}: ` + (e?.message ?? e), 'error-message-combat');
+  if (slotLevel && state.sheet) {
+    await state.sheet.useSpellSlot(slotLevel, +1).then(ok => { if (ok) out.slot = { level: slotLevel, charId }; }, err('Slot non scalato'));
+  }
+  if (itemId && state.sheet) {
+    await state.sheet.useItem(itemId, -1).then(ok => { if (ok) out.item = { id: itemId, name: itemName || 'oggetto', charId }; }, err('Oggetto non scalato'));
+  }
+  if (statLabel && state.sheet) {
+    await state.sheet.useStat(statLabel, -1).then(ok => { if (ok) out.stat = { label: statLabel, charId }; }, err('Uso non scalato'));
+  }
+  if (spent?.cost && sourceId && sourceId === state.myCombatantId && state.combatantManager) {
+    const attacksMax = attacksPerAction(state.sheetData);
+    let changed = false;   // dall'ultima esecuzione dell'updater (la transazione può ripeterlo)
+    const upd = (raw) => { const next = spendTurn(raw, spent.cost, { attack: !!spent.attack, attacksMax }); changed = turnChanged(raw, next, attacksMax); return next; };
+    await state.combatantManager.setTurnUse(sourceId, upd)
+      .then((ok) => { if (ok && changed) out.turn = { combatantId: sourceId, spent }; }, err('Segnalino non aggiornato'));
+  }
+  return out;
 }
 
 export function rememberHpAction(action) {
-  state.lastHpAction = (action?.entries?.length || action?.slot) ? action : null;
+  const a = action;
+  state.lastHpAction = (a?.entries?.length || a?.slot || a?.item || a?.stat || a?.turn) ? a : null;
   refreshUndoHpButton();
   if (!state.lastHpAction) return;
-  UI.showNotification(`Applicati ${_hpActionSummary(state.lastHpAction)}`, state.lastHpAction.delta < 0 ? 'damage' : 'heal',
-    state.lastHpAction.delta < 0 ? 'sword' : 'heal',
+  const hp = a.entries.length > 0;
+  UI.showNotification(`${hp ? 'Applicati' : 'Speso'} ${_hpActionSummary(a)}`, !hp ? 'info' : a.delta < 0 ? 'damage' : 'heal',
+    !hp ? 'scroll' : a.delta < 0 ? 'sword' : 'heal',
     { action: { label: 'Annulla', onClick: undoLastHpAction }, duration: 8000 });
 }
 
@@ -162,21 +198,23 @@ export async function undoLastHpAction() {
   state.lastHpAction = null;   // subito: un secondo clic (toast + menu) non annulla due volte
   refreshUndoHpButton();
   try {
+    if (a.turn) await state.combatantManager.setTurnUse(a.turn.combatantId, (raw) => undoTurn(raw, a.turn.spent));
     const done = [];
     for (const e of a.entries) {
       if (await state.combatantManager.revertHp(e.id, e.change)) done.push(e.name);
     }
-    // Lo slot torna solo se la scheda aperta è ancora quella che lo ha speso
-    let slotBack = false;
-    if (a.slot && state.sheet && state.myCurrentCharId === a.slot.charId) {
-      slotBack = await state.sheet.useSpellSlot(a.slot.level, -1);
-    }
-    const slotTxt = slotBack ? ` e restituito lo slot di livello ${ROMAN[a.slot.level - 1]}` : '';
-    if (!done.length && !slotBack) { UI.showNotification('Niente da annullare: i bersagli non sono più in sessione.', 'info', 'undo'); return; }
-    const what = a.delta < 0 ? 'il danno' : 'la cura';
+    // Slot, oggetto e uso tornano solo se la scheda aperta è ancora quella che li ha spesi
+    const sameSheet = (x) => x && state.sheet && state.myCurrentCharId === x.charId;
+    const back = [];
+    if (sameSheet(a.slot) && await state.sheet.useSpellSlot(a.slot.level, -1)) back.push(`lo slot di livello ${ROMAN[a.slot.level - 1]}`);
+    if (sameSheet(a.item) && await state.sheet.useItem(a.item.id, +1)) back.push(`1 ${a.item.name}`);
+    if (sameSheet(a.stat) && await state.sheet.useStat(a.stat.label, +1)) back.push(`un uso di ${a.stat.label}`);
+    const backTxt = back.length ? ` e restituito ${back.join(', ')}` : '';
+    if (!done.length && !back.length && !a.turn) { UI.showNotification('Niente da annullare: i bersagli non sono più in sessione.', 'info', 'undo'); return; }
+    const what = a.entries.length ? (a.delta < 0 ? 'il danno' : 'la cura') : (a.label || "l'azione");
     const onWho = done.length ? ` su ${done.join(', ')}` : '';
-    await state.session.addLogEvent(`${a.actorName} ha annullato ${what}${onWho}${slotTxt}`, 'undo', { actor: a.actorName });
-    UI.showNotification(`Annullato: ${what}${onWho}${slotTxt}`, 'info', 'undo');
+    await state.session.addLogEvent(`${a.actorName} ha annullato ${what}${onWho}${backTxt}`, 'undo', { actor: a.actorName });
+    UI.showNotification(`Annullato: ${what}${onWho}${backTxt}`, 'info', 'undo');
   } catch (err) {
     state.lastHpAction = a;   // non è andato: si può riprovare
     refreshUndoHpButton();
@@ -200,6 +238,8 @@ export async function advanceTurn() {
   const nextActive = currentIdx === -1 ? active[0] : active[(currentIdx + 1) % active.length];
   const advanced = await state.tracker.nextTurn(sorted, currentId);
   if (advanced && nextActive) {
+    // nuovo turno: segnalini pieni; se non va, il diario del turno si scrive comunque
+    try { await state.combatantManager?.setTurnUse(nextActive.id, () => null); } catch (err) { console.warn('turnUse non azzerato', err); }
     await state.session.addLogEvent(`È il turno di ${nextActive.name}!`, 'turn', { actor: nextActive.name });
   }
   return advanced;
@@ -235,6 +275,7 @@ export async function takeMyTurn() {
   if (currentId === myId) return false;
   const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
   const went = await state.tracker.jumpTo(sorted, myId, currentId);
+  if (went) { try { await state.combatantManager?.setTurnUse(myId, () => null); } catch (err) { console.warn('turnUse non azzerato', err); } }
   if (went) await state.session.addLogEvent(`${me.name} prende il turno`, 'turn', { actor: me.name });
   return went;
 }

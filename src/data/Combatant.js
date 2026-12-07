@@ -1,7 +1,7 @@
 import {
   ref, set, get, push, remove, update, runTransaction, query, orderByChild, equalTo
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
-import { applyMaxHp, applyFields, applyHpDelta, hpChange, applyHpRevert } from '../logic/combatantRules.js';
+import { applyMaxHp, applyFields, applyHpDelta, hpChange, applyHpRevert, applyTurnUse } from '../logic/combatantRules.js';
 
 // Queste transazioni partono dalla sincronizzazione della scheda, spesso PRIMA che il
 // listener di sessione abbia il combattente in cache: la prima esecuzione vede null e
@@ -29,6 +29,16 @@ export class Combatant {
       (current) => applyFields(current, fields),
       NO_OPTIMISTIC
     );
+  }
+
+  // false = combattente non più in sessione (transazione annullata)
+  async setTurnUse(id, updater) {
+    const r = await runTransaction(
+      ref(this._db, `sessions/${this._code}/combatants/${id}`),
+      (current) => applyTurnUse(current, updater),
+      NO_OPTIMISTIC
+    );
+    return r.committed;
   }
 
   async add(name, initiative, hpMax, type, ownerUid, charId = null, armorClass = null, monsterKey = null, size = 'medium', speed = null) {
