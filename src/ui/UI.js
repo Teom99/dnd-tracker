@@ -299,7 +299,7 @@ const LOG_KINDS = {
   turn:   { icon: 'd20',    cls: 'log-entry--turn' },
   roll:   { icon: 'd20',    cls: 'log-entry--roll' },
   undo:   { icon: 'undo',   cls: '' },
-  condition: { icon: 'star', cls: 'log-entry--cond' },
+  condition: { icon: 'condition', cls: 'log-entry--cond' },
   other:  { icon: 'scroll', cls: '' },
 };
 
@@ -1127,7 +1127,7 @@ export function renderPlayerDock(combatant, isActive, progressionData = {}, deat
       ${isActive ? `<button class="btn btn--sm" data-action="dock-attack">${icon('sword')}<span class="lbl">Attacca</span></button>` : ''}
       ${isActive ? `<button class="btn btn--sm" data-action="dock-heal">${icon('heal')}<span class="lbl">Cura</span></button>` : ''}
       <button class="btn btn--sm dock-extra" data-action="dock-spells" aria-haspopup="dialog">${icon('spellbook')}<span class="lbl">Incantesimi</span></button>
-      <button class="btn btn--sm dock-extra" data-action="dock-conditions">${icon('star')}<span class="lbl">Condizioni</span></button>
+      <button class="btn btn--sm dock-extra" data-action="dock-conditions">${icon('condition')}<span class="lbl">Condizioni</span></button>
       <button class="btn btn--sm dock-extra" data-action="dock-sheet">${icon('scroll')}<span class="lbl">Scheda</span></button>
       <button class="btn btn--sm dock-extra" data-action="dock-notes" aria-haspopup="dialog">${icon('edit')}<span class="lbl">Note</span></button>
       <button class="btn btn--sm dock-more-btn" data-action="dock-more" aria-haspopup="true">${icon('plus')}<span class="lbl">Altro</span></button>
@@ -1182,7 +1182,7 @@ export function renderMasterDock(combatant) {
     <div class="dock-actions">
       <button class="btn btn--sm" data-action="dock-attack">${icon('sword')}<span class="lbl">Attacca</span></button>
       <button class="btn btn--sm" data-action="dock-heal">${icon('heal')}<span class="lbl">Cura</span></button>
-      <button class="btn btn--sm" data-action="dock-conditions">${icon('star')}<span class="lbl">Condizioni</span></button>
+      <button class="btn btn--sm" data-action="dock-conditions">${icon('condition')}<span class="lbl">Condizioni</span></button>
       ${cardMonsterKey ? `<button class="btn btn--sm" data-action="view-stat-block" data-monster-key="${attr(cardMonsterKey)}" data-id="${attr(c.id)}">${icon('monster')}<span class="lbl">Scheda mostro</span></button>` : ''}
     </div>`;
 }

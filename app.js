@@ -447,7 +447,12 @@ function _onDockClick(e) {
     _openMonsterPane(btn.dataset.monsterKey);
     return;
   }
-  if (action === 'dock-sheet')      { cb.onOpenSheet?.(); return; }
+  if (action === 'dock-sheet') {
+    // Seconda pressione con la scheda aperta: la richiude come "Indietro"
+    if (document.body.classList.contains('sheet-only')) document.getElementById('btn-back-to-combat').click();
+    else cb.onOpenSheet?.();
+    return;
+  }
   if (action === 'dock-notes')      { NotesPop.toggle(); return; }
   if (action === 'dock-end-turn')   { cb.onEndTurn?.(); return; }
   if (action === 'dock-attack' || action === 'dock-heal') {
@@ -1620,7 +1625,6 @@ function _renderMyDock() {
 // Dalla scheda (src/views/sheet.js): ridisegna dock e riga dell'iniziativa con i dati nuovi
 document.addEventListener('dnd:sheet-changed', () => {
   if (!state.snapshot) return;
-  if (state.ui.notesOpen) NotesPop.refresh();
   _renderMyDock();
   _rerenderGridFromSnapshot();
 });

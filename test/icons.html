@@ -48,7 +48,7 @@ function check(label, got, want) {
   }
 }
 
-const EXPECTED = ['sword','heal','shield','skull','scroll','spellbook','potion','d20','campfire','moon','ship','picture',
+const EXPECTED = ['sword','heal','shield','skull','scroll','spellbook','potion','d20','condition','campfire','moon','ship','picture',
   'quill','footprints','blast','arrow-flight','brush','bucket','eraser','wall','monster','paw','star','crown','sun','crescent','dragon',
   'undo','redo','trash','plus','minus','close','menu','more','copy','zoom-in','zoom-out','zoom-reset','chevron','chevron-left','back','check',
   'edit','eye','eye-off','square','circle','rect','fill','level-up','outline','lock',
@@ -57,7 +57,7 @@ const EXPECTED = ['sword','heal','shield','skull','scroll','spellbook','potion',
   'type-aberration','type-beast','type-celestial','type-construct','type-dragon','type-elemental','type-fey','type-fiend','type-giant','type-humanoid','type-monstrosity','type-ooze','type-plant','type-undead'];
 
 group('elenco');
-check('ICON_NAMES contiene esattamente gli 80 nomi previsti', [...ICON_NAMES].sort(), [...EXPECTED].sort());
+check('ICON_NAMES contiene esattamente gli 81 nomi previsti', [...ICON_NAMES].sort(), [...EXPECTED].sort());
 
 group('ogni icona');
 const bad = { svg: [], color: [], literal: [], draws: [] };

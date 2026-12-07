@@ -1,4 +1,4 @@
-import { ref, set, get, remove } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { ref, set, get, remove, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { CharacterLibrary }      from '../data/CharacterLibrary.js';
 import * as UI                   from '../ui/UI.js';
 import { state }                 from '../utils/state.js';
@@ -267,7 +267,8 @@ export async function populateCreaturePicker() {
 }
 
 export async function saveUserSession(uid, code, combatantId, characterName, role, charId = null) {
-  await set(ref(state.db, `userSessions/${uid}/${code}`), {
+  // update, non set: accanto c'è il diario personale (notes, src/ui/NotesPop.js) che rientrando non va perso
+  await update(ref(state.db, `userSessions/${uid}/${code}`), {
     combatantId:   combatantId ?? null,
     characterName: characterName ?? null,
     role,

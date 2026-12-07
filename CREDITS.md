@@ -16,6 +16,7 @@ segue il tema) e private dello sfondo.
 | `spellbook` | spell-book | Delapouite |
 | `potion` | health-potion | Delapouite |
 | `d20` | dice-twenty-faces-twenty | Delapouite |
+| `condition` | blindfold | Delapouite |
 | `campfire` | campfire | Lorc |
 | `moon` | night-sleep | Delapouite |
 | `ship` | galleon | Lorc |

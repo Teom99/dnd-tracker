@@ -62,7 +62,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/logic/combatChrome.js` | Logica pura dell'interfaccia di combattimento: `toolTransition`, `toolFromState`, `detailStillValid`, densità iniziativa, `nextInTurnOrder` |
 | `src/logic/visibility.js` | `combatantView` (cosa vede/modifica ciascun utente di ciascun combattente), `healthHintKey/Text`, `hpBarSegments` (vita + PV temporanei nella barra) — usata da card, dock e riga iniziativa |
 | `src/logic/dice.js` | Logica pura dei dadi: vassoio (`addDie`/`removeDie`/`poolLabel`), `rollPool` (vantaggio/svantaggio), `critKind`, `rollMessage`, `sanitizeRoll` (tiro letto da Firebase), `restSlots`/`throwKeyframes` (traiettoria del lancio) — test in `test/dice.html` |
-| `src/ui/NotesPop.js` | Note personali del personaggio dal dock (`#notes-pop`): stesso campo `notes` della scheda, salvataggio automatico |
+| `src/ui/NotesPop.js` | Diario personale del giocatore per la sessione (`#notes-pop`, bottone "Note" di dock e barra): `userSessions/{uid}/{code}/notes`, privato, NON le note della scheda; letto a ogni apertura, salvataggio automatico |
 | `src/ui/DiceUI.js` | Vassoio `#dice-pop` (`initTray`, `renderTray`) e palco `#dice-stage` su `<body>` (`play` in coda, `stop`) |
 | `src/logic/touchGestures.js` | Gesti su telefono (puri): `clampView`, `zoomAround`, `pinchView` (zoom ancorato + spostamento a due dita), `touchIntent` (attesa del primo dito, `TOUCH_HOLD_MS` 120, `TOUCH_MOVE_PX` 6) — test in `test/touchGestures.html` |
 | `src/logic/gridMath.js` | `footprintOf`, `squareDistance` (puri; GridUI li ri-esporta) |
@@ -146,6 +146,7 @@ characters/{uid}/{charId}/
 
 userSessions/{uid}/{code}/
   combatantId, characterName, role, charId, lastSeen
+  notes                                    (diario personale della sessione, `NotesPop.js`; per questo `saveUserSession` usa `update`, non `set`)
 ```
 
 **Perché `presence/` sta fuori da `sessions/`** — non è un dettaglio estetico, è la causa del bug di concorrenza più grosso che il progetto ha avuto. Un `onValue` su `sessions/{code}` scatta per **qualunque discendente**, e i cursori si scrivono ogni 120ms per ogni mouse in movimento. Tenendoli sotto `sessions/` succedeva che:
@@ -254,7 +255,7 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 - Import/export della scheda in Excel (.xlsx): import dalla scheda aperta (sovrascrive tutto, dopo un'anteprima "adesso → diventa" e la conferma del giocatore, con possibilità di scaricare prima una copia) o dalla libreria (personaggio nuovo); "Scarica in Excel" nella scheda, nello stesso formato rileggibile dall'import (andata e ritorno testati); modello di riferimento `docs/examples/DND_SCHEDA_THEOMIR.xlsx` (in `.gitignore`: è la scheda di un giocatore, il test sul file vero si salta se manca)
 
 - Arma/incantesimo collegati alla scheda: l'azione dichiarata (card propria) e il campo "Arma o incantesimo" della finestra Attacca suggeriscono attacchi, trucchetti e incantesimi preparati della scheda (selettore `ActionPicker`), mostrano i dettagli sotto l'input (`.action-detail`) e, per gli incantesimi di livello 1+, le pillole dello slot da consumare; "Annulla" restituisce anche lo slot
-- Note personali del personaggio: bottone "Note" nel dock (anche in "Altro" su telefono) apre `#notes-pop` (`src/ui/NotesPop.js`), un blocco di testo libero salvato da solo (0,7 s dopo l'ultimo tasto e all'uscita dal campo) nello **stesso campo** `notes` della scheda ("Note libere", scheda Capacità) — privato per le regole di `characters/`. Markup statico mai ricreato; il testo si riallinea dalla scheda solo se non lo si sta scrivendo; `exitToHome` salva ciò che resta in sospeso (`NotesPop.flush`). Stato UI `state.ui.notesOpen` → `#view-combat[data-notes]`
+- Diario personale del giocatore: bottone "Note" nel dock e nella barra (anche in "Altro" su telefono) apre `#notes-pop` (`src/ui/NotesPop.js`), testo libero privato **per sessione** in `userSessions/{uid}/{code}/notes` (non le "Note libere" della scheda), letto a ogni apertura e salvato da solo (0,7 s dopo l'ultimo tasto e all'uscita dal campo); `exitToHome` salva ciò che resta in sospeso (`NotesPop.flush`). Si perde se la sessione viene cancellata. Stato UI `state.ui.notesOpen` → `#view-combat[data-notes]`
 
 - Condizioni aperte a tutti: chiunque in sessione aggiunge o toglie condizioni a qualunque combattente, anche fuori dal proprio turno, dal bottone "Condizioni" nel dettaglio (`canEditConditions` in `visibility.js`); ogni cambio scrive nel diario chi ha messo o tolto cosa a chi, con la condizione colorata come sulle card (tolta = barrata)
 

@@ -498,24 +498,24 @@
     <!-- "Altro" del dock (telefono): le azioni meno frequenti -->
     <div id="dock-more" class="spells-pop dock-more" role="menu">
       <button type="button" class="btn btn--ghost menu-item" data-action="dock-spells" data-icon="spellbook"><span class="lbl">Incantesimi</span></button>
-      <button type="button" class="btn btn--ghost menu-item" data-action="dock-conditions" data-icon="star"><span class="lbl">Condizioni</span></button>
+      <button type="button" class="btn btn--ghost menu-item" data-action="dock-conditions" data-icon="condition"><span class="lbl">Condizioni</span></button>
       <button type="button" class="btn btn--ghost menu-item" data-action="dock-sheet" data-icon="scroll"><span class="lbl">Scheda</span></button>
       <button type="button" class="btn btn--ghost menu-item" data-action="dock-notes" data-icon="edit"><span class="lbl">Note</span></button>
     </div>
     <!-- Popover Incantesimi: fuori da #my-dock, così il rebuild del dock non lo tocca -->
     <div id="spells-pop" class="spells-pop" role="dialog" aria-label="Incantesimi"></div>
 
-    <!-- Note personali del personaggio: stesso campo "Note libere" della scheda (characters/{uid}/{charId}/notes).
-         Markup statico, mai ricreato: il listener della scheda non deve togliere il testo a chi scrive -->
+    <!-- Diario personale del giocatore per questa sessione (userSessions/{uid}/{code}/notes, privato; non le note della scheda).
+         Markup statico, mai ricreato: un ridisegno non deve togliere il testo a chi scrive -->
     <div id="notes-pop" class="spells-pop notes-pop" role="dialog" aria-label="Note personali">
       <div class="pop-head">
-        <h3 class="rule-head"><span data-icon="edit"></span>Note personali</h3>
+        <h3 class="rule-head"><span data-icon="edit"></span>Diario personale</h3>
         <button type="button" id="btn-notes-close" class="btn btn--ghost btn--sm btn--icon" aria-label="Chiudi le note" title="Chiudi" data-icon="close"></button>
       </div>
       <textarea id="notes-pop-text" class="input notes-pop-text" rows="12" maxlength="20000"
-                placeholder="Appunti del personaggio: nomi, indizi, promesse, debiti…" spellcheck="true"></textarea>
+                placeholder="Il tuo diario di questa sessione: nomi, indizi, promesse, debiti… Lo vedi solo tu." spellcheck="true"></textarea>
       <div class="notes-pop-foot"><small id="notes-pop-status" aria-live="polite"></small></div>
-      <p id="notes-pop-empty" class="empty-hint" hidden>Nessuna scheda collegata a questo personaggio: le note si salvano sulla scheda.</p>
+      <p id="notes-pop-empty" class="empty-hint" hidden>Il diario si scrive solo dentro una sessione.</p>
     </div>
 
     <!-- Vassoio dei dadi: contenuto scritto da src/ui/DiceUI.js, solo dalle interazioni col vassoio -->

@@ -93,8 +93,8 @@ function markup(groups, turn, o) {
     <div class="ab-service">
       <div class="ab-svc-grid">
         ${o.isActive ? svc('dock-attack', 'sword', 'Attacca') + svc('dock-heal', 'heal', 'Cura') : ''}
-        ${svc('dock-conditions', 'star', 'Condizioni', { cls: 'ab-svc--desk' })}${svc('dock-sheet', 'scroll', 'Scheda', { cls: 'ab-svc--desk' })}
-        ${svc('ab-dice', 'blast', 'Dadi', { id: 'btn-ab-dice' })}${svc('dock-notes', 'edit', 'Note', { id: 'btn-ab-notes', cls: 'ab-svc--desk' })}
+        ${svc('dock-conditions', 'condition', 'Condizioni', { cls: 'ab-svc--desk' })}${svc('dock-sheet', 'scroll', 'Scheda', { cls: 'ab-svc--desk' })}
+        ${svc('ab-dice', 'd20', 'Dadi', { id: 'btn-ab-dice' })}${svc('dock-notes', 'edit', 'Note', { id: 'btn-ab-notes', cls: 'ab-svc--desk' })}
         ${svc('dock-more', 'plus', 'Altro', { cls: 'ab-svc--phone' })}
       </div>
       ${o.isActive ? `<button type="button" class="btn btn--primary ab-end" data-action="dock-end-turn">Fine turno</button>` : ''}
