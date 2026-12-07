@@ -231,6 +231,10 @@ try {
   check('Burning Hands: cono 15', areaOf('burning-hands'), { shape: 'cone', feet: 15 });
   check('Lightning Bolt: linea 100', areaOf('lightning-bolt'), { shape: 'line', feet: 100 });
   check('Spirit Guardians: emanazione 15', areaOf('spirit-guardians'), { shape: 'emanation', feet: 15 });
+  check('Alarm: area incidentale, nessuna', areaOf('alarm'), null);
+  check('Druidcraft: area incidentale, nessuna', areaOf('druidcraft'), null);
+  check('Entangle: cubo 20', areaOf('entangle'), { shape: 'cube', feet: 20 });
+  check('Call Lightning: cilindro 60', areaOf('call-lightning'), { shape: 'cylinder', feet: 60 });
   check('Cure Wounds: nessuna area', areaOf('cure-wounds'), null);
   check('sanitize accetta tutti i reali', sp.every(s => sanitizeCustomSpell('k', s) !== null), true);
 } catch (e) { check('fetch dati reali: ' + e.message, false, true); }

@@ -164,10 +164,7 @@
     "desc": "Sussurrando agli spiriti della natura, l'incantatore crea uno degli effetti seguenti entro gittata.\n\n**Sensore atmosferico.** L'incantatore crea un Minuscolo e innocuo effetto sensoriale che predice il tempo atmosferico nel luogo in cui si trova per le successive 24 ore. L'effetto potrebbe manifestarsi come una sfera dorata in caso di cieli tersi, una nuvola in caso di pioggia, fiocchi di neve in caso di nevicate e così via. Questo effetto permane per 1 round.\n\n**Fioritura.** L'incantatore fa istantaneamente sbocciare un fiore, aprire un baccello o schiudere un germoglio.\n\n**Effetto sensoriale.** L'incantatore crea un effetto sensoriale innocuo, come la caduta di foglie, delle fate spettrali danzanti, una brezza leggera, il rumore di un piccolo animale o il debole odore di una puzzola. L'effetto deve poter essere contenuto in un cubo con spigolo di 1,5 metri.\n\n**Trucchetto col fuoco.** L'incantatore accende o spegne una candela, una torcia o un fuoco da campo.",
     "higher": ""
    },
-   "area": {
-    "shape": "cube",
-    "feet": 5
-   }
+   "area": null
   },
   {
    "key": "srd-2024_eldritch-blast",
@@ -247,10 +244,7 @@
     "desc": "L'incantatore esercita il suo controllo sugli elementi, creando uno dei seguenti effetti entro gittata.\n\n**Richiamo del fuoco.** Nell'area di un cubo con spigolo di 1,5 metri, l'incantatore crea una piccola nube di braci non incandescenti, colorate e che emettono fumo e un odore particolare. L'incantatore sceglie il colore e l'odore delle braci, che si possono usare per accendere candele, torce o lampade in quell'area. L'odore del fumo permane per 1 minuto.\n\n**Richiamo dell'acqua.** L'incantatore crea uno spruzzo d'acqua fresca nebulizzata che inumidisce leggermente le creature e gli oggetti all'interno di un cubo con spigolo di 1,5 metri. In alternativa, crea 1 coppa di acqua pulita da riversare all'interno di un contenitore aperto o su una superficie; l'acqua evapora dopo 1 minuto.\n\n**Richiamo dell'aria.** Nell'area di un cubo con spigolo di 1,5 metri, l'incantatore crea una brezza in grado di far svolazzare i tessuti, sollevare la polvere, far oscillare le foglie e chiudere porte e persiane aperte. Se le porte e le persiane sono tenute aperte da qualcuno, l'incantesimo non ha effetto su di esse.\n\n**Richiamo della terra.** L'incantatore crea un sottile velo di polvere o sabbia che ricopre le superfici di un'area di 1,5 metri per lato, oppure fa comparire una singola parola scritta nella sua calligrafia su un lembo di terra o un letto di sabbia.\n\n**Scolpire elementi.** L'incantatore fa in modo che un elemento a sua scelta tra terra, sabbia, fuoco, fumo, nebbia o acqua (in una quantità tale da poter essere contenuto in un cubo con spigolo di 30 centimetri) assuma una forma rozza (come quella di una creatura) per 1 ora.",
     "higher": ""
    },
-   "area": {
-    "shape": "cube",
-    "feet": 5
-   }
+   "area": null
   },
   {
    "key": "srd-2024_fire-bolt",
@@ -536,10 +530,7 @@
     "desc": "L'incantatore crea un suono o un'immagine di un oggetto entro gittata che permane per la durata dell'incantesimo. Di seguito sono descritti gli effetti di ciascuno di essi. L'illusione termina se l'incantatore lancia nuovamente l'incantesimo.\n\nSe una creatura effettua l'azione di Studio per esaminare il suono o l'immagine, può determinare che si tratta di un'illusione superando una prova di Intelligenza (Indagare) contro la CD del tiro salvezza sull'incantesimo. Se una creatura riconosce l'illusione per ciò che è, l'illusione risulta attenuata per quella creatura.\n\n**Suono.** Se l'incantatore crea un suono, la sua intensità può variare da quella di un sussurro a quella di un urlo. Può trattarsi della voce dell'incantatore o di altri, del ruggito di un leone, di un rullo di tamburi o di un qualsiasi altro suono a sua scelta. Il suono può echeggiare ininterrottamente per tutta la durata dell'incantesimo, oppure l'incantatore può emettere dei suoni separati in momenti diversi prima che l'incantesimo termini.\n\n**Immagine.** Se l'incantatore crea l'immagine di un oggetto (come per esempio una sedia, una serie di impronte nel fango o uno scrigno), quell'oggetto non deve essere più grande di un cubo con spigolo di 1,5 metri. L'illusione non può emettere suoni, luci, odori o qualsiasi altro effetto sensoriale L'illusione può essere rivelata da un'interazione fisica, poiché gli oggetti possono attraversarla.",
     "higher": ""
    },
-   "area": {
-    "shape": "cube",
-    "feet": 5
-   }
+   "area": null
   },
   {
    "key": "srd-2024_poison-spray",
@@ -1142,10 +1133,7 @@
     "desc": "L'incantatore predispone un allarme che segnala un'intrusione. Sceglie una porta, una finestra o un'area entro gittata che non sia più ampia di un cubo con spigolo di 6 metri. Fino al termine dell'incantesimo, un allarme avverte l'incantatore tutte le volte che una creatura tocca o entra nell'area protetta. Al momento del lancio dell'incantesimo, l'incantatore designa quali creature non faranno scattare l'allarme. Inoltre, sceglie se l'allarme è acustico o mentale.\n\n**Allarme acustico.** L'allarme produce il suono di una campanella per 10 secondi entro 18 metri dall'area protetta.\n\n**Allarme mentale.** Un suono nella mente avverte l'incantatore se questi si trova entro 1,5 chilometri dall'area protetta. Il suono sveglia l'incantatore se sta dormendo.",
     "higher": ""
    },
-   "area": {
-    "shape": "cube",
-    "feet": 20
-   }
+   "area": null
   },
   {
    "key": "srd-2024_animal-friendship",
@@ -1552,10 +1540,7 @@
     "desc": "L'incantatore esegue una delle seguenti azioni:\n\n**Creare acqua.** L'incantatore crea fino a 40 litri d'acqua pulita in un contenitore aperto entro gittata. In alternativa, l'acqua cade sotto forma di pioggia in un cubo con spigolo di 9 metri entro gittata, estinguendo le fiamme presenti nell'area.\n\n**Distruggere acqua.** L'incantatore distrugge fino a 40 litri d'acqua in un contenitore aperto entro gittata. In alternativa, distrugge la nebbia presente in un cubo con spigolo di 9 metri entro gittata.",
     "higher": "L'incantatore crea o distrugge 40 litri aggiuntivi d'acqua, oppure la grandezza del cubo aumenta di 1,5 metri per spigolo, per ogni slot di livello superiore al 1º."
    },
-   "area": {
-    "shape": "cube",
-    "feet": 30
-   }
+   "area": null
   },
   {
    "key": "srd-2024_cure-wounds",
@@ -1961,7 +1946,10 @@
     "desc": "Dei vegetali afferranti spuntano dal terreno in un quadrato di 6 metri per lato in un punto situato entro gittata. Per la durata dell'incantesimo, i vegetali trasformano quell'area in un terreno difficile. I vegetali scompaiono al termine dell'incantesimo.\n\nQuando viene lanciato l'incantesimo, ogni creatura diversa dall'incantatore all'interno dell'area deve superare un tiro salvezza su Forza, altrimenti è trattenuta fino al termine dell'incantesimo. Le creature trattenute possono usare un'azione per effettuare una prova di Forza (Atletica) contro la CD del tiro salvezza sull'incantesimo. In caso di successo, si liberano dai vegetali afferranti e non sono più trattenute.",
     "higher": ""
    },
-   "area": null
+   "area": {
+    "shape": "cube",
+    "feet": 20
+   }
   },
   {
    "key": "srd-2024_expeditious-retreat",
@@ -2320,7 +2308,10 @@
     "desc": "Una patina di unto non infiammabile ricopre un'area di terreno di 3 metri per lato centrata su un punto entro gittata che diventa terreno difficile per la durata dell'incantesimo.\n\nQuando l'unto compare, ogni creatura nell'area deve superare un tiro salvezza su Destrezza, altrimenti cade a terra prona. Anche una creatura che entra nell'area o vi termina il proprio turno deve superare lo stesso tiro salvezza, altrimenti cade prona.",
     "higher": ""
    },
-   "area": null
+   "area": {
+    "shape": "cube",
+    "feet": 10
+   }
   },
   {
    "key": "srd-2024_guiding-bolt",
@@ -3245,10 +3236,7 @@
     "desc": "L'incantatore crea l'immagine di un oggetto, una creatura o qualche altro fenomeno visibile che non sia più grande di un cubo con spigolo di 4,5 metri. L'immagine compare in un punto situato entro gittata e permane per la durata dell'incantesimo. L'immagine è puramente visiva: non è accompagnata da suoni, odori o altri effetti sensoriali.\n\nCome azione di Magia, il personaggio può far muovere l'immagine verso qualunque posizione entro gittata. Mentre l'immagine è in movimento, l'incantatore può alterarne l'aspetto in modo che i movimenti risultino naturali. Ad esempio, se l'incantatore crea l'immagine di una creatura e decide di farla muovere, può modificarla per simulare il fatto che sta camminando.\n\nL'illusione può essere rivelata da un'interazione fisica, poiché gli oggetti possono attraversarla. Una creatura che effettua l'azione di Studio per esaminare l'immagine può determinare che si tratta di un'illusione superando una prova di Intelligenza (Indagare) contro la CD del tiro salvezza sull'incantesimo. Se una creatura riconosce l'illusione per ciò che è, riesce a vedere attraverso l'immagine.",
     "higher": ""
    },
-   "area": {
-    "shape": "cube",
-    "feet": 15
-   }
+   "area": null
   },
   {
    "key": "srd-2024_sleep",
@@ -4427,7 +4415,10 @@
     "desc": "Una linea di vento forte lunga 18 metri e ampia 3 metri viene indirizzata dall'incantatore in una direzione a sua scelta per la durata dell'incantesimo. Ogni creatura sulla linea deve superare un tiro salvezza su Forza, altrimenti viene spinta per 4,5 metri lontano dall'incantatore nella direzione della linea. Una creatura che termina il suo turno sulla linea deve effettuare lo stesso tiro salvezza.\n\nQualsiasi creatura sulla linea deve usare 60 centimetri di movimento per ogni 30 centimetri percorsi per avvicinarsi all'incantatore.\n\nLa folata può disperdere gas o vapore e spegne candele e simili fiamme non protette nell'area. Le fiamme protette, come quelle delle lanterne, tremolano e hanno il 50% di possibilità di spegnersi.\n\nCome azione bonus nei suoi turni successivi, l'incantatore può modificare la direzione in cui indirizzare la linea.",
     "higher": ""
    },
-   "area": null
+   "area": {
+    "shape": "line",
+    "feet": 60
+   }
   },
   {
    "key": "srd-2024_heat-metal",
@@ -5086,10 +5077,7 @@
     "desc": "L'incantatore tenta di creare un'illusione nella mente di una creatura entro gittata che egli è in grado di vedere. Il bersaglio effettua un tiro salvezza su Intelligenza. Se lo fallisce, l'incantatore crea l'illusione di un oggetto, una creatura o un fenomeno di altra natura, che non sia più grande di un cubo con spigolo di 3 metri e che sia percepibile soltanto dal bersaglio per la durata dell'incantesimo. L'allucinazione include suoni, temperature e altri stimoli analoghi.\n\nIl bersaglio può effettuare un'azione di Studio per esaminare l'allucinazione con una prova di Intelligenza (Indagare) contro la CD del tiro salvezza sull'incantesimo. Se supera la prova, il bersaglio capisce che l'allucinazione è un'illusione e l'incantesimo termina.\n\nFinché il bersaglio è influenzato dall'incantesimo, considera l'allucinazione come se fosse reale e razionalizza qualsiasi esito illogico prodotto dalle sue interazioni con essa. Ad esempio, se il bersaglio cammina attraverso un ponte illusorio e sopravvive alla caduta, crederà comunque che il ponte esista e che sia stato qualcos'altro a causare la caduta.\n\nUn bersaglio influenzato può perfino subire danni dall'illusione se l'allucinazione rappresenta una creatura pericolosa o un pericolo. In ogni turno dell'incantatore, l'allucinazione può infliggere 2d8 danni psichici al bersaglio se questo si trova nell'area dell'allucinazione o entro 1,5 metri da essa. Il bersaglio percepisce i danni come se fossero del tipo appropriato per l'illusione.",
     "higher": ""
    },
-   "area": {
-    "shape": "cube",
-    "feet": 10
-   }
+   "area": null
   },
   {
    "key": "srd-2024_prayer-of-healing",
@@ -5948,7 +5936,10 @@
     "desc": "Una nube di tempesta appare in un punto situato entro gittata che l'incantatore è in grado di vedere sopra di sé. Ha la forma di un cilindro alto 3 metri con un raggio di 18 metri.\n\nQuando lancia questo incantesimo, l'incantatore sceglie un punto che è in grado di vedere al di sotto della nube, dove si abbatte un fulmine originato da essa. Ogni creatura entro un raggio di 1,5 metri da quel punto effettua un tiro salvezza su Destrezza; se lo fallisce, subisce 3d10 danni da fulmine, mentre se lo supera subisce la metà di quei danni.\n\nFino al termine dell'incantesimo, l'incantatore può effettuare un'azione di Magia per richiamare il fulmine in questo modo, bersagliando lo stesso punto o un punto diverso.\n\nSe l'incantatore lancia questo incantesimo mentre si trova all'aperto durante una tempesta, l'incantesimo permette di controllare quella tempesta invece di crearne una nuova. In queste condizioni, i danni provocati dall'incantesimo aumentano di 1d10.",
     "higher": "I danni aumentano di 1d10 per ogni slot di livello superiore al 3º."
    },
-   "area": null
+   "area": {
+    "shape": "cylinder",
+    "feet": 60
+   }
   },
   {
    "key": "srd-2024_clairvoyance",
@@ -6409,10 +6400,7 @@
     "desc": "L'incantatore traccia un glifo da cui, in seguito, si sprigionerà un effetto magico. Il glifo può essere tracciato su una superficie (come un tavolo o una sezione di pavimento) o, al fine di nasconderlo, all'interno di un oggetto che può essere chiuso (come un libro o un forziere). Il glifo può coprire un'area massima del diametro di 3 metri. Se la superficie o l'oggetto viene spostato per più di 3 metri dal punto in cui l'incantatore ha lanciato questo incantesimo, il glifo si infrange e l'incantesimo termina senza essere innescato.\n\nIl glifo è quasi impercettibile e, per notarlo, è necessario superare una prova di Saggezza (Percezione) contro la CD del tiro salvezza sull'incantesimo.\n\nQuando l'incantatore traccia il glifo, ne programma l'innesco e sceglie se si tratta di una runa esplosiva o di un glifo magico, come illustrato di seguito.\n\n**Programmare l'innesco.** Quando questo incantesimo viene lanciato, l'incantatore decide cosa innesca il glifo. Nel caso di glifi tracciati su una superficie, gli inneschi più comuni includono: toccare o camminare su di essi, rimuovere un altro oggetto che li copre o avvicinarsi a una certa distanza da loro. Nel caso di glifi tracciati all'interno di un oggetto, gli inneschi più comuni includono aprire quell'oggetto o vedere il glifo. Una volta che un glifo viene innescato, l'incantesimo termina.\n\nL'incantatore può perfezionare l'innesco in modo che venga attivato solo da un certo tipo di creature (ad esempio, il glifo potrebbe essere programmato per influenzare le aberrazioni). L'incantatore può inoltre impostare delle condizioni per evitare di innescare il glifo, come pronunciare una specifica parola d'ordine.\n\n**Runa esplosiva.** Quando attivato, il glifo esplode in una sfera di energia magica con raggio di 6 metri centrata su di esso. Ogni creatura presente nell'area effettua un tiro salvezza su Destrezza. In caso di fallimento, subisce 5d8 danni da acido, freddo, fulmine, fuoco o tuono (a scelta dell'incantatore al momento della creazione del glifo), o la metà dei danni in caso di successo.\n\n**Glifo magico.** L'incantatore può custodire un incantesimo preparato di 3º livello o inferiore all'interno del glifo lanciandolo come parte del suo processo di creazione. L'incantesimo deve avere come bersaglio una sola creatura o un'area. In questo modo, l'incantesimo custodito non ha effetto immediato, ma ha effetto quando il glifo si attiva. Se l'incantesimo ha un bersaglio, risulterà essere la creatura che ha attivato il glifo, mentre se influenza un'area, tale area sarà centrata su quella creatura. Se l'incantesimo evoca creature ostili oppure crea oggetti o trappole dannose, ciò che viene evocato o creato appare nel punto più vicino possibile all'intruso e lo attacca. Se l'incantesimo richiede concentrazione, permane per tutta la sua durata.",
     "higher": "I danni di una runa esplosiva aumentano di 1d8 per ogni slot di livello superiore al 3º. Se l'incantatore crea un glifo magico, può custodirvi qualsiasi incantesimo di livello pari o inferiore a quello dello slot incantesimo usato per il glifo di interdizione."
    },
-   "area": {
-    "shape": "sphere",
-    "feet": 20
-   }
+   "area": null
   },
   {
    "key": "srd-2024_haste",
@@ -6580,7 +6568,10 @@
     "desc": "L'incantatore crea un cilindro di energia magica di 3 metri di raggio e 6 metri di altezza, centrato su un punto del terreno entro gittata che egli è in grado di vedere. Rune luminose appaiono nei punti in cui il cilindro si interseca con il pavimento o altre superfici.\n\nL'incantatore sceglie uno o più tra i tipi di creature seguenti: celestiali, elementali, folletti, immondi o non morti. Il cerchio influenza una creatura del tipo scelto nei seguenti modi:\n\n- La creatura non può entrare volontariamente nel cilindro tramite mezzi non magici. Se prova a utilizzare il teletrasporto o il viaggio interplanare, deve prima superare un tiro salvezza su Carisma.\n- La creatura subisce svantaggio ai tiri per colpire contro i bersagli all'interno del cilindro.\n- I bersagli all'interno del cilindro non possono essere posseduti, affascinati o spaventati dalla creatura.\n\nOgni volta che lancia questo incantesimo, l'incantatore può far funzionare la sua magia nella direzione inversa, impedendo cioè a una creatura di un tipo specifico di uscire dal cilindro e proteggendo i bersagli all'esterno.",
     "higher": "La durata aumenta di 1 ora per ogni slot di livello superiore al 3º."
    },
-   "area": null
+   "area": {
+    "shape": "cylinder",
+    "feet": 10
+   }
   },
   {
    "key": "srd-2024_major-image",
@@ -6621,10 +6612,7 @@
     "desc": "L'incantatore crea l'immagine di un oggetto, una creatura o qualche altro fenomeno visibile che non sia più grande di un cubo con spigolo di 6 metri. L'immagine, apparendo in un punto situato entro gittata che l'incantatore è in grado di vedere, permane per la durata dell'incantesimo. L'immagine sembra reale e include temperature, suoni e odori appropriati all'elemento raffigurato, ma non può infliggere danni o causare condizioni.\n\nSe l'incantatore si trova entro la gittata dell'immagine illusoria, può effettuare la sua azione di Magia per fare in modo che l'immagine si muova fino a un qualsiasi altro punto entro gittata. Mentre l'immagine è in movimento, l'incantatore può alterarne l'aspetto in modo che i movimenti risultino naturali. Ad esempio, se l'incantatore crea l'immagine di una creatura e decide di farla muovere, può alterare l'immagine in modo da simulare che stia camminando. Analogamente, può fare in modo che l'illusione generi suoni diversi in momenti diversi, in modo da, per esempio, farle persino sostenere una conversazione.\n\nL'illusione può essere rivelata da un'interazione fisica, poiché è possibile passarle attraverso. Una creatura che effettua l'azione di Studio per esaminare l'immagine può determinare che si tratta di un'illusione superando una prova di Intelligenza (Indagare) contro la CD del tiro salvezza sull'incantesimo. Se una creatura riconosce l'illusione per ciò che è, riesce a vedere attraverso l'immagine, di cui si attenuano le altre caratteristiche sensoriali.",
     "higher": "L'incantesimo dura finché non viene dissolto, e non necessita di concentrazione, se viene lanciato con uno slot incantesimo 4º livello o superiore."
    },
-   "area": {
-    "shape": "cube",
-    "feet": 20
-   }
+   "area": null
   },
   {
    "key": "srd-2024_mass-healing-word",
@@ -6823,10 +6811,7 @@
     "desc": "Questo incantesimo incanala vitalità nei vegetali. Il tempo di lancio utilizzato dall'incantatore determina l'effetto che ha l'incantesimo tra i due descritti di seguito: Groviglio o Fertilità.\n\n**Groviglio.** L'incantatore sceglie un punto entro gittata e tutti i vegetali normali entro una sfera del raggio di 30 metri centrata su quel punto crescono rigogliosamente fino a formare un groviglio. Una creatura che si muove attraverso quell'area deve usare 1,2 metri di movimento per ogni 30 centimetri di cui si muove. L'incantatore può escludere dall'influenza dell'incantesimo una o più aree di qualsiasi dimensione all'interno dell'area scelta.\n\n**Fertilità.** Tutti i vegetali entro un raggio di 750 metri centrato in un punto entro gittata cresceranno rigogliosamente per 365 giorni e al momento del raccolto produrranno il doppio del cibo normale. I vegetali possono beneficiare di crescita vegetale solo una volta all'anno.",
     "higher": ""
    },
-   "area": {
-    "shape": "sphere",
-    "feet": 100
-   }
+   "area": null
   },
   {
    "key": "srd-2024_protection-from-energy",
@@ -7659,7 +7644,10 @@
     "desc": "Una massa di tentacoli brulicanti color ebano riempie un quadrato con lato di 6 metri situato sul terreno entro gittata e che l'incantatore è in grado di vedere. Per la durata dell'incantesimo, questi tentacoli trasformano quell'area in un terreno difficile.\n\nOgni creatura nell'area effettua un tiro salvezza su Forza. In caso di fallimento, subisce 3d6 danni contundenti ed è trattenuta fino al termine dell'incantesimo. Una creatura effettua il tiro salvezza anche se entra nell'area o vi termina il suo turno. Il tiro salvezza può essere effettuato solo una volta per turno.\n\nUna creatura trattenuta può usare un'azione per effettuare una prova di Forza (Atletica) contro la CD del tiro salvezza sull'incantesimo, ponendo fine alla sua condizione \"trattenuta\" in caso di successo.",
     "higher": ""
    },
-   "area": null
+   "area": {
+    "shape": "cube",
+    "feet": 20
+   }
   },
   {
    "key": "srd-2024_blight",
@@ -7865,10 +7853,7 @@
     "desc": "L'incantatore evoca degli spiriti dai Piani Elementali che gli fluttuano attorno in un'emanazione di 4,5 metri per la durata dell'incantesimo. Fino al termine dell'incantesimo, ogni attacco effettuato dall'incantatore infligge 2d8 danni extra quando colpisce una creatura nell'emanazione. I danni inflitti sono da acido, freddo, fuoco o fulmine (a scelta dell'incantatore quando effettua l'attacco).\n\nInoltre, il terreno all'interno dell'emanazione diventa terreno difficile per i nemici.",
     "higher": "I danni aumentano di 1d8 per ogni slot di livello superiore al 4º."
    },
-   "area": {
-    "shape": "emanation",
-    "feet": 15
-   }
+   "area": null
   },
   {
    "key": "srd-2024_conjure-woodland-beings",
@@ -7909,10 +7894,7 @@
     "desc": "L'incantatore evoca degli spiriti della natura che gli fluttuano attorno in un'emanazione di 3 metri per la durata dell'incantesimo. Ogni volta che l'emanazione entra nello spazio di una creatura che l'incantatore è in grado di vedere e ogni volta che una creatura che l'incantatore è in grado di vedere entra nell'emanazione o vi termina il suo turno, l'incantatore può costringerla a effettuare un tiro salvezza su Saggezza. In caso di fallimento, subisce 5d8 danni da forza, o la metà dei danni in caso di successo. Una creatura effettua questo tiro salvezza solo una volta per turno.\n\nInoltre, per la durata dell'incantesimo, l'incantatore può effettuare l'azione di Disimpegno come azione bonus.",
     "higher": "I danni aumentano di 1d8 per ogni slot di livello superiore al 4º."
    },
-   "area": {
-    "shape": "emanation",
-    "feet": 10
-   }
+   "area": null
   },
   {
    "key": "srd-2024_control-water",
@@ -7952,7 +7934,10 @@
     "desc": "Fino al termine dell'incantesimo, l'incantatore controlla una massa d'acqua all'interno di un'area a sua scelta, con un volume massimo pari a un cubo con spigolo di 30 metri, usando uno dei seguenti effetti. Come azione di Magia durante i suoi turni successivi, può ripetere il medesimo effetto o sceglierne uno differente.\n\n**Deviare la corrente.** L'incantatore fa in modo che l'acqua corrente nell'area si muova in una direzione scelta da lui, anche se l'acqua deve risalire ostacoli e pareti o scorrere in altre direzioni inverosimili. L'acqua nell'area si muove secondo le indicazioni dell'incantatore, ma una volta superata l'area dell'incantesimo, riprende il suo corso in base al terreno. L'acqua continua a scorrere nella direzione scelta fino al termine dell'incantesimo o finché l'incantatore non sceglie un effetto diverso.\n\n**Gorgo.** L'incantatore crea un gorgo al centro dell'area, che deve essere di almeno 15 metri per lato e 7,5 metri di profondità. Il gorgo permane finché l'incantatore non sceglie un effetto diverso o fino al termine dell'incantesimo. Il gorgo è alto 7,5 metri e ampio 1,5 metri alla base e fino a 15 metri alla sommità. Qualsiasi creatura nell'acqua ed entro 7,5 metri dal gorgo viene trascinata per 3 metri verso di esso. Quando una creatura viene trascinata nel gorgo per la prima volta in un turno o vi finisce il suo turno, effettua un tiro salvezza su Forza. In caso di fallimento, la creatura subisce 2d8 danni contundenti, mentre se lo supera, subisce soltanto la metà di quei danni. Una creatura può nuotare via dal gorgo solo se prima effettua un'azione per allontanarsi e supera una prova di Forza (Atletica) contro la CD del tiro salvezza sull'incantesimo dell'incantatore.\n\nIl livello dell'acqua rimane elevato fino al termine dell'incantesimo o finché l'incantatore non sceglie un effetto diverso. Se questo effetto produce un'onda, questa si ripete all'inizio del turno successivo dell'incantatore finché l'effetto di inondazione permane.\n\n**Inondazione.** L'incantatore fa in modo che il livello di tutta l'acqua ferma dell'area si alzi di un massimo di 6 metri. Se l'incantatore sceglie un'area all'interno di un grande specchio d'acqua, genera invece un'onda alta 6 metri che da una parte dell'area si infrange sull'altra. Qualsiasi veicolo di taglia Enorme o inferiore sul percorso dell'onda viene trascinato dall'altra parte dell'area e ha una probabilità del 25% di capovolgersi.\n\n**Separare le acque.** L'incantatore fa in modo che l'acqua presente nell'area si separi, creando un canale che si estende per tutta l'area dell'incantesimo; le acque divise formano un muro su entrambi i lati. Il canale permane fino al termine dell'incantesimo o finché l'incantatore non sceglie un effetto diverso. L'acqua poi riempie lentamente il canale nel corso del round successivo, finché il livello normale dell'acqua non viene ripristinato.",
     "higher": ""
    },
-   "area": null
+   "area": {
+    "shape": "cube",
+    "feet": 100
+   }
   },
   {
    "key": "srd-2024_death-ward",
@@ -8152,10 +8137,7 @@
     "desc": "L'incantatore converte materie prime in prodotti dello stesso materiale. Per esempio, può fabbricare un ponte di legno da una catasta di tronchi, una corda da un groviglio di canapa o abiti da lino o lana.\n\nL'incantatore sceglie materie prime entro gittata che egli è in grado di vedere e, qualora ne possegga una quantità sufficiente, può fabbricare un oggetto di taglia Grande o inferiore (contenuto in un cubo con spigolo di 3 metri o in otto cubi con spigolo di 1,5 metri collegati tra loro). Tuttavia, se l'incantatore lavora con metallo, pietra o un'altra sostanza minerale, l'oggetto fabbricato potrà essere al massimo di taglia Media (contenuto in un cubo con spigolo di 1,5 metri). La qualità degli oggetti realizzati è basata sulla qualità delle materie prime.\n\nQuesto incantesimo non può creare creature o oggetti magici. Inoltre, l'incantatore non può utilizzarlo per creare oggetti che richiedono un alto grado di precisione, come armi o armature, a meno che non possegga competenza con il tipo di strumenti da artigiano usati per realizzare tali oggetti.",
     "higher": ""
    },
-   "area": {
-    "shape": "cube",
-    "feet": 10
-   }
+   "area": null
   },
   {
    "key": "srd-2024_faithful-hound",
@@ -8440,10 +8422,7 @@
     "desc": "L'incantatore fa in modo che un terreno naturale in un cubo con spigolo di 45 metri entro gittata abbia l'aspetto, i suoni e gli odori di un altro tipo di terreno naturale. Un campo aperto o una strada potrebbe così sembrare una palude, una collina, un crepaccio o qualche altro tipo di terreno difficile e invalicabile. Allo stesso modo, uno stagno potrebbe apparire come un prato erboso, un precipizio come un dolce pendio o un fosso irto di rocce come una strada ampia e accogliente. Tuttavia, le strutture artificiali, l'equipaggiamento e le creature all'interno dell'area non cambiano.\n\nInoltre, le caratteristiche tattili del terreno rimangono invariate, quindi le creature che entrano nell'area hanno buone probabilità di accorgersi dell'illusione. Se la differenza non è ovvia al tatto, una creatura che esamina l'illusione può effettuare l'azione di Studio per effettuare una prova di Intelligenza (Indagare) contro la CD del tiro salvezza sull'incantesimo per non essere tratta in inganno. Se una creatura si accorge che il terreno è illusorio, vede un'immagine indistinta sovrapposta al terreno reale.",
     "higher": ""
    },
-   "area": {
-    "shape": "cube",
-    "feet": 150
-   }
+   "area": null
   },
   {
    "key": "srd-2024_ice-storm",
@@ -9382,10 +9361,7 @@
     "desc": "L'incantatore attrae a sé dei filamenti di sostanza d'ombra dalla Coltre Oscura per creare un oggetto entro gittata. L'oggetto può essere di materia vegetale (tessuti, corda, legno o materiali simili) o di materia minerale (pietra, cristallo, metallo o materiali simili). L'oggetto non dev'essere più grande di un cubo con spigolo di 1,5 metri e deve avere una forma ed essere un materiale che l'incantatore ha già visto.\n\nLa durata dell'incantesimo dipende dal materiale dell'oggetto, come indicato nella tabella Materiali. se l'oggetto è composto da vari materiali, si usa la durata più breve. Usare un qualsiasi oggetto creato da questo incantesimo come componente materiale di un altro incantesimo ne provoca il fallimento.\n\n| Materiale | Durata |\n|---|---|\n| Materia vegetale | 24 ore |\n| Pietra o cristallo | 12 ore |\n| Metalli preziosi | 1 ora |\n| Gemme | 10 minuti |\n| Adamantio o mithral | 1 minuto |",
     "higher": "Il cubo aumenta di 1,5 metri per spigolo per ogni slot di livello superiore al 5º."
    },
-   "area": {
-    "shape": "cube",
-    "feet": 5
-   }
+   "area": null
   },
   {
    "key": "srd-2024_dispel-evil-and-good",
@@ -10967,7 +10943,10 @@
     "desc": "Una barriera scintillante e immobile si materializza in un'emanazione di 3 metri attorno all'incantatore e permane per la durata dell'incantesimo.\n\nQualsiasi incantesimo di 5º livello o inferiore lanciato dall'esterno della barriera non può influenzare niente che si trovi al suo interno. Questo tipo di incantesimo può essere rivolto contro le creature e gli oggetti all'interno della barriera, senza tuttavia avere effetti su di loro. Allo stesso modo, l'area all'interno della barriera è esclusa dalle aree di effetto create da questo tipo di incantesimi.",
     "higher": "La barriera blocca incantesimi superiori di 1 livello per ogni slot di livello superiore al 6º."
    },
-   "area": null
+   "area": {
+    "shape": "emanation",
+    "feet": 10
+   }
   },
   {
    "key": "srd-2024_guards-and-wards",
@@ -11127,10 +11106,7 @@
     "desc": "L'incantatore evoca accanto a sé un banchetto che appare su una superficie all'interno di un cubo libero con spigolo di 3 metri. Consumare il banchetto richiede 1 ora, solo al termine della quale il convivio scompare e i suoi effetti benefici vengono applicati. Fino a un massimo di dodici creature possono partecipare al banchetto.\n\nUna creatura che partecipa al banchetto ottiene numerosi benefici che durano 24 ore. La creatura diventa resistente ai danni da veleno e immune alle condizioni avvelenato e spaventato. Inoltre, i suoi punti ferita massimi aumentano di 2d10 e ottiene lo stesso numero di punti ferita.",
     "higher": ""
    },
-   "area": {
-    "shape": "cube",
-    "feet": 10
-   }
+   "area": null
   },
   {
    "key": "srd-2024_instant-summons",
@@ -11402,10 +11378,7 @@
     "desc": "L'incantatore crea un'illusione di un oggetto, una creatura o qualche altro fenomeno visibile entro gittata che si attiva al verificarsi di un innesco specifico. Fino ad allora, l'illusione è impercettibile. Inoltre, essa non può essere più grande di un cubo con spigolo di 9 metri ed è l'incantatore, al momento del lancio, a decidere come si comporta e quali suoni emette. Questa esibizione programmata può durare un massimo di 5 minuti.\n\nQuando l'innesco specificato si verifica, l'illusione si materializza e si comporta nella maniera descritta dall'incantatore. Al termine della sua esibizione, l'illusione scompare e rimane latente per 10 minuti, dopo i quali può essere attivata nuovamente.\n\nL'innesco può essere sia generale che dettagliato, ma deve essere basato su fenomeni visibili o udibili che si verificano entro 9 metri dall'area. Per esempio, l'incantatore potrebbe creare un'illusione di se stesso per avvertire coloro che tentano di aprire una porta protetta da una trappola.\n\nL'illusione può essere rivelata da un'interazione fisica, poiché gli oggetti possono attraversarla. Una creatura che effettua l'azione di Studio per esaminare l'immagine può determinare che si tratta di un'illusione superando una prova di Intelligenza (Indagare) contro la CD del tiro salvezza sull'incantesimo. Se una creatura riconosce l'illusione per ciò che è, riesce a vedere attraverso l'immagine e gli eventuali suoni che emette si attenuano alle sue orecchie.",
     "higher": ""
    },
-   "area": {
-    "shape": "cube",
-    "feet": 30
-   }
+   "area": null
   },
   {
    "key": "srd-2024_sunbeam",
@@ -11984,10 +11957,7 @@
     "desc": "Una tempesta di fuoco compare in un luogo entro gittata. L'area della tempesta è composta da dieci cubi con spigolo di 3 metri, che l'incantatore può disporre come desidera. Ogni cubo deve essere contiguo ad almeno un altro cubo. Ogni creatura nell'area effettua un tiro salvezza su Destrezza; se lo fallisce, subisce 7d10 danni da fuoco, mentre se lo supera subisce la metà dei danni.\n\nGli oggetti infiammabili nell'area che non sono indossati o trasportati iniziano a bruciare.",
     "higher": ""
    },
-   "area": {
-    "shape": "cube",
-    "feet": 10
-   }
+   "area": null
   },
   {
    "key": "srd-2024_forcecage",
@@ -12066,10 +12036,7 @@
     "desc": "L'incantatore evoca una porta scintillante entro gittata che permane per la durata dell'incantesimo. La porta, larga 1,5 metri e alta 3 metri, conduce a una dimora extradimensionale. L'incantatore e una qualsiasi creatura da lui scelta al momento del lancio possono entrare nella dimora extradimensionale fintantoché la porta rimane aperta. L'incantatore può aprire o chiudere la porta (nessuna azione richiesta) se si trova entro 9 metri da essa; quando è chiusa, la porta è impercettibile.\n\nOltre la porta si trova un atrio sfarzoso su cui si aprono numerose stanze. L'atmosfera della dimora è pulita, fresca e accogliente.\n\nL'incantatore può definire la planimetria della dimora come preferisce, ma le sue dimensioni non devono superare quelle di 50 cubi contigui con spigolo di 3 metri. Inoltre, la dimora è ammobiliata e decorata come l'incantatore preferisce e contiene cibo a sufficienza per servire un banchetto di nove portate per un massimo di 100 persone. Arredi e altri oggetti creati da questo incantesimo si dissolvono in fumo quando vengono rimossi dalla dimora.\n\nA provvedere a ogni bisogno degli ospiti è presente una schiera di 100 servitori semitrasparenti. L'incantatore decide l'aspetto e la tenuta di questi servitori, che sono invulnerabili e obbediscono ai suoi ordini. Ogni servitore può eseguire qualsiasi compito che un umano sarebbe in grado di eseguire, ma non può attaccare o effettuare azioni che ferirebbero in modo diretto un'altra creatura. I servitori possono perciò trasportare oggetti, pulire, riparare, piegare abiti, accendere fuochi, servire cibo, versare vino e così via. Tuttavia, non possono lasciare la dimora.\n\nAl termine dell'incantesimo, tutte le creature e gli oggetti rimasti all'interno dello spazio extradimensionale vengono espulsi negli spazi liberi più vicini all'entrata.",
     "higher": ""
    },
-   "area": {
-    "shape": "cube",
-    "feet": 10
-   }
+   "area": null
   },
   {
    "key": "srd-2024_mirage-arcane",
@@ -12358,7 +12325,10 @@
     "desc": "Questo incantesimo inverte la gravità all'interno di un cilindro del raggio di 15 metri e dell'altezza di 30 metri centrato su un punto entro gittata. Tutte le creature e gli oggetti presenti nell'area che non sono ancorati al terreno vengono trascinati verso l'alto e raggiungono la parte superiore del cilindro. Una creatura può effettuare un tiro salvezza su Destrezza per afferrare un oggetto ancorato entro portata, evitando così di essere trascinata verso l'alto.\n\nSe un soffitto o un oggetto ancorato viene urtato durante questa caduta, gli oggetti e le creature subiscono un impatto identico a quello che subirebbero durante una normale caduta verso il basso. Se una creatura o un oggetto influenzato arriva in cima al cilindro senza colpire niente, rimane lì a fluttuare per la durata dell'incantesimo. Al termine dell'incantesimo, le creature e gli oggetti influenzati cadono verso il basso.",
     "higher": ""
    },
-   "area": null
+   "area": {
+    "shape": "cylinder",
+    "feet": 50
+   }
   },
   {
    "key": "srd-2024_sequester",
@@ -12475,10 +12445,7 @@
     "desc": "L'incantatore traccia un glifo nocivo su una superficie (come una sezione di pavimento o una parete) o all'interno di un oggetto che può essere chiuso (come un libro o un forziere). Il glifo può coprire un'area massima del diametro di 3 metri. Se l'incantatore sceglie un oggetto, questo non deve essere spostato; se ciò avviene, una volta che l'oggetto si allontana di più di 3 metri dal luogo in cui è stato lanciato l'incantesimo, il glifo si infrange e l'incantesimo termina senza essere innescato.\n\nIl glifo è quasi impercettibile e, per notarlo, è necessario superare una prova di Saggezza (Percezione) contro la CD del tiro salvezza sull'incantesimo.\n\nQuando viene tracciato, l'incantatore sceglie l'innesco, oltre all'effetto che scatenerà: morte, discordia, paura, dolore, sonno o stordimento. Ciascuno di essi è spiegato di seguito.\n\n**Programmare l'innesco.** Quando questo incantesimo viene lanciato, l'incantatore decide cosa innesca il glifo. Nel caso di glifi tracciati su una superficie, gli inneschi più comuni includono: toccare o camminare su di essi, rimuovere un altro oggetto che li copre o avvicinarsi a una certa distanza da loro. Nel caso di glifi tracciati all'interno di un oggetto, gli inneschi più comuni includono aprire quell'oggetto o vedere il glifo.\n\nL'incantatore può perfezionare l'innesco in modo che venga attivato solo da un certo tipo di creature (ad esempio, il glifo potrebbe essere programmato per influenzare le aberrazioni). Può inoltre impostare delle condizioni per evitare di innescare il glifo, come pronunciare una specifica parola d'ordine.\n\nUna volta attivato, il glifo brilla, proiettando luce fioca in una sfera del raggio di 18 metri per 10 minuti, dopodiché l'incantesimo termina. Ogni creatura all'interno della sfera quando il glifo si attiva, oppure che entra nella sfera per la prima volta in un turno o termina il suo turno qui, ne subisce l'effetto. Una creatura può essere presa di mira una sola volta per turno.\n\n**Discordia.** Ogni bersaglio effettua un tiro salvezza su Saggezza. Se lo fallisce, inizia a litigare con le altre creature per 1 minuto, durante il quale non è in grado di comunicare in modo significativo e subisce svantaggio ai tiri per colpire e alle prove di caratteristica.\n\n**Dolore.** Ogni bersaglio deve superare un tiro salvezza su Costituzione, altrimenti sarà incapacitato per 1 minuto.\n\n**Morte.** Ogni bersaglio effettua un tiro salvezza su Costituzione, subendo 10d10 danni necrotici in caso di fallimento, o la metà dei danni in caso di successo.\n\n**Paura.** Ogni bersaglio deve superare un tiro salvezza su Saggezza, altrimenti sarà spaventato per 1 minuto. Mentre è spaventato, il bersaglio deve allontanarsi di almeno 9 metri dal glifo in ogni suo turno, se ne è in grado.\n\n**Sonno.** Ogni bersaglio deve superare un tiro salvezza su Saggezza, altrimenti cade privo di sensi per 10 minuti. Una creatura si risveglia se subisce danni o se qualcuno usa un'azione per scuoterla.\n\n**Stordimento.** Ogni bersaglio deve superare un tiro salvezza su Saggezza, altrimenti sarà stordito per 1 minuto.",
     "higher": ""
    },
-   "area": {
-    "shape": "sphere",
-    "feet": 60
-   }
+   "area": null
   },
   {
    "key": "srd-2024_teleport",
