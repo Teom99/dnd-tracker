@@ -127,3 +127,9 @@ export function durationLabel(e, casterName) {
   const t = e.durationText;
   return t ? t.charAt(0).toLowerCase() + t.slice(1) : 'finché non viene dissolto';
 }
+
+// Voce del diario di un lancio "Lancia": senza "su" se l'unico bersaglio è chi lancia; chi lancia tra gli altri = "sé".
+export function castLogText(me, name, targetNames = []) {
+  const names = targetNames.map(n => (n === me ? 'sé' : n));
+  return names.length && !(names.length === 1 && names[0] === 'sé') ? `${me} lancia ${name} su ${names.join(', ')}` : `${me} lancia ${name}`;
+}

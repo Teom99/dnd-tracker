@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { effectDuration, EFFECT_NOTES, sanitizeEffect, listEffects, effectsOn, concentrationOf, addEffect, tickEffects, removeEffect, removeEffectTarget, dropCombatant, restEffects, durationLabel } from "../src/logic/effects.js";
+import { effectDuration, EFFECT_NOTES, sanitizeEffect, listEffects, effectsOn, concentrationOf, addEffect, tickEffects, removeEffect, removeEffectTarget, dropCombatant, restEffects, durationLabel, castLogText } from "../src/logic/effects.js";
 import { findFeature } from "../src/logic/actionCatalog.js";
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -116,6 +116,10 @@ try {
   check('concentrationOf', [concentrationOf(listEffects({ a: E({ concentration: true }) }), 'c1')?.id, concentrationOf(l2, 'c1')], ['a', null]);
   check('durationLabel turni', durationLabel({ turnsLeft: 3, casterName: 'Lyra' }, 'Lyra'), '3 turni di Lyra');
   check('durationLabel ore', durationLabel({ turnsLeft: null, durationText: '8 ore' }, 'Lyra'), '8 ore');
+  check('castLogText su altri', castLogText('Lyra', 'Benedizione', ['Orco', 'Bran']), 'Lyra lancia Benedizione su Orco, Bran');
+  check('castLogText solo su sé', castLogText('Lyra', 'Scudo', ['Lyra']), 'Lyra lancia Scudo');
+  check('castLogText senza bersagli', castLogText('Lyra', 'Scudo', []), 'Lyra lancia Scudo');
+  check('castLogText sé e altri', castLogText('Lyra', 'Benedizione', ['Lyra', 'Bran']), 'Lyra lancia Benedizione su sé, Bran');
   check('durationLabel dissolto', durationLabel({ turnsLeft: null, durationText: 'Finché non viene dissolto' }, 'L'), 'finché non viene dissolto');
 } catch (err) {
   check('eccezione: ' + err.message, false, true);

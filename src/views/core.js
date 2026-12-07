@@ -123,7 +123,7 @@ export function openConditionModal(combatantId, conditionsObj) {
 export async function removeCombatant(id) {
   await state.session.clearGridPosition(id);
   await state.combatantManager.remove(id);
-  await state.session.dropCombatantEffects(id);
+  try { await state.session.dropCombatantEffects(id); } catch (err) { console.warn('effetti non aggiornati', err); }
   // Le traiettorie che partivano da lui o lo avevano per bersaglio non hanno più senso
   const linked = Object.entries(state.snapshot?.trajectories ?? {})
     .filter(([, t]) => t?.fromId === id || t?.toId === id).map(([k]) => k);
@@ -171,6 +171,26 @@ export async function spendResources(sourceId, { slotLevel = null, itemId = null
       .then((ok) => { if (ok && changed) out.turn = { combatantId: sourceId, spent }; }, err('Segnalino non aggiornato'));
   }
   return out;
+}
+
+// Crea l'effetto di un lancio confermato (barra azioni). Senza bersagli, o se resta su chi lancia
+// (gittata personale, area, capacità), va su chi lancia: targets non è mai vuoto. Ritorna l'id o null.
+export async function createEffect(effect, casterId, targetIds = []) {
+  if (!effect || !casterId || !state.session) return null;
+  const ids = effect.onCaster || !targetIds?.length ? [casterId] : targetIds;
+  const rec = {
+    name: effect.name, icon: effect.icon ?? null, school: effect.school ?? null,
+    casterId, casterName: state.snapshot?.combatants?.[casterId]?.name ?? '', ownerUid: state.myUid ?? null,
+    targets: Object.fromEntries(ids.map(id => [id, true])), concentration: !!effect.concentration,
+    turnsLeft: effect.turnsLeft ?? null, durationText: effect.durationText || '', note: effect.note || '',
+    createdAt: Date.now(),   // sanitizeEffect vuole un numero: un serverTimestamp si leggerebbe 0
+  };
+  try {
+    return await state.session.addEffect(rec);
+  } catch (err) {
+    UI.showError('Effetto non creato: ' + (err?.message ?? err), 'error-message-combat');
+    return null;
+  }
 }
 
 export function rememberHpAction(action) {

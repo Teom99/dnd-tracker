@@ -1,6 +1,7 @@
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { combatantView, healthHintKey, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { icon } from './icons.js';
+import { actionIconSvg } from '../utils/actionIcons.js';
 import * as ActionPicker from './ActionPicker.js';
 import { state } from '../utils/state.js';
 import { spellKeyLookup, preloadSpellData, allSpells } from '../utils/spellData.js';
@@ -1227,9 +1228,14 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
   _dockActionSel.clear();
 
   const isDmg      = mode === 'damage';
+  const isBuff     = mode === 'buff';   // "Lancia": incantesimo senza danni, nessuna quantità, bersagli facoltativi
   const confirmBtn = document.getElementById('btn-dock-action-confirm');
-  document.getElementById('dock-action-title').innerHTML = `${icon(isDmg ? 'sword' : 'heal')} ${isDmg ? 'Attacca' : 'Cura'}`;
-  confirmBtn.textContent = 'Conferma';
+  const fx = preset?.effect;
+  document.getElementById('dock-action-title').innerHTML = isBuff
+    ? `${actionIconSvg(fx?.icon, { size: 20 }) || icon('scroll')} Lancia ${escapeHtml(fx?.name ?? preset?.text ?? '')}`
+    : `${icon(isDmg ? 'sword' : 'heal')} ${isDmg ? 'Attacca' : 'Cura'}`;
+  document.getElementById('dock-action-amount').style.display = isBuff ? 'none' : '';
+  confirmBtn.textContent = isBuff ? 'Lancia' : 'Conferma';
   confirmBtn.className   = 'btn btn--primary grow';
 
   const me    = combatants.find(c => c.id === myId);
@@ -1276,13 +1282,18 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
     confirmBtn.addEventListener('click', () => {
       const amt        = parseInt(document.getElementById('dock-action-amount').value);
       const actionText = document.getElementById('dock-action-text').value.trim() || null;
+      const p = _dockActionPreset || {};
+      if (_dockActionMode === 'buff') {   // senza bersagli l'effetto va su chi lancia
+        _dockActionCb?.onCastBuff(_dockActionMyId, [..._dockActionSel], { ...p, slotLevel: selectedSlotLevel(actionText, 'dock', _dockActionMyId) });
+        closeDockAction();
+        return;
+      }
       if (_dockActionSel.size === 0) { _flashError(confirmBtn, 'Scegli un bersaglio'); return; }
       if (!amt || amt <= 0)          { _flashError(confirmBtn, 'Inserisci una quantità'); return; }
       const delta = _dockActionMode === 'damage' ? -amt : amt;
-      const p = _dockActionPreset || {};
       _dockActionCb?.onApplyToTargets(_dockActionMyId, [..._dockActionSel], delta, actionText, {
         slotLevel: selectedSlotLevel(actionText, 'dock', _dockActionMyId),
-        spent: p.spent ?? null, itemId: p.itemId ?? null, statLabel: p.statLabel ?? null,
+        spent: p.spent ?? null, itemId: p.itemId ?? null, statLabel: p.statLabel ?? null, effect: p.effect ?? null,
       });
       closeDockAction();
     });
@@ -1294,7 +1305,7 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
   const barTop = preset?.docked && bar?.offsetParent ? bar.getBoundingClientRect().top : null;
   modal.style.setProperty('--dock-bottom', barTop != null ? `${Math.max(0, window.innerHeight - barTop + 8)}px` : '');
   modal.classList.remove('hidden');
-  setTimeout(() => document.getElementById('dock-action-amount')?.focus(), 50);
+  setTimeout(() => document.getElementById(isBuff ? 'btn-dock-action-confirm' : 'dock-action-amount')?.focus(), 50);
 }
 
 

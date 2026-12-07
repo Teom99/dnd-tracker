@@ -4,7 +4,8 @@ import * as ActionPicker from '../ui/ActionPicker.js';
 import { CharacterSheet } from '../data/CharacterSheet.js';
 import { state }          from '../utils/state.js';
 import { resizeToBase64 } from '../utils/imageUtils.js';
-import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn, spendResources } from './core.js';
+import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn, spendResources, createEffect } from './core.js';
+import { castLogText } from '../logic/effects.js';
 import { askConfirm, openSheet } from '../ui/dialogs.js';
 import { pickIcon } from '../ui/IconPicker.js';
 import { validBar } from '../logic/actionBar.js';
@@ -396,7 +397,7 @@ function _makeCallbacks() {
     onOpenConditions:   (id)                              => openConditionModal(id, state.snapshot.combatants?.[id]?.conditions),
     onSetAction:        (id, text)                        => state.combatantManager.setAction(id, text),
     // Un'applicazione = uno o più bersagli con la stessa quantità; diventa l'ultima azione annullabile.
-    onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null, spent = null, itemId = null, statLabel = null } = {}) => {
+    onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null, spent = null, itemId = null, statLabel = null, effect = null } = {}) => {
       const actor  = state.snapshot.combatants?.[sourceId]?.name ?? 'Qualcuno';
       let using    = actionText || state.snapshot.combatants?.[sourceId]?.currentAction || null;
       // Slot, quantità dell'oggetto, uso della capacità e segnalino si consumano qui, alla conferma
@@ -417,8 +418,21 @@ function _makeCallbacks() {
           using
         });
       }
+      // Incantesimo con durata: effetto sui bersagli (o su chi lancia, se è un'area o personale)
+      const effectId = effect ? await createEffect(effect, sourceId, effect.onCaster ? [] : targetIds) : null;
       const me = state.session.isMaster ? 'Il master' : (state.snapshot.combatants?.[state.myCombatantId]?.name ?? actor);
-      rememberHpAction({ delta, actorName: me, entries, ...used });
+      rememberHpAction({ delta, actorName: me, entries, ...used, effectId });
+    },
+    // Finestra "Lancia" (barra azioni, incantesimo senza danni): consumo, effetto sui bersagli spuntati, diario
+    onCastBuff: async (sourceId, targetIds, p = {}) => {
+      const name = p.effect?.name || p.text || 'Incantesimo';
+      const used = await spendResources(sourceId, { slotLevel: p.slotLevel ?? null, itemId: p.itemId ?? null, itemName: name, statLabel: p.statLabel ?? null, spent: p.spent ?? null });
+      const effectId = p.effect ? await createEffect(p.effect, sourceId, targetIds) : null;
+      const nameOf = (id) => state.snapshot?.combatants?.[id]?.name ?? 'qualcuno';
+      const me = nameOf(sourceId);
+      const slot = used.slot ? ` (slot ${ROMAN[used.slot.level - 1]})` : '';
+      await state.session.addLogEvent(castLogText(me, name + slot, targetIds.map(nameOf)), 'action', { actor: me });
+      rememberHpAction({ delta: 0, actorName: me, entries: [], ...used, effectId, label: name });
     },
     onToggleHealthHint: (id, current)                     => state.combatantManager.setHealthHint(id, !current),
     onToggleShowAC:     (id, current)                     => state.combatantManager.setShowAC(id, !current),

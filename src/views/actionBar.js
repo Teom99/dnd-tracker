@@ -9,7 +9,7 @@ import { toolTransition } from '../logic/combatChrome.js';
 import { ROMAN } from '../logic/actionLink.js';
 import { toggleTemplatePlacement } from '../logic/grid.js';
 import { makeCallbacks } from './sheet.js';
-import { spendResources, rememberHpAction } from './core.js';
+import { spendResources, rememberHpAction, createEffect } from './core.js';
 
 const combatantList = () => Object.entries(state.snapshot?.combatants ?? {}).map(([id, c]) => ({ id, ...c }));
 const myName = (id) => state.snapshot?.combatants?.[id]?.name ?? 'Qualcuno';
@@ -39,10 +39,11 @@ async function confirmCast(item, preset, myId) {
   });
   if (!ok) return;
   const used = await spendResources(myId, { ...preset, itemName: item.name });
+  const effectId = preset.effect ? await createEffect(preset.effect, myId, []) : null;   // personale o capacità: su chi lancia
   const me = myName(myId);
   const slot = used.slot ? ` (slot ${ROMAN[used.slot.level - 1]})` : '';
   await state.session.addLogEvent(`${me} ${spell ? 'lancia' : 'usa'} ${item.name}${slot}`, 'action', { actor: me });
-  rememberHpAction({ delta: 0, actorName: me, entries: [], ...used, label: item.name });
+  rememberHpAction({ delta: 0, actorName: me, entries: [], ...used, effectId, label: item.name });
   if (preset.moveAfter) {   // teletrasporto: si passa a Muovi col proprio segnalino già scelto
     setTool('move');
     state.selectedGridTokenId = myId;
@@ -56,7 +57,7 @@ export async function activate(item) {
   if (!item || !myId || !state.snapshot) return;
   const { open, preset } = activatePlan(item, myId);
   try {
-    if (open === 'damage' || open === 'heal') return openWindow(open, myId, preset);
+    if (open === 'damage' || open === 'heal' || open === 'buff') return openWindow(open, myId, preset);
     if (open === 'area') {
       setTool('area');
       state.pendingAreaAction = item;
@@ -76,7 +77,8 @@ export async function activate(item) {
   }
 }
 
-// Area piazzata (logic/grid.js): finestra Attacca (o Cura) con le creature dentro già spuntate
+// Area piazzata (logic/grid.js): finestra Attacca (o Cura) con le creature dentro già spuntate.
+// preset.effect (area con durata) passa con la conferma: va su chi lancia (onCaster).
 document.addEventListener('dnd:area-placed', (e) => {
   const myId = state.myCombatantId;
   const { item, targets } = e.detail || {};
