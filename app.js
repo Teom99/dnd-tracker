@@ -40,6 +40,7 @@ import { attacksPerAction } from './src/logic/actionCatalog.js';
 import { readTurn, toggleTurn } from './src/logic/turnUse.js';
 import { actionOptions } from './src/logic/actionLink.js';
 import { spellKeyLookup, allSpells } from './src/utils/spellData.js';
+import { listEffects } from './src/logic/effects.js';
 import { actionIconExists } from './src/utils/actionIcons.js';
 import { trajectoryClearButtons, trajectoryKeysOf } from './src/logic/trajectory.js';
 import { listAreas, removableAreas, areaLabel, areaAuthor } from './src/logic/areas.js';
@@ -730,6 +731,7 @@ document.getElementById('btn-reset').addEventListener('click', async () => {
   // non viene più disegnato, erano celle occupate INVISIBILI che bloccavano
   // per sempre piazzamento e muri.
   await state.session.clearAllGridPositions();
+  await state.session.clearEffects();
   await state.tracker.reset();
   await state.session.addLogEvent('Incontro resettato - tutti i combattenti rimossi', 'turn');
 });
@@ -739,12 +741,14 @@ document.getElementById('btn-undo-hp').addEventListener('click', () => undoLastH
 document.getElementById('btn-rest-short').addEventListener('click', async () => {
   if (!await askConfirm({ title: 'Riposo breve', text: 'Tutti i giocatori (e i famigli) recuperano metà della loro vita massima.', confirmLabel: 'Riposo breve' })) return;
   await state.combatantManager.restParty('short');
+  await state.session.restEffects('short');
   await state.session.addLogEvent('Riposo breve — il gruppo recupera metà della vita massima', 'heal');
 });
 
 document.getElementById('btn-rest-long').addEventListener('click', async () => {
   if (!await askConfirm({ title: 'Riposo lungo', text: 'Tutti i giocatori (e i famigli) recuperano tutta la vita e perdono gli HP temporanei.', confirmLabel: 'Riposo lungo' })) return;
   await state.combatantManager.restParty('long');
+  await state.session.restEffects('long');
   await state.session.addLogEvent('Riposo lungo — il gruppo recupera tutta la vita', 'heal');
 });
 
@@ -1680,6 +1684,8 @@ function _startListening() {
       state.customSpells = custom;
       if (json !== _lastCustomSpellsJson) { _lastCustomSpellsJson = json; SpellBookUI.refreshCustom(); refreshSpellLinks(); }
     }
+
+    state.effects = listEffects(data.effects, actionIconExists);   // sola lettura: la scadenza gira solo da advanceTurn/takeMyTurn
 
     UI.renderLogs(data.logs || {});
     DiceUI.setColors(data.diceColors, state.myUid);

@@ -113,6 +113,9 @@ sessions/{code}/
                     size (tiny|small|medium|large|huge|gargantuan),
                     monsterKey (chiave del bestiario 2024; `monsterApiIndex` = vecchio indice dnd5eapi, solo lettura legacy via `legacyMonsterKey`), speed
                     turnUse/  attacksUsed, actionSpent, bonus, reaction   (segnalini del turno della barra azioni; assente = tutto pieno; reset solo da `advanceTurn`/`takeMyTurn` su chi riceve il turno)
+  effects/{pushId}/  name, icon, school, casterId, casterName, ownerUid, targets/{combatantId: true}, concentration, turnsLeft (null = senza conteggio), durationText, note, createdAt
+             (effetti attivi; sempre da `listEffects` in lettura. Transazioni `Session.addEffect/tickEffects/removeEffect/removeEffectTarget/dropCombatantEffects/restEffects` sull'intero nodo, `applyLocally: false`, updater in `src/logic/effects.js`.
+             Scadenza (`tickEffects`) SOLO da `advanceTurn`/`takeMyTurn` su chi riceve il turno, mai dal listener; "Resetta incontro" = `clearEffects`; riposi = `restEffects`; `removeCombatant` = `dropCombatantEffects`; `state.effects` azzerato in `exitToHome`; `lastHpAction.effectId` fa rimuovere l'effetto da Annulla)
   grid/{combatantId}/  col, row            (angolo top-left del footprint)
   walls/{col_row}: true
   trajectories/{chiave}/  fromId, toId | toCol+toRow, ownerUid, createdAt   (chiave push; più per giocatore, max 6: oltre, si toglie la più vecchia; il proprietario si legge da ownerUid, le voci vecchie hanno per chiave l'uid; tutte dello stesso colore (`--c-ally`); frecce tra gli stessi due punti, anche in versi opposti, si affiancano con le etichette sfalsate (`GridUI.renderGrid`); freccia con distanza dal segnalino di chi attacca al bersaglio; durano un turno — le cancella CombatTracker.nextTurn/reset, "Svuota mappa" e chi la rimuove; mai dal listener)
