@@ -95,7 +95,7 @@ try {
   check('icona mancante → ripiego', bar.find(g => g.id === 'attacks').items[1].icon, 'generic-weapon');
   const bd = buildMonsterBar(dr);
   check('gruppi drago', bd.map(g => g.id), ['base', 'attacks', 'other', 'legendary']);
-  check('Multiattacco è base in Altre azioni', bd.find(g => g.id === 'other').items[0].act, { type: 'base', name: 'Multiattacco' === '' ? '' : 'Multiattack', attack: false, avg: null, area: null, declare: true });
+  check('Multiattacco è base in Altre azioni', bd.find(g => g.id === 'other').items[0].act, { type: 'base', name: 'Multiattack', attack: false, avg: null, area: null, declare: true });
 
   group('Tutti i mostri');
   let bad = [];
