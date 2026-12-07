@@ -66,6 +66,8 @@ try {
   check('articolo iniziale', findFeature("L'Ispirazione bardica")?.id, 'bardic-inspiration');
   check('accenti ignorati', findFeature('Recuperare energie')?.id, findFeature('recuperare ENERGIE')?.id);
   check('vuoto', findFeature(''), null);
+  check('Imposizione delle mani: bonus', findFeature('Imposizione delle mani')?.cost, 'bonus');
+  check('Senso divino: bonus', findFeature('Senso divino')?.cost, 'bonus');
   group('Oggetti e armi');
   check('pozione superiore', findItem('Pozione di guarigione superiore')?.effect, 'heal');
   check('pozione semplice != superiore', findItem('Pozione di guarigione')?.id !== findItem('Pozione di guarigione superiore')?.id, true);
