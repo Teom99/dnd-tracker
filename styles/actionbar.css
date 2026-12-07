@@ -130,3 +130,14 @@
   .ab[data-tab="spells"] .ab-group:not([data-tabid="spells"]),
   .ab[data-tab="items"] .ab-group:not([data-tabid="items"]) { display: none; }
 }
+
+/* Finestra Attacca/Cura aperta dalla barra azioni: niente velo, sopra la barra, mappa cliccabile
+   (un clic su un segnalino lo spunta come bersaglio). Si chiude con Annulla o Esc. */
+#dock-action-modal.is-docked {
+  background: none; pointer-events: none;
+  place-items: end center; padding-bottom: var(--dock-bottom, 18px);
+}
+#dock-action-modal.is-docked > .modal-frame {
+  pointer-events: auto; width: min(420px, 100%); max-height: min(60vh, 520px);
+  box-shadow: 0 10px 30px var(--c-shadow);
+}

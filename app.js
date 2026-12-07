@@ -1370,6 +1370,8 @@ function _renderAreaList() {
 document.getElementById('btn-area-cancel')?.addEventListener('click', () => {
   state.templatePlacingShape = null;
   state.templateOrigin = null;
+  state.templatePreset = null;       // anche l'incantesimo della barra che aspettava l'area
+  state.pendingAreaAction = null;
   _syncGridModeUI();
   _rerenderGridFromSnapshot();
 });
@@ -1377,6 +1379,8 @@ document.getElementById('btn-area-cancel')?.addEventListener('click', () => {
 document.getElementById('grid-template-controls')?.addEventListener('click', (e) => {
   const shapeBtn = e.target.closest('[data-shape]');
   if (shapeBtn) {
+    state.templatePreset = null;       // forma scelta a mano: misura libera, nessuna finestra dopo
+    state.pendingAreaAction = null;
     toggleTemplatePlacement(shapeBtn.dataset.shape);
     _syncGridModeUI();
     return;

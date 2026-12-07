@@ -7,7 +7,7 @@ export const TOOLS = ['move', 'area', 'traj', 'draw', 'walls'];
 // Cosa va azzerato in `state` uscendo da ciascuno strumento
 const RESET_ON_EXIT = {
   move:  [],
-  area:  ['templatePlacingShape', 'templateOrigin'],
+  area:  ['templatePlacingShape', 'templateOrigin', 'templatePreset', 'pendingAreaAction'],
   draw:  ['drawMode'],
   walls: ['gridEditMode'],
   traj:  ['trajectoryFrom'],

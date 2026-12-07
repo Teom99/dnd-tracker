@@ -685,6 +685,41 @@ export function setCursors(cursorsObj, myUid) {
 
 // ─── Render ──────────────────────────────────────────────────────────────────
 
+function _areaCells(area, cols, rows) {
+  const cells = new Set();
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      if (templateContainsCell(area, col, row)) cells.add(`${col}_${row}`);
+    }
+  }
+  return cells;
+}
+
+// Combattenti con almeno una casella del proprio footprint dentro le celle date
+function _idsInCells(cells, pos, comb) {
+  const ids = [];
+  for (const [id, p] of Object.entries(pos || {})) {
+    if (p == null || p.col == null || !comb?.[id]) continue;
+    const n = footprintOf(comb[id].size);
+    let hit = false;
+    for (let dc = 0; dc < n && !hit; dc++) {
+      for (let dr = 0; dr < n && !hit; dr++) {
+        if (cells.has(`${p.col + dc}_${p.row + dr}`)) hit = true;
+      }
+    }
+    if (hit) ids.push(id);
+  }
+  return ids;
+}
+
+// Id dei combattenti dentro un'area (stesso calcolo di #area-hit); misure della griglia come renderGrid
+export function combatantsInArea(area, gridPos, combatants, cols, rows) {
+  if (!validTemplate(area)) return [];
+  const c = Math.min(60, Math.max(1, Math.floor(num(cols, 20)) || 20));
+  const r = Math.min(60, Math.max(1, Math.floor(num(rows, 20)) || 20));
+  return _idsInCells(_areaCells(area, c, r), gridPos, combatants);
+}
+
 /**
  * Ridisegna la griglia quadrata, adattata al contenitore.
  * @param editMode boolean       — modalità modifica del master (disegno muri)
@@ -698,8 +733,9 @@ export function setCursors(cursorsObj, myUid) {
  * @param drawShape 'square' | 'round'         — forma del blocco pennello/gomma
  * @param onStrokeEnd (changes) => void        — fine di una modifica colore (pennellata, secchiello o forma); changes = [{key, before, after}], per l'undo/redo locale
  * @param drawFill 'outline' | 'filled'        — forme: solo contorno (spesso drawSize caselle) o piene
+ * @param templatePreset { meters } | null     — misura fissa dell'area (incantesimo dalla barra azioni)
  */
-export function renderGrid(container, gridPos, combatants, myCombatantId, myOwnedIds, isMaster, selectedId, currentTurnId, gridConfig, walls, editMode, onSelect, onMove, onSetWall, areas, placingShape, templateOrigin, onSetTemplateOrigin, onCommitTemplate, paint, drawMode, drawColor, onSetPaint, onCursorMove, drawTool, onPaintCells, drawSize, drawShape, onStrokeEnd, drawFill, trajectories, trajectoryFrom, trajTool, onTrajectoryPick) {
+export function renderGrid(container, gridPos, combatants, myCombatantId, myOwnedIds, isMaster, selectedId, currentTurnId, gridConfig, walls, editMode, onSelect, onMove, onSetWall, areas, placingShape, templateOrigin, onSetTemplateOrigin, onCommitTemplate, paint, drawMode, drawColor, onSetPaint, onCursorMove, drawTool, onPaintCells, drawSize, drawShape, onStrokeEnd, drawFill, trajectories, trajectoryFrom, trajTool, onTrajectoryPick, templatePreset) {
   const pos   = gridPos    || {};
   const comb  = combatants || {};
   const wall  = walls      || {};
@@ -710,32 +746,20 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   // L'area viene da Firebase (scrivibile da chiunque): forma o misure sballate non si disegnano
   // `areas` viene da `listAreas` (già validate): si ricontrolla comunque, chiunque può scrivere su Firebase
   areas = (areas || []).filter(i => i && validTemplate(i.area));
+  // Misura fissa (incantesimo dalla barra): cerchio = un clic sul centro; cono e linea mirano col secondo clic
+  const presetM = placingShape && Number.isFinite(templatePreset?.meters) && templatePreset.meters > 0 ? templatePreset.meters : null;
+  const presetCircle = presetM != null && placingShape === 'circle';
 
   // Celle coperte da tutte le aree (unione) + combattenti coinvolti da ciascuna (per evidenziazione ed elenco)
   const templateCells = new Set();
   const templateHitIds = new Set();
   const areaHits = [];   // una per area: nomi dei combattenti colpiti
-  const posEntries = Object.entries(pos).filter(([id, p]) => p != null && p.col != null && comb[id]);
   for (const { key, area } of areas) {
-    const cells = new Set();
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        if (templateContainsCell(area, col, row)) cells.add(`${col}_${row}`);
-      }
-    }
+    const cells = _areaCells(area, cols, rows);
     cells.forEach(k => templateCells.add(k));
-    const names = [];
-    for (const [id, p] of posEntries) {
-      const n = footprintOf(comb[id].size);
-      let hit = false;
-      for (let dc = 0; dc < n && !hit; dc++) {
-        for (let dr = 0; dr < n && !hit; dr++) {
-          if (cells.has(`${p.col + dc}_${p.row + dr}`)) hit = true;
-        }
-      }
-      if (hit) { names.push(comb[id].name || '?'); templateHitIds.add(id); }
-    }
-    areaHits.push({ key, area, names });
+    const ids = _idsInCells(cells, pos, comb);
+    ids.forEach(id => templateHitIds.add(id));
+    areaHits.push({ key, area, names: ids.map(id => comb[id].name || '?') });
   }
 
   // Mappa cella → id del token che la occupa (considerando il footprint)
@@ -987,6 +1011,8 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
       hintEl.textContent = drawColor
         ? 'Trascina sulla mappa per colorare'
         : 'Trascina per cancellare il colore (gomma attiva)';
+    } else if (presetCircle) {
+      hintEl.textContent = `${TEMPLATE_LABEL[placingShape]} di ${fmtM(presetM)}: tocca il centro`;
     } else if (placingShape && !templateOrigin) {
       hintEl.textContent = `${TEMPLATE_LABEL[placingShape]}: tocca la cella di origine`;
     } else if (placingShape && templateOrigin) {
@@ -1064,9 +1090,11 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   let templateGhost = null;
   const removeTemplateGhost = () => { templateGhost?.remove(); templateGhost = null; };
   function updateTemplateGhost(c, r) {
-    if (!placingShape || !templateOrigin) { removeTemplateGhost(); return; }
-    const { distM, angleDeg } = templateGeometryTo(templateOrigin.col, templateOrigin.row, c, r);
-    const size = distM < 0.5 ? TEMPLATE_MIN_M[placingShape] : distM;
+    // Cerchio a misura fissa: l'anteprima segue il mouse già prima del clic (il clic lo piazza)
+    const origin = templateOrigin || (presetCircle ? { col: c, row: r } : null);
+    if (!placingShape || !origin) { removeTemplateGhost(); return; }
+    const { distM, angleDeg } = templateGeometryTo(origin.col, origin.row, c, r);
+    const size = presetM ?? (distM < 0.5 ? TEMPLATE_MIN_M[placingShape] : distM);
     if (!templateGhost) {
       templateGhost = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       templateGhost.setAttribute('pointer-events', 'none');
@@ -1074,7 +1102,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     }
     const { x: lx, y: ly } = cellCenterOf(c, r);
     const label = `<text x="${lx.toFixed(1)}" y="${(ly - 10).toFixed(1)}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${esc(fmtM(size))}</text>`;
-    templateGhost.innerHTML = templateShapeMarkup(placingShape, templateOrigin.col, templateOrigin.row, size, angleDeg, TEMPLATE_COLOR, 0.18, 0.9, true) + label;
+    templateGhost.innerHTML = templateShapeMarkup(placingShape, origin.col, origin.row, size, angleDeg, TEMPLATE_COLOR, 0.18, 0.9, true) + label;
   }
 
   // Anteprima area pennello/gomma: le celle del blocco N×N (quadrato o maschera
@@ -1175,11 +1203,13 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
 
     // Piazzamento template: primo tocco fissa l'origine, il secondo conferma
     if (placingShape) {
-      if (!templateOrigin) {
+      if (presetCircle) {
+        onCommitTemplate(placingShape, col, row, presetM, 0);
+      } else if (!templateOrigin) {
         onSetTemplateOrigin(col, row);
       } else {
         const { distM, angleDeg } = templateGeometryTo(templateOrigin.col, templateOrigin.row, col, row);
-        const size = distM < 0.5 ? TEMPLATE_MIN_M[placingShape] : distM;
+        const size = presetM ?? (distM < 0.5 ? TEMPLATE_MIN_M[placingShape] : distM);
         onCommitTemplate(placingShape, templateOrigin.col, templateOrigin.row, size, angleDeg);
       }
       return;

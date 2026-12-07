@@ -4,6 +4,7 @@ import {
 import { resizeToBase64 } from '../utils/imageUtils.js';
 import { buildImportUpdate } from '../logic/sheetImport.js';
 import { applySlotUse } from '../logic/actionLink.js';
+import { applyItemUse, applyStatUse } from '../logic/actionBar.js';
 
 export class CharacterSheet {
   constructor(db, uid, charId) {
@@ -62,6 +63,18 @@ export class CharacterSheet {
     return result.committed;
   }
 
+  // Quantità di un oggetto: delta −1 lo usa, +1 lo restituisce. false = voce assente o già a 0
+  async useItem(id, delta) {
+    const r = await runTransaction(this._ref(`inventory/${id}`), (cur) => applyItemUse(cur, delta), { applyLocally: false });
+    return r.committed;
+  }
+
+  // Usi di una capacità in classStats, per etichetta: delta −1 ne spende uno, +1 lo restituisce
+  async useStat(label, delta) {
+    const r = await runTransaction(this._ref('classStats'), (cur) => applyStatUse(cur, label, delta), { applyLocally: false });
+    return r.committed;
+  }
+
   async setSpellSlotsMax(level, max) {
     await runTransaction(this._ref(`spellSlots/${level}`), (current) => {
       const node    = current ?? {};
@@ -109,7 +122,8 @@ export class CharacterSheet {
   }
 
   async updateInventoryItem(id, data) {
-    await set(this._ref(`inventory/${id}`), {
+    // update dei soli campi del modulo: `bar` (icona/costo della barra azioni) resta
+    await update(this._ref(`inventory/${id}`), {
       name: data.name.trim(),
       quantity: parseInt(data.quantity) || 1,
       notes: (data.notes || '').trim()
@@ -141,7 +155,7 @@ export class CharacterSheet {
   }
 
   async updateClassFeature(id, name, description) {
-    await set(this._ref(`classFeatures/${id}`), { name: name.trim(), description: (description ?? '').trim() });
+    await update(this._ref(`classFeatures/${id}`), { name: name.trim(), description: (description ?? '').trim() });
   }
 
   async removeClassFeature(id) {

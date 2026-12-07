@@ -4,7 +4,7 @@ import * as ActionPicker from '../ui/ActionPicker.js';
 import { CharacterSheet } from '../data/CharacterSheet.js';
 import { state }          from '../utils/state.js';
 import { resizeToBase64 } from '../utils/imageUtils.js';
-import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn } from './core.js';
+import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn, spendResources } from './core.js';
 import { askConfirm } from '../ui/dialogs.js';
 import * as SpellBookUI from '../ui/SpellBookUI.js';
 import { preloadSpellData } from '../utils/spellData.js';
@@ -348,19 +348,12 @@ function _makeCallbacks() {
     onOpenConditions:   (id)                              => openConditionModal(id, state.snapshot.combatants?.[id]?.conditions),
     onSetAction:        (id, text)                        => state.combatantManager.setAction(id, text),
     // Un'applicazione = uno o più bersagli con la stessa quantità; diventa l'ultima azione annullabile.
-    onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null } = {}) => {
+    onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null, spent = null, itemId = null, statLabel = null } = {}) => {
       const actor  = state.snapshot.combatants?.[sourceId]?.name ?? 'Qualcuno';
       let using    = actionText || state.snapshot.combatants?.[sourceId]?.currentAction || null;
-      // Incantesimo collegato alla scheda: lo slot si consuma qui, alla conferma (transazione relativa)
-      let slot = null;
-      if (slotLevel && state.sheet) {
-        try {
-          if (await state.sheet.useSpellSlot(slotLevel, +1)) {
-            slot = { level: slotLevel, charId: state.myCurrentCharId };
-            using = `${using ?? 'Incantesimo'} (slot ${ROMAN[slotLevel - 1]})`;
-          }
-        } catch (err) { UI.showError('Slot non scalato: ' + (err?.message ?? err), 'error-message-combat'); }
-      }
+      // Slot, quantità dell'oggetto, uso della capacità e segnalino si consumano qui, alla conferma
+      const used = await spendResources(sourceId, { slotLevel, itemId, itemName: actionText, statLabel, spent });
+      if (used.slot) using = `${using ?? 'Incantesimo'} (slot ${ROMAN[slotLevel - 1]})`;
       const amount = Math.abs(delta);
       const entries = [];
       for (const targetId of targetIds) {
@@ -377,7 +370,7 @@ function _makeCallbacks() {
         });
       }
       const me = state.session.isMaster ? 'Il master' : (state.snapshot.combatants?.[state.myCombatantId]?.name ?? actor);
-      rememberHpAction({ delta, actorName: me, entries, slot });
+      rememberHpAction({ delta, actorName: me, entries, ...used });
     },
     onToggleHealthHint: (id, current)                     => state.combatantManager.setHealthHint(id, !current),
     onToggleShowAC:     (id, current)                     => state.combatantManager.setShowAC(id, !current),

@@ -8,6 +8,7 @@ import { esc }     from '../views/core.js';
 import { icon }    from '../ui/icons.js';
 import { attr }    from '../utils/sanitize.js';
 import * as CombatChrome from '../ui/CombatChrome.js';
+import * as UI from '../ui/UI.js';
 import { readDensity } from './combatChrome.js';
 
 // ─── Undo/redo del disegno sulla mappa (locale a questo client, non condiviso
@@ -84,6 +85,8 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
   };
 
   const selectToken = (id) => {
+    // Finestra Attacca/Cura aperta dalla barra: il segnalino diventa (o smette di essere) un bersaglio
+    if (id && UI.isDockActionOpen()) { UI.toggleDockTarget(id); return; }
     state.selectedGridTokenId = id;
     reRender();
   };
@@ -100,6 +103,7 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
     currentTurnId,
     isMaster,
     (id) => {
+      if (id && UI.isDockActionOpen()) { UI.toggleDockTarget(id); return; }
       // Comportamento di sempre (master: soggetto del dock; giocatore: selezione/movimento)...
       if (isMaster) document.dispatchEvent(new CustomEvent('dnd:dock-select', { detail: { id } }));
       else selectToken(id);
@@ -139,6 +143,16 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
     (shape, originCol, originRow, size, angleDeg) => {
       const mine = { shape, originCol, originRow, size, angleDeg };
       state.session.addArea(state.myUid, mine, areasToDrop(listAreas(state.snapshot), state.myUid));
+      // Area di un incantesimo della barra: si esce dal piazzamento e si apre Attacca con chi è dentro
+      const pending = state.pendingAreaAction;
+      if (pending) {
+        state.pendingAreaAction = null;
+        state.templatePreset = null;
+        state.templatePlacingShape = null;
+        const cfg = state.snapshot?.gridConfig;
+        const targets = GridUI.combatantsInArea(mine, state.snapshot?.grid, state.snapshot?.combatants, cfg?.cols, cfg?.rows);
+        document.dispatchEvent(new CustomEvent('dnd:area-placed', { detail: { item: pending, targets } }));
+      }
       // La forma resta selezionata: si può piazzare subito un'altra area (Annulla o un'altra forma per cambiare)
       state.templateOrigin       = null;
       reRender();
@@ -195,7 +209,8 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
       state.trajectoryFrom = null;
       reRender();
       document.dispatchEvent(new CustomEvent('dnd:grid-mode-changed'));
-    }
+    },
+    state.templatePreset
   );
   renderTokenBar(gridPos, combatants);
   updateTokenSizeControl(combatants);

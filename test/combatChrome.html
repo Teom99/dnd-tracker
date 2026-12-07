@@ -50,7 +50,7 @@ group('toolTransition');
 check('muovi → disegna', toolTransition('move', 'draw'), { tool: 'draw', reset: [] });
 check('riclic sullo strumento attivo → torna a muovi e annulla il disegno', toolTransition('draw', 'draw'), { tool: 'move', reset: ['drawMode'] });
 check('riclic su muovi resta muovi', toolTransition('move', 'move'), { tool: 'move', reset: [] });
-check('da area: annulla forma e origine', toolTransition('area', 'traj'), { tool: 'traj', reset: ['templatePlacingShape', 'templateOrigin'] });
+check('da area: annulla forma, origine, misura fissa e azione in attesa', toolTransition('area', 'traj'), { tool: 'traj', reset: ['templatePlacingShape', 'templateOrigin', 'templatePreset', 'pendingAreaAction'] });
 check('da traiettoria: annulla il primo punto', toolTransition('traj', 'move'), { tool: 'move', reset: ['trajectoryFrom'] });
 check('da muri: esce dalla modifica griglia', toolTransition('walls', 'draw'), { tool: 'draw', reset: ['gridEditMode'] });
 

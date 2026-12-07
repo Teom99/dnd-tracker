@@ -1191,15 +1191,37 @@ export function renderMasterDock(combatant) {
 let _dockActionMode = 'damage';
 let _dockActionMyId = null;
 let _dockActionCb   = null;
+let _dockActionPreset = null;
 const _dockActionSel = new Set();
 
-export function openDockActionModal(mode, myId, combatants, callbacks) {
+export function isDockActionOpen() {
+  return !!document.getElementById('dock-action-modal') && !document.getElementById('dock-action-modal').classList.contains('hidden');
+}
+
+// Clic su un segnalino della mappa o una riga dell'iniziativa a finestra aperta: spunta/toglie il bersaglio
+export function toggleDockTarget(id) {
+  const c = [...document.querySelectorAll('#dock-action-targets .target-chip')].find(x => x.dataset.targetId === id);
+  if (!c) return;   // non bersagliabile (es. creatura a 0 PF)
+  if (_dockActionSel.has(id)) _dockActionSel.delete(id); else _dockActionSel.add(id);
+  c.classList.toggle('selected', _dockActionSel.has(id));
+}
+
+function _closeDockAction() {
+  ActionPicker.close();
+  document.getElementById('dock-action-modal')?.classList.add('hidden');
+  _dockActionPreset = null;
+}
+
+// preset (barra azioni): { text, targets, slotLevel, spent, itemId, statLabel, docked }. Con `docked` la
+// finestra sta sopra la barra senza velo: la mappa resta cliccabile (clic su un segnalino = bersaglio).
+export function openDockActionModal(mode, myId, combatants, callbacks, preset = null) {
   const modal = document.getElementById('dock-action-modal');
   if (!modal) return;
 
   _dockActionMode = mode;
   _dockActionMyId = myId;
   _dockActionCb   = callbacks;
+  _dockActionPreset = preset;
   _dockActionSel.clear();
 
   const isDmg      = mode === 'damage';
@@ -1217,7 +1239,9 @@ export function openDockActionModal(mode, myId, combatants, callbacks) {
     chips.push(chip(x.id, `${dot(x)}${escapeHtml(x.name)}`));
   });
   document.getElementById('dock-action-targets').innerHTML = chips.join('');
-  document.getElementById('dock-action-text').value   = me?.currentAction || '';
+  for (const t of preset?.targets ?? []) toggleDockTarget(t);
+  document.getElementById('dock-action-text').value   = preset ? (preset.text ?? '') : (me?.currentAction || '');
+  if (preset?.slotLevel) _slotPick.set('dock', preset.slotLevel);
   document.getElementById('dock-action-amount').value = '';
   const dockInput = document.getElementById('dock-action-text');
   const dockBox   = document.getElementById('dock-action-detail');
@@ -1243,20 +1267,30 @@ export function openDockActionModal(mode, myId, combatants, callbacks) {
       if (_dockActionSel.has(tid)) _dockActionSel.delete(tid); else _dockActionSel.add(tid);
       c.classList.toggle('selected');
     });
-    document.getElementById('btn-dock-action-cancel').addEventListener('click', () => { ActionPicker.close(); modal.classList.add('hidden'); });
-    modal.addEventListener('click', (e) => { if (e.target === modal) { ActionPicker.close(); modal.classList.add('hidden'); } });
+    document.getElementById('btn-dock-action-cancel').addEventListener('click', _closeDockAction);
+    modal.addEventListener('click', (e) => { if (e.target === modal) _closeDockAction(); });
+    // Esc chiude (anche dal campo: il selettore dell'azione, se aperto, si prende Esc prima e si ferma lì)
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isDockActionOpen()) _closeDockAction(); });
     confirmBtn.addEventListener('click', () => {
       const amt        = parseInt(document.getElementById('dock-action-amount').value);
       const actionText = document.getElementById('dock-action-text').value.trim() || null;
       if (_dockActionSel.size === 0) { _flashError(confirmBtn, 'Scegli un bersaglio'); return; }
       if (!amt || amt <= 0)          { _flashError(confirmBtn, 'Inserisci una quantità'); return; }
       const delta = _dockActionMode === 'damage' ? -amt : amt;
-      _dockActionCb?.onApplyToTargets(_dockActionMyId, [..._dockActionSel], delta, actionText, { slotLevel: selectedSlotLevel(actionText, 'dock', _dockActionMyId) });
-      ActionPicker.close();
-      modal.classList.add('hidden');
+      const p = _dockActionPreset || {};
+      _dockActionCb?.onApplyToTargets(_dockActionMyId, [..._dockActionSel], delta, actionText, {
+        slotLevel: selectedSlotLevel(actionText, 'dock', _dockActionMyId),
+        spent: p.spent ?? null, itemId: p.itemId ?? null, statLabel: p.statLabel ?? null,
+      });
+      _closeDockAction();
     });
   }
 
+  modal.classList.toggle('is-docked', !!preset?.docked);
+  modal.setAttribute('aria-modal', preset?.docked ? 'false' : 'true');
+  const bar = document.getElementById('action-bar');
+  const barTop = preset?.docked && bar?.offsetParent ? bar.getBoundingClientRect().top : null;
+  modal.style.setProperty('--dock-bottom', barTop != null ? `${Math.max(0, window.innerHeight - barTop + 8)}px` : '');
   modal.classList.remove('hidden');
   setTimeout(() => document.getElementById('dock-action-amount')?.focus(), 50);
 }

@@ -12,16 +12,18 @@ export const SPELL_KIND_EXCEPTIONS = {
   // niente tiro per colpire né danni diretti (la regola vede "attack roll" nel testo) o evocazioni di muri/creature
   ...Object.fromEntries(
     'bless bane protection-from-evil-and-good sanctuary blur invisibility magic-weapon mirror-image mislead gaseous-form dream geas freedom-of-movement foresight dispel-evil-and-good contact-other-plane wind-wall guardian-of-faith conjure-animals conjure-woodland-beings faithful-hound fire-shield flame-blade flaming-sphere hex hunters-mark ensnaring-strike searing-smite shining-smite wall-of-fire wall-of-stone wall-of-ice wall-of-thorns blade-barrier prismatic-wall arcane-sword heat-metal bestow-curse irresistible-dance befuddlement wish'.split(' ').map(k => [`srd-2024_${k}`, 'utility'])),
+  'srd-2024_heal': 'heal',
   // danni a un bersaglio che la regola scambia per cure ("regain Hit Points") o non vede (colpo automatico)
   ...Object.fromEntries(
-    'chill-touch vampiric-touch magic-missile'.split(' ').map(k => [`srd-2024_${k}`, 'attack'])),
+    'chill-touch vampiric-touch magic-missile power-word-kill'.split(' ').map(k => [`srd-2024_${k}`, 'attack'])),
 };
+
+const heals = (r) => { const d = String(r?.en?.desc || ''); return /regain/i.test(d) && /hit points/i.test(d); };
 
 export function spellKind(r) {
   if (SPELL_KIND_EXCEPTIONS[r?.key]) return SPELL_KIND_EXCEPTIONS[r.key];
   if (r?.area) return 'area';
-  const d = String(r?.en?.desc || '');
-  if (/regain/i.test(d) && /hit points/i.test(d)) return 'heal';
+  if (heals(r)) return 'heal';
   if (r?.attack || (r?.save && r?.damageTypes?.length)) return 'attack';
   return 'utility';
 }
@@ -51,7 +53,11 @@ function spellItem(o, ctx, slots) {
   let detail = '';
   if (r?.area) {
     const a = areaOf(r);
-    if (a) { act.area = a; detail = a.tool === 'circle' && r.area.shape === 'cube' ? '(cubo: area approssimata)' : `${a.meters} m`; }
+    if (a) {
+      act.area = a;
+      if (heals(r)) act.heal = true;   // area che cura (Cura ferite di massa): poi finestra Cura
+      detail = a.tool === 'circle' && r.area.shape === 'cube' ? '(cubo: area approssimata)' : `${a.meters} m`;
+    }
   }
   if (MOVE_AFTER.has(key)) act.moveAfter = true;
   let off = false, offReason = null;
@@ -137,4 +143,47 @@ export function buildBar(sheet, ctx = {}) {
     }];
   }));
   return groups;
+}
+
+// Clic su un riquadro (pura): quale finestra si apre e con che cosa. Niente si consuma qui:
+// `spent`, `slotLevel`, `itemId`, `statLabel` si spendono solo alla conferma.
+const OPEN = { target: 'damage', heal: 'heal', area: 'area', cast: 'confirm', base: 'declare' };
+export function activatePlan(item, myId = null) {
+  const a = item?.act || {};
+  const preset = {
+    text: a.name ?? item?.name ?? '',
+    spent: item?.cost ? { cost: item.cost, ...(a.attack ? { attack: true } : {}) } : null,
+    docked: true,
+  };
+  if (item?.kind === 'spell' && item.level > 0) preset.slotLevel = item.off ? null : (a.slotLevel ?? null);
+  if (a.area) preset.area = a.area;
+  if (a.heal) preset.heal = true;
+  if (a.moveAfter) preset.moveAfter = true;
+  // Pozioni e capacità che curano (Recuperare energie): su sé stessi, già spuntato
+  if (a.type === 'heal' && item.kind !== 'spell' && myId) preset.targets = [myId];
+  if (item?.kind === 'item') preset.itemId = item.key.slice('item:'.length);
+  if (a.statLabel) preset.statLabel = a.statLabel;
+  return { open: OPEN[a.type] || 'confirm', preset };
+}
+
+// Transazione relativa sulla quantità di un oggetto dell'inventario. Voce assente o quantità che
+// scenderebbe sotto 0 → annulla (undefined): niente si consuma.
+export function applyItemUse(cur, delta) {
+  if (!cur || typeof cur !== 'object') return undefined;
+  const n = (Number(cur.quantity ?? 1) || 0) + delta;
+  return n < 0 ? undefined : { ...cur, quantity: n };
+}
+
+// Transazione relativa su classStats: cerca l'etichetta (senza maiuscole/accenti) e cambia il primo
+// numero del valore ("2 / 4" → "1 / 4"). Etichetta assente, valore senza numero o sotto 0 → annulla.
+export function applyStatUse(stats, label, delta) {
+  if (!stats || typeof stats !== 'object') return undefined;
+  const want = foldText(label);
+  const id = Object.keys(stats).find(k => stats[k] && typeof stats[k] === 'object' && foldText(stats[k].label) === want);
+  const v = id ? String(stats[id].value ?? '') : '';
+  const m = v.match(/-?\d+/);
+  if (!m) return undefined;
+  const n = parseInt(m[0], 10) + delta;
+  if (n < 0) return undefined;
+  return { ...stats, [id]: { ...stats[id], value: v.slice(0, m.index) + n + v.slice(m.index + m[0].length) } };
 }
