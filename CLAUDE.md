@@ -85,6 +85,8 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `styles/bestiary.css` | Bestiario: finestra a libro aperto (riusa `.sb-*` di spellbook.css) e scheda `.mb` |
 | `data/monsters-2024.json` | 331 mostri SRD 2024 da open5e (solo inglese, sola lettura nel repo) |
 | `scripts/build-monsters.py` | Rigenera il JSON dei mostri (rete, solo standard library) |
+| `src/logic/plotGraph.js` | Trame (grafo della trama, solo master), logica pura: `NODE_KINDS`, `KIND_LABELS`, `LIMITS`, `sanitizeGraph`/`sanitizeIndex`, `pathStates`, `advancePath`/`retreatPath`, `removeNodeUpdates`, `canAddEdge`, `nodeSummary`, `newNodePosition` — test in `test/plotGraph.html` |
+| `src/data/PlotGraphStore.js` | Trame su Firebase (`plotGraphs/{uid}`): `listIndex`/`listenIndex`, `create`/`rename`/`remove`, `listen`, `addNode`/`updateNode`/`moveNode`/`deleteNode`, `addEdge`/`updateEdge`/`deleteEdge`, `advance`/`retreat` (transazioni su `path`, `applyLocally: false`), `isPermissionError` |
 | `src/logic/bestiary.js` | Logica pura del bestiario: filtri/GS/tipi, `feetToMeters`, `rollInitiative`, `numberedNames`, `buildCreatureEntries`, `legacyMonsterKey`, `sanitizeMonster` — test in `test/bestiary.html` |
 | `src/utils/monsterData.js` | Cache condivisa di `data/monsters-2024.json`: `loadMonsterData`, `monsterByKey`, `monsterKeys`, `allMonsters`; emette `dnd:monsters-loaded` |
 | `src/ui/MonsterSheet.js` | `renderStatBlock(m, {compact, showName})`: scheda del mostro (testi sempre in escape) |
@@ -150,6 +152,13 @@ characters/{uid}/{charId}/
   spellFavorites/{key}: true               (preferiti del libro incantesimi; null = rimosso)
   classFeatures/{id}/bar, inventory/{id}/bar   {cost: action|bonus|reaction|null, icon, statLabel}  (opzionale: porta la voce nella barra azioni; sempre da `validBar` in lettura)
 
+plotGraphs/{uid}/                          (trame del master: private, FUORI da sessions/)
+  index/{graphId}: {title, updatedAt, nodeCount}
+  graphs/{graphId}/  title, updatedAt, path {visited[nodeId…], current},
+    nodes/{id}/  x, y, kind (start|place|encounter|choice|end|other), title, notes, creatures/{id}{monsterKey,name,count}, people/{id}{name,note,charId?}, items/{id}{name,note}
+    edges/{id}/  from, to, label
+  (limiti 50 trame, 200 nodi, 400 rami; sempre da `sanitizeGraph` in lettura)
+
 userSessions/{uid}/{code}/
   combatantId, characterName, role, charId, lastSeen
   notes                                    (diario personale della sessione, `NotesPop.js`; per questo `saveUserSession` usa `update`, non `set`)
@@ -178,12 +187,17 @@ Regola: **qualunque dato scritto ad alta frequenza, o non di gioco, va fuori da 
     "characters": {
       "$uid": { ".read": "$uid === auth.uid", ".write": "$uid === auth.uid" }
     },
+    "plotGraphs": {
+      "$uid": { ".read": "$uid === auth.uid", ".write": "$uid === auth.uid" }
+    },
     "userSessions": {
       "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
     }
   }
 }
 ```
+Nota: la regola `plotGraphs` (Trame) è **da aggiungere a mano in Console**; senza, l'app mostra "Manca la regola di Firebase per le Trame".
+
 Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write` di `sessions` vanno sotto `$code`, non sul nodo `sessions`: i permessi Firebase **discendono a cascata e non si possono revocare più in basso**, quindi metterli in alto permetterebbe a qualunque utente autenticato di scrivere su `/sessions` e cancellare tutte le sessioni in un colpo. Nessun punto del codice accede a `/sessions` senza un codice.
 
 ---
