@@ -98,6 +98,9 @@ img.lib-avatar { object-fit: cover; }
 .lib-join { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; padding-top: 8px; border-top: 1px dashed var(--c-rule); }
 .lib-join .input { flex: 1; min-width: 0; text-transform: uppercase; }
 .lib-new { display: flex; gap: 10px; flex-wrap: wrap; }
+/* Trame: stesse carte della libreria, col segno della penna al posto del ritratto */
+.plot-mark { border-color: var(--c-gold); color: var(--c-heading); }
+.plot-anon { margin: 0; display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--c-mute); }
 .lib-empty { padding: 18px; text-align: center; color: var(--c-mute); border: 1px dashed var(--c-rule); border-radius: var(--r); display: flex; flex-direction: column; gap: 10px; align-items: center; }
 
 .home-foot {

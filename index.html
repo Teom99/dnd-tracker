@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="styles/spellbook.css">
   <link rel="stylesheet" href="styles/bestiary.css">
   <link rel="stylesheet" href="styles/actionbar.css">
+  <link rel="stylesheet" href="styles/plotgraph.css">
   <script>
     // Tema prima del primo paint (niente lampo chiaro in tema notte).
     // Duplicato minimo di resolveTheme in src/utils/theme.js: tenere allineati.
@@ -200,6 +201,16 @@
         </div>
       </section>
 
+      <section id="plot-library-section" class="home-block hidden">
+        <h2 class="rule-head">Le tue trame</h2>
+        <p id="plot-anon-note" class="plot-anon hidden">Sei ospite: le trame restano legate a questo browser e si perdono cancellandone i dati. Collegalo a un account Google nuovo per non perderle.
+          <button type="button" class="btn btn--sm" data-action="plot-upgrade">Collega un account Google</button></p>
+        <div id="plot-library-list" class="lib-grid"></div>
+        <div class="lib-new">
+          <button id="btn-new-plot" class="btn" data-icon="plus"><span class="lbl">Nuova trama</span></button>
+        </div>
+      </section>
+
       <footer class="home-foot">
         <span>Le schede sono sincronizzate in tempo reale su tutti i dispositivi.</span>
         <span>Icone: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (CC BY 3.0) · Incantesimi: <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener">SRD 5.2.1</a> di Wizards of the Coast (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY-4.0</a>, testi riformattati) — autori in CREDITS.md</span>
@@ -256,6 +267,7 @@
             <div class="menu-group">Incontro e mappa (master)</div>
             <button id="btn-open-add-creature" type="button" class="btn btn--ghost menu-item" data-icon="monster"><span class="lbl">Aggiungi creatura</span></button>
             <button id="btn-open-bestiary" type="button" class="btn btn--ghost menu-item" data-icon="dragon"><span class="lbl">Bestiario</span></button>
+            <button id="btn-open-plots" type="button" class="btn btn--ghost menu-item" data-icon="quill"><span class="lbl">Trame</span></button>
             <label class="menu-item menu-select">
               <span class="lbl">Progressione</span>
               <select id="select-progression-mode-live" class="select">
@@ -948,5 +960,7 @@
   <input type="file" id="avatar-file-input" accept="image/*" style="display:none">
   <!-- Riquadro descrittivo della barra azioni: uno solo, riempito via textContent -->
   <div id="ab-tip" class="ab-tip" role="tooltip" hidden></div>
+<!-- Editor delle Trame (solo master): il guscio lo costruisce PlotGraphUI.open, mai ricreato -->
+<div id="plot-editor" class="plot-editor" hidden></div>
 </body>
 </html>

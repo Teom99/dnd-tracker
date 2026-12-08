@@ -9,6 +9,7 @@ import * as NotesPop     from '../ui/NotesPop.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
 import * as SpellBookUI  from '../ui/SpellBookUI.js';
 import * as BestiaryUI   from '../ui/BestiaryUI.js';
+import * as PlotGraphUI  from '../ui/PlotGraphUI.js';
 import * as ActionBarUI  from '../ui/ActionBarUI.js';
 import { state }         from '../utils/state.js';
 import { conditionLogMessage } from '../logic/conditionLog.js';
@@ -40,6 +41,7 @@ export function exitToHome(errorMessage) {
   UI.closeDockAction();   // la finestra docked non ha velo: resterebbe sopra la home e "aperta" nella sessione dopo
   SpellBookUI.close({ force: true });
   BestiaryUI.close();
+  PlotGraphUI.close();   // stacca anche il listener del grafo
   document.dispatchEvent(new CustomEvent('dnd:reset-draw-history'));   // la pila undo vive in logic/grid.js (niente import circolare)
   state.gridEditMode = false;
   state.drawMode     = false;

@@ -25,7 +25,7 @@ function _applyDetailStyle() {
     : '';
 }
 
-const DEFAULT_UI = () => ({ tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheet: 'closed', diceOpen: false, spellbookOpen: false, bestiaryOpen: false, notesOpen: false, monsterKey: null, barTab: 'all', barLive: false });
+const DEFAULT_UI = () => ({ tool: 'move', menuOpen: false, drawer: null, detailId: null, spellsOpen: false, moreOpen: false, initSheet: 'closed', diceOpen: false, spellbookOpen: false, bestiaryOpen: false, notesOpen: false, monsterKey: null, barTab: 'all', barLive: false, plotOpen: false });
 
 // <el data-icon="nome" [data-icon-size="24"]> → SVG inserito in testa al contenuto
 export function hydrateIcons(root = document) {
@@ -70,6 +70,9 @@ export function apply() {
   v.dataset.notes = ui.notesOpen ? 'open' : '';
   v.dataset.dice = ui.diceOpen ? 'open' : '';
   v.dataset.initSheet = ui.initSheet;
+  // Trame a schermo intero sopra la mappa: niente focus, puntatore o tastiera arrivano sotto
+  v.dataset.plot = ui.plotOpen ? 'open' : '';
+  v.inert = !!ui.plotOpen;
   const handle = document.getElementById('turn-pill');
   if (handle) {
     const open = ui.initSheet !== 'closed';
@@ -167,7 +170,7 @@ export function init() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (state.ui.spellbookOpen || state.ui.bestiaryOpen) return;   // Esc lo gestisce il libro degli incantesimi o il bestiario
+    if (state.ui.spellbookOpen || state.ui.bestiaryOpen || state.ui.plotOpen) return;   // Esc lo gestisce il libro, il bestiario o l'editor delle Trame
     // Esc mentre si scrive (cronaca, campo azione, iniziativa) non deve far sparire il pannello su cui si sta lavorando
     if (e.target?.matches?.('input, textarea, select, [contenteditable]')) return;
     if (state.ui.menuOpen) set({ menuOpen: false });

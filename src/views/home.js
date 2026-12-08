@@ -8,6 +8,7 @@ import { icon }                  from '../ui/icons.js';
 import { safeImageUrl }          from '../utils/sanitize.js';
 import { splitSessions, filterLibrary, libraryMeta, lastSeenLabel } from '../logic/homeView.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
+import { loadPlotLibrary }       from './plots.js';
 
 export function updateHomeAuthUI(user) {
   const authPanel   = document.getElementById('auth-panel');
@@ -23,6 +24,7 @@ export function updateHomeAuthUI(user) {
     homeCards?.classList.add('hidden');
     userInfoBar?.classList.add('hidden');
     libSection?.classList.add('hidden');
+    loadPlotLibrary(null);
     return;
   }
 
@@ -43,6 +45,7 @@ export function updateHomeAuthUI(user) {
   state.library = new CharacterLibrary(state.db, user.uid);
   loadUserSessions(user.uid);
   loadCharacterLibrary();
+  loadPlotLibrary(user);
   populateJoinPicker();
 }
 
