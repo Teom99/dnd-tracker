@@ -115,7 +115,7 @@
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; max-width: 80%;
   text-align: center; font: italic 500 18px var(--f-body); color: var(--c-mute); pointer-events: none;
 }
-.pg-empty[hidden], .pg-panel[hidden] { display: none; }
+.pg-empty[hidden], .pg-panel[hidden], .plot-editor[data-pick] .pg-panel { display: none; }
 
 
 /* pannello del nodo: a destra della tela; su telefono foglio dal basso */
@@ -177,3 +177,4 @@
   }
 }
 @media (prefers-reduced-motion: reduce) { .pg-node, .pg-box, .pg-edge-line, .pg-handle { transition: none; } }
+.pg-panel [hidden] { display: none; }

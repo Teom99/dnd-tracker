@@ -122,9 +122,10 @@ export function selectNode(id) { _select(id); }
 export function startLink(fromId) {
   if (!_graph?.nodes[fromId]) return;
   _pick = fromId;
+  _root.dataset.pick = 'on';   // su telefono il foglio del pannello coprirebbe i nodi di arrivo
   _msg('Tocca il nodo di arrivo (Esc o un tocco sulla tela per annullare).', true);
 }
-function _endPick() { _pick = null; _msg(''); }
+function _endPick() { _pick = null; delete _root.dataset.pick; _msg(''); }
 
 export function open(graphId, { inSession = false } = {}) {
   if (_graphId) close();
@@ -151,6 +152,7 @@ export function close() {
   window.removeEventListener('resize', _applyView);
   _graphId = null; _graph = null; _store = null; _p = _drag = _link = _pinch = _pick = null; _touches.clear();
   _root.hidden = true;
+  delete _root.dataset.pick;
   _svg.innerHTML = '';
   _emitSelect(id, null);
 }
@@ -230,8 +232,22 @@ function _schedule() { if (!_raf) _raf = requestAnimationFrame(_render); }
 function _select(id) {
   if (_selected === id) return;
   _selected = id;
-  _emitSelect(_graphId, id);
+  _emitSelect(_graphId, id);   // il pannello si apre qui, in modo sincrono: la sua altezza è già nota
+  if (id) _revealAbovePanel(id);
   _render();
+}
+
+// Telefono: il pannello è un foglio dal basso; il nodo scelto va nella striscia visibile sopra
+function _revealAbovePanel(id) {
+  const n = _graph?.nodes[id], panel = _root.querySelector('.pg-panel');
+  if (!n || panel.hidden || _root.clientWidth > 760) return;
+  const w = _svg.clientWidth, strip = _svg.clientHeight - panel.offsetHeight;
+  if (strip <= 0) return;
+  const z = Math.max(_view.z, 0.8);   // dopo "Adatta" su telefono il cartiglio sarebbe illeggibile
+  const top = (n.y - _view.y) * z, left = (n.x - _view.x) * z;
+  if (z === _view.z && top >= 8 && top + NODE_H * z <= strip - 8 && left >= 0 && left + NODE_W * z <= w) return;
+  _view = { z, x: n.x + NODE_W / 2 - w / z / 2, y: n.y + NODE_H / 2 - strip / z / 2 };
+  _applyView();
 }
 function _emitSelect(graphId, nodeId) {
   document.dispatchEvent(new CustomEvent('dnd:plot-node-select', { detail: { graphId, nodeId } }));
@@ -283,7 +299,8 @@ async function _editEdge(edgeId) {
 function _onKey(e) {
   if (e.defaultPrevented || state.ui?.bestiaryOpen || document.querySelector('.sheet-dialog')) return;
   const field = e.target?.closest?.('input, textarea, select, [contenteditable]');
-  if ((e.key === 'Delete' || e.key === 'Backspace') && !field && _selected) {
+  const onCanvas = e.target === document.body || e.target === document || _svg.contains(e.target);
+  if ((e.key === 'Delete' || e.key === 'Backspace') && onCanvas && _selected) {
     e.preventDefault();
     NodePanel.confirmDelete(_graphId, _selected);
     return;
