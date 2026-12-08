@@ -103,7 +103,7 @@ async function createPlot(store) {
 
 // Menu del master in partita: elenco delle trame in un foglio → editor sopra la mappa
 export async function openPlotPicker() {
-  const store = new PlotGraphStore(state.db, state.myUid);
+  const store = new PlotGraphStore(state.db, state.session.currentUid);
   let list = null, error = null;
   try { list = await store.listIndex(); } catch (err) { error = errText(err, 'Impossibile leggere le trame.'); }
   const full = (list?.length ?? 0) >= LIMITS.graphs;

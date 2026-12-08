@@ -141,7 +141,7 @@ export function open(graphId, { inSession = false } = {}) {
   CombatChrome.set({ plotOpen: true, menuOpen: false });   // la mappa sotto diventa inert e non riceve scorciatoie
   _msg('');
   _sync();
-  _store = new PlotGraphStore(state.db, state.myUid);
+  _store = new PlotGraphStore(state.db, state.session.currentUid);
   _unsub = _store.listen(graphId, _onGraph, (err) => _msg(isPermissionError(err) ? RULE_MSG : 'Impossibile leggere la trama.', true));
   document.addEventListener('keydown', _onKey);
   window.addEventListener('resize', _applyView);
