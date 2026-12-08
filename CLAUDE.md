@@ -85,7 +85,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `styles/bestiary.css` | Bestiario: finestra a libro aperto (riusa `.sb-*` di spellbook.css) e scheda `.mb` |
 | `data/monsters-2024.json` | 331 mostri SRD 2024 da open5e (solo inglese, sola lettura nel repo) |
 | `scripts/build-monsters.py` | Rigenera il JSON dei mostri (rete, solo standard library) |
-| `src/logic/plotGraph.js` | Trame (grafo della trama, solo master), logica pura: `NODE_KINDS`, `KIND_LABELS`, `LIMITS`, `sanitizeGraph`/`sanitizeIndex`, `pathStates`, `advancePath`/`retreatPath`, `removeNodeUpdates`, `canAddEdge`, `nodeSummary`, `newNodePosition` — test in `test/plotGraph.html` |
+| `src/logic/plotGraph.js` | Trame (grafo della trama, solo master), logica pura: `NODE_KINDS`, `KIND_LABELS`, `LIMITS`, `sanitizeGraph`/`sanitizeIndex`, `pathStates`, `advancePath`/`retreatPath`, `removeNodeUpdates`, `removeFromPath`, `canAddEdge`, `nodeSummary`, `newNodePosition` — test in `test/plotGraph.html` |
 | `src/data/PlotGraphStore.js` | Trame su Firebase (`plotGraphs/{uid}`): `listIndex`/`listenIndex`, `create`/`rename`/`remove`, `listen`, `addNode`/`updateNode`/`moveNode`/`deleteNode`, `addEdge`/`updateEdge`/`deleteEdge`, `advance`/`retreat` (transazioni su `path`, `applyLocally: false`), `isPermissionError` |
 | `src/logic/bestiary.js` | Logica pura del bestiario: filtri/GS/tipi, `feetToMeters`, `rollInitiative`, `numberedNames`, `buildCreatureEntries`, `legacyMonsterKey`, `sanitizeMonster` — test in `test/bestiary.html` |
 | `src/utils/monsterData.js` | Cache condivisa di `data/monsters-2024.json`: `loadMonsterData`, `monsterByKey`, `monsterKeys`, `allMonsters`; emette `dnd:monsters-loaded` |

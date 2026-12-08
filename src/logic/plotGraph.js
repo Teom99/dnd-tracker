@@ -109,14 +109,21 @@ export function retreatPath(path) {
   return { visited: visited.slice(0, -1), current: visited[visited.length - 1] };
 }
 
+// Percorso senza il nodo tolto (undefined = niente da cambiare); toglie le occorrenze e unisce i doppioni consecutivi che ne nascono
+export function removeFromPath(path, nodeId) {
+  const old = (path && path.visited) || [];
+  const oldCur = (path && path.current) ?? null;
+  const visited = old.filter((id) => id !== nodeId).filter((id, i, a) => id !== a[i - 1]);
+  let current = oldCur;
+  if (current === nodeId) current = visited.length ? visited.pop() : null;
+  if (current === oldCur && visited.length === old.length) return undefined;
+  return { visited, current };
+}
+
+// Il percorso non c'è: lo aggiorna chi scrive con una transazione (removeFromPath)
 export function removeNodeUpdates(graph, nodeId) {
   const up = { ['nodes/' + nodeId]: null };
   for (const [id, e] of Object.entries(graph.edges)) if (e.from === nodeId || e.to === nodeId) up['edges/' + id] = null;
-  // toglie le occorrenze e unisce i doppioni consecutivi che ne nascono
-  let visited = (graph.path?.visited || []).filter((id) => id !== nodeId).filter((id, i, a) => id !== a[i - 1]);
-  let current = graph.path?.current ?? null;
-  if (current === nodeId) current = visited.length ? visited.pop() : null;
-  up.path = { visited, current };
   return up;
 }
 

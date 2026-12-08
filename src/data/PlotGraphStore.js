@@ -1,7 +1,7 @@
 import {
   ref, get, update, push, onValue, runTransaction, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
-import { sanitizeGraph, sanitizeIndex, advancePath, retreatPath, removeNodeUpdates, canAddEdge, LIMITS } from '../logic/plotGraph.js';
+import { sanitizeGraph, sanitizeIndex, advancePath, retreatPath, removeNodeUpdates, removeFromPath, canAddEdge, LIMITS } from '../logic/plotGraph.js';
 
 // Regola Firebase mancante: la Console risponde PERMISSION_DENIED
 export function isPermissionError(err) {
@@ -82,11 +82,11 @@ export class PlotGraphStore {
     return this._write(graphId, { [`nodes/${nodeId}/x`]: x, [`nodes/${nodeId}/y`]: y });
   }
 
-  // graph = trama corrente (sanitizzata): serve a pulire rami e percorso
-  deleteNode(graphId, graph, nodeId) {
-    const f = {};
-    for (const [k, v] of Object.entries(removeNodeUpdates(graph, nodeId))) f[k] = v;
-    return this._write(graphId, f, { nodeCount: Math.max(0, Object.keys(graph.nodes).length - 1) });
+  // graph = trama corrente (sanitizzata): serve a pulire i rami. Il percorso si corregge
+  // con una transazione sul valore vero, così non annulla un advance/retreat concorrente.
+  async deleteNode(graphId, graph, nodeId) {
+    await this._write(graphId, removeNodeUpdates(graph, nodeId), { nodeCount: Math.max(0, Object.keys(graph.nodes).length - 1) });
+    await this._path(graphId, (p) => removeFromPath(p, nodeId));
   }
 
   // graph = trama corrente: i controlli (doppioni, limite) stanno in canAddEdge
@@ -110,8 +110,7 @@ export class PlotGraphStore {
 
   _path(graphId, fn) {
     return runTransaction(this._ref(`graphs/${graphId}/path`), (cur) => {
-      const next = fn(cur || { visited: [], current: null }); // prima esecuzione: null
-      return next === undefined ? undefined : next;
+      return fn(cur || { visited: [], current: null }); // prima esecuzione: null
     }, { applyLocally: false });
   }
 

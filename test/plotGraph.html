@@ -22,7 +22,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { sanitizeGraph, sanitizeIndex, pathStates, advancePath, retreatPath, removeNodeUpdates, canAddEdge, nodeSummary, newNodePosition, LIMITS } from "../src/logic/plotGraph.js";
+import { sanitizeGraph, sanitizeIndex, pathStates, advancePath, retreatPath, removeNodeUpdates, removeFromPath, canAddEdge, nodeSummary, newNodePosition, LIMITS } from "../src/logic/plotGraph.js";
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
 const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
@@ -69,14 +69,17 @@ try {
   check('retreat con ripetuto', retreatPath({ visited: ['A','B','A'], current: 'C' }), { visited: ['A','B'], current: 'A' });
   check('retreat vuoto', retreatPath({ visited: [], current: 'A' }), undefined);
 
-  group('removeNodeUpdates');
-  check('nodo a metà percorso', removeNodeUpdates(mk({ visited: ['A','B'], current: 'D' }), 'B'),
-    { 'nodes/B': null, 'edges/e1': null, 'edges/e3': null, path: { visited: ['A'], current: 'D' } });
-  check('nodo current', removeNodeUpdates(mk({ visited: ['A','B'], current: 'D' }), 'D').path, { visited: ['A'], current: 'B' });
-  check('unico nodo del percorso', removeNodeUpdates(mk({ visited: [], current: 'A' }), 'A').path, { visited: [], current: null });
-  check('occorrenze ripetute', removeNodeUpdates(mk({ visited: ['A','B','A'], current: 'D' }), 'A').path, { visited: ['B'], current: 'D' });
-
-  check('doppioni consecutivi uniti', removeNodeUpdates(mk({ visited: ['A','B','A','B'], current: 'D' }), 'B').path, { visited: ['A'], current: 'D' });
+  group('removeNodeUpdates / removeFromPath');
+  check('nodo e rami', removeNodeUpdates(mk({ visited: ['A','B'], current: 'D' }), 'B'),
+    { 'nodes/B': null, 'edges/e1': null, 'edges/e3': null });
+  const rp = (path, id) => removeFromPath(path, id);
+  check('nodo a metà percorso', rp({ visited: ['A','B'], current: 'D' }, 'B'), { visited: ['A'], current: 'D' });
+  check('nodo current', rp({ visited: ['A','B'], current: 'D' }, 'D'), { visited: ['A'], current: 'B' });
+  check('unico nodo del percorso', rp({ visited: [], current: 'A' }, 'A'), { visited: [], current: null });
+  check('occorrenze ripetute', rp({ visited: ['A','B','A'], current: 'D' }, 'A'), { visited: ['B'], current: 'D' });
+  check('doppioni consecutivi uniti', rp({ visited: ['A','B','A','B'], current: 'D' }, 'B'), { visited: ['A'], current: 'D' });
+  check('nodo fuori dal percorso: invariato', rp({ visited: ['A'], current: 'D' }, 'C'), undefined);
+  check('percorso nullo: invariato', rp(null, 'C'), undefined);
 
   group('canAddEdge');
   const g = mk({ visited: [], current: null });
