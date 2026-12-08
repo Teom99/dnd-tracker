@@ -32,7 +32,7 @@ function edgePath(a, b) {
 export function renderNodes(svg, graph, states, opts = {}) {
   const { showPath = true, showLocked = true, selectedId = null, drag = null, link = null, handles = true } = opts;
   const pos = (id) => (drag && drag.id === id ? drag : graph.nodes[id]);
-  const hidden = (id) => !showLocked && states.nodes[id] === 'locked';
+  const hidden = (id) => !showLocked && showPath && states.nodes[id] === 'locked';   // senza percorso non c'è nulla di "non scoperto"
   let s = '<defs><pattern id="pg-dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle class="pg-dot-bg" cx="2" cy="2" r="1.4"/></pattern>';
   for (const k of ['', '-taken', '-next']) {
     s += `<marker id="pg-arrow${k}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path class="pg-arrow${k}" d="M0,1 L10,5 L0,9 z"/></marker>`;
@@ -135,6 +135,7 @@ export function close() {
   if (!_graphId) return;
   const id = _graphId;
   _unsub?.(); _unsub = null;
+  cancelAnimationFrame(_raf); _raf = 0;
   document.removeEventListener('keydown', _onKey);
   window.removeEventListener('resize', _applyView);
   _graphId = null; _graph = null; _store = null; _p = _drag = _link = _pinch = null; _touches.clear();
@@ -268,6 +269,8 @@ async function _editEdge(edgeId) {
 
 function _onKey(e) {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
+  // L'Esc è dell'editor: non deve arrivare alla mappa o ai menu che stanno sotto
+  e.preventDefault(); e.stopPropagation();
   if (_link || _drag) { _p = _drag = _link = null; _render(); return; }
   if (_selected) _select(null);
   else close();
@@ -318,7 +321,8 @@ function _onWheel(e) {
 }
 
 function _onDblClick(e) {
-  if (e.target.closest('.pg-node, [data-edge]')) return;
+  // Con la cattura del puntatore sull'<svg> il bersaglio del dblclick è l'svg: si guarda cosa c'è davvero sotto
+  if (document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.pg-node, [data-edge]')) return;
   const w = _toWorld(e.clientX, e.clientY);
   _addNode({ x: w.x - NODE_W / 2, y: w.y - NODE_H / 2 });
 }
