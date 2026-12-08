@@ -49,7 +49,7 @@ async function _saveNotes() {
   if (!_notesDirty || !_nid) return;
   const gid = _gid, nid = _nid, store = _store, text = q('.pn-notes').value.slice(0, LIMITS.notes);
   const g = PlotGraphUI.context();
-  if (g.graphId === gid && g.graph && !g.graph.nodes[nid]) { _notesDirty = false; return; }   // nodo eliminato
+  if (g.graphId === gid && !g.graph?.nodes?.[nid]) { _notesDirty = false; return; }   // nodo eliminato
   _notesDirty = false; _notesSaving = true;
   _status('Salvataggio…');
   try {
@@ -332,7 +332,7 @@ function _build() {
     _notesDirty = true; _status('');
     clearTimeout(_notesTimer); _notesTimer = setTimeout(_saveNotes, SAVE_DELAY);
   });
-  notes.addEventListener('blur', _saveNotes);
+  notes.addEventListener('blur', () => { _saveNotes(); if (!_notesDirty) refresh(); });   // senza modifiche, il campo mostra l'ultimo testo remoto
   const cq = q('.pn-cq');
   cq.addEventListener('input', () => {
     _renderResults();

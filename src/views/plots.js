@@ -14,11 +14,13 @@ import { esc } from './core.js';
 const errText = (err, what) => (isPermissionError(err) ? RULE_MSG : err?.message || what);
 const plotMeta = (g) => [g.nodeCount === 1 ? '1 nodo' : `${g.nodeCount} nodi`, lastSeenLabel(g.updatedAt) && `modificata ${lastSeenLabel(g.updatedAt)}`].filter(Boolean).join(' · ');
 
-let _store = null, _unsub = null, _list = [];
+let _store = null, _unsub = null, _list = [], _uid = null, _loaded = false;
 
 // Chiamata a ogni cambio di utente (anche null all'uscita): stacca il listener precedente
 export function loadPlotLibrary(user) {
-  _unsub?.(); _unsub = null; _list = [];
+  _unsub?.(); _unsub = null; _list = []; _loaded = false;
+  if (user?.uid !== _uid) PlotGraphUI.close();   // cambio di account: l'editor aperto era di un altro uid
+  _uid = user?.uid ?? null;
   const section = document.getElementById('plot-library-section');
   if (!section) return;
   if (!user) { PlotGraphUI.close(); section.classList.add('hidden'); _store = null; return; }
@@ -28,8 +30,8 @@ export function loadPlotLibrary(user) {
   _bind(section);
   _renderList(null);
   _unsub = _store.listenIndex(
-    (list) => { _list = list; _renderList(null); },
-    (err) => { _list = []; _renderList(errText(err, 'Impossibile leggere le trame.')); });
+    (list) => { _list = list; _loaded = true; _renderList(null); },
+    (err) => { _list = []; _loaded = true; _renderList(errText(err, 'Impossibile leggere le trame.')); });
 }
 
 function _renderList(error) {
@@ -42,6 +44,7 @@ function _renderList(error) {
     btn.title = full ? `Al massimo ${LIMITS.graphs} trame: eliminane una per crearne un'altra.` : '';
   }
   if (error) { list.innerHTML = `<p class="lib-empty" style="grid-column:1/-1">${esc(error)}</p>`; return; }
+  if (!_loaded) { list.innerHTML = '<p class="lib-empty" style="grid-column:1/-1">Caricamento…</p>'; return; }
   if (!_list.length) { list.innerHTML = '<p class="lib-empty" style="grid-column:1/-1">Nessuna trama. Disegna i luoghi, gli incontri e le scelte della tua campagna.</p>'; return; }
   list.innerHTML = _list.map((g) => {
     const t = esc(g.title || 'Senza titolo');

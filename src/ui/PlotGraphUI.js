@@ -111,7 +111,7 @@ let _view = { x: 0, y: 0, z: 1 }, _fitted = false;
 let _p = null, _drag = null, _link = null, _pinch = null;
 let _pick = null;   // "Collega a…": nodo di partenza in attesa del tocco sul nodo di arrivo
 const _touches = new Map();
-let _raf = 0, _msgTimer = 0;
+let _raf = 0, _msgTimer = 0, _opener = null;
 
 export function isOpen() { return !!_graphId; }
 // Per il pannello del nodo (Task 4): stato corrente in sola lettura
@@ -134,6 +134,10 @@ export function open(graphId, { inSession = false } = {}) {
   _inSession = !!inSession;
   _graph = null; _selected = null; _fitted = false;
   _root.hidden = false;
+  _root.setAttribute('aria-label', 'Trama');
+  _opener = document.activeElement;
+  if (!_inSession) document.getElementById('view-home')?.setAttribute('inert', '');
+  _root.querySelector('.pg-close').focus();
   CombatChrome.set({ plotOpen: true, menuOpen: false });   // la mappa sotto diventa inert e non riceve scorciatoie
   _msg('');
   _sync();
@@ -153,6 +157,9 @@ export function close() {
   window.removeEventListener('resize', _applyView);
   _graphId = null; _graph = null; _store = null; _p = _drag = _link = _pinch = _pick = null; _touches.clear();
   _root.hidden = true;
+  document.getElementById('view-home')?.removeAttribute('inert');
+  if (_opener?.isConnected) _opener.focus();
+  _opener = null;
   CombatChrome.set({ plotOpen: false });
   delete _root.dataset.pick;
   _svg.innerHTML = '';
@@ -162,6 +169,7 @@ export function close() {
 function _build() {
   if (_root) return;
   _root = document.getElementById('plot-editor');
+  _root.setAttribute('role', 'dialog'); _root.setAttribute('aria-modal', 'true');
   _root.innerHTML = shellMarkup();
   _svg = _root.querySelector('.pg-svg');
   const q = (c) => _root.querySelector(c);
@@ -199,7 +207,7 @@ function _build() {
 
 function _onGraph(graph) {
   if (!_graphId) return;
-  if (!graph) { _graph = null; _svg.innerHTML = ''; _select(null); _msg('Questa trama non esiste più.', true); _sync(); return; }
+  if (!graph) { _graph = null; _p = _drag = _link = _pick = null; _svg.innerHTML = ''; _select(null); _msg('Questa trama non esiste più.', true); _sync(); return; }
   _graph = graph;
   if (_selected && !graph.nodes[_selected]) _select(null);
   if (_drag && !graph.nodes[_drag.id]) { _drag = null; _p = null; }
@@ -214,6 +222,7 @@ function _onGraph(graph) {
 function _sync() {
   const title = _root.querySelector('.pg-title-input');
   if (document.activeElement !== title) title.value = _graph?.title ?? '';
+  if (_graph?.title) _root.setAttribute('aria-label', _graph.title);
   const full = _graph && Object.keys(_graph.nodes).length >= LIMITS.nodes;
   const add = _root.querySelector('.pg-add');
   add.disabled = !_graph || full;
