@@ -76,6 +76,8 @@ try {
   check('unico nodo del percorso', removeNodeUpdates(mk({ visited: [], current: 'A' }), 'A').path, { visited: [], current: null });
   check('occorrenze ripetute', removeNodeUpdates(mk({ visited: ['A','B','A'], current: 'D' }), 'A').path, { visited: ['B'], current: 'D' });
 
+  check('doppioni consecutivi uniti', removeNodeUpdates(mk({ visited: ['A','B','A','B'], current: 'D' }), 'B').path, { visited: ['A'], current: 'D' });
+
   group('canAddEdge');
   const g = mk({ visited: [], current: null });
   check('valido', canAddEdge(g, 'B', 'C'), { ok: true });
@@ -103,6 +105,9 @@ try {
   check('nodi scartati', Object.keys(dirty.nodes), ['A', 'C']);
   check('kind sconosciuto', dirty.nodes.C.kind, 'other');
   check('coordinate limitate', [dirty.nodes.C.x, dirty.nodes.C.y], [100000, -100000]);
+  check('titolo nodo a LIMITS.title', sanitizeGraph({ nodes: { A: { x: 0, y: 0, title: 't'.repeat(200) } } }).nodes.A.title.length, LIMITS.title);
+  check('id __proto__ ignorato', Object.keys(sanitizeGraph(JSON.parse('{"nodes":{"__proto__":{"x":1,"y":1}}}')).nodes), []);
+  check('visited limitato', sanitizeGraph({ nodes: { A: { x: 0, y: 0 } }, path: { visited: Array(1500).fill('A') } }).path.visited.length, LIMITS.visited);
   check('note accorciate', dirty.nodes.C.notes.length, LIMITS.notes);
   check('rami rotti/doppi scartati', Object.keys(dirty.edges), ['e1']);
   check('etichetta accorciata', dirty.edges.e1.label.length, LIMITS.label);

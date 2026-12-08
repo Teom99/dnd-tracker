@@ -1,7 +1,7 @@
 // Grafo delle trame del master: logica pura (nessun Firebase, nessun DOM).
 export const NODE_KINDS = ['start', 'place', 'encounter', 'choice', 'end', 'other'];
 export const KIND_LABELS = { start: 'Inizio', place: 'Luogo', encounter: 'Incontro', choice: 'Scelta', end: 'Finale', other: 'Altro' };
-export const LIMITS = { graphs: 50, nodes: 200, edges: 400, title: 80, notes: 4000, name: 60, label: 40, count: 20 };
+export const LIMITS = { graphs: 50, nodes: 200, edges: 400, title: 80, notes: 4000, name: 60, label: 40, count: 20, visited: 1000 };
 
 const COORD_MAX = 100000;
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -11,7 +11,7 @@ const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 // Firebase salva gli array come oggetti con chiavi numeriche.
 const listOf = (v) => (Array.isArray(v) ? v : isObj(v) ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : []);
-const entries = (v) => (isObj(v) ? Object.keys(v).filter((k) => isObj(v[k])).map((k) => [k, v[k]]) : []);
+const entries = (v) => (isObj(v) ? Object.keys(v).filter((k) => k !== '__proto__' && isObj(v[k])).map((k) => [k, v[k]]) : []);
 
 function sanitizeNode(r, monsterKeys) {
   const x = num(r.x), y = num(r.y);
@@ -19,7 +19,7 @@ function sanitizeNode(r, monsterKeys) {
   const n = {
     x: clamp(x, -COORD_MAX, COORD_MAX), y: clamp(y, -COORD_MAX, COORD_MAX),
     kind: NODE_KINDS.includes(r.kind) ? r.kind : 'other',
-    title: str(r.title, LIMITS.name), notes: str(r.notes, LIMITS.notes),
+    title: str(r.title, LIMITS.title), notes: str(r.notes, LIMITS.notes),
     creatures: {}, people: {}, items: {},
   };
   for (const [id, c] of entries(r.creatures)) {
@@ -57,7 +57,7 @@ export function sanitizeGraph(raw, monsterKeys) {
   return {
     title: str(g.title, LIMITS.title), updatedAt: num(g.updatedAt) ?? 0, nodes, edges,
     path: {
-      visited: listOf(p.visited).filter((id) => typeof id === 'string' && own(nodes, id)),
+      visited: listOf(p.visited).filter((id) => typeof id === 'string' && own(nodes, id)).slice(-LIMITS.visited),
       current: typeof p.current === 'string' && own(nodes, p.current) ? p.current : null,
     },
   };
@@ -112,7 +112,8 @@ export function retreatPath(path) {
 export function removeNodeUpdates(graph, nodeId) {
   const up = { ['nodes/' + nodeId]: null };
   for (const [id, e] of Object.entries(graph.edges)) if (e.from === nodeId || e.to === nodeId) up['edges/' + id] = null;
-  let visited = (graph.path?.visited || []).filter((id) => id !== nodeId);
+  // toglie le occorrenze e unisce i doppioni consecutivi che ne nascono
+  let visited = (graph.path?.visited || []).filter((id) => id !== nodeId).filter((id, i, a) => id !== a[i - 1]);
   let current = graph.path?.current ?? null;
   if (current === nodeId) current = visited.length ? visited.pop() : null;
   up.path = { visited, current };
