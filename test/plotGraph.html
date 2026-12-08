@@ -22,7 +22,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { sanitizeGraph, sanitizeIndex, pathStates, advancePath, retreatPath, removeNodeUpdates, removeFromPath, canAddEdge, nodeSummary, newNodePosition, LIMITS } from "../src/logic/plotGraph.js";
+import { sanitizeGraph, sanitizeIndex, pathStates, advancePath, retreatPath, removeNodeUpdates, removeFromPath, canAddEdge, nodeSummary, newNodePosition, encounterLogText, LIMITS } from "../src/logic/plotGraph.js";
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
 const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
@@ -137,6 +137,12 @@ try {
   check('a destra, scende se occupato', newNodePosition(np, 'A'), { x: 300, y: 120 });
   check('senza partenza: vista', newNodePosition({ nodes: {} }, null, { x: 50, y: 60 }), { x: 50, y: 60 });
   check('senza partenza né vista', newNodePosition({ nodes: {} }, null), { x: 0, y: 0 });
+
+  group('encounterLogText');
+  check('nessuna creatura', encounterLogText([{ base: 'Goblin', names: [] }]), '');
+  check('una sola', encounterLogText([{ base: 'Orco', names: ['Orco 3'] }]), 'Il master ha aggiunto Orco 3');
+  check('gruppi', encounterLogText([{ base: 'Goblin', names: ['Goblin 1', 'Goblin 2'] }, { base: 'Lupo', names: ['Lupo'] }, { base: 'Troll', names: ['Troll'] }]),
+    'Il master ha aggiunto 2 Goblin, Lupo e Troll');
 } catch (err) {
   fail++;
   const d = document.createElement('div'); d.className = 't ko'; d.textContent = 'ECCEZIONE ' + err; out.append(d);

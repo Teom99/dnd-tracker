@@ -8,6 +8,7 @@ import { openSheet } from './dialogs.js';
 import { PlotGraphStore, isPermissionError } from '../data/PlotGraphStore.js';
 import { pathStates, nodeSummary, KIND_LABELS, LIMITS, canAddEdge, newNodePosition } from '../logic/plotGraph.js';
 import { touchIntent, TOUCH_HOLD_MS } from '../logic/touchGestures.js';
+import * as NodePanel from './PlotNodePanel.js';
 
 export const NODE_W = 220;
 export const NODE_H = 76;
@@ -108,12 +109,22 @@ let _graphId = null, _graph = null, _inSession = false;
 let _selected = null, _showPath = true, _showLocked = true;
 let _view = { x: 0, y: 0, z: 1 }, _fitted = false;
 let _p = null, _drag = null, _link = null, _pinch = null;
+let _pick = null;   // "Collega a…": nodo di partenza in attesa del tocco sul nodo di arrivo
 const _touches = new Map();
 let _raf = 0, _msgTimer = 0;
 
 export function isOpen() { return !!_graphId; }
 // Per il pannello del nodo (Task 4): stato corrente in sola lettura
 export function context() { return { graphId: _graphId, graph: _graph, store: _store, inSession: _inSession, selectedId: _selected }; }
+export function selectNode(id) { _select(id); }
+
+// "Collega a…" (per il touch, dove la maniglia non c'è): il prossimo tocco su un nodo crea il ramo
+export function startLink(fromId) {
+  if (!_graph?.nodes[fromId]) return;
+  _pick = fromId;
+  _msg('Tocca il nodo di arrivo (Esc o un tocco sulla tela per annullare).', true);
+}
+function _endPick() { _pick = null; _msg(''); }
 
 export function open(graphId, { inSession = false } = {}) {
   if (_graphId) close();
@@ -138,7 +149,7 @@ export function close() {
   cancelAnimationFrame(_raf); _raf = 0;
   document.removeEventListener('keydown', _onKey);
   window.removeEventListener('resize', _applyView);
-  _graphId = null; _graph = null; _store = null; _p = _drag = _link = _pinch = null; _touches.clear();
+  _graphId = null; _graph = null; _store = null; _p = _drag = _link = _pinch = _pick = null; _touches.clear();
   _root.hidden = true;
   _svg.innerHTML = '';
   _emitSelect(id, null);
@@ -188,9 +199,11 @@ function _onGraph(graph) {
   _graph = graph;
   if (_selected && !graph.nodes[_selected]) _select(null);
   if (_drag && !graph.nodes[_drag.id]) { _drag = null; _p = null; }
+  if (_pick && !graph.nodes[_pick]) _endPick();
   if (!_fitted) { _fitted = true; _fit(); }
   _sync();
   _render();
+  NodePanel.refresh();
 }
 
 // Controlli che dipendono dai dati (mai il titolo mentre lo si scrive)
@@ -268,11 +281,20 @@ async function _editEdge(edgeId) {
 }
 
 function _onKey(e) {
-  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  if (e.defaultPrevented || state.ui?.bestiaryOpen || document.querySelector('.sheet-dialog')) return;
+  const field = e.target?.closest?.('input, textarea, select, [contenteditable]');
+  if ((e.key === 'Delete' || e.key === 'Backspace') && !field && _selected) {
+    e.preventDefault();
+    NodePanel.confirmDelete(_graphId, _selected);
+    return;
+  }
+  if (e.key !== 'Escape') return;
   // L'Esc è dell'editor: non deve arrivare alla mappa o ai menu che stanno sotto
   e.preventDefault(); e.stopPropagation();
+  if (field && _root.contains(field)) { field.blur(); return; }   // esce dal campo (le note si salvano), il pannello resta
+  if (_pick) { _endPick(); return; }
   if (_link || _drag) { _p = _drag = _link = null; _render(); return; }
-  if (_selected) _select(null);
+  if (_selected) _select(null);   // chiude il pannello del nodo
   else close();
 }
 
@@ -413,6 +435,15 @@ function _onUp(e, cancelled) {
   _p = _drag = _link = null;
   if (cancelled) { if (drag || link) _render(); return; }
   if (!p.mode) {
+    if (_pick) {
+      const from = _pick, to = p.kind === 'node' || p.kind === 'link' ? p.nodeId : null;
+      _endPick();
+      if (!to || to === from) return;   // tocco sulla tela o sullo stesso nodo: annulla
+      const check = canAddEdge(_graph, from, to);
+      if (!check.ok) { _msg(check.reason); return; }
+      _store.addEdge(_graphId, { from, to, label: '' }, _graph).catch(_fail);
+      return;
+    }
     if (p.kind === 'node' || p.kind === 'link') _select(p.nodeId);
     else if (p.kind === 'edge') _editEdge(p.edgeId);
     else _select(null);

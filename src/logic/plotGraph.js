@@ -155,3 +155,10 @@ export function newNodePosition(graph, fromId, view) {
   while (taken(at)) at.y += 120;
   return at;
 }
+
+// Voce del diario per "Aggiungi allo scontro" da un nodo: groups = [{ base, names }] (nomi già numerati)
+export function encounterLogText(groups) {
+  const parts = (groups || []).filter((g) => g.names.length).map((g) => (g.names.length > 1 ? `${g.names.length} ${g.base}` : g.names[0]));
+  if (!parts.length) return '';
+  return 'Il master ha aggiunto ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' e ' + parts[parts.length - 1] : parts[0]);
+}
