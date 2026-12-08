@@ -133,8 +133,8 @@ try {
   check('singolare', nodeSummary({ creatures: { a: { count: 1 } }, items: { i: {} } }), '1 creatura · 1 oggetto');
 
   group('newNodePosition');
-  const np = { nodes: { A: { x: 0, y: 0 }, B: { x: 220, y: 0 } } };
-  check('a destra, scende se occupato', newNodePosition(np, 'A'), { x: 220, y: 120 });
+  const np = { nodes: { A: { x: 0, y: 0 }, B: { x: 300, y: 0 } } };
+  check('a destra, scende se occupato', newNodePosition(np, 'A'), { x: 300, y: 120 });
   check('senza partenza: vista', newNodePosition({ nodes: {} }, null, { x: 50, y: 60 }), { x: 50, y: 60 });
   check('senza partenza né vista', newNodePosition({ nodes: {} }, null), { x: 0, y: 0 });
 } catch (err) {

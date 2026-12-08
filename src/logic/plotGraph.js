@@ -147,10 +147,11 @@ export function nodeSummary(node) {
   return parts.join(' · ');
 }
 
+// Coordinate = angolo in alto a sinistra di un cartiglio 220×76 (PlotGraphUI): a destra resta spazio per il ramo
 export function newNodePosition(graph, fromId, view) {
   const f = fromId && graph.nodes[fromId];
-  const at = f ? { x: f.x + 220, y: f.y } : { x: view?.x ?? 0, y: view?.y ?? 0 };
-  const taken = (p) => Object.values(graph.nodes).some((n) => Math.abs(n.x - p.x) < 180 && Math.abs(n.y - p.y) < 100);
+  const at = f ? { x: f.x + 300, y: f.y } : { x: view?.x ?? 0, y: view?.y ?? 0 };
+  const taken = (p) => Object.values(graph.nodes).some((n) => Math.abs(n.x - p.x) < 240 && Math.abs(n.y - p.y) < 100);
   while (taken(at)) at.y += 120;
   return at;
 }

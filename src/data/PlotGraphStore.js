@@ -58,9 +58,10 @@ export class PlotGraphStore {
     return update(this._ref(), { [`index/${graphId}`]: null, [`graphs/${graphId}`]: null });
   }
 
-  listen(graphId, cb) {
+  // onError: lettura rifiutata (es. regola mancante, isPermissionError)
+  listen(graphId, cb, onError) {
     return onValue(this._ref(`graphs/${graphId}`), (snap) =>
-      cb(snap.exists() ? sanitizeGraph(snap.val()) : null));
+      cb(snap.exists() ? sanitizeGraph(snap.val()) : null), onError);
   }
 
   async addNode(graphId, node) {

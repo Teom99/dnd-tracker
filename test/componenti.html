@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="../styles/spellbook.css">
 <link rel="stylesheet" href="../styles/grid.css">
 <link rel="stylesheet" href="../styles/actionbar.css">
+<link rel="stylesheet" href="../styles/plotgraph.css">
 <style>
   /* Solo impaginazione del campionario: i componenti arrivano da styles/ */
   body { display: block; }
@@ -24,6 +25,8 @@
   .sw span { display: block; padding: 3px 6px; font-family: var(--font-mono); }
   .demo-veil { position: relative; inset: auto; z-index: 0; border-radius: var(--r); }
   .demo-stack { position: static; }
+  .sheet > [hidden] { display: none; }
+  .pg-sample { position: relative; inset: auto; z-index: 0; height: 600px; border: 1px solid var(--c-rule); border-radius: var(--r); overflow: hidden; }
   .flash { padding: 10px 14px; border: 1px solid var(--c-rule); border-radius: var(--r); }
 </style>
 <script>
@@ -155,6 +158,11 @@
   </section>
 
   <section>
+    <h2 class="rule-head">Trame (grafo con percorso)</h2>
+    <div class="plot-editor pg-sample" id="pg-sample"></div>
+  </section>
+
+  <section>
     <h2 class="rule-head">Colori</h2>
     <div class="swatches" id="swatches"></div>
   </section>
@@ -219,6 +227,43 @@ function drawBar() {
   });
 }
 Promise.all([loadMonsterData(), loadActionIcons()]).then(drawBar);
+// Trame: stesso guscio e stessi cartigli dell'editor (shellMarkup, renderNodes), dati del prototipo
+import { shellMarkup, renderNodes } from '../src/ui/PlotGraphUI.js';
+import { sanitizeGraph, pathStates } from '../src/logic/plotGraph.js';
+{
+  const N = {
+    inizio: [80, 300, 'start', 'Taverna del Cervo Bianco', 0, 2, 1], accetta: [340, 200, 'choice', "Accettano l'incarico", 0, 1, 1],
+    rifiuta: [340, 420, 'choice', 'Rifiutano', 0, 0, 0], bosco: [600, 120, 'place', 'Bosco dei Rovi', 0, 0, 0],
+    strada: [600, 290, 'place', 'Strada maestra', 0, 1, 0], imboscata: [860, 60, 'encounter', 'Imboscata goblin', 5, 0, 1],
+    trattano: [860, 200, 'choice', 'Trattano con i goblin', 1, 0, 0], ponte: [1120, 130, 'place', 'Il ponte crollato', 1, 0, 0],
+    guado: [1380, 30, 'choice', 'Cercano il guado', 0, 0, 0], troll: [1380, 150, 'encounter', 'Affrontano il troll', 1, 1, 0],
+    pedaggio: [1380, 270, 'choice', 'Pagano il pedaggio', 0, 0, 0], rovine: [1640, 50, 'place', 'Rovine di Valdiluna', 3, 1, 0],
+    citta: [1640, 220, 'end', 'Arrivo a Valdiluna', 0, 0, 0], tradimento: [1900, 140, 'end', 'Il tradimento di Orsolo', 0, 0, 0],
+  };
+  const many = (n, f) => Object.fromEntries(Array.from({ length: n }, (_, i) => ['k' + i, f(i)]));
+  const nodes = Object.fromEntries(Object.entries(N).map(([id, [x, y, kind, title, cr, png, it]]) => [id, {
+    x: Math.round(x * 1.15), y, kind, title, creatures: cr ? { a: { name: 'Goblin', count: cr } } : {}, people: many(png, () => ({ name: 'PNG' })), items: many(it, () => ({ name: 'Oggetto' })),
+  }]));
+  const E = [['inizio','accetta','accettano'],['inizio','rifiuta','rifiutano'],['accetta','bosco','via del bosco'],['accetta','strada','via maestra'],['bosco','imboscata','combattono'],['bosco','trattano','parlano'],['imboscata','ponte',''],['trattano','ponte',''],['strada','ponte',''],['ponte','guado','guado'],['ponte','troll','combattono'],['ponte','pedaggio','pagano'],['guado','rovine',''],['guado','citta',''],['troll','citta',''],['pedaggio','citta',''],['rovine','tradimento',''],['citta','tradimento','']];
+  const edges = Object.fromEntries(E.map(([from, to, label], i) => ['e' + i, { from, to, label }]));
+  const g = sanitizeGraph({ title: 'Il ponte di Valdiluna', nodes, edges, path: { visited: ['inizio', 'accetta', 'bosco', 'imboscata', 'ponte'], current: 'guado' } });
+  const box = document.getElementById('pg-sample');
+  box.innerHTML = shellMarkup();
+  box.querySelector('.pg-title-input').value = g.title;
+  const svg = box.querySelector('.pg-svg');
+  svg.setAttribute('viewBox', '40 -90 2380 700');
+  renderNodes(svg, g, pathStates(g), { selectedId: 'imboscata' });
+}
+// ?plot: solo il grafo, per gli screenshot (?plot=390: larghezza del telefono; vista sul percorso)
+const plotQ = new URLSearchParams(location.search).get('plot');
+if (plotQ != null) {
+  const keep = document.getElementById('pg-sample').closest('section');
+  document.querySelectorAll('.sheet > *').forEach(n => { if (n !== keep) n.hidden = true; });
+  document.querySelector('.sheet').style.cssText = 'max-width:none;padding:0';
+  const box = document.getElementById('pg-sample');
+  box.style.height = '100vh'; keep.querySelector('h2').hidden = true;
+  if (+plotQ > 0) { box.style.width = plotQ + 'px'; box.querySelector('.pg-svg').setAttribute('viewBox', '1250 -300 620 1180'); }
+}
 // ?bar: solo questa sezione, per gli screenshot (?bar=390: larghezza del telefono, Chrome headless non scende sotto 500)
 const barQ = new URLSearchParams(location.search).get('bar');
 if (barQ != null) {
