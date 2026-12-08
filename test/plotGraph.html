@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — grafo delle trame</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2; margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 20px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; text-transform:uppercase; }
+  .t { padding:2px 0 2px 40px; position:relative; }
+  .t::before { position:absolute; left:0; font-size:9px; top:4px; }
+  .ok::before { content:"PASS"; color:#7cc78a; }
+  .ko::before { content:"FAIL"; color:#e0685c; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:40px; white-space:pre-wrap; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>plotGraph.js — grafo delle trame</h1>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { sanitizeGraph, sanitizeIndex, pathStates, advancePath, retreatPath, removeNodeUpdates, canAddEdge, nodeSummary, newNodePosition, LIMITS } from "../src/logic/plotGraph.js";
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+const finish = () => {
+  document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+  document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+};
+
+try {
+  const mk = (path) => ({
+    nodes: { A: {x:0,y:0}, B: {x:1,y:0}, C: {x:2,y:0}, D: {x:3,y:0} },
+    edges: { e1: {from:'A',to:'B'}, e2: {from:'A',to:'C'}, e3: {from:'B',to:'D'}, e4: {from:'C',to:'D'}, e5: {from:'D',to:'A'} },
+    path,
+  });
+  group('pathStates');
+  const s = pathStates(mk({ visited: ['A','B'], current: 'D' }));
+  check('nodi', s.nodes, { A:'taken', B:'taken', C:'unseen', D:'current' });
+  check('rami', s.edges, { e1:'taken', e2:'', e3:'taken', e4:'', e5:'next' });
+  const e = pathStates(mk({ visited: [], current: null }));
+  check('percorso vuoto: nodi', e.nodes, { A:'', B:'', C:'', D:'' });
+  check('percorso vuoto: rami', e.edges, { e1:'', e2:'', e3:'', e4:'', e5:'' });
+  const l = pathStates({ nodes: { A:{}, B:{}, Z:{} }, edges: { e1:{from:'A',to:'B'}, e2:{from:'B',to:'Z'} }, path: { visited: [], current: 'A' } });
+  check('locked e next', [l.nodes, l.edges], [{ A:'current', B:'next', Z:'locked' }, { e1:'next', e2:'locked' }]);
+
+  group('advancePath / retreatPath');
+  check('advance', advancePath({ visited: ['A'], current: 'B' }, 'C'), { visited: ['A','B'], current: 'C' });
+  check('advance da vuoto', advancePath({ visited: [], current: null }, 'A'), { visited: [], current: 'A' });
+  check('advance sullo stesso nodo', advancePath({ visited: [], current: 'A' }, 'A'), undefined);
+  check('retreat', retreatPath({ visited: ['A','B'], current: 'C' }), { visited: ['A'], current: 'B' });
+  check('retreat con ripetuto', retreatPath({ visited: ['A','B','A'], current: 'C' }), { visited: ['A','B'], current: 'A' });
+  check('retreat vuoto', retreatPath({ visited: [], current: 'A' }), undefined);
+
+  group('removeNodeUpdates');
+  check('nodo a metà percorso', removeNodeUpdates(mk({ visited: ['A','B'], current: 'D' }), 'B'),
+    { 'nodes/B': null, 'edges/e1': null, 'edges/e3': null, path: { visited: ['A'], current: 'D' } });
+  check('nodo current', removeNodeUpdates(mk({ visited: ['A','B'], current: 'D' }), 'D').path, { visited: ['A'], current: 'B' });
+  check('unico nodo del percorso', removeNodeUpdates(mk({ visited: [], current: 'A' }), 'A').path, { visited: [], current: null });
+  check('occorrenze ripetute', removeNodeUpdates(mk({ visited: ['A','B','A'], current: 'D' }), 'A').path, { visited: ['B'], current: 'D' });
+
+  group('canAddEdge');
+  const g = mk({ visited: [], current: null });
+  check('valido', canAddEdge(g, 'B', 'C'), { ok: true });
+  check('inverso valido', canAddEdge(g, 'B', 'A'), { ok: true });
+  check('su sé stesso', canAddEdge(g, 'A', 'A').ok, false);
+  check('doppio', canAddEdge(g, 'A', 'B').ok, false);
+  check('nodo inesistente', canAddEdge(g, 'A', 'Z').ok, false);
+  check('nodo ereditato', canAddEdge(g, 'A', 'constructor').ok, false);
+  const big = mk({}); big.edges = {}; for (let i = 0; i < LIMITS.edges; i++) big.edges['x' + i] = { from: 'B', to: 'C' };
+  check('oltre il limite', canAddEdge(big, 'A', 'B').ok, false);
+  check('motivo non vuoto', typeof canAddEdge(g, 'A', 'A').reason, 'string');
+
+  group('sanitizeGraph');
+  const dirty = sanitizeGraph({
+    title: 'x'.repeat(200), updatedAt: 'boh',
+    nodes: {
+      A: { x: 1, y: 2, kind: 'start', creatures: { c1: { monsterKey: 'goblin', name: 'Goblin', count: 99 }, c2: { monsterKey: 'finto', count: 0 } } },
+      B: { x: 'a', y: 2 }, C: { x: 1e12, y: -1e12, kind: 'zzz', notes: 'n'.repeat(5000) }, D: null, E: 5,
+    },
+    edges: { e1: { from: 'A', to: 'C', label: 'l'.repeat(90) }, e2: { from: 'A', to: 'B' }, e3: { from: 'A', to: 'A' }, e4: { from: 'A', to: 'C' }, e5: 7 },
+    path: { visited: { 0: 'A', 1: 'Z', 2: 'C' }, current: 'B' },
+  }, new Set(['goblin']));
+  check('titolo accorciato', dirty.title.length, LIMITS.title);
+  check('updatedAt non valido', dirty.updatedAt, 0);
+  check('nodi scartati', Object.keys(dirty.nodes), ['A', 'C']);
+  check('kind sconosciuto', dirty.nodes.C.kind, 'other');
+  check('coordinate limitate', [dirty.nodes.C.x, dirty.nodes.C.y], [100000, -100000]);
+  check('note accorciate', dirty.nodes.C.notes.length, LIMITS.notes);
+  check('rami rotti/doppi scartati', Object.keys(dirty.edges), ['e1']);
+  check('etichetta accorciata', dirty.edges.e1.label.length, LIMITS.label);
+  check('visited da oggetto, filtrato', dirty.path, { visited: ['A', 'C'], current: null });
+  check('monsterKey noto e count limitato', dirty.nodes.A.creatures.c1, { name: 'Goblin', count: LIMITS.count, monsterKey: 'goblin' });
+  check('monsterKey ignoto tolto, count minimo 1', dirty.nodes.A.creatures.c2, { name: '', count: 1 });
+  let threw = false;
+  try { [null, undefined, 5, 'x', [], { nodes: 3, edges: 'a', path: 4 }].forEach((r) => sanitizeGraph(r)); } catch { threw = true; }
+  check('input spazzatura non lancia', threw, false);
+  check('grafo vuoto', sanitizeGraph(null), { title: '', updatedAt: 0, nodes: {}, edges: {}, path: { visited: [], current: null } });
+
+  group('sanitizeIndex');
+  const idx = sanitizeIndex({ a: { title: 'Vecchia', updatedAt: 1, nodeCount: 3 }, b: { title: 't'.repeat(200), updatedAt: 9, nodeCount: 'x' }, c: 4 });
+  check('ordine decrescente', idx.map((i) => i.id), ['b', 'a']);
+  check('titolo e conteggio', [idx[0].title.length, idx[0].nodeCount], [LIMITS.title, 0]);
+
+  group('nodeSummary');
+  check('vuoto', nodeSummary({}), '');
+  check('plurale', nodeSummary({ creatures: { a: { count: 3 }, b: { count: 2 } }, people: { p: {} }, items: { i: {}, j: {} } }), '5 creature · 1 PNG · 2 oggetti');
+  check('singolare', nodeSummary({ creatures: { a: { count: 1 } }, items: { i: {} } }), '1 creatura · 1 oggetto');
+
+  group('newNodePosition');
+  const np = { nodes: { A: { x: 0, y: 0 }, B: { x: 220, y: 0 } } };
+  check('a destra, scende se occupato', newNodePosition(np, 'A'), { x: 220, y: 120 });
+  check('senza partenza: vista', newNodePosition({ nodes: {} }, null, { x: 50, y: 60 }), { x: 50, y: 60 });
+  check('senza partenza né vista', newNodePosition({ nodes: {} }, null), { x: 0, y: 0 });
+} catch (err) {
+  fail++;
+  const d = document.createElement('div'); d.className = 't ko'; d.textContent = 'ECCEZIONE ' + err; out.append(d);
+}
+finish();
+</script>
+</body>
+</html>

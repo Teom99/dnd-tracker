@@ -1,0 +1,148 @@
+// Grafo delle trame del master: logica pura (nessun Firebase, nessun DOM).
+export const NODE_KINDS = ['start', 'place', 'encounter', 'choice', 'end', 'other'];
+export const KIND_LABELS = { start: 'Inizio', place: 'Luogo', encounter: 'Incontro', choice: 'Scelta', end: 'Finale', other: 'Altro' };
+export const LIMITS = { graphs: 50, nodes: 200, edges: 400, title: 80, notes: 4000, name: 60, label: 40, count: 20 };
+
+const COORD_MAX = 100000;
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const isObj = (v) => v && typeof v === 'object';
+const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+// Firebase salva gli array come oggetti con chiavi numeriche.
+const listOf = (v) => (Array.isArray(v) ? v : isObj(v) ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : []);
+const entries = (v) => (isObj(v) ? Object.keys(v).filter((k) => isObj(v[k])).map((k) => [k, v[k]]) : []);
+
+function sanitizeNode(r, monsterKeys) {
+  const x = num(r.x), y = num(r.y);
+  if (x === null || y === null) return null;
+  const n = {
+    x: clamp(x, -COORD_MAX, COORD_MAX), y: clamp(y, -COORD_MAX, COORD_MAX),
+    kind: NODE_KINDS.includes(r.kind) ? r.kind : 'other',
+    title: str(r.title, LIMITS.name), notes: str(r.notes, LIMITS.notes),
+    creatures: {}, people: {}, items: {},
+  };
+  for (const [id, c] of entries(r.creatures)) {
+    const out = { name: str(c.name, LIMITS.name), count: clamp(Math.round(num(c.count) ?? 1), 1, LIMITS.count) };
+    if (typeof c.monsterKey === 'string' && c.monsterKey && (!monsterKeys || monsterKeys.has(c.monsterKey))) out.monsterKey = c.monsterKey;
+    n.creatures[id] = out;
+  }
+  for (const [id, p] of entries(r.people)) {
+    const out = { name: str(p.name, LIMITS.name), note: str(p.note, LIMITS.notes) };
+    if (typeof p.charId === 'string' && p.charId) out.charId = p.charId.slice(0, 80);
+    n.people[id] = out;
+  }
+  for (const [id, i] of entries(r.items)) n.items[id] = { name: str(i.name, LIMITS.name), note: str(i.note, LIMITS.notes) };
+  return n;
+}
+
+export function sanitizeGraph(raw, monsterKeys) {
+  const g = isObj(raw) ? raw : {};
+  const nodes = {}, edges = {};
+  for (const [id, r] of entries(g.nodes)) {
+    if (Object.keys(nodes).length >= LIMITS.nodes) break;
+    const n = sanitizeNode(r, monsterKeys);
+    if (n) nodes[id] = n;
+  }
+  const seen = new Set();
+  for (const [id, r] of entries(g.edges)) {
+    if (Object.keys(edges).length >= LIMITS.edges) break;
+    const { from, to } = r;
+    if (typeof from !== 'string' || typeof to !== 'string' || from === to || !own(nodes, from) || !own(nodes, to)) continue;
+    if (seen.has(from + '\n' + to)) continue;
+    seen.add(from + '\n' + to);
+    edges[id] = { from, to, label: str(r.label, LIMITS.label) };
+  }
+  const p = isObj(g.path) ? g.path : {};
+  return {
+    title: str(g.title, LIMITS.title), updatedAt: num(g.updatedAt) ?? 0, nodes, edges,
+    path: {
+      visited: listOf(p.visited).filter((id) => typeof id === 'string' && own(nodes, id)),
+      current: typeof p.current === 'string' && own(nodes, p.current) ? p.current : null,
+    },
+  };
+}
+
+export function sanitizeIndex(raw) {
+  return entries(raw)
+    .map(([id, r]) => ({ id, title: str(r.title, LIMITS.title), updatedAt: num(r.updatedAt) ?? 0, nodeCount: Math.max(0, Math.round(num(r.nodeCount) ?? 0)) }))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export function pathStates(graph) {
+  const { visited, current } = graph.path || { visited: [], current: null };
+  const nodes = {}, edges = {};
+  const ids = Object.keys(graph.nodes), eids = Object.keys(graph.edges);
+  const on = visited.length > 0 || current;
+  if (!on) {
+    ids.forEach((id) => { nodes[id] = ''; });
+    eids.forEach((id) => { edges[id] = ''; });
+    return { nodes, edges };
+  }
+  const taken = new Set(visited);
+  const trail = current ? [...visited, current] : visited;
+  const pairs = new Set(trail.slice(1).map((id, i) => trail[i] + '\n' + id));
+  const next = new Set(), unseen = new Set();
+  for (const e of Object.values(graph.edges)) {
+    if (e.from === current && !taken.has(e.to)) next.add(e.to);
+    if ((taken.has(e.from) || e.from === current) && !taken.has(e.to)) unseen.add(e.to);
+  }
+  for (const id of ids) {
+    nodes[id] = id === current ? 'current' : taken.has(id) ? 'taken' : next.has(id) ? 'next' : unseen.has(id) ? 'unseen' : 'locked';
+  }
+  for (const id of eids) {
+    const e = graph.edges[id];
+    edges[id] = pairs.has(e.from + '\n' + e.to) ? 'taken' : e.from === current ? 'next' : nodes[e.to] === 'locked' ? 'locked' : '';
+  }
+  return { nodes, edges };
+}
+
+export function advancePath(path, nodeId) {
+  const { visited = [], current = null } = path || {};
+  if (current === nodeId) return undefined;
+  return { visited: current ? [...visited, current] : [...visited], current: nodeId };
+}
+
+export function retreatPath(path) {
+  const visited = (path && path.visited) || [];
+  if (!visited.length) return undefined;
+  return { visited: visited.slice(0, -1), current: visited[visited.length - 1] };
+}
+
+export function removeNodeUpdates(graph, nodeId) {
+  const up = { ['nodes/' + nodeId]: null };
+  for (const [id, e] of Object.entries(graph.edges)) if (e.from === nodeId || e.to === nodeId) up['edges/' + id] = null;
+  let visited = (graph.path?.visited || []).filter((id) => id !== nodeId);
+  let current = graph.path?.current ?? null;
+  if (current === nodeId) current = visited.length ? visited.pop() : null;
+  up.path = { visited, current };
+  return up;
+}
+
+export function canAddEdge(graph, from, to) {
+  if (!own(graph.nodes, from) || !own(graph.nodes, to)) return { ok: false, reason: 'Il nodo non esiste.' };
+  if (from === to) return { ok: false, reason: 'Un nodo non si collega a sé stesso.' };
+  const es = Object.values(graph.edges);
+  if (es.some((e) => e.from === from && e.to === to)) return { ok: false, reason: 'Questo ramo c\'è già.' };
+  if (es.length >= LIMITS.edges) return { ok: false, reason: `Al massimo ${LIMITS.edges} rami per trama.` };
+  return { ok: true };
+}
+
+export function nodeSummary(node) {
+  const count = (o) => Object.keys(o || {}).length;
+  const creatures = Object.values(node.creatures || {}).reduce((s, c) => s + (c.count || 1), 0);
+  const parts = [];
+  if (creatures) parts.push(`${creatures} ${creatures === 1 ? 'creatura' : 'creature'}`);
+  const p = count(node.people), i = count(node.items);
+  if (p) parts.push(`${p} PNG`);
+  if (i) parts.push(`${i} ${i === 1 ? 'oggetto' : 'oggetti'}`);
+  return parts.join(' · ');
+}
+
+export function newNodePosition(graph, fromId, view) {
+  const f = fromId && graph.nodes[fromId];
+  const at = f ? { x: f.x + 220, y: f.y } : { x: view?.x ?? 0, y: view?.y ?? 0 };
+  const taken = (p) => Object.values(graph.nodes).some((n) => Math.abs(n.x - p.x) < 180 && Math.abs(n.y - p.y) < 100);
+  while (taken(at)) at.y += 120;
+  return at;
+}
