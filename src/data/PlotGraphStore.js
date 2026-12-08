@@ -4,6 +4,7 @@ import {
 import { sanitizeGraph, sanitizeIndex, advancePath, retreatPath, removeNodeUpdates, removeFromPath, canAddEdge, LIMITS } from '../logic/plotGraph.js';
 
 // Regola Firebase mancante: la Console risponde PERMISSION_DENIED
+export const RULE_MSG = 'Manca la regola di Firebase per le Trame (vedi CLAUDE.md)';
 export function isPermissionError(err) {
   return /permission[_ ]denied/i.test(`${err?.code ?? ''} ${err?.message ?? ''}`);
 }
@@ -33,8 +34,9 @@ export class PlotGraphStore {
     return sanitizeIndex((await get(this._ref('index'))).val());
   }
 
-  listenIndex(cb) {
-    return onValue(this._ref('index'), (snap) => cb(sanitizeIndex(snap.val())));
+  // onError: lettura rifiutata (regola mancante → isPermissionError), mai una lista vuota in silenzio
+  listenIndex(cb, onError) {
+    return onValue(this._ref('index'), (snap) => cb(sanitizeIndex(snap.val())), onError);
   }
 
   async create(title) {

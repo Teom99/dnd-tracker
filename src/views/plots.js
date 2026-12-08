@@ -1,0 +1,132 @@
+// Entrate delle Trame: sezione della home (carte dei grafi, nuova/apri/rinomina/elimina) e
+// foglio "Trame" del menu del master in partita. La home legge solo plotGraphs/{uid}/index:
+// il grafo intero lo carica l'editor (PlotGraphUI) quando lo si apre.
+import { state } from '../utils/state.js';
+import { icon } from '../ui/icons.js';
+import { askText, askConfirm, openSheet } from '../ui/dialogs.js';
+import { showNotification } from '../ui/UI.js';
+import * as PlotGraphUI from '../ui/PlotGraphUI.js';
+import { PlotGraphStore, isPermissionError, RULE_MSG } from '../data/PlotGraphStore.js';
+import { LIMITS } from '../logic/plotGraph.js';
+import { lastSeenLabel } from '../logic/homeView.js';
+import { esc } from './core.js';
+
+const errText = (err, what) => (isPermissionError(err) ? RULE_MSG : err?.message || what);
+const plotMeta = (g) => [g.nodeCount === 1 ? '1 nodo' : `${g.nodeCount} nodi`, lastSeenLabel(g.updatedAt) && `modificata ${lastSeenLabel(g.updatedAt)}`].filter(Boolean).join(' · ');
+
+let _store = null, _unsub = null, _list = [];
+
+// Chiamata a ogni cambio di utente (anche null all'uscita): stacca il listener precedente
+export function loadPlotLibrary(user) {
+  _unsub?.(); _unsub = null; _list = [];
+  const section = document.getElementById('plot-library-section');
+  if (!section) return;
+  if (!user) { PlotGraphUI.close(); section.classList.add('hidden'); _store = null; return; }
+  _store = new PlotGraphStore(state.db, user.uid);
+  section.classList.remove('hidden');
+  document.getElementById('plot-anon-note')?.classList.toggle('hidden', !!state.session.isGoogleUser);
+  _bind(section);
+  _renderList(null);
+  _unsub = _store.listenIndex(
+    (list) => { _list = list; _renderList(null); },
+    (err) => { _list = []; _renderList(errText(err, 'Impossibile leggere le trame.')); });
+}
+
+function _renderList(error) {
+  const list = document.getElementById('plot-library-list');
+  const btn = document.getElementById('btn-new-plot');
+  if (!list) return;
+  const full = _list.length >= LIMITS.graphs;
+  if (btn) {
+    btn.disabled = !!error || full;
+    btn.title = full ? `Al massimo ${LIMITS.graphs} trame: eliminane una per crearne un'altra.` : '';
+  }
+  if (error) { list.innerHTML = `<p class="lib-empty" style="grid-column:1/-1">${esc(error)}</p>`; return; }
+  if (!_list.length) { list.innerHTML = '<p class="lib-empty" style="grid-column:1/-1">Nessuna trama. Disegna i luoghi, gli incontri e le scelte della tua campagna.</p>'; return; }
+  list.innerHTML = _list.map((g) => {
+    const t = esc(g.title || 'Senza titolo');
+    return `
+  <div class="lib-card plot-card" data-id="${esc(g.id)}">
+    <span class="lib-avatar plot-mark" aria-hidden="true">${icon('quill', { size: 22 })}</span>
+    <div>
+      <div class="lib-name">${t}</div>
+      <div class="lib-meta">${esc(plotMeta(g))}</div>
+    </div>
+    <button type="button" class="btn btn--ghost btn--sm btn--icon" data-action="plot-delete" aria-label="Elimina ${t}" title="Elimina">${icon('trash')}</button>
+    <div class="lib-actions">
+      <button type="button" class="btn btn--sm" data-action="plot-open">${icon('scroll')} Apri</button>
+      <button type="button" class="btn btn--ghost btn--sm" data-action="plot-rename">${icon('edit')} Rinomina</button>
+    </div>
+  </div>`;
+  }).join('');
+}
+
+function _bind(section) {
+  if (section._plotBound) return;
+  section._plotBound = true;
+  document.getElementById('btn-new-plot')?.addEventListener('click', async () => {
+    const id = _store && await createPlot(_store);
+    if (id) PlotGraphUI.open(id);
+  });
+  section.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-action="plot-upgrade"]')) { document.getElementById('btn-upgrade-google')?.click(); return; }
+    const b = e.target.closest('[data-action^="plot-"]');
+    const id = b?.closest('.plot-card')?.dataset.id;
+    const g = _list.find((x) => x.id === id);
+    if (!g || !_store) return;
+    const name = g.title || 'Senza titolo';
+    try {
+      if (b.dataset.action === 'plot-open') PlotGraphUI.open(id);
+      else if (b.dataset.action === 'plot-rename') {
+        const t = await askText({ title: 'Rinomina la trama', label: 'Titolo', value: g.title, maxLength: LIMITS.title, confirmLabel: 'Rinomina' });
+        if (t && t !== g.title) await _store.rename(id, t);
+      } else if (b.dataset.action === 'plot-delete') {
+        if (await askConfirm({ title: `Eliminare "${name}"?`, text: 'Nodi, rami e percorso della trama saranno persi.', confirmLabel: 'Elimina', danger: true })) {
+          if (PlotGraphUI.context().graphId === id) PlotGraphUI.close();
+          await _store.remove(id);
+        }
+      }
+    } catch (err) { showNotification(errText(err, 'Operazione non riuscita.'), 'error'); }
+  });
+}
+
+// "Nuova trama": titolo con askText, poi crea; ritorna l'id o null (annullata o errore già mostrato)
+async function createPlot(store) {
+  const title = await askText({ title: 'Nuova trama', label: 'Titolo', maxLength: LIMITS.title, confirmLabel: 'Crea' });
+  if (!title) return null;
+  try { return await store.create(title); }
+  catch (err) { showNotification(errText(err, 'Creazione non riuscita.'), 'error'); return null; }
+}
+
+// Menu del master in partita: elenco delle trame in un foglio → editor sopra la mappa
+export async function openPlotPicker() {
+  const store = new PlotGraphStore(state.db, state.myUid);
+  let list = null, error = null;
+  try { list = await store.listIndex(); } catch (err) { error = errText(err, 'Impossibile leggere le trame.'); }
+  const full = (list?.length ?? 0) >= LIMITS.graphs;
+  const r = await openSheet({
+    title: 'Trame',
+    text: error || (list.length ? '' : 'Nessuna trama: creane una qui o dalla home.'),
+    content: list?.length ? (done) => {
+      const box = document.createElement('div');
+      box.className = 'plot-pick';
+      for (const g of list) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn--ghost plot-pick-item';
+        const t = document.createElement('span'); t.className = 'lib-name'; t.textContent = g.title || 'Senza titolo';
+        const m = document.createElement('span'); m.className = 'lib-meta'; m.textContent = plotMeta(g);
+        b.append(t, m);
+        b.addEventListener('click', () => done('open', g.id));
+        box.append(b);
+      }
+      return box;
+    } : null,
+    buttons: [
+      ...(error || full ? [] : [{ id: 'new', label: 'Nuova trama', icon: 'plus', kind: 'plain-action' }]),
+      { id: 'no', label: 'Chiudi', kind: 'plain' },
+    ],
+  });
+  const id = r?.id === 'open' ? r.value : r?.id === 'new' ? await createPlot(store) : null;
+  if (id) PlotGraphUI.open(id, { inSession: true });
+}

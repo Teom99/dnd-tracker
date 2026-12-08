@@ -10,13 +10,12 @@ import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { KIND_LABELS, NODE_KINDS, LIMITS, encounterLogText } from '../logic/plotGraph.js';
 import { filterMonsters, buildCreatureEntries, crLabel } from '../logic/bestiary.js';
 import { loadMonsterData, allMonsters, monsterByKey } from '../utils/monsterData.js';
-import { isPermissionError } from '../data/PlotGraphStore.js';
+import { isPermissionError, RULE_MSG } from '../data/PlotGraphStore.js';
 import * as PlotGraphUI from './PlotGraphUI.js';
 import * as BestiaryUI from './BestiaryUI.js';
 import { showNotification } from './UI.js';
 
 const SAVE_DELAY = 700;   // ms dopo l'ultimo tasto, come le Note
-const RULE_MSG = 'Manca la regola di Firebase per le Trame (vedi CLAUDE.md)';
 
 let _el = null;
 let _gid = null, _nid = null, _store = null;   // nodo mostrato: tenuti qui, l'editor li azzera chiudendosi

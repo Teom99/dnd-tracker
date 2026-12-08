@@ -176,9 +176,9 @@ export async function askConfirm({ title, text = '', rows = null, notes = null, 
   return r?.id === 'ok';
 }
 
-export async function askText({ title, label, value = '', confirmLabel = 'Conferma', cancelLabel = 'Annulla' }) {
+export async function askText({ title, label, value = '', maxLength = 60, confirmLabel = 'Conferma', cancelLabel = 'Annulla' }) {
   const r = await openSheet({
-    title, field: { label, value },
+    title, field: { label, value, maxLength },
     buttons: [{ id: 'ok', label: confirmLabel, kind: 'primary' }, { id: 'no', label: cancelLabel, kind: 'plain' }],
   });
   const v = (r?.value ?? '').trim();

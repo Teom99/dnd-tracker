@@ -178,3 +178,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .pg-node, .pg-box, .pg-edge-line, .pg-handle { transition: none; } }
 .pg-panel [hidden] { display: none; }
+
+/* Foglio "Trame" del menu del master: elenco dei grafi */
+.plot-pick { display: flex; flex-direction: column; gap: 4px; max-height: min(50vh, 420px); overflow-y: auto; margin: 4px 0 12px; }
+.plot-pick-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; height: auto; padding: 8px 10px; text-align: left; border: 1px solid var(--c-rule); }

@@ -5,16 +5,16 @@
 import { state } from '../utils/state.js';
 import { icon } from './icons.js';
 import { openSheet } from './dialogs.js';
-import { PlotGraphStore, isPermissionError } from '../data/PlotGraphStore.js';
+import { PlotGraphStore, isPermissionError, RULE_MSG } from '../data/PlotGraphStore.js';
 import { pathStates, nodeSummary, KIND_LABELS, LIMITS, canAddEdge, newNodePosition } from '../logic/plotGraph.js';
 import { touchIntent, TOUCH_HOLD_MS } from '../logic/touchGestures.js';
 import * as NodePanel from './PlotNodePanel.js';
+import * as CombatChrome from './CombatChrome.js';
 
 export const NODE_W = 220;
 export const NODE_H = 76;
 // La tela è illimitata: niente clampView (pensata per la mappa a bordi fissi), solo lo zoom ha un limite
 const Z_MIN = 0.3, Z_MAX = 2.5;
-const RULE_MSG = 'Manca la regola di Firebase per le Trame (vedi CLAUDE.md)';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
@@ -134,6 +134,7 @@ export function open(graphId, { inSession = false } = {}) {
   _inSession = !!inSession;
   _graph = null; _selected = null; _fitted = false;
   _root.hidden = false;
+  CombatChrome.set({ plotOpen: true, menuOpen: false });   // la mappa sotto diventa inert e non riceve scorciatoie
   _msg('');
   _sync();
   _store = new PlotGraphStore(state.db, state.myUid);
@@ -152,6 +153,7 @@ export function close() {
   window.removeEventListener('resize', _applyView);
   _graphId = null; _graph = null; _store = null; _p = _drag = _link = _pinch = _pick = null; _touches.clear();
   _root.hidden = true;
+  CombatChrome.set({ plotOpen: false });
   delete _root.dataset.pick;
   _svg.innerHTML = '';
   _emitSelect(id, null);

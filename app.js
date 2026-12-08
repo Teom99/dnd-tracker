@@ -46,6 +46,7 @@ import { actionIconExists, preloadActionIcons } from './src/utils/actionIcons.js
 import { trajectoryClearButtons, trajectoryKeysOf } from './src/logic/trajectory.js';
 import { listAreas, removableAreas, areaLabel, areaAuthor } from './src/logic/areas.js';
 import { updateHomeAuthUI, loadCharacterLibrary, populateJoinPicker, populateCreaturePicker, saveUserSession, loadUserSessions } from './src/views/home.js';
+import { openPlotPicker } from './src/views/plots.js';
 
 // --- Tema chiaro/notte ---
 // Il bottone mostra il tema a cui si passa: sole in notte, luna in chiaro.
@@ -888,6 +889,7 @@ document.getElementById('btn-close-scene').addEventListener('click', UI.closeSce
 SpellBookUI.init();
 BestiaryUI.init();
 document.getElementById('btn-open-bestiary')?.addEventListener('click', () => BestiaryUI.open());
+document.getElementById('btn-open-plots')?.addEventListener('click', () => { if (state.session?.isMaster) openPlotPicker(); });
 document.getElementById('btn-open-spellbook').addEventListener('click', () => SpellBookUI.open({ from: 'combat' }));
 document.getElementById('btn-sheet-spellbook')?.addEventListener('click', () => SpellBookUI.open({ from: 'sheet' }));
 document.addEventListener('dnd:open-spell', (e) => { if (e.detail?.key) SpellBookUI.open({ spellKey: e.detail.key, from: e.detail.from }); });
@@ -896,7 +898,7 @@ document.addEventListener('dnd:spells-loaded', () => refreshSpellLinks());
 document.getElementById('btn-view-scene').addEventListener('click', UI.openSceneLocally);
 document.getElementById('scene-modal').addEventListener('click', (e) => { if (e.target.id === 'scene-modal') UI.closeSceneLocally(); });
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
+  if (e.key !== 'Escape' || state.ui.plotOpen) return;   // sopra c'è l'editor delle Trame: l'Esc è suo
   const upload = document.getElementById('scene-upload-modal');
   if (!upload.classList.contains('hidden')) { _closeSceneModal(); return; }   // prima il caricamento, poi la scena
   UI.closeSceneLocally();

@@ -1308,7 +1308,7 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
     document.getElementById('btn-dock-action-cancel').addEventListener('click', closeDockAction);
     modal.addEventListener('click', (e) => { if (e.target === modal) closeDockAction(); });
     // Esc chiude (anche dal campo: il selettore dell'azione, se aperto, si prende Esc prima e si ferma lì)
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isDockActionOpen()) closeDockAction(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isDockActionOpen() && !state.ui.plotOpen) closeDockAction(); });
     confirmBtn.addEventListener('click', () => {
       const amt        = parseInt(document.getElementById('dock-action-amount').value);
       const actionText = document.getElementById('dock-action-text').value.trim() || null;
