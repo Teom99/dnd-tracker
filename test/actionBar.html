@@ -98,6 +98,7 @@ try {
   const it = (gid, name) => g(gid)?.items.find(i => i.name === name);
   check('ordine gruppi', bar.map(x => x.id), ['base', 'weapons', 'class', 'reactions', 'spells', 'items']);
   const sp = g('spells').items;
+  check('incantesimo del libro: porta la chiave', sp[0].spellKey, spellKeyOf('Dardo di fuoco'));
   check('trucchetto prima dei livelli', sp.map(i => i.level), [0, 3]);
   const scudo = it('reactions', 'Scudo');
   check('Reazioni: opportunità sempre prima, poi Scudo', g('reactions').items.map(i => i.name), ['Attacco di opportunità', 'Scudo']);
@@ -224,6 +225,7 @@ try {
   group('Casi limite');
   check('scheda nulla: solo base', buildBar(null, ctx).map(x => x.id), ['base']);
   const miss = buildBar({ cantrips: { c: 'Fulmine fantasma' } }, ctx).find(x => x.id === 'spells').items[0];
+  check('fuori libro: niente pagina da aprire', 'spellKey' in miss, false);
   check('fuori libro: icona e act', [miss.icon, miss.act.type], ['generic-feature', 'target']);
   const cust = { key: 'custom_a', custom: true, level: 0, school: 'illusion', castType: 'action', concentration: false, attack: false, save: null, damageTypes: [], it: { name: 'Mio', desc: '' }, en: { name: '', desc: '' } };
   const c2 = { spellKeyOf: (n) => n === 'Mio' ? 'custom_a' : null, spellsByKey: new Map([['custom_a', cust], ['custom_b', { ...cust, key: 'custom_b', icon: 'fire' }]]), iconExists: () => true };

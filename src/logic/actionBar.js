@@ -86,7 +86,7 @@ function spellItem(o, ctx, slots) {
     !!r?.area || /^(incantatore|personale|s[eé]|self)\b/i.test(String(it.range ?? '').trim()) || /^self\b/i.test(String(r?.en?.range ?? '')), key);
   if (effect) act.effect = effect;
   return {
-    key: `spell:${key || normName(o.name)}`, kind: 'spell', name: o.name, icon, ...(initials ? { initials } : {}),
+    key: `spell:${key || normName(o.name)}`, kind: 'spell', ...(r ? { spellKey: key } : {}), name: o.name, icon, ...(initials ? { initials } : {}),
     color: school ? `school:${school}` : 'text', cost: r ? costOf(r.castType) : 'action', level: lv, uses: null, off, offReason,
     tip: tip(o.name, type, '', [it.castingTime, it.range, it.duration].filter(Boolean).join(' · '), [detail, it.desc].filter(Boolean).join(' ')),
     act,

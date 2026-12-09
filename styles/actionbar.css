@@ -77,18 +77,19 @@
 
 /* riquadro descrittivo: uno solo, figlio di <body> */
 .ab-tip {
-  position: fixed; z-index: 90; pointer-events: none; width: 280px; max-width: calc(100vw - 16px);
+  position: fixed; z-index: 90; width: 320px; max-width: calc(100vw - 16px);
   padding: 12px 14px; background: var(--c-paper) var(--paper-grain);
   border: 1px solid var(--c-gold); border-radius: 8px; box-shadow: 0 10px 30px var(--c-shadow);
 }
 .ab-tip[hidden] { display: none; }
-.ab-tip--plain { width: auto; padding: 6px 10px; font-size: 14px; color: var(--c-text); }
+.ab-tip--plain { pointer-events: none; width: auto; padding: 6px 10px; font-size: 14px; color: var(--c-text); }
 .ab-tip h4 { margin: 0; font: 700 18px var(--f-display); color: var(--c-heading); }
 .ab-tip-ty { display: flex; gap: 6px; align-items: center; margin: 2px 0 8px; font-size: 13px; color: var(--c-mute); }
 .ab-tip-ty .ab-cost { display: inline-block; width: 12px; height: 12px; flex: none; }
 .ab-tip-big { margin: 2px 0; font: 700 20px var(--f-body); color: var(--c-text); }
 .ab-tip-row { font-size: 13px; color: var(--c-mute); }
-.ab-tip p { margin: 8px 0 0; font-size: 14px; line-height: 1.35; color: var(--c-text); display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden; }
+.ab-tip p { margin: 8px 0 0; font-size: 14px; line-height: 1.35; color: var(--c-text); white-space: pre-line; max-height: min(260px, 35vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.ab-tip-book { margin-top: 8px; }
 .ab-tip-foot { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--c-rule); font-size: 12px; color: var(--c-mute); }
 .ab-tip-off { color: var(--c-foe); }
 

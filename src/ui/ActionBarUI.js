@@ -27,13 +27,15 @@ const TAB_OF = Object.fromEntries([...TABS, ...MONSTER_TABS].flatMap(t => (t.gro
 const COST_LABEL = { action: 'Azione', bonus: 'Azione bonus', reaction: 'Reazione' };
 const FALLBACK = { base: 'sword', weapon: 'sword', spell: 'scroll', item: 'potion', feature: 'star' };
 const TIP_DELAY = 60, LONG_PRESS = 400;
+// Il riquadro si raggiunge col mouse: tempo per arrivarci dall'icona, e per attraversare quelle in mezzo senza cambiarlo
+const TIP_LEAVE = 300, TIP_SWITCH = 200;
 
 let _items = new Map();     // data-key → Item dell'ultimo render
 let _cbs = {};
 let _lastHtml = '';
 let _bound = null;          // contenitore con i listener già legati
 let _preloaded = false;
-let _tipKey = null, _tipTimer = 0, _press = null, _swallowClick = false;
+let _tipKey = null, _tipTimer = 0, _hideTimer = 0, _press = null, _swallowClick = false;
 let _rebuilding = false;   // il nostro innerHTML toglie il riquadro col focus: quel focusout non chiude il riquadro
 
 const tipEl = () => document.getElementById('ab-tip');
@@ -116,6 +118,7 @@ function markup(groups, turn, o) {
 // ─── Riquadro descrittivo ────────────────────────────────────────────────────
 export function hideTip() {
   clearTimeout(_tipTimer);
+  clearTimeout(_hideTimer);
   _tipKey = null;
   const t = tipEl();
   if (t) t.hidden = true;
@@ -123,6 +126,21 @@ export function hideTip() {
 
 function _cellFor(key, root) {
   return [...(root || document).querySelectorAll('.ab-ic[data-key]')].find(b => b.dataset.key === key) || null;
+}
+
+const tipText = () => tipEl()?.querySelector('p');
+
+// Fa scorrere il testo del riquadro; false se ci sta tutto
+function scrollTip(dy) {
+  const p = !tipEl()?.hidden && tipText();
+  if (!p || p.scrollHeight <= p.clientHeight) return false;
+  p.scrollTop += dy;
+  return true;
+}
+
+function openBook(it) {
+  hideTip();
+  document.dispatchEvent(new CustomEvent('dnd:open-spell', { detail: { key: it.spellKey, from: 'combat' } }));
 }
 
 function showTip(btn) {
@@ -139,6 +157,7 @@ function showTip(btn) {
   }
   const it = _items.get(btn?.dataset.key);
   if (!t || !it) return;
+  const scroll = _tipKey === it.key ? tipText()?.scrollTop ?? 0 : 0;   // ridisegno dello stesso riquadro: la lettura resta dov'era
   _tipKey = it.key;
   t.classList.remove('ab-tip--plain');
   const tip = it.tip || {};
@@ -158,7 +177,17 @@ function showTip(btn) {
     if (it.off) f.append(el('span', 'ab-tip-off', it.offReason || 'Non disponibile ora'));
     t.append(f);
   }
+  if (it.spellKey) {
+    const b = el('button', 'btn btn--ghost btn--sm ab-tip-book', '');
+    b.type = 'button';
+    b.title = 'Apri la pagina dell\'incantesimo (Maiusc+Invio dalla barra)';
+    b.innerHTML = icon('spellbook', { size: 16 });
+    b.append(' Apri nel libro');
+    b.addEventListener('click', () => openBook(it));
+    t.append(b);
+  }
   t.hidden = false;
+  if (tipText()) tipText().scrollTop = scroll;
   place(btn);
 }
 
@@ -169,7 +198,7 @@ function place(btn) {
   const w = t.offsetWidth, h = t.offsetHeight;
   t.style.left = Math.round(Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2))) + 'px';
   const above = r.top - h - 10;
-  t.style.top = Math.round(above >= 8 ? above : r.bottom + 10) + 'px';
+  t.style.top = Math.round(above >= 8 ? above : Math.max(8, Math.min(r.bottom + 10, innerHeight - h - 8))) + 'px';
 }
 
 // ─── Eventi (legati una volta al contenitore) ────────────────────────────────
@@ -181,16 +210,42 @@ function bind(container) {
   container.addEventListener('pointerover', (e) => {
     if (e.pointerType === 'touch') return;
     const b = hoverOf(e);
-    if (!b || b.dataset.key === _tipKey) return;
+    if (!b) return;
     clearTimeout(_tipTimer);
-    _tipTimer = setTimeout(() => showTip(b), TIP_DELAY);
+    clearTimeout(_hideTimer);
+    if (b.dataset.key && b.dataset.key === _tipKey) return;
+    _tipTimer = setTimeout(() => showTip(b), _tipKey ? TIP_SWITCH : TIP_DELAY);
   });
   container.addEventListener('pointerout', (e) => {
     if (e.pointerType === 'touch') return;
     const b = hoverOf(e);
     if (!b || b.contains(e.relatedTarget)) return;
     if (document.activeElement === b && b.matches(':focus-visible')) return;
-    hideTip();
+    if (!_tipKey) { hideTip(); return; }
+    clearTimeout(_tipTimer);
+    clearTimeout(_hideTimer);
+    _hideTimer = setTimeout(hideTip, TIP_LEAVE);
+  });
+  // Sopra il riquadro resta aperto; uscendone si chiude (col tocco lo chiude un tocco altrove)
+  const t = tipEl();
+  t?.addEventListener('pointerenter', () => { clearTimeout(_tipTimer); clearTimeout(_hideTimer); });
+  t?.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch') return;
+    clearTimeout(_hideTimer);
+    _hideTimer = setTimeout(hideTip, TIP_LEAVE);
+  });
+  t?.addEventListener('mousedown', (e) => e.preventDefault());   // l'icona non perde il focus: il suo focusout chiuderebbe il riquadro prima del clic
+  // Rotella sull'icona: scorre il riquadro senza doverci andare sopra
+  container.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || cellOf(e)?.dataset.key !== _tipKey || !_tipKey) return;
+    if (scrollTip(e.deltaY * (e.deltaMode === 1 ? 16 : 1))) e.preventDefault();
+  }, { passive: false });
+  container.addEventListener('keydown', (e) => {
+    const key = cellOf(e)?.dataset.key;
+    if (!key) return;
+    const it = _items.get(key);
+    if (e.key === 'Enter' && e.shiftKey && it?.spellKey) { e.preventDefault(); openBook(it); }
+    else if (key === _tipKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && scrollTip(e.key === 'ArrowDown' ? 40 : -40)) e.preventDefault();
   });
   container.addEventListener('focusin', (e) => {
     if (_rebuilding) return;
@@ -218,7 +273,7 @@ function bind(container) {
   container.addEventListener('contextmenu', (e) => { if (cellOf(e)) e.preventDefault(); });
   // un tocco altrove chiude il riquadro aperto col tocco prolungato
   document.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch' && _tipKey && !e.composedPath().some(n => n.matches?.('.ab-ic'))) hideTip();
+    if (e.pointerType === 'touch' && _tipKey && !e.composedPath().some(n => n.matches?.('.ab-ic, #ab-tip'))) hideTip();
   });
   container.addEventListener('click', (e) => {
     const path = e.composedPath();
