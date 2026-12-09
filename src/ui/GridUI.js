@@ -6,7 +6,7 @@ import { trajectoryEndpoints, trajectoryDistance } from '../logic/trajectory.js'
 import { combatantView, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { inkFor } from '../logic/dice.js';
-import { pinchView, touchIntent, TOUCH_HOLD_MS } from '../logic/touchGestures.js';
+import { pinchView, touchIntent, TOUCH_HOLD_MS, scrollThumb, panFromThumb } from '../logic/touchGestures.js';
 import { effectsOn, concentrationOf, effectColor } from '../logic/effects.js';
 import { actionIconSvg } from '../utils/actionIcons.js';
 // Griglia quadrata. 1 cella = 1 m. Dimensioni guidate da gridConfig.
@@ -44,6 +44,92 @@ function _applyViewBox() {
   if (!svg) return;
   svg.setAttribute('viewBox', _viewBoxAttr());
   _renderCursorOverlay();
+  _updateScrollbars();
+}
+
+// ─── Barre di scorrimento (solo con zoom > 1) ────────────────────────────────
+// Come il layer dei cursori sono fratelli di #grid-container (il rebuild dell'SVG non le tocca) e si
+// allineano ai suoi bordi a ogni aggiornamento. Leggono e scrivono solo _panX/_panY: nessun altro stato.
+const SCROLL_BAR = 12;   // spessore in px
+let _scrollBars = null;  // { h, v } — ciascuno { track, thumb }
+let _scrollDrag = null;  // { axis, id, start, frac, len }
+let _wheelTimer = 0;
+
+function _ensureScrollbars(container) {
+  if (_scrollBars && _scrollBars.h.track.isConnected) return _scrollBars;
+  const make = (axis) => {
+    const track = document.createElement('div');
+    track.className = `grid-scroll grid-scroll--${axis}`;
+    track.hidden = true;
+    const thumb = document.createElement('div');
+    thumb.className = 'grid-scroll-thumb';
+    track.append(thumb);
+    container.insertAdjacentElement('afterend', track);
+    _bindScrollbar(axis, track, thumb);
+    return { track, thumb };
+  };
+  _scrollBars = { h: make('h'), v: make('v') };
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => _updateScrollbars()).observe(container);
+  return _scrollBars;
+}
+
+function _setPan(axis, frac) {
+  if (axis === 'h') _panX = panFromThumb(frac, _totalW, _zoom);
+  else              _panY = panFromThumb(frac, _totalH, _zoom);
+}
+
+function _bindScrollbar(axis, track, thumb) {
+  const pos = (e) => (axis === 'h' ? e.clientX : e.clientY);
+  thumb.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const len = axis === 'h' ? track.clientWidth : track.clientHeight;
+    const cur = scrollThumb(axis === 'h' ? _panX : _panY, axis === 'h' ? _totalW : _totalH, _zoom);
+    _scrollDrag = { axis, id: e.pointerId, start: pos(e), frac: cur.start, len: len || 1 };
+    thumb.setPointerCapture(e.pointerId);
+    thumb.classList.add('dragging');
+  });
+  thumb.addEventListener('pointermove', (e) => {
+    if (!_scrollDrag || _scrollDrag.id !== e.pointerId) return;
+    _setPan(axis, _scrollDrag.frac + (pos(e) - _scrollDrag.start) / _scrollDrag.len);
+    _applyViewBox();
+  });
+  const end = (e) => {
+    if (!_scrollDrag || _scrollDrag.id !== e.pointerId) return;
+    _scrollDrag = null;
+    thumb.classList.remove('dragging');
+    _reRenderCallback?.();   // un ridisegno completo al rilascio, come il trascinamento della mappa
+  };
+  thumb.addEventListener('pointerup', end);
+  thumb.addEventListener('pointercancel', end);
+  // Clic sulla corsa (fuori dal cursore): si sposta di una schermata verso il clic
+  track.addEventListener('pointerdown', (e) => {
+    if (e.target !== track) return;
+    e.preventDefault();
+    const r = track.getBoundingClientRect();
+    const at = axis === 'h' ? (e.clientX - r.left) / (r.width || 1) : (e.clientY - r.top) / (r.height || 1);
+    const cur = scrollThumb(axis === 'h' ? _panX : _panY, axis === 'h' ? _totalW : _totalH, _zoom);
+    _setPan(axis, at < cur.start ? cur.start - cur.size : cur.start + cur.size);
+    _reRenderCallback?.();
+  });
+}
+
+function _updateScrollbars() {
+  const container = document.getElementById('grid-container');
+  if (!container || !container.querySelector('svg')) return;
+  const bars = _ensureScrollbars(container);
+  const on = _zoom > 1.001 && _totalW > 0 && _totalH > 0;
+  container.parentElement?.classList.toggle('grid-zoomed', on);
+  bars.h.track.hidden = !on;
+  bars.v.track.hidden = !on;
+  if (!on) return;
+  const { offsetTop: t, offsetLeft: l, offsetWidth: w, offsetHeight: hgt } = container;
+  Object.assign(bars.h.track.style, { left: `${l}px`, top: `${t + hgt - SCROLL_BAR}px`, width: `${Math.max(0, w - SCROLL_BAR)}px`, height: `${SCROLL_BAR}px` });
+  Object.assign(bars.v.track.style, { left: `${l + w - SCROLL_BAR}px`, top: `${t}px`, width: `${SCROLL_BAR}px`, height: `${Math.max(0, hgt - SCROLL_BAR)}px` });
+  const sh = scrollThumb(_panX, _totalW, _zoom);
+  const sv = scrollThumb(_panY, _totalH, _zoom);
+  Object.assign(bars.h.thumb.style, { left: `${sh.start * 100}%`, width: `${sh.size * 100}%`, top: '', height: '' });
+  Object.assign(bars.v.thumb.style, { top: `${sv.start * 100}%`, height: `${sv.size * 100}%`, left: '', width: '' });
 }
 
 // true se il click appena arrivato è la coda di un gesto a due dita (si consuma: vale una volta)
@@ -1021,6 +1107,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   // vanno ricalcolate ad ogni rebuild (nuovo viewBox.baseVal dopo zoom/pan/update).
   _ensureCursorLayer(container);
   _renderCursorOverlay();
+  _updateScrollbars();
 
   // Elenco dei combattenti dentro l'area, sotto le opzioni dell'area
   const hitEl = document.getElementById('area-hit');
@@ -1445,4 +1532,22 @@ export function initGridControls(onGridReset) {
   container.addEventListener('pointerup',     _stopPan);
   container.addEventListener('pointercancel', _stopPan);
   window.addEventListener('pointerup',        _stopPan);
+
+  // Rotellina / trackpad con zoom attivo: scorre la mappa come le barre (Maiusc = in orizzontale).
+  // Ctrl+rotella (pizzico del trackpad) resta al browser.
+  container.addEventListener('wheel', (e) => {
+    if (_zoom <= 1 || e.ctrlKey) return;
+    const svg = container.querySelector('svg');
+    const rect = container.getBoundingClientRect();
+    if (!svg || !rect.width) return;
+    e.preventDefault();
+    const k = Math.max(svg.viewBox.baseVal.width / rect.width, svg.viewBox.baseVal.height / (rect.height || 1));
+    const dx = e.shiftKey ? e.deltaY : e.deltaX;
+    const dy = e.shiftKey ? 0 : e.deltaY;
+    _panX = Math.min(_totalW - _totalW / _zoom, Math.max(0, _panX + dx * k));
+    _panY = Math.min(_totalH - _totalH / _zoom, Math.max(0, _panY + dy * k));
+    _applyViewBox();
+    clearTimeout(_wheelTimer);
+    _wheelTimer = setTimeout(() => _reRenderCallback?.(), 180);
+  }, { passive: false });
 }

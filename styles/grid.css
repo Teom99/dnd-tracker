@@ -329,3 +329,22 @@
   align-items: center;
   gap: 0.35rem;
 }
+
+/* ── Barre di scorrimento della mappa (solo con zoom > 1, vedi _updateScrollbars in GridUI.js) ── */
+.grid-scroll {
+  position: absolute; z-index: 3;
+  background: color-mix(in oklab, var(--c-paper) 70%, transparent);
+  touch-action: none;
+}
+.grid-scroll--h { border-top: 1px solid var(--c-rule-soft); }
+.grid-scroll--v { border-left: 1px solid var(--c-rule-soft); }
+.grid-scroll-thumb {
+  position: absolute; inset: 2px;
+  background: var(--c-mute); opacity: .55; border-radius: 6px; cursor: grab;
+}
+.grid-scroll--h .grid-scroll-thumb { right: auto; }
+.grid-scroll--v .grid-scroll-thumb { bottom: auto; }
+.grid-scroll-thumb:hover, .grid-scroll-thumb.dragging { opacity: .85; }
+.grid-scroll-thumb.dragging { cursor: grabbing; }
+/* i bottoni dello zoom si scostano per non coprire le barre */
+.grid-zoomed .grid-zoom { right: 20px; bottom: 20px; }

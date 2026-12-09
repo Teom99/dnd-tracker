@@ -15,6 +15,21 @@ export function clampView(view, totalW, totalH) {
   return { zoom, panX: clampPan(view.panX, totalW), panY: clampPan(view.panY, totalH) };
 }
 
+// Barre di scorrimento della mappa (zoom > 1). Frazioni della corsa: size = parte visibile (1/zoom),
+// start = dove inizia la parte visibile. Servono per disegnare il cursore della barra.
+export function scrollThumb(pan, total, zoom) {
+  const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom || 1));
+  const size = 1 / z;
+  const start = total > 0 ? pan / total : 0;
+  return { size, start: Math.min(1 - size, Math.max(0, start)) };
+}
+
+// Inverso di scrollThumb: dalla frazione d'inizio del cursore al pan in coordinate SVG (limitato).
+export function panFromThumb(start, total, zoom) {
+  const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom || 1));
+  return Math.min(total - total / z, Math.max(0, start * total));
+}
+
 // Il punto SVG (ax, ay) resta nella stessa posizione relativa del viewBox.
 export function zoomAround(view, newZoom, ax, ay, totalW, totalH) {
   const fx = (ax - view.panX) / (totalW / view.zoom);

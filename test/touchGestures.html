@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { clampView, zoomAround, pinchView, touchIntent, snapSheet, sheetToggle, isSheetDrag } from '../src/logic/touchGestures.js';
+import { clampView, zoomAround, pinchView, scrollThumb, panFromThumb, touchIntent, snapSheet, sheetToggle, isSheetDrag } from '../src/logic/touchGestures.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -83,6 +83,16 @@ check('half → closed', sheetToggle('half'), 'closed');
 check('full → closed', sheetToggle('full'), 'closed');
 check('5 px non è un trascinamento', isSheetDrag(5), false);
 check('-9 px lo è', isSheetDrag(-9), true);
+
+group('scrollThumb e panFromThumb (barre di scorrimento)');
+check('zoom 1: il cursore occupa tutta la barra', scrollThumb(0, 400, 1), { size: 1, start: 0 });
+check('zoom 2, all\'inizio', scrollThumb(0, 400, 2), { size: 0.5, start: 0 });
+check('zoom 2, in fondo', scrollThumb(200, 400, 2), { size: 0.5, start: 0.5 });
+check('zoom 4, a metà corsa', scrollThumb(150, 400, 4), { size: 0.25, start: 0.375 });
+check('pan oltre il limite: cursore fermo in fondo', scrollThumb(999, 400, 2).start, 0.5);
+check('panFromThumb inverte scrollThumb', panFromThumb(scrollThumb(120, 400, 2).start, 400, 2), 120);
+check('panFromThumb limitato in basso', panFromThumb(-0.3, 400, 2), 0);
+check('panFromThumb limitato in alto', panFromThumb(0.9, 400, 2), 200);
 
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass}/${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
