@@ -3,20 +3,21 @@
   display: flex; flex-direction: column; gap: 8px; pointer-events: none; overflow: hidden; }
 #whisper-stack[data-expanded] { overflow-y: auto; pointer-events: auto; }
 #whisper-stack > * { pointer-events: auto; flex: none; }
-.wh-box[hidden] { display: none; }
+#whisper-stack > .wh-box { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+#whisper-stack > .wh-box[hidden] { display: none; }
 .wh-box { --wh-color: var(--c-gold); --wh-ink: var(--c-paper); background: var(--c-paper); color: var(--c-text);
   border: 1px solid var(--c-rule); border-left: 4px solid var(--wh-color); border-radius: 4px;
   box-shadow: 0 2px 10px color-mix(in srgb, var(--c-text) 25%, transparent); font-family: var(--f-body); }
-.wh-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 4px 10px; background: var(--c-paper); border-bottom: 1px solid var(--c-rule); }
+.wh-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 4px 10px; background: var(--c-paper); border-bottom: 1px solid var(--c-rule); }
 .wh-box[data-colored] .wh-head { background: var(--wh-color); color: var(--wh-ink); border-bottom-color: var(--wh-color); }
 .wh-name { font-family: var(--f-display); font-weight: 700; color: var(--c-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wh-box[data-colored] .wh-name { color: var(--wh-ink); }
 .wh-x { background: none; border: 0; color: inherit; cursor: pointer; padding: 4px; line-height: 0; border-radius: 3px; }
 .wh-x:hover, .wh-x:focus-visible { outline: 1px solid currentColor; }
-.wh-list { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; max-height: 40vh; overflow-y: auto; }
+.wh-list { flex: 1 1 auto; min-height: 3em; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; max-height: 40vh; overflow-y: auto; }
 .wh-quote { font-size: .85em; color: var(--c-mute); font-style: italic; border-left: 2px solid var(--c-rule); padding-left: 6px; margin-bottom: 2px; }
 .wh-text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.wh-reply { margin: 0 10px 8px; }
+.wh-reply { flex: none; margin: 0 10px 8px; }
 .wh-more { align-self: flex-start; background: var(--c-paper); color: var(--c-text); border: 1px solid var(--c-rule); border-radius: 4px; padding: 4px 10px; font: inherit; cursor: pointer; }
 .wh-more:hover, .wh-more:focus-visible { border-color: var(--c-gold); }
 .wh-flash { animation: wh-flash .7s ease-out; }
