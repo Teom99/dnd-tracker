@@ -26,7 +26,7 @@ export const MONSTER_TABS = [
 const TAB_OF = Object.fromEntries([...TABS, ...MONSTER_TABS].flatMap(t => (t.groups || []).map(g => [g, t.id])));
 const COST_LABEL = { action: 'Azione', bonus: 'Azione bonus', reaction: 'Reazione' };
 const FALLBACK = { base: 'sword', weapon: 'sword', spell: 'scroll', item: 'potion', feature: 'star' };
-const TIP_DELAY = 250, LONG_PRESS = 400;
+const TIP_DELAY = 60, LONG_PRESS = 400;
 
 let _items = new Map();     // data-key → Item dell'ultimo render
 let _cbs = {};
@@ -59,7 +59,7 @@ function pips(turn, attacksMax) {
   const t = turn || { action: 'full', attacksLeft: 1, bonus: true, reaction: true };
   const one = (which, used, label, extra = '') => {
     const state = used ? 'usata' : 'disponibile';
-    return `<button type="button" class="ab-pip ab-pip--${which}${used ? ' used' : ''}" data-turn="${which}" aria-pressed="${used}" aria-label="${label}: ${state}" title="${label}: ${state} (clic per cambiare)"><i></i>${extra}</button>`;
+    return `<button type="button" class="ab-pip ab-pip--${which}${used ? ' used' : ''}" data-turn="${which}" aria-pressed="${used}" aria-label="${label}: ${state}" data-tip="${label}: ${state} (clic per cambiare)"><i></i>${extra}</button>`;
   };
   return `<div class="ab-pips">`
     + one('action', t.action === 'spent', 'Azione', t.action === 'partial' ? `<small>${t.attacksLeft} di ${Math.max(num(attacksMax), t.attacksLeft + 1)}</small>` : '')
@@ -74,14 +74,14 @@ function slotRows(slots) {
     const max = Math.max(0, Math.floor(num(slots?.[lv]?.max)));
     if (!max) continue;
     const free = max - Math.min(max, Math.max(0, Math.floor(num(slots[lv].used))));
-    rows.push(`<div class="ab-slot" title="Slot di livello ${lv}: ${free} su ${max}"><span>${ROMAN[lv - 1]}</span>${Array.from({ length: max }, (_, k) => `<i class="ab-dia${k < free ? ' full' : ''}"></i>`).join('')}</div>`);
+    rows.push(`<div class="ab-slot" data-tip="Slot di livello ${lv}: ${free} su ${max}"><span>${ROMAN[lv - 1]}</span>${Array.from({ length: max }, (_, k) => `<i class="ab-dia${k < free ? ' full' : ''}"></i>`).join('')}</div>`);
   }
   return rows.length ? `<div class="ab-slots">${rows.join('')}</div>` : '';
 }
 
-// cls: ab-svc--desk solo su schermo largo, ab-svc--phone solo su telefono (dove Condizioni, Scheda e Note stanno in "Altro")
-const svc = (action, ic, label, { id = '', cls = '' } = {}) =>
-  `<button type="button" class="btn btn--ghost btn--icon ab-svc ${cls}" ${id ? `id="${id}" ` : ''}data-action="${action}" aria-label="${label}" title="${label}">${icon(ic, { size: 20 })}</button>`;
+// cls: ab-svc--desk solo su schermo largo, ab-svc--phone solo su telefono (dove Condizioni, Scheda, Note e Libro stanno in "Altro")
+const svc = (action, ic, label, { id = '', cls = '', size = 20 } = {}) =>
+  `<button type="button" class="btn btn--ghost btn--icon ab-svc ${cls}" ${id ? `id="${id}" ` : ''}data-action="${action}" aria-label="${label}" data-tip="${label}">${icon(ic, { size })}</button>`;
 
 function markup(groups, turn, o) {
   const c = o.combatant;
@@ -94,7 +94,7 @@ function markup(groups, turn, o) {
     <div class="ab-res">${pips(turn, o.attacksMax)}${slotRows(o.slots)}</div>
     <div class="ab-tabs" role="toolbar" aria-label="Filtra le azioni">${tabs.map(t => {
       const dis = t.groups && !groups.some(g => t.groups.includes(g.id));
-      return `<button type="button" class="ab-tab" data-tab="${t.id}" aria-pressed="${t.id === tab}" aria-label="${t.label}" title="${t.label}"${dis ? ' disabled' : ''}>${icon(t.icon, { size: 20 })}</button>`;
+      return `<button type="button" class="ab-tab" data-tab="${t.id}" aria-pressed="${t.id === tab}" aria-label="${t.label}" data-tip="${t.label}"${dis ? ' disabled' : ''}>${icon(t.icon, { size: 20 })}</button>`;
     }).join('')}</div>
     <div class="ab-groups">${groups.map(g => `<div class="ab-group" data-tabid="${TAB_OF[g.id] || 'all'}">
       <span class="ab-gl">${attr(g.label)}</span><div class="ab-grid">${g.items.map(cell).join('')}</div></div>`).join('')}</div>
@@ -102,9 +102,10 @@ function markup(groups, turn, o) {
       <div class="ab-svc-grid">
         ${o.isActive ? svc('dock-attack', 'sword', 'Attacca') + svc('dock-heal', 'heal', 'Cura') : ''}
         ${svc('dock-conditions', 'condition', 'Condizioni', { cls: 'ab-svc--desk' })}${o.monsterKey
-          ? `<button type="button" class="btn btn--ghost btn--icon ab-svc" data-action="view-stat-block" data-monster-key="${attr(o.monsterKey)}" aria-label="Scheda mostro" title="Scheda mostro">${icon('monster', { size: 20 })}</button>`
+          ? `<button type="button" class="btn btn--ghost btn--icon ab-svc" data-action="view-stat-block" data-monster-key="${attr(o.monsterKey)}" aria-label="Scheda mostro" data-tip="Scheda mostro">${icon('monster', { size: 20 })}</button>`
           : svc('dock-sheet', 'scroll', 'Scheda', { cls: 'ab-svc--desk' })}
         ${svc('ab-dice', 'd20', 'Dadi', { id: 'btn-ab-dice' })}${svc('dock-notes', 'edit', 'Note', { id: 'btn-ab-notes', cls: 'ab-svc--desk' })}
+        ${svc('dock-spellbook', 'spellbook', 'Libro degli incantesimi', { cls: 'ab-svc--big ab-svc--desk', size: 60 })}
         ${svc('dock-more', 'plus', 'Altro', { cls: 'ab-svc--phone' })}
       </div>
       ${o.isActive ? `<button type="button" class="btn btn--primary ab-end" data-action="dock-end-turn">Fine turno</button>` : ''}
@@ -128,9 +129,18 @@ function showTip(btn) {
   // un timer può reggere un riquadro staccato da un ridisegno: si ritrova quello nuovo con la stessa chiave
   if (btn && !btn.isConnected) btn = _cellFor(btn.dataset.key, _bound);
   const t = tipEl();
+  if (t && btn?.dataset.tip) {   // comandi e segnalini: solo il nome, subito (il title del browser tarda un secondo)
+    _tipKey = null;
+    t.textContent = btn.dataset.tip;
+    t.classList.add('ab-tip--plain');
+    t.hidden = false;
+    place(btn);
+    return;
+  }
   const it = _items.get(btn?.dataset.key);
   if (!t || !it) return;
   _tipKey = it.key;
+  t.classList.remove('ab-tip--plain');
   const tip = it.tip || {};
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; n.textContent = text; return n; };
   t.replaceChildren();
@@ -167,16 +177,17 @@ function bind(container) {
   if (_bound === container) return;
   _bound = container;
   const cellOf = (e) => e.target.closest?.('.ab-ic[data-key]');
+  const hoverOf = (e) => e.target.closest?.('.ab-ic[data-key], [data-tip]');
   container.addEventListener('pointerover', (e) => {
     if (e.pointerType === 'touch') return;
-    const b = cellOf(e);
+    const b = hoverOf(e);
     if (!b || b.dataset.key === _tipKey) return;
     clearTimeout(_tipTimer);
     _tipTimer = setTimeout(() => showTip(b), TIP_DELAY);
   });
   container.addEventListener('pointerout', (e) => {
     if (e.pointerType === 'touch') return;
-    const b = cellOf(e);
+    const b = hoverOf(e);
     if (!b || b.contains(e.relatedTarget)) return;
     if (document.activeElement === b && b.matches(':focus-visible')) return;
     hideTip();
@@ -219,6 +230,7 @@ function bind(container) {
       if (it) _cbs.onActivate?.(it);
       return;
     }
+    if (hit('[data-tip]')) hideTip();
     const pip = hit('[data-turn]');
     if (pip) { _cbs.onToggleTurn?.(pip.dataset.turn); return; }
     const tab = hit('.ab-tab[data-tab]');
@@ -271,6 +283,8 @@ export function render(container, groups, turn, o = {}) {
   if (tipKey) {
     const b = _cellFor(tipKey, container);
     if (b) showTip(b); else hideTip();
+  } else if (tipEl()) {
+    tipEl().hidden = true;   // nome di un comando: il suo bottone non c'è più
   }
 }
 

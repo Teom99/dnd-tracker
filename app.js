@@ -456,6 +456,7 @@ function _onDockClick(e) {
     else cb.onOpenSheet?.();
     return;
   }
+  if (action === 'dock-spellbook')  { SpellBookUI.open({ from: 'combat' }); return; }
   if (action === 'dock-notes')      { NotesPop.toggle(); return; }
   if (action === 'dock-end-turn')   { cb.onEndTurn?.(); return; }
   if (action === 'dock-attack' || action === 'dock-heal') {
