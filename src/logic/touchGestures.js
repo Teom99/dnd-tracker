@@ -30,6 +30,15 @@ export function panFromThumb(start, total, zoom) {
   return Math.min(total - total / z, Math.max(0, start * total));
 }
 
+// Pizzico sul trackpad (Chrome/Firefox/Edge lo mandano come rotella con ctrlKey) o Ctrl+rotella del mouse:
+// fattore di zoom da un deltaY. deltaMode 1 = righe (rotella "a scatti" di alcuni mouse), 2 = pagine.
+// Negativo = dita che si allargano = ingrandisci. Limitato per evento: niente salti su un colpo di rotella.
+export function wheelZoomFactor(deltaY, deltaMode = 0) {
+  const px = deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? 400 : 1);
+  const step = Math.max(-50, Math.min(50, px));
+  return Math.exp(-step * 0.01);
+}
+
 // Il punto SVG (ax, ay) resta nella stessa posizione relativa del viewBox.
 export function zoomAround(view, newZoom, ax, ay, totalW, totalH) {
   const fx = (ax - view.panX) / (totalW / view.zoom);

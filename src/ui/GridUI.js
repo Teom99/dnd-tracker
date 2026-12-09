@@ -6,7 +6,7 @@ import { trajectoryEndpoints, trajectoryDistance } from '../logic/trajectory.js'
 import { combatantView, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { inkFor } from '../logic/dice.js';
-import { pinchView, touchIntent, TOUCH_HOLD_MS, scrollThumb, panFromThumb } from '../logic/touchGestures.js';
+import { pinchView, touchIntent, TOUCH_HOLD_MS, scrollThumb, panFromThumb, zoomAround, wheelZoomFactor } from '../logic/touchGestures.js';
 import { effectsOn, concentrationOf, effectColor } from '../logic/effects.js';
 import { actionIconSvg } from '../utils/actionIcons.js';
 // Griglia quadrata. 1 cella = 1 m. Dimensioni guidate da gridConfig.
@@ -1550,21 +1550,59 @@ export function initGridControls(onGridReset) {
   container.addEventListener('pointercancel', _stopPan);
   window.addEventListener('pointerup',        _stopPan);
 
-  // Rotellina / trackpad con zoom attivo: scorre la mappa come le barre (Maiusc = in orizzontale).
-  // Ctrl+rotella (pizzico del trackpad) resta al browser.
+  // Trackpad e rotellina:
+  // - due dita che scorrono (o rotellina) con zoom attivo: la mappa scorre come con le barre (Maiusc = orizzontale);
+  // - pizzico sul trackpad (Chrome/Firefox/Edge: rotella con ctrlKey) o Ctrl+rotella: zoom attorno al puntatore,
+  //   al posto dello zoom della pagina;
+  // - Safari: il pizzico arriva come gesturestart/gesturechange (e.scale), stesso zoom attorno al puntatore.
+  const svgPoint = (clientX, clientY) => {
+    const ctm = container.querySelector('svg')?.getScreenCTM();
+    if (!ctm) return null;
+    return new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
+  };
+  const zoomAt = (newZoom, clientX, clientY) => {
+    if (!_totalW || !_totalH) return;
+    const p = svgPoint(clientX, clientY);
+    if (!p) return;
+    const v = zoomAround({ zoom: _zoom, panX: _panX, panY: _panY }, newZoom, p.x, p.y, _totalW, _totalH);
+    _zoom = v.zoom; _panX = v.panX; _panY = v.panY;
+    _applyViewBox();
+  };
+  const settle = () => {   // un ridisegno completo quando il gesto si ferma
+    clearTimeout(_wheelTimer);
+    _wheelTimer = setTimeout(() => _reRenderCallback?.(), 180);
+  };
+
   container.addEventListener('wheel', (e) => {
-    if (_zoom <= 1 || e.ctrlKey) return;
+    if (_gesture) return;   // c'è già un pizzico a due dita sul touch
+    if (e.ctrlKey) {
+      e.preventDefault();
+      zoomAt(_zoom * wheelZoomFactor(e.deltaY, e.deltaMode), e.clientX, e.clientY);
+      settle();
+      return;
+    }
+    if (_zoom <= 1) return;   // niente da scorrere: la pagina fa il suo
     const svg = container.querySelector('svg');
     const rect = container.getBoundingClientRect();
     if (!svg || !rect.width) return;
     e.preventDefault();
     const k = Math.max(svg.viewBox.baseVal.width / rect.width, svg.viewBox.baseVal.height / (rect.height || 1));
-    const dx = e.shiftKey ? e.deltaY : e.deltaX;
-    const dy = e.shiftKey ? 0 : e.deltaY;
+    const lines = e.deltaMode === 1 ? 16 : 1;
+    const dx = (e.shiftKey ? e.deltaY : e.deltaX) * lines;
+    const dy = (e.shiftKey ? 0 : e.deltaY) * lines;
     _panX = Math.min(_totalW - _totalW / _zoom, Math.max(0, _panX + dx * k));
     _panY = Math.min(_totalH - _totalH / _zoom, Math.max(0, _panY + dy * k));
     _applyViewBox();
-    clearTimeout(_wheelTimer);
-    _wheelTimer = setTimeout(() => _reRenderCallback?.(), 180);
+    settle();
   }, { passive: false });
+
+  // Safari (macOS): eventi di gesto proprietari, e.scale è relativo all'inizio del pizzico
+  let safariStartZoom = null;
+  container.addEventListener('gesturestart', (e) => { e.preventDefault(); safariStartZoom = _zoom; });
+  container.addEventListener('gesturechange', (e) => {
+    if (safariStartZoom == null) return;
+    e.preventDefault();
+    zoomAt(safariStartZoom * e.scale, e.clientX, e.clientY);
+  });
+  container.addEventListener('gestureend', (e) => { e.preventDefault(); safariStartZoom = null; settle(); });
 }

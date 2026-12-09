@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { clampView, zoomAround, pinchView, scrollThumb, panFromThumb, touchIntent, snapSheet, sheetToggle, isSheetDrag } from '../src/logic/touchGestures.js';
+import { clampView, zoomAround, pinchView, scrollThumb, panFromThumb, wheelZoomFactor, touchIntent, snapSheet, sheetToggle, isSheetDrag } from '../src/logic/touchGestures.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -93,6 +93,14 @@ check('pan oltre il limite: cursore fermo in fondo', scrollThumb(999, 400, 2).st
 check('panFromThumb inverte scrollThumb', panFromThumb(scrollThumb(120, 400, 2).start, 400, 2), 120);
 check('panFromThumb limitato in basso', panFromThumb(-0.3, 400, 2), 0);
 check('panFromThumb limitato in alto', panFromThumb(0.9, 400, 2), 200);
+
+group('wheelZoomFactor (pizzico del trackpad, Ctrl+rotella)');
+check('dita che si allargano (deltaY < 0): ingrandisce', wheelZoomFactor(-10) > 1, true);
+check('dita che si stringono (deltaY > 0): riduce', wheelZoomFactor(10) < 1, true);
+check('nessun movimento: fattore 1', wheelZoomFactor(0), 1);
+check('simmetrico: avanti e indietro torna allo stesso zoom', Math.abs(wheelZoomFactor(-8) * wheelZoomFactor(8) - 1) < 1e-12, true);
+check('un colpo di rotella enorme è limitato', wheelZoomFactor(-5000), wheelZoomFactor(-50));
+check('rotella a righe (deltaMode 1) pesa come 16 px', wheelZoomFactor(1, 1), wheelZoomFactor(16));
 
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass}/${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
