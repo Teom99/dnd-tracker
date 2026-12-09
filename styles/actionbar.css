@@ -26,7 +26,7 @@
 .ab-hpn { font-size: 12px; color: var(--c-mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ab-hpn b { color: var(--c-ally); font-weight: 700; }
 
-/* segnalini del turno e slot (sola lettura) */
+/* segnalini del turno e slot (clic = usa o recupera) */
 .ab-res { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 10px; flex: none; }
 .ab-pips { display: flex; gap: 6px; align-items: flex-start; }
 .ab-pip { position: relative; display: grid; justify-items: center; gap: 1px; width: 24px; min-height: 24px; padding: 3px; background: none; border: 0; border-radius: var(--r); cursor: pointer; color: var(--c-mute); }
@@ -38,9 +38,11 @@
 .ab-pip--bonus i, .ab-cost--bonus { background: var(--c-cost-bonus); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .ab-pip--reaction i, .ab-cost--reaction { background: var(--c-cost-reaction); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .ab-slots { display: grid; grid-template-rows: repeat(4, auto); grid-auto-flow: column; gap: 4px 10px; }
-.ab-slot { display: flex; gap: 4px; align-items: center; font: 12px var(--f-display); color: var(--c-mute); }
+.ab-slot { display: flex; gap: 9px; align-items: center; font: 12px var(--f-display); color: var(--c-mute); }
 .ab-slot span { min-width: 16px; }
-.ab-dia { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--c-gold); }
+.ab-dia { position: relative; flex: none; width: 11px; height: 11px; padding: 0; background: none; transform: rotate(45deg); border: 1.5px solid var(--c-gold); cursor: pointer; }
+.ab-dia::after { content: ""; position: absolute; inset: -5px; }   /* area di tocco più ampia del rombo */
+.ab-dia:focus-visible { outline: 2px solid var(--c-text); outline-offset: 2px; }
 .ab-dia.full { background: var(--c-gold); }
 
 /* linguette: solo telefono */
@@ -113,7 +115,7 @@
   .ab-hpn { font-size: 11px; }
   .ab-hp { display: none; }
   .ab-res { grid-area: res; flex-direction: row; align-items: center; gap: 6px; padding: 0 6px; border-left: 1px solid var(--c-rule); overflow-x: auto; scrollbar-width: none; }
-  .ab-slots { grid-template-rows: repeat(2, auto); gap: 2px 8px; }
+  .ab-slots { grid-template-rows: repeat(2, auto); gap: 6px 12px; padding: 4px 4px 4px 0; }
   .ab-service { display: contents; }
   .ab-svc-grid { grid-area: svc; justify-self: end; grid-template-rows: 36px; grid-auto-columns: 36px; }
   .ab-svc { width: 36px; height: 36px; }

@@ -1607,6 +1607,8 @@ function _renderActionBar() {
     combatant: { ...myRaw, id },
     progressionData: { mode: data.progressionMode ?? 'xp', xp: data.xp ?? {}, levelUpGranted: data.levelUpGranted ?? {} },
     slots: sheet.spellSlots,
+    onSlot: (level, delta) => state.sheet?.useSpellSlot(level, delta)
+      .catch(err => UI.showError('Slot non salvato: ' + err.message)),
     attacksMax,
     isActive: id === data.currentTurnId,
   });
