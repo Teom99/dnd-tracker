@@ -726,7 +726,7 @@ Nessuno al momento.
 
 **Firebase paths:** `whispers/{code}/{uid destinatario}/{pushId}` = `{fromUid, fromName, text, createdAt, replyTo?:{text}}`, fuori da `sessions/`. Regola da aggiungere a mano in Console: quella del blocco delle regole sopra (`whispers`; solo il destinatario legge e cancella, chi scrive deve firmare con il proprio uid).
 
-**Invarianti:** senza regola compare `Manca la regola di Firebase per i messaggi (vedi CLAUDE.md)`; uid sempre `state.session.currentUid` (mai `state.myUid`); l'unsub sta in `state._sessionUnsubs`, `exitToHome` chiama `WhisperUI.clear()`; il listener non scrive; il composer sta in un `openSheet`, quindi i re-render non cancellano il testo; Rispondi cancella solo gli id presenti al clic e il riquadro resta se è arrivato altro.
+**Invarianti:** senza regola compare `Manca la regola di Firebase per i messaggi (vedi CLAUDE.md)`; lo store e "me" usano `state.session.currentUid`; `state.myUid` coincide solo in sessione (va bene per la riga dell'iniziativa, che esiste solo in sessione); l'unsub sta in `state._sessionUnsubs`, `exitToHome` chiama `WhisperUI.clear()`; il listener non scrive; il composer sta in un `openSheet`, quindi i re-render non cancellano il testo; Rispondi cancella solo gli id presenti al clic e il riquadro resta se è arrivato altro.
 
 ---
 

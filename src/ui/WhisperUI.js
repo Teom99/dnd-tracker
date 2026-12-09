@@ -82,7 +82,7 @@ export function render(groups, opts = {}) {
     more = el('button', 'wh-more'); more.type = 'button';
     more.onclick = () => { _expanded = !_expanded; _expanded ? st.setAttribute('data-expanded', '') : st.removeAttribute('data-expanded'); if (_last) render(_last.groups, _last.opts); };
   }
-  more.textContent = _expanded ? 'Mostra meno' : `+ altri ${n} messaggi`;
+  more.textContent = _expanded ? 'Mostra meno' : (n === 1 ? '+ 1 altro messaggio' : `+ altri ${n} messaggi`);
   st.append(more);
 }
 

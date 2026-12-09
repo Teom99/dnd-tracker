@@ -146,7 +146,7 @@ function _show({ title, text = '', rows = null, notes = null, field = null, cont
         return;
       }
       if (e.key === 'Tab') {
-        const f = [...frame.querySelectorAll('input, button, select')];
+        const f = [...frame.querySelectorAll('input, button, select, textarea')];
         if (!f.length) return;
         const first = f[0], last = f[f.length - 1];
         if (!frame.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
