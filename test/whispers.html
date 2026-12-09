@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — messaggi effimeri</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2; margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 20px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; text-transform:uppercase; }
+  .t { padding:2px 0 2px 40px; position:relative; }
+  .t::before { position:absolute; left:0; font-size:9px; top:4px; }
+  .ok::before { content:"PASS"; color:#7cc78a; }
+  .ko::before { content:"FAIL"; color:#e0685c; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:40px; white-space:pre-wrap; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>whispers.js — messaggi effimeri</h1>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { WHISPER_LIMITS, sanitizeWhisper, listWhispers, groupBySender, splitVisible, quoteOf, senderName, recipients, buildWhisper } from "../src/logic/whispers.js";
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+const finish = () => {
+  document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+  document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+};
+
+try {
+  group('whispers');
+  check('voce rotta', sanitizeWhisper({ text: 'x' }), null);
+  check('testo vuoto', sanitizeWhisper({ fromUid: 'a', text: '  ' }), null);
+  check('accorciato', sanitizeWhisper({ fromUid: 'a', text: 'x'.repeat(600) }).text.length, 500);
+  check('html resta testo', sanitizeWhisper({ fromUid: 'a', text: '<img onerror=1>' }).text, '<img onerror=1>');
+  check('ordine con createdAt mancante',
+    listWhispers({ m3: { fromUid: 'a', text: 'c' }, m1: { fromUid: 'a', text: 'a', createdAt: 1 }, m2: { fromUid: 'b', text: 'b', createdAt: 2 } }).map(w => w.id),
+    ['m1', 'm2', 'm3']);
+  check('gruppi per mittente', groupBySender(listWhispers({ m1: { fromUid: 'a', text: '1', createdAt: 1 }, m2: { fromUid: 'b', text: '2', createdAt: 2 }, m3: { fromUid: 'a', text: '3', createdAt: 3 } }))
+    .map(g => [g.fromUid, g.items.map(i => i.id)]), [['a', ['m1', 'm3']], ['b', ['m2']]]);
+  check('visibili', splitVisible([1, 2, 3, 4, 5].map(n => ({ fromUid: String(n) })), 3).hidden.length, 2);
+  check('citazione', quoteOf('a  b\n' + 'x'.repeat(200)).length, 140);
+  const comb = { c1: { type: 'player', ownerUid: 'u1', name: 'Lyra', initiative: 12 }, c2: { type: 'player', ownerUid: 'u1', name: 'Gufo', initiative: 15 }, c3: { type: 'creature', ownerUid: 'm', name: 'Orco' }, c4: { type: 'player', ownerUid: 'u2', name: 'Bram', initiative: 3 } };
+  check('nome: personaggio', senderName('u1', 'x', comb, 'm'), 'Gufo');
+  check('nome: master', senderName('m', 'x', comb, 'm'), 'Master');
+  check('nome: fromName', senderName('u9', 'Zed', comb, 'm'), 'Zed');
+  check('nome: nessuno', senderName('u9', '', comb, 'm'), 'Qualcuno');
+  check('destinatari (giocatore u2)', recipients(comb, 'm', 'u2'), [{ uid: 'm', name: 'Master' }, { uid: 'u1', name: 'Gufo' }]);
+  check('destinatari (master)', recipients(comb, 'm', 'm').map(r => r.uid), ['u2', 'u1']);
+  check('build vuoto', buildWhisper({ fromUid: 'a', fromName: 'A', text: ' ' }), null);
+  check('build con citazione', buildWhisper({ fromUid: 'a', fromName: 'A', text: 'ok', quote: 'x'.repeat(300) }).replyTo.text.length, 140);
+  check('limiti', WHISPER_LIMITS, { text: 500, quote: 140, name: 60 });
+} catch (err) {
+  fail++;
+  const d = document.createElement('div'); d.className = 't ko'; d.textContent = 'ECCEZIONE ' + err; out.append(d);
+}
+finish();
+</script>
+</body>
+</html>

@@ -85,6 +85,8 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `styles/bestiary.css` | Bestiario: finestra a libro aperto (riusa `.sb-*` di spellbook.css) e scheda `.mb` |
 | `data/monsters-2024.json` | 331 mostri SRD 2024 da open5e (solo inglese, sola lettura nel repo) |
 | `scripts/build-monsters.py` | Rigenera il JSON dei mostri (rete, solo standard library) |
+| `src/logic/whispers.js` | Messaggi effimeri (puri): `WHISPER_LIMITS`, `sanitizeWhisper`/`listWhispers`, `groupBySender`, `splitVisible`, `quoteOf`, `senderName` (personaggio → Master → fromName → "Qualcuno"), `recipients`, `buildWhisper` — test in `test/whispers.html` |
+| `src/data/WhisperStore.js` | Messaggi su Firebase (`whispers/{code}/{uid}`): `listen(cb, onError)`, `send(toUid, record)`, `remove(ids)` (solo la propria casella); `RULE_MSG_WHISPERS`, ri-esporta `isPermissionError` |
 | `src/logic/plotGraph.js` | Trame (grafo della trama, solo master), logica pura: `NODE_KINDS`, `KIND_LABELS`, `LIMITS`, `sanitizeGraph`/`sanitizeIndex`, `pathStates`, `advancePath`/`retreatPath`, `removeNodeUpdates`, `removeFromPath`, `canAddEdge`, `nodeSummary`, `newNodePosition`, `encounterLogText` (voce del diario di "Aggiungi allo scontro" da un nodo), file .json (`PLOT_FILE_FORMAT`, `exportGraph`, `importGraph`, `plotFileName`) — test in `test/plotGraph.html` |
 | `src/data/PlotGraphStore.js` | Trame su Firebase (`plotGraphs/{uid}`): `listIndex`/`listenIndex`, `create(title, contents?)`/`rename`/`remove`, `read`, `listen`, `addNode`/`updateNode`/`moveNode`/`deleteNode`, `addEdge`/`updateEdge`/`deleteEdge`, `advance`/`retreat` (transazioni su `path`, `applyLocally: false`), `isPermissionError`, `RULE_MSG` (unico testo del messaggio "regola mancante") |
 | `src/ui/PlotGraphUI.js` | Editor delle Trame a schermo intero (`#plot-editor`, figlio di `<body>`, z-index 65 sotto bestiario/fogli): `open(graphId, {inSession})`, `close`, `isOpen`, `context()` (per il pannello del nodo), `renderNodes(svg, graph, states, opts)` e `shellMarkup()` puri sul markup (usati anche dal campione in `test/componenti.html?plot`, `?plot=390` telefono). Clic su un nodo → evento `dnd:plot-node-select` `{graphId, nodeId|null}`; slot `#plot-node-panel` (`PlotNodePanel.js`); `selectNode(id)`, `startLink(fromId)`. Pan/zoom solo locali (viewBox, tela illimitata: niente `clampView`), due dita su touch, nodo spostato su touch dopo `TOUCH_HOLD_MS`; maniglia a destra del nodo = nuovo ramo (mouse), clic sul ramo = foglio etichetta/Elimina; il listener ridisegna senza toccare la vista né scrivere |
@@ -95,7 +97,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/utils/monsterData.js` | Cache condivisa di `data/monsters-2024.json`: `loadMonsterData`, `monsterByKey`, `monsterKeys`, `allMonsters`; emette `dnd:monsters-loaded` |
 | `src/ui/MonsterSheet.js` | `renderStatBlock(m, {compact, showName})`: scheda del mostro (testi sempre in escape) |
 | `src/ui/BestiaryUI.js` | Finestra Bestiario (`open({monsterKey})`, `close`, `init`) e riquadro "Aggiungi allo scontro" |
-| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `areas`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook`, `sheetImport`, `bestiary`, `touchGestures`, `actionBar`, `actionCatalog`, `actionIcons`, `turnUse`, `effects`, `monsterBar`, `plotGraph` + campionario `componenti.html` (`?bar` / `?bar=390`: solo la barra del master con un Goblin Boss vero, per gli screenshot); servire con `python3 -m http.server` |
+| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `areas`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook`, `sheetImport`, `bestiary`, `whispers`, `touchGestures`, `actionBar`, `actionCatalog`, `actionIcons`, `turnUse`, `effects`, `monsterBar`, `plotGraph` + campionario `componenti.html` (`?bar` / `?bar=390`: solo la barra del master con un Goblin Boss vero, per gli screenshot); servire con `python3 -m http.server` |
 | `src/utils/xlsx.js` | `readXlsx(arrayBuffer)` — lettore .xlsx senza librerie (indice dello zip + `DecompressionStream`), valori salvati delle formule, celle unite |
 | `src/logic/sheetImport.js` | Import da Excel, puro: `parseCharacterSheet` (per etichette, non celle fisse), `buildImportUpdate` (`IMPORT_FIELDS`), `importSummary` — test in `test/sheetImport.html` sul file vero `docs/examples/DND_SCHEDA_THEOMIR.xlsx` |
 | `src/utils/xlsxWrite.js` | `writeXlsx(sheet)` — scrittore .xlsx senza librerie (zip senza compressione + CRC32, testi inline, 5 stili); serve `sheetFormatPr defaultRowHeight` o Numbers/Quick Look disegnano righe alte zero |
@@ -156,6 +158,9 @@ characters/{uid}/{charId}/
   spellFavorites/{key}: true               (preferiti del libro incantesimi; null = rimosso)
   classFeatures/{id}/bar, inventory/{id}/bar   {cost: action|bonus|reaction|null, icon, statLabel}  (opzionale: porta la voce nella barra azioni; sempre da `validBar` in lettura)
 
+whispers/{code}/{uid destinatario}/{pushId}   (messaggi effimeri: privati, FUORI da sessions/)
+  fromUid, fromName, text (1-500), createdAt (serverTimestamp), replyTo?/{text} (citazione, max 140); sempre da `sanitizeWhisper` in lettura
+
 plotGraphs/{uid}/                          (trame del master: private, FUORI da sessions/)
   index/{graphId}: {title, updatedAt, nodeCount}
   graphs/{graphId}/  title, updatedAt, path {visited[nodeId…], current},
@@ -194,12 +199,24 @@ Regola: **qualunque dato scritto ad alta frequenza, o non di gioco, va fuori da 
     "plotGraphs": {
       "$uid": { ".read": "$uid === auth.uid", ".write": "$uid === auth.uid" }
     },
+    "whispers": {
+      "$code": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$msg": {
+            ".write": "auth != null && ((auth.uid === $uid && !newData.exists()) || (!data.exists() && newData.child('fromUid').val() === auth.uid))",
+            ".validate": "!newData.exists() || (newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 500)"
+          }
+        }
+      }
+    },
     "userSessions": {
       "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
     }
   }
 }
 ```
+Nota: la regola `whispers` (messaggi effimeri) è **da aggiungere a mano in Console**; senza, l'app mostra "Manca la regola di Firebase per i messaggi".
 Nota: la regola `plotGraphs` (Trame) va aggiunta a mano in Console (fatto il 2026-12-09); senza, l'app mostra "Manca la regola di Firebase per le Trame".
 
 Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write` di `sessions` vanno sotto `$code`, non sul nodo `sessions`: i permessi Firebase **discendono a cascata e non si possono revocare più in basso**, quindi metterli in alto permetterebbe a qualunque utente autenticato di scrivere su `/sessions` e cancellare tutte le sessioni in un colpo. Nessun punto del codice accede a `/sessions` senza un codice.
