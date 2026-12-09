@@ -844,11 +844,14 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
         cls += ' sq-reach';
       }
       if (templateCells.has(key)) cls += ' sq-template';
-      inner += `<rect class="${cls}" x="${x}" y="${y}" width="${CELL}" height="${CELL}" data-c="${col}" data-r="${row}"/>`;
-
-      const paintColor = cellPaint[key];
-      if (paintColor && HEX_COLOR_RE.test(paintColor)) {
-        inner += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="${paintColor}" fill-opacity=".45" pointer-events="none"/>`;
+      const color = HEX_COLOR_RE.test(cellPaint[key] ?? '') ? cellPaint[key] : null;
+      // Colore pieno: con la trasparenza il contagocce leggeva la tinta mescolata alla mappa, non quella scelta.
+      // Raggio e area restano una velatura sopra il colore (come .sq-reach e .sq-template); il muro resta muro, solo tinto.
+      const tint = cls.includes('sq-template') ? 'var(--c-foe) 22%' : cls.includes('sq-reach') ? 'var(--c-heading) 16%' : null;
+      const fill = color && !wall[key] ? ` style="fill:${tint ? `color-mix(in srgb, ${tint}, ${color})` : color}"` : '';
+      inner += `<rect class="${cls}"${fill} x="${x}" y="${y}" width="${CELL}" height="${CELL}" data-c="${col}" data-r="${row}"/>`;
+      if (color && wall[key]) {
+        inner += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="${color}" fill-opacity=".45" pointer-events="none"/>`;
       }
     }
   }
