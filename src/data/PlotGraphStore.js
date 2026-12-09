@@ -39,16 +39,21 @@ export class PlotGraphStore {
     return onValue(this._ref('index'), (snap) => cb(sanitizeIndex(snap.val())), onError);
   }
 
-  async create(title) {
+  // contents: nodi, rami e percorso di una trama importata (già passati da importGraph)
+  async create(title, contents = {}) {
     const t = String(title ?? '').trim().slice(0, LIMITS.title);
     const index = (await get(this._ref('index'))).val() || {};
     if (Object.keys(index).length >= LIMITS.graphs) throw new Error(`Al massimo ${LIMITS.graphs} trame.`);
     const id = push(this._ref('graphs')).key;
     await update(this._ref(), {
-      [`index/${id}`]: { title: t, updatedAt: serverTimestamp(), nodeCount: 0 },
-      [`graphs/${id}`]: { title: t, updatedAt: serverTimestamp() },
+      [`index/${id}`]: { title: t, updatedAt: serverTimestamp(), nodeCount: Object.keys(contents.nodes || {}).length },
+      [`graphs/${id}`]: { ...contents, title: t, updatedAt: serverTimestamp() },
     });
     return id;
+  }
+
+  async read(graphId) {
+    return sanitizeGraph((await get(this._ref(`graphs/${graphId}`))).val());
   }
 
   rename(graphId, title) {

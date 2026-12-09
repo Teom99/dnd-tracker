@@ -22,7 +22,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { sanitizeGraph, sanitizeIndex, pathStates, advancePath, retreatPath, removeNodeUpdates, removeFromPath, canAddEdge, nodeSummary, newNodePosition, encounterLogText, LIMITS } from "../src/logic/plotGraph.js";
+import { sanitizeGraph, sanitizeIndex, pathStates, advancePath, retreatPath, removeNodeUpdates, removeFromPath, canAddEdge, nodeSummary, newNodePosition, encounterLogText, LIMITS, exportGraph, importGraph, plotFileName, PLOT_FILE_FORMAT } from "../src/logic/plotGraph.js";
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
 const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
@@ -143,6 +143,22 @@ try {
   check('una sola', encounterLogText([{ base: 'Orco', names: ['Orco 3'] }]), 'Il master ha aggiunto Orco 3');
   check('gruppi', encounterLogText([{ base: 'Goblin', names: ['Goblin 1', 'Goblin 2'] }, { base: 'Lupo', names: ['Lupo'] }, { base: 'Troll', names: ['Troll'] }]),
     'Il master ha aggiunto 2 Goblin, Lupo e Troll');
+
+  group('export / import .json');
+  const src = { title: 'Cap. 1', updatedAt: 5,
+    nodes: { a: { x: 0, y: 0, kind: 'start', title: 'Taverna', creatures: { c: { name: 'Goblin', count: 3, monsterKey: 'srd_goblin' } } }, b: { x: 300, y: 0, kind: 'choice', title: 'Bivio' } },
+    edges: { e: { from: 'a', to: 'b', label: 'escono' } }, path: { visited: ['a'], current: 'b' } };
+  const file = JSON.parse(JSON.stringify(exportGraph(src)));
+  check('export: formato e niente updatedAt', [file.format, file.version, 'updatedAt' in file], [PLOT_FILE_FORMAT, 1, false]);
+  const back = importGraph(file);
+  check('andata e ritorno', back, { title: 'Cap. 1', nodes: sanitizeGraph(src).nodes, edges: sanitizeGraph(src).edges, path: sanitizeGraph(src).path });
+  check('file senza formato accettato', Object.keys(importGraph({ nodes: { a: { x: 1, y: 2 } } }).nodes), ['a']);
+  const throws = (f) => { try { f(); return false; } catch (e) { return e instanceof Error; } };
+  check('altro formato rifiutato', throws(() => importGraph({ format: 'altro', nodes: { a: { x: 0, y: 0 } } })), true);
+  check('senza nodi rifiutato', [throws(() => importGraph(null)), throws(() => importGraph([])), throws(() => importGraph({ title: 'x' })), throws(() => importGraph({ nodes: { a: { title: 'senza x' } } }))], [true, true, true, true]);
+  const bad = importGraph({ nodes: { 'a.b': { x: 0, y: 0 }, 'c/d': { x: 0, y: 0 }, '': { x: 0, y: 0 }, ok: { x: 0, y: 0, people: { 'p$': { name: 'x' }, p: { name: 'y' } } } }, edges: { 'e#': { from: 'ok', to: 'a.b' } } });
+  check('chiavi non valide per Firebase scartate', [Object.keys(bad.nodes), Object.keys(bad.nodes.ok.people), Object.keys(bad.edges)], [['ok'], ['p'], []]);
+  check('nome del file', [plotFileName('Cap. 1: la/taverna?'), plotFileName(''), plotFileName('   ')], ['Cap. 1 lataverna.json', 'trama.json', 'trama.json']);
 } catch (err) {
   fail++;
   const d = document.createElement('div'); d.className = 't ko'; d.textContent = 'ECCEZIONE ' + err; out.append(d);

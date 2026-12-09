@@ -11,7 +11,9 @@ const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 // Firebase salva gli array come oggetti con chiavi numeriche.
 const listOf = (v) => (Array.isArray(v) ? v : isObj(v) ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : []);
-const entries = (v) => (isObj(v) ? Object.keys(v).filter((k) => k !== '__proto__' && isObj(v[k])).map((k) => [k, v[k]]) : []);
+// Chiavi che Firebase accetta (un file importato può averne altre: update() fallirebbe)
+const okKey = (k) => k && k !== '__proto__' && k.length <= 100 && !/[.#$[\]/\x00-\x1f\x7f]/.test(k);
+const entries = (v) => (isObj(v) ? Object.keys(v).filter((k) => okKey(k) && isObj(v[k])).map((k) => [k, v[k]]) : []);
 
 function sanitizeNode(r, monsterKeys) {
   const x = num(r.x), y = num(r.y);
@@ -24,7 +26,7 @@ function sanitizeNode(r, monsterKeys) {
   };
   for (const [id, c] of entries(r.creatures)) {
     const out = { name: str(c.name, LIMITS.name), count: clamp(Math.round(num(c.count) ?? 1), 1, LIMITS.count) };
-    if (typeof c.monsterKey === 'string' && c.monsterKey && (!monsterKeys || monsterKeys.has(c.monsterKey))) out.monsterKey = c.monsterKey;
+    if (typeof c.monsterKey === 'string' && c.monsterKey && (!monsterKeys || monsterKeys.has(c.monsterKey))) out.monsterKey = c.monsterKey.slice(0, 80);
     n.creatures[id] = out;
   }
   for (const [id, p] of entries(r.people)) {
@@ -62,6 +64,25 @@ export function sanitizeGraph(raw, monsterKeys) {
     },
   };
 }
+
+// File .json di una trama (Esporta/Importa nella home)
+export const PLOT_FILE_FORMAT = 'dnd-tracker-trama';
+
+export function exportGraph(graph) {
+  const { title, nodes, edges, path } = sanitizeGraph(graph);
+  return { format: PLOT_FILE_FORMAT, version: 1, title, nodes, edges, path };
+}
+
+// Contenuto di una trama nuova da un file già letto con JSON.parse; lancia un Error con il motivo
+export function importGraph(raw) {
+  if (!isObj(raw) || Array.isArray(raw) || !isObj(raw.nodes)) throw new Error('Il file non è una trama: manca l\'elenco dei nodi.');
+  if (raw.format !== undefined && raw.format !== PLOT_FILE_FORMAT) throw new Error('Il file non è una trama di questo sito.');
+  const { title, nodes, edges, path } = sanitizeGraph(raw);
+  if (!Object.keys(nodes).length) throw new Error('Il file non ha nodi validi (ogni nodo vuole almeno x e y numerici).');
+  return { title, nodes, edges, path };
+}
+
+export const plotFileName = (title) => `${String(title ?? '').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 60) || 'trama'}.json`;
 
 export function sanitizeIndex(raw) {
   return entries(raw)
