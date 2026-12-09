@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="../styles/grid.css">
 <link rel="stylesheet" href="../styles/actionbar.css">
 <link rel="stylesheet" href="../styles/plotgraph.css">
+<link rel="stylesheet" href="../styles/whispers.css">
 <style>
   /* Solo impaginazione del campionario: i componenti arrivano da styles/ */
   body { display: block; }
@@ -272,6 +273,22 @@ if (barQ != null) {
   document.querySelector('.sheet').style.cssText = 'max-width:none;padding:0';
   keep.style.minWidth = '0';   // come nell'app: la barra non si allarga oltre lo schermo
   if (+barQ > 0) keep.style.width = barQ + 'px';
+}
+// ?whispers: riquadri dei messaggi effimeri (?whispers=390: telefono)
+const whQ = new URLSearchParams(location.search).get('whispers');
+if (whQ != null) {
+  document.querySelectorAll('.sheet > *').forEach(n => { n.hidden = true; });
+  const W = await import('../src/ui/WhisperUI.js');
+  const m = (id, u, n, text, replyTo = null) => ({ id, fromUid: u, fromName: n, text, createdAt: 1, replyTo });
+  const groups = [
+    { fromUid: 'a', items: [m('1', 'a', 'Lyra', 'Ho visto una porta segreta dietro l\'arazzo.')] },
+    { fromUid: 'b', items: [m('2', 'b', 'Bram', 'Non fidarti del locandiere.', 'Cosa ne pensi di lui?')] },
+    { fromUid: 'c', items: [m('3', 'c', 'Master', 'Tira percezione.'), m('4', 'c', 'Master', 'Con vantaggio, se hai la lanterna.')] },
+    { fromUid: 'd', items: [m('5', 'd', 'Orso', 'Ci sono io.')] },
+    { fromUid: 'e', items: [m('6', 'e', 'Gufo', 'Uno.'), m('7', 'e', 'Gufo', 'Due.')] },
+  ];
+  W.render(groups, { max: +whQ > 0 && +whQ < 500 ? 1 : 3, nameOf: (u, n) => n, colorOf: u => u === 'a' ? '#c0392b' : null, onReply() {}, onClose() {} });
+  if (+whQ > 0) document.getElementById('whisper-stack').style.width = whQ + 'px';
 }
 </script>
 </body>
