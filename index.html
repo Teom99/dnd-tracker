@@ -870,6 +870,10 @@
   <div id="dock-action-modal" class="veil hidden" role="dialog" aria-modal="true" aria-label="Azione">
     <div class="modal-frame">
       <div class="ds-heading"><span id="dock-action-title">Attacca</span></div>
+      <div id="dock-action-mode" class="seg hidden" role="group" aria-label="Attacca o cura" style="margin-bottom:8px;">
+        <button type="button" data-mode="damage">Attacca</button>
+        <button type="button" data-mode="heal">Cura</button>
+      </div>
       <div class="ap-wrap" style="margin-bottom:4px;">
         <input type="text" id="dock-action-text" class="input input--sm"
                placeholder="Arma o incantesimo (es. Ascia da guerra)" autocomplete="off"

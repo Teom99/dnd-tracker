@@ -1258,7 +1258,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
 
     if (occupantId) {
       // Click su token → seleziona/deseleziona
-      onSelect(occupantId === selectedId ? null : occupantId);
+      onSelect(occupantId === selectedId ? null : occupantId, occupantId);
       return;
     }
 

@@ -102,6 +102,13 @@ export async function activate(item, actorId = state.myCombatantId) {
   }
 }
 
+// Segnalino toccato da un giocatore (logic/grid.js): finestra già su quel bersaglio, con l'azione dichiarata
+document.addEventListener('dnd:token-target', (e) => {
+  const { id, mode } = e.detail;
+  const me = state.snapshot?.combatants?.[state.myCombatantId];
+  if (me) openWindow(mode, state.myCombatantId, { docked: true, switchable: true, targets: [id], text: me.currentAction || '' });
+});
+
 // Area piazzata (logic/grid.js): finestra Attacca (o Cura) con le creature dentro già spuntate.
 // preset.effect (area con durata) passa con la conferma: va su chi lancia (onCaster).
 document.addEventListener('dnd:area-placed', (e) => {
