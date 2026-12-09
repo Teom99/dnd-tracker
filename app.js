@@ -32,6 +32,7 @@ import * as BestiaryUI from './src/ui/BestiaryUI.js';
 import { loadMonsterData, preloadMonsterData, allMonsters, monsterByKey, monsterKeys } from './src/utils/monsterData.js';
 import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
 import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet, legacyMonsterKey } from './src/logic/bestiary.js';
+import { startWhispers, refreshWhispers, openWhisperPicker } from './src/views/whispers.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
 import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref } from './src/logic/combatChrome.js';
 import * as ActionBarUI from './src/ui/ActionBarUI.js';
@@ -763,6 +764,8 @@ document.getElementById('btn-copy-code').addEventListener('click', () => {
     setTimeout(() => (lbl.textContent = 'Copia codice'), 2000);
   });
 });
+
+document.getElementById('btn-whisper').addEventListener('click', openWhisperPicker);
 
 document.getElementById('btn-exit-session').addEventListener('click', async () => {
   if (!await askConfirm({ title: 'Uscire dalla sessione?', text: 'Potrai rientrare dalla home con lo stesso codice.', confirmLabel: 'Esci' })) return;
@@ -1706,6 +1709,7 @@ function _startListening() {
   // senza questo ogni passaggio lasciava attivo il listener precedente.
   // Farlo qui copre tutti e quattro i percorsi in una riga sola.
   detachSessionListeners();
+  startWhispers();
 
   state._sessionUnsubs.push(state.session.listenNoteLocks(locks => {
     _noteLocks = locks;
@@ -1741,6 +1745,7 @@ function _startListening() {
     UI.renderLogs(data.logs || {});
     DiceUI.setColors(data.diceColors, state.myUid);
     GridUI.setCursorColors(diceColorMap(data.diceColors));   // cursori degli altri nel colore dei loro dadi
+    refreshWhispers();   // nomi e colori dei riquadri seguono la sessione
 
     // Popup di riepilogo attacco/cura, visibile a tutti: diff delle voci di
     // log non ancora viste da questo client (nessuna scrittura Firebase qui).

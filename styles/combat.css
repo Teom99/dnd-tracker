@@ -795,7 +795,7 @@ body.is-master .fight-card { cursor: pointer; }
 .seg button:focus-visible { outline: 2px solid var(--c-gold); outline-offset: -2px; }
 
 .grid-initiative-item {
-  grid-template-columns: 24px 30px minmax(0, 1fr) auto;
+  grid-template-columns: 24px 30px minmax(0, 1fr) auto auto;   /* l'ultima: bottone messaggio, uguale in ogni riga */
   min-height: 44px; padding: 6px 6px; gap: 8px; align-items: center;
   background: transparent; border: 0; border-bottom: 1px solid var(--c-rule-soft); border-radius: 0;
 }
@@ -1108,3 +1108,8 @@ body.is-master .fight-card { cursor: pointer; }
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) {
   #panel-init, .turn-pill-chev { transition: none; }
 }
+
+/* Bottone "manda messaggio" nella riga dell'iniziativa */
+.init-whisper { display: inline-flex; background: none; border: 0; padding: 2px; color: var(--c-mute); cursor: pointer; }
+.init-whisper:hover, .init-whisper:focus-visible { color: var(--c-heading); }
+.wh-count { font-size: .8em; color: var(--c-mute); text-align: right; }

@@ -1461,11 +1461,16 @@ export function renderInitiativeList(container, sortedCombatants, gridPos, myCom
       extra = `<div class="init-extra">${parts.filter(Boolean).join('')}${insp}</div>`;
     }
 
+    const whisper = c.type === 'player' && c.ownerUid && c.ownerUid !== myUid
+      ? `<button type="button" class="init-whisper" data-whisper-to="${attr(c.ownerUid)}" aria-label="Manda messaggio a ${attr(c.name)}" title="Manda messaggio a ${attr(c.name)}">${icon('quill', { size: 14 })}</button>`
+      : '';
+
     html += `
       <li class="${cls}" data-id="${cid}">
         ${initNum}${avatar}
         <span class="init-who"><span class="grid-initiative-name">${esc(c.name)}</span>${bar}</span>
         <span class="grid-initiative-meta">${val}${distText}</span>
+        ${whisper}
         ${extra}
       </li>`;
   }
@@ -1479,6 +1484,8 @@ export function renderInitiativeList(container, sortedCombatants, gridPos, myCom
       if (!insp.disabled) document.dispatchEvent(new CustomEvent('dnd:toggle-inspiration', { detail: { id: insp.dataset.id, current: insp.classList.contains('on') } }));
       return;
     }
+    const wh = e.target.closest('[data-whisper-to]');
+    if (wh) { document.dispatchEvent(new CustomEvent('dnd:whisper', { detail: { toUid: wh.dataset.whisperTo } })); return; }
     const li = e.target.closest('li[data-id]');
     if (!li) return;
     onSelect(li.dataset.id === selectedId ? null : li.dataset.id);
