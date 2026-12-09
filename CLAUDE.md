@@ -87,6 +87,9 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `scripts/build-monsters.py` | Rigenera il JSON dei mostri (rete, solo standard library) |
 | `src/logic/whispers.js` | Messaggi effimeri (puri): `WHISPER_LIMITS`, `sanitizeWhisper`/`listWhispers`, `groupBySender`, `splitVisible`, `quoteOf`, `senderName` (personaggio → Master → fromName → "Qualcuno"), `recipients`, `buildWhisper` — test in `test/whispers.html` |
 | `src/data/WhisperStore.js` | Messaggi su Firebase (`whispers/{code}/{uid}`): `listen(cb, onError)`, `send(toUid, record)`, `remove(ids)` (solo la propria casella); `RULE_MSG_WHISPERS`, ri-esporta `isPermissionError` |
+| `src/ui/WhisperUI.js` | Riquadri dei messaggi (`#whisper-stack`, uno per mittente, nodi riusati): `render(groups, opts)`, `closeGroupNow`, `clear` |
+| `src/views/whispers.js` | Collegamento in partita: `startWhispers`, `refreshWhispers`, `openWhisperPicker`, `openComposer` (evento `dnd:whisper`) |
+| `styles/whispers.css` | Riquadri a sinistra (`z-index: 66`), barra "+ altri N messaggi" |
 | `src/logic/plotGraph.js` | Trame (grafo della trama, solo master), logica pura: `NODE_KINDS`, `KIND_LABELS`, `LIMITS`, `sanitizeGraph`/`sanitizeIndex`, `pathStates`, `advancePath`/`retreatPath`, `removeNodeUpdates`, `removeFromPath`, `canAddEdge`, `nodeSummary`, `newNodePosition`, `encounterLogText` (voce del diario di "Aggiungi allo scontro" da un nodo), file .json (`PLOT_FILE_FORMAT`, `exportGraph`, `importGraph`, `plotFileName`) — test in `test/plotGraph.html` |
 | `src/data/PlotGraphStore.js` | Trame su Firebase (`plotGraphs/{uid}`): `listIndex`/`listenIndex`, `create(title, contents?)`/`rename`/`remove`, `read`, `listen`, `addNode`/`updateNode`/`moveNode`/`deleteNode`, `addEdge`/`updateEdge`/`deleteEdge`, `advance`/`retreat` (transazioni su `path`, `applyLocally: false`), `isPermissionError`, `RULE_MSG` (unico testo del messaggio "regola mancante") |
 | `src/ui/PlotGraphUI.js` | Editor delle Trame a schermo intero (`#plot-editor`, figlio di `<body>`, z-index 65 sotto bestiario/fogli): `open(graphId, {inSession})`, `close`, `isOpen`, `context()` (per il pannello del nodo), `renderNodes(svg, graph, states, opts)` e `shellMarkup()` puri sul markup (usati anche dal campione in `test/componenti.html?plot`, `?plot=390` telefono). Clic su un nodo → evento `dnd:plot-node-select` `{graphId, nodeId|null}`; slot `#plot-node-panel` (`PlotNodePanel.js`); `selectNode(id)`, `startLink(fromId)`. Pan/zoom solo locali (viewBox, tela illimitata: niente `clampView`), due dita su touch, nodo spostato su touch dopo `TOUCH_HOLD_MS`; maniglia a destra del nodo = nuovo ramo (mouse), clic sul ramo = foglio etichetta/Elimina; il listener ridisegna senza toccare la vista né scrivere |
@@ -721,10 +724,7 @@ Nessuno al momento.
 
 **File:** `src/logic/whispers.js` (pura, `test/whispers.html`), `src/data/WhisperStore.js`, `src/ui/WhisperUI.js`, `src/views/whispers.js` (`startWhispers`, `refreshWhispers`, `openWhisperPicker`, `openComposer`), `styles/whispers.css`.
 
-**Firebase paths:** `whispers/{code}/{uid destinatario}/{pushId}` = `{fromUid, fromName, text, createdAt, replyTo?:{text}}`, fuori da `sessions/`. Regola da aggiungere a mano in Console:
-```json
-"whispers": { "$code": { "$uid": { ".read": "$uid === auth.uid", ".write": "auth != null" } } }
-```
+**Firebase paths:** `whispers/{code}/{uid destinatario}/{pushId}` = `{fromUid, fromName, text, createdAt, replyTo?:{text}}`, fuori da `sessions/`. Regola da aggiungere a mano in Console: quella del blocco delle regole sopra (`whispers`; solo il destinatario legge e cancella, chi scrive deve firmare con il proprio uid).
 
 **Invarianti:** senza regola compare `Manca la regola di Firebase per i messaggi (vedi CLAUDE.md)`; uid sempre `state.session.currentUid` (mai `state.myUid`); l'unsub sta in `state._sessionUnsubs`, `exitToHome` chiama `WhisperUI.clear()`; il listener non scrive; il composer sta in un `openSheet`, quindi i re-render non cancellano il testo; Rispondi cancella solo gli id presenti al clic e il riquadro resta se è arrivato altro.
 
