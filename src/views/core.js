@@ -5,6 +5,7 @@ import * as UI           from '../ui/UI.js';
 import { closeAllSheets } from '../ui/dialogs.js';
 import * as GridUI       from '../ui/GridUI.js';
 import * as DiceUI       from '../ui/DiceUI.js';
+import * as WhisperUI    from '../ui/WhisperUI.js';
 import * as NotesPop     from '../ui/NotesPop.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
 import * as SpellBookUI  from '../ui/SpellBookUI.js';
@@ -81,6 +82,7 @@ export function exitToHome(errorMessage) {
   const gridContainer = document.getElementById('grid-container');
   if (gridContainer) gridContainer.innerHTML = '';
   GridUI.clearCursors();
+  WhisperUI.clear();
   DiceUI.stop();   // il palco sta su <body>: un tiro in volo non deve finire sulla home
   DiceUI.setColors({}, null);
   setJoinBusy(false);

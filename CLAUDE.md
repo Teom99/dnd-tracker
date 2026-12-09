@@ -314,6 +314,8 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 
 - Trame (grafo delle possibilità): il master disegna la trama della campagna come grafo di nodi (luoghi, incontri, scelte, finali) e rami, con percorso dei giocatori, creature dal bestiario da aggiungere allo scontro, personaggi e oggetti; dalla home ("Le tue trame") e in partita (menu del master "Trame"), dati privati in `plotGraphs/{uid}` (regola da aggiungere in Console). Spec in `docs/superpowers/specs/2026-12-07-grafo-trama-design.md`
 
+- Messaggi effimeri: messaggi privati con riquadri per mittente a sinistra, dal menu o dall'iniziativa (regola `whispers` da aggiungere in Console)
+
 ### Bug noti non ancora risolti
 Nessuno al momento.
 
@@ -712,6 +714,21 @@ Nessuno al momento.
 - **Anteprima e conferma**: `importSummary(nuovo, characterFromSheetData(attuale))` dà per ogni riga anche `before` dove cambia; `dialogs.js` la mostra barrata sopra al nuovo valore (opzioni `rows`/`notes` di `openSheet`/`askConfirm`, sempre `textContent`). Il bottone "Scarica prima la scheda attuale" scarica e ripropone la conferma: nulla si scrive senza "Sostituisci la scheda"
 - **Export = formato dell'import**: `characterToSheet` scrive le stesse testate e coppie che `parseCharacterSheet` legge (anche INCANTESIMI, PERSONALITÀ, NOTE, Background/Allineamento in riga 2). Test di andata e ritorno in `test/sheetImport.html`. Perdite note e accettate: gli attacchi calcolati tornano come valori fissi (`manual`), il livello delle capacità non c'è, un oggetto senza categoria torna nel gruppo "Zaino". Un testo tutto maiuscolo che non sia una testata si esporta in "Iniziale maiuscola" (`safe`), altrimenti verrebbe riletto come testata di sezione
 - `characterFromSheetData` converte i dati salvati (oggetti con push-key) nella forma del parser (array): la usano anteprima ed export; tratta anche questi dati come non fidati
+
+### Messaggi effimeri
+
+**Cosa fa:** messaggi privati tra chi è in sessione (anche master): dal menu "Messaggio" (foglio con i destinatari) o dal bottone a penna sulla riga dell'iniziativa di un giocatore. Il destinatario vede un riquadro per mittente (testi in ordine, nel colore dei dadi del mittente) con "Rispondi" (cita l'ultimo testo) e X; al massimo 3 riquadri (1 su telefono), gli altri nella barra "+ altri N messaggi". Chiudere o rispondere cancella i messaggi dalla propria casella.
+
+**File:** `src/logic/whispers.js` (pura, `test/whispers.html`), `src/data/WhisperStore.js`, `src/ui/WhisperUI.js`, `src/views/whispers.js` (`startWhispers`, `refreshWhispers`, `openWhisperPicker`, `openComposer`), `styles/whispers.css`.
+
+**Firebase paths:** `whispers/{code}/{uid destinatario}/{pushId}` = `{fromUid, fromName, text, createdAt, replyTo?:{text}}`, fuori da `sessions/`. Regola da aggiungere a mano in Console:
+```json
+"whispers": { "$code": { "$uid": { ".read": "$uid === auth.uid", ".write": "auth != null" } } }
+```
+
+**Invarianti:** senza regola compare `Manca la regola di Firebase per i messaggi (vedi CLAUDE.md)`; uid sempre `state.session.currentUid` (mai `state.myUid`); l'unsub sta in `state._sessionUnsubs`, `exitToHome` chiama `WhisperUI.clear()`; il listener non scrive; il composer sta in un `openSheet`, quindi i re-render non cancellano il testo; Rispondi cancella solo gli id presenti al clic e il riquadro resta se è arrivato altro.
+
+---
 
 ### Notifiche popup
 

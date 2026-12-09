@@ -1108,3 +1108,8 @@ body.is-master .fight-card { cursor: pointer; }
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) {
   #panel-init, .turn-pill-chev { transition: none; }
 }
+
+/* Bottone "manda messaggio" nella riga dell'iniziativa */
+.init-whisper { display: inline-flex; background: none; border: 0; padding: 2px; color: var(--c-mute); cursor: pointer; }
+.init-whisper:hover, .init-whisper:focus-visible { color: var(--c-heading); }
+.wh-count { font-size: .8em; color: var(--c-mute); text-align: right; }
