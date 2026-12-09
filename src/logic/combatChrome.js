@@ -87,3 +87,12 @@ export function sheetAfterPatch(current, patch) {
   if (patch.initSheet !== undefined) return patch.initSheet;
   return current;
 }
+
+// Tocco di un giocatore su un segnalino della mappa: finestra da aprire ('damage' | 'heal'),
+// null = selezione normale (il proprio segnalino o famiglio, creatura morta, chi tocca è a 0 PV)
+export function tokenTapMode(target, me, myUid) {
+  if (!target || !me || !(me.hpCurrent > 0) || target.ownerUid === myUid && target.type !== 'creature') return null;
+  if (target.type !== 'creature') return 'heal';
+  if (!(target.hpCurrent > 0)) return null;
+  return target.faction === 'good' ? 'heal' : 'damage';
+}

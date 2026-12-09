@@ -9,7 +9,7 @@ import { icon }    from '../ui/icons.js';
 import { attr }    from '../utils/sanitize.js';
 import * as CombatChrome from '../ui/CombatChrome.js';
 import * as UI from '../ui/UI.js';
-import { readDensity } from './combatChrome.js';
+import { readDensity, tokenTapMode } from './combatChrome.js';
 
 // ─── Undo/redo del disegno sulla mappa (locale a questo client, non condiviso
 // e non persistito — si perde al reload, come il resto dello stato locale
@@ -91,6 +91,14 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
     reRender();
   };
 
+  // Tocco sulla mappa (tapped = segnalino toccato): per un giocatore, su un altro apre Attacca/Cura
+  const tapToken = (id, tapped) => {
+    const mode = !isMaster && tapped && state.ui.tool === 'move' && !UI.isDockActionOpen()
+      ? tokenTapMode(comb[tapped], comb[state.myCombatantId], state.myUid) : null;
+    if (mode) document.dispatchEvent(new CustomEvent('dnd:token-target', { detail: { id: tapped, mode } }));
+    else selectToken(id);
+  };
+
   // Tabella iniziativa: per il master seleziona il soggetto del dock (nessun
   // movimento sulla griglia); per il player resta la selezione/movimento griglia.
   const isMaster = state.session.isMaster;
@@ -133,7 +141,7 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
     gridConfig,
     walls,
     state.gridEditMode,
-    selectToken,
+    tapToken,
     (id, col, row) => state.session.setGridPosition(id, col, row),
     (cellKey, value) => state.session.setWall(cellKey, value),
     listAreas(state.snapshot),

@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { toolTransition, toolFromState, detailStillValid, readDensity, saveDensity, nextInTurnOrder, isShipEnabled, sheetAfterPatch, readActionBarPref, saveActionBarPref } from '../src/logic/combatChrome.js';
+import { toolTransition, toolFromState, detailStillValid, readDensity, saveDensity, nextInTurnOrder, isShipEnabled, sheetAfterPatch, readActionBarPref, saveActionBarPref, tokenTapMode } from '../src/logic/combatChrome.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -107,6 +107,19 @@ check('da solo non c\'è un "poi"', nextInTurnOrder([lyra], 'l'), null);
 check('nessun turno corrente → null', nextInTurnOrder([lyra, gob], null), null);
 check('turno corrente di una creatura KO (non in ordine) → null', nextInTurnOrder([lyra, orc], 'o'), null);
 check('lista vuota → null', nextInTurnOrder([], 'l'), null);
+
+group('tokenTapMode (tocco su un segnalino)');
+const tapMe = { type: 'player', ownerUid: 'u', hpCurrent: 5 };
+check('nemico vivo → attacca', tokenTapMode({ type: 'creature', faction: 'bad', ownerUid: 'm', hpCurrent: 3 }, tapMe, 'u'), 'damage');
+check('creatura senza fazione → attacca', tokenTapMode({ type: 'creature', hpCurrent: 3 }, tapMe, 'u'), 'damage');
+check('creatura alleata → cura', tokenTapMode({ type: 'creature', faction: 'good', hpCurrent: 3 }, tapMe, 'u'), 'heal');
+check('creatura morta → selezione', tokenTapMode({ type: 'creature', hpCurrent: 0 }, tapMe, 'u'), null);
+check('altro giocatore a 0 PV → cura', tokenTapMode({ type: 'player', ownerUid: 'x', hpCurrent: 0 }, tapMe, 'u'), 'heal');
+check('famiglio altrui → cura', tokenTapMode({ type: 'pet', ownerUid: 'x', hpCurrent: 4 }, tapMe, 'u'), 'heal');
+check('il proprio segnalino → selezione', tokenTapMode(tapMe, tapMe, 'u'), null);
+check('il proprio famiglio → selezione', tokenTapMode({ type: 'pet', ownerUid: 'u', hpCurrent: 4 }, tapMe, 'u'), null);
+check('chi tocca è a 0 PV → selezione', tokenTapMode({ type: 'creature', hpCurrent: 3 }, { ...tapMe, hpCurrent: 0 }, 'u'), null);
+check('senza personaggio → selezione', tokenTapMode({ type: 'creature', hpCurrent: 3 }, undefined, 'u'), null);
 
 group('isShipEnabled (nave attiva nella sessione)');
 check('campo assente (sessione vecchia) → attiva', isShipEnabled({}), true);

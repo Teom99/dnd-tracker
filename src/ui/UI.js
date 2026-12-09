@@ -1245,7 +1245,18 @@ export function closeDockAction() {
   _dockActionSel.clear();
 }
 
-// preset (barra azioni): { text, targets, slotLevel, spent, itemId, statLabel, docked }. Con `docked` la
+// Attacca ↔ Cura nella finestra: titolo e interruttore (bersagli, testo e quantità restano)
+function _setDockMode(mode) {
+  _dockActionMode = mode;
+  const isDmg = mode === 'damage';
+  document.getElementById('dock-action-title').innerHTML = `${icon(isDmg ? 'sword' : 'heal')} ${isDmg ? 'Attacca' : 'Cura'}`;
+  for (const b of document.querySelectorAll('#dock-action-mode [data-mode]')) {
+    b.classList.toggle('on', b.dataset.mode === mode);
+    b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  }
+}
+
+// preset (barra azioni): { text, targets, slotLevel, spent, itemId, statLabel, docked, switchable }. Con `docked` la
 // finestra sta sopra la barra senza velo: la mappa resta cliccabile (clic su un segnalino = bersaglio).
 export function openDockActionModal(mode, myId, combatants, callbacks, preset = null) {
   const modal = document.getElementById('dock-action-modal');
@@ -1257,13 +1268,13 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
   _dockActionPreset = preset;
   _dockActionSel.clear();
 
-  const isDmg      = mode === 'damage';
   const isBuff     = mode === 'buff';   // "Lancia": incantesimo senza danni, nessuna quantità, bersagli facoltativi
   const confirmBtn = document.getElementById('btn-dock-action-confirm');
   const fx = preset?.effect;
-  document.getElementById('dock-action-title').innerHTML = isBuff
-    ? `${actionIconSvg(fx?.icon, { size: 20 }) || icon('scroll')} Lancia ${escapeHtml(fx?.name ?? preset?.text ?? '')}`
-    : `${icon(isDmg ? 'sword' : 'heal')} ${isDmg ? 'Attacca' : 'Cura'}`;
+  _setDockMode(mode);
+  if (isBuff) document.getElementById('dock-action-title').innerHTML =
+    `${actionIconSvg(fx?.icon, { size: 20 }) || icon('scroll')} Lancia ${escapeHtml(fx?.name ?? preset?.text ?? '')}`;
+  document.getElementById('dock-action-mode').classList.toggle('hidden', !preset?.switchable);
   document.getElementById('dock-action-amount').style.display = isBuff ? 'none' : '';
   confirmBtn.textContent = isBuff ? 'Lancia' : 'Conferma';
   confirmBtn.className   = 'btn btn--primary grow';
@@ -1305,6 +1316,10 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
       if (_dockActionSel.has(tid)) _dockActionSel.delete(tid); else _dockActionSel.add(tid);
       c.classList.toggle('selected');
     });
+    document.getElementById('dock-action-mode').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mode]');
+      if (b) _setDockMode(b.dataset.mode);
+    });
     document.getElementById('btn-dock-action-cancel').addEventListener('click', closeDockAction);
     modal.addEventListener('click', (e) => { if (e.target === modal) closeDockAction(); });
     // Esc chiude (anche dal campo: il selettore dell'azione, se aperto, si prende Esc prima e si ferma lì)
@@ -1331,8 +1346,9 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
 
   modal.classList.toggle('is-docked', !!preset?.docked);
   modal.setAttribute('aria-modal', preset?.docked ? 'false' : 'true');
-  const bar = document.getElementById('action-bar');
-  const barTop = preset?.docked && bar?.offsetParent ? bar.getBoundingClientRect().top : null;
+  // Senza barra azioni (preferenza spenta, niente scheda) si sta sopra il dock
+  const bar = ['action-bar', 'my-dock'].map(id => document.getElementById(id)).find(el => el?.offsetParent);
+  const barTop = preset?.docked && bar ? bar.getBoundingClientRect().top : null;
   modal.style.setProperty('--dock-bottom', barTop != null ? `${Math.max(0, window.innerHeight - barTop + 8)}px` : '');
   modal.classList.remove('hidden');
   setTimeout(() => document.getElementById(isBuff ? 'btn-dock-action-confirm' : 'dock-action-amount')?.focus(), 50);
