@@ -76,7 +76,7 @@ function slotRows(slots) {
     const max = Math.max(0, Math.floor(num(slots?.[lv]?.max)));
     if (!max) continue;
     const free = max - Math.min(max, Math.max(0, Math.floor(num(slots[lv].used))));
-    rows.push(`<div class="ab-slot" data-tip="Slot di livello ${lv}: ${free} su ${max}"><span>${ROMAN[lv - 1]}</span>${Array.from({ length: max }, (_, k) => `<i class="ab-dia${k < free ? ' full' : ''}"></i>`).join('')}</div>`);
+    rows.push(`<div class="ab-slot" data-tip="Slot di livello ${lv}: ${free} su ${max}"><span>${ROMAN[lv - 1]}</span>${Array.from({ length: max }, (_, k) => `<button type="button" class="ab-dia${k < free ? ' full' : ''}" data-slot="${lv}-${k}" aria-label="${k < free ? 'Usa' : 'Recupera'} uno slot di livello ${lv}"></button>`).join('')}</div>`);
   }
   return rows.length ? `<div class="ab-slots">${rows.join('')}</div>` : '';
 }
@@ -288,6 +288,8 @@ function bind(container) {
     if (hit('[data-tip]')) hideTip();
     const pip = hit('[data-turn]');
     if (pip) { _cbs.onToggleTurn?.(pip.dataset.turn); return; }
+    const dia = hit('[data-slot]');   // pieno = libero → si usa; vuoto → si recupera
+    if (dia) { _cbs.onSlot?.(parseInt(dia.dataset.slot), dia.classList.contains('full') ? 1 : -1); return; }
     const tab = hit('.ab-tab[data-tab]');
     if (tab) _cbs.onTab?.(tab.dataset.tab);
   });
@@ -297,7 +299,7 @@ function bind(container) {
 function focusSelector(container) {
   const a = document.activeElement;
   if (!a || !container.contains(a)) return null;
-  for (const k of ['key', 'turn', 'tab', 'action']) {
+  for (const k of ['key', 'turn', 'slot', 'tab', 'action']) {
     if (a.dataset?.[k] != null) return [k, a.dataset[k], a.matches(':focus-visible')];
   }
   return null;
@@ -305,7 +307,7 @@ function focusSelector(container) {
 
 /**
  * groups: buildBar(...); turn: readTurn(...).
- * o: { onActivate(item), onToggleTurn(which), tab, onTab(tab), combatant, progressionData, slots, attacksMax, isActive,
+ * o: { onActivate(item), onToggleTurn(which), onSlot(livello, delta), tab, onTab(tab), combatant, progressionData, slots, attacksMax, isActive,
  *      monsterKey (barra del master: linguette dei gruppi del mostro e "Scheda mostro" al posto di Scheda) }
  */
 export function render(container, groups, turn, o = {}) {
