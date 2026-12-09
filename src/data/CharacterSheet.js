@@ -155,9 +155,9 @@ export class CharacterSheet {
     await remove(this._ref(`attacks/${id}`));
   }
 
-  async addClassFeature(name, description, level) {
+  async addClassFeature(name, description, level, bar = null) {
     const newRef = push(this._ref('classFeatures'));
-    await set(newRef, { name: name.trim(), description: (description ?? '').trim(), level: level ?? 1 });
+    await set(newRef, { name: name.trim(), description: (description ?? '').trim(), level: level ?? 1, ...(bar ? { bar } : {}) });
     return newRef.key;
   }
 

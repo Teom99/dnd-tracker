@@ -1,7 +1,7 @@
 // Costruzione (pura, nessun DOM) della barra azioni dalla scheda: gruppi base, armi, capacità,
 // incantesimi, oggetti. Ogni voce porta già ciò che serve a mostrarla (`tip`) e a eseguirla (`act`).
 import { actionOptions, attackNumbers, slotChoices, normName, foldText, ROMAN } from './actionLink.js';
-import { BASE_ACTIONS, findFeature, findItem, weaponIcon } from './actionCatalog.js';
+import { BASE_ACTIONS, OPPORTUNITY, findFeature, findItem, weaponIcon } from './actionCatalog.js';
 import { SCHOOLS } from './spellBook.js';
 import { feetToMeters } from './bestiary.js';
 import { effectDuration, EFFECT_NOTES } from './effects.js';
@@ -106,6 +106,12 @@ export function validBar(b, iconExists) {
   return { cost, icon: n, statLabel: sl && sl.length <= 60 ? sl : null };
 }
 
+// Costo di una capacità della scheda: quello del catalogo vince su quello scelto a mano, come in buildBar.
+export function featureCost(f) {
+  const c = f && typeof f.name === 'string' ? findFeature(f.name) : null;
+  return (c ? c.cost : validBar(f?.bar)?.cost) ?? null;
+}
+
 // Gruppo "Azioni" (azioni base): lo stesso per la barra dei giocatori e quella del master.
 export function baseGroup(ok = (n) => n) {
   return {
@@ -186,7 +192,20 @@ export function buildBar(sheet, ctx = {}) {
       act: { type, name: i.name.trim(), itemId: c?.id ?? id },
     }];
   }));
-  return groups;
+  return groupReactions(groups, ok);
+}
+
+// Tutto ciò che costa una reazione sta in un gruppo suo, dopo armi e capacità.
+function groupReactions(groups, ok) {
+  const o = OPPORTUNITY;
+  const items = [{
+    key: `base:${o.id}`, kind: 'base', name: o.name, icon: ok(o.icon, 'generic-weapon'), color: 'text', cost: o.cost, level: null,
+    uses: null, off: false, offReason: null, tip: tip(o.name, 'Reazione', '', '', o.text), act: { type: 'target', name: o.name },
+  }, ...groups.flatMap(g => g.items.filter(i => i.cost === 'reaction'))];
+  const rest = groups.map(g => ({ ...g, items: g.items.filter(i => i.cost !== 'reaction') })).filter(g => g.items.length);
+  const at = rest.findIndex(g => g.id === 'spells' || g.id === 'items');
+  rest.splice(at < 0 ? rest.length : at, 0, { id: 'reactions', label: 'Reazioni', items });
+  return rest;
 }
 
 // Clic su un riquadro (pura): quale finestra si apre e con che cosa. Niente si consuma qui:

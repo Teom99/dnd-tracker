@@ -13,6 +13,7 @@ export const TABS = [
   { id: 'all', label: 'Tutto', icon: 'menu', groups: null },
   { id: 'base', label: 'Azioni base', icon: 'footprints', groups: ['base'] },
   { id: 'weapons', label: 'Armi e classe', icon: 'sword', groups: ['weapons', 'class'] },
+  { id: 'reactions', label: 'Reazioni', icon: 'shield', groups: ['reactions'] },
   { id: 'spells', label: 'Incantesimi', icon: 'spellbook', groups: ['spells'] },
   { id: 'items', label: 'Oggetti', icon: 'potion', groups: ['items'] },
 ];

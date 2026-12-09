@@ -9,6 +9,7 @@ import { castLogText } from '../logic/effects.js';
 import { askConfirm, openSheet } from '../ui/dialogs.js';
 import { pickIcon } from '../ui/IconPicker.js';
 import { validBar } from '../logic/actionBar.js';
+import { findFeature } from '../logic/actionCatalog.js';
 import * as SpellBookUI from '../ui/SpellBookUI.js';
 import { preloadSpellData } from '../utils/spellData.js';
 import { importIntoCurrentSheet, downloadCurrentSheet } from './sheetImport.js';
@@ -662,16 +663,21 @@ export function bindSheetEvents() {
     levelupBtn.addEventListener('click', _openLevelUpModal);
   }
 
-  const classFeatureForm = document.getElementById('form-add-class-feature');
-  if (classFeatureForm && !classFeatureForm._sheetBound) {
-    classFeatureForm._sheetBound = true;
-    classFeatureForm.addEventListener('submit', async (e) => {
+  for (const [formId, inputId, reaction] of [['form-add-class-feature', 'cf-new-name', false], ['form-add-reaction', 'reaction-new-name', true]]) {
+    const form = document.getElementById(formId);
+    if (!form || form._sheetBound) continue;
+    form._sheetBound = true;
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const input = document.getElementById('cf-new-name');
+      const input = document.getElementById(inputId);
       const name = input?.value.trim();
       if (!name) return;
-      await state.sheet.addClassFeature(name, '', null);
-      if (input) input.value = '';
+      // se è nel catalogo, costo e icona vengono da lì
+      const bar = reaction && !findFeature(name) ? { cost: 'reaction', icon: 'generic-feature' } : null;
+      try {
+        await state.sheet.addClassFeature(name, '', null, bar);
+        input.value = '';
+      } catch (err) { UI.showError('Errore salvataggio: ' + err.message); }
     });
   }
 

@@ -152,6 +152,15 @@ Icone da [game-icons.net](https://game-icons.net), licenza [CC BY 3.0](https://c
 | `step-of-the-wind` | winged-leg | Lorc |
 | `stunning-strike` | knockout | Skoll |
 | `turn-undead` | crowned-skull | Lorc |
+| `opportunity-attack` | quick-slash | Lorc |
+| `sentinel` | guarded-tower | Lorc |
+| `parry` | sword-clash | Lorc |
+| `riposte` | saber-slash | Lorc |
+| `interception` | shield-impact | Delapouite |
+| `defensive-duelist` | shield-opposition | Delapouite |
+| `deflect-attacks` | divert | Lorc |
+| `slow-fall` | feather | Lorc |
+| `cutting-words` | sharp-lips | Lorc |
 | `uncanny-dodge` | acrobatic | DarkZaitzev |
 | `warhammer` | warhammer | Delapouite |
 | `wild-shape` | bear-head | Delapouite |

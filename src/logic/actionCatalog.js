@@ -37,12 +37,24 @@ export const FEATURES = [
   F('hunters-mark', ['Marchio del cacciatore', 'Hunter\'s Mark'], 'bonus', 'hunters-mark', [], 'Marchi un bersaglio: danni extra quando lo colpisci (concentrazione).', 'utility'),
   F('cunning-action', ['Azione scaltra', 'Cunning Action'], 'bonus', 'cunning-action', [], 'Scatto, Disimpegno o Nascondersi come azione bonus.', 'utility'),
   F('uncanny-dodge', ['Schivata prodigiosa', 'Uncanny Dodge'], 'reaction', 'uncanny-dodge', [], 'Dimezzi i danni di un attacco che puoi vedere.', 'utility'),
+  F('sentinel', ['Sentinella', 'Sentinel'], 'reaction', 'sentinel', [], 'Attacco di opportunità contro una creatura vicina che si disimpegna o colpisce qualcun altro; se la colpisci, la sua velocità diventa 0 per il turno.', 'attack'),
+  F('parry', ['Parata', 'Parry'], 'reaction', 'parry', ['Dadi di superiorità', 'Superiority Dice'], 'Quando subisci danni in mischia, li riduci del dado di superiorità più il modificatore.', 'utility'),
+  F('riposte', ['Risposta', 'Riposte'], 'reaction', 'riposte', ['Dadi di superiorità', 'Superiority Dice'], 'Quando una creatura ti manca in mischia, la attacchi e aggiungi il dado di superiorità ai danni.', 'attack'),
+  F('interception', ['Intercettazione', 'Interception'], 'reaction', 'interception', [], 'Riduci di 1d10 + competenza i danni a una creatura entro 1,5 m da te (serve uno scudo o un\'arma).', 'utility'),
+  F('protection', ['Protezione', 'Protection'], 'reaction', 'interception', [], 'Con lo scudo, dai svantaggio agli attacchi contro un alleato entro 1,5 m.', 'utility'),
+  F('defensive-duelist', ['Duellante difensivo', 'Defensive Duelist'], 'reaction', 'defensive-duelist', [], 'Con un\'arma accurata, aggiungi la competenza alla CA contro un attacco in mischia.', 'utility'),
+  F('deflect-attacks', ['Deviare attacchi', 'Deviare proiettili', 'Deflect Attacks', 'Deflect Missiles'], 'reaction', 'deflect-attacks', [], 'Riduci i danni di un attacco di 1d10 + Destrezza + livello da monaco.', 'utility'),
+  F('slow-fall', ['Caduta lenta', 'Slow Fall'], 'reaction', 'slow-fall', [], 'Riduci i danni da caduta di 5 volte il livello da monaco.', 'utility'),
+  F('cutting-words', ['Parole taglienti', 'Cutting Words'], 'reaction', 'cutting-words', ['Ispirazione bardica', 'Bardic Inspiration'], 'Sottrai il dado di ispirazione a un attacco, una prova o un danno di una creatura vicina.', 'utility'),
   F('sneak-attack', ['Attacco furtivo', 'Sneak Attack'], null, 'sneak-attack', [], 'Una volta per turno, danni extra con vantaggio o con un alleato vicino al bersaglio.', 'attack'),
   F('metamagic', ['Metamagia', 'Metamagic'], null, 'metamagic', ['Punti stregoneria', 'Sorcery Points'], 'Modifichi un incantesimo spendendo punti stregoneria.', 'utility'),
   F('sorcery-points', ['Punti stregoneria', 'Sorcery Points', 'Incantesimo innato', 'Innate Sorcery'], 'bonus', 'sorcery-points', ['Punti stregoneria', 'Sorcery Points'], 'Converti punti stregoneria e slot.', 'utility', 'long'),
   F('pact-magic', ['Magia del patto', 'Pact Magic'], null, 'pact-magic', [], 'I tuoi slot si recuperano con un riposo breve.', 'utility', 'short'),
   F('arcane-recovery', ['Recupero arcano', 'Arcane Recovery'], null, 'arcane-recovery', ['Recupero arcano', 'Arcane Recovery'], 'Con un riposo breve recuperi slot incantesimo.', 'utility', 'long'),
 ];
+
+// Attacco di opportunità: sempre nel gruppo Reazioni della barra, per chiunque.
+export const OPPORTUNITY = { id: 'opportunity', name: 'Attacco di opportunità', icon: 'opportunity-attack', cost: 'reaction', text: 'Quando una creatura che vedi esce dalla tua portata, la colpisci con un attacco in mischia.' };
 
 export const ITEMS = [
   { id: 'potion-healing', names: ['Pozione di guarigione', 'Potion of Healing'], cost: 'bonus', icon: 'potion-healing', text: 'Recuperi 2d4 + 2 punti ferita.', effect: 'heal' },
@@ -101,5 +113,5 @@ export function attacksPerAction(sheet) {
 }
 
 export const catalogIconNames = () => [...new Set([
-  ...BASE_ACTIONS, ...FEATURES, ...ITEMS, ...WEAPON_ICONS,
+  ...BASE_ACTIONS, OPPORTUNITY, ...FEATURES, ...ITEMS, ...WEAPON_ICONS,
 ].map(x => x.icon).concat(['generic-weapon', 'generic-feature', 'generic-item']))].sort();

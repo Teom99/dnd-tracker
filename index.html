@@ -733,9 +733,21 @@
               </section>
 
               <section class="sheet-pane" role="tabpanel" id="pane-features" data-pane="features" aria-labelledby="tab-features">
+                <div id="section-reactions">
+                  <h3 class="rule-head">Reazioni</h3>
+                  <div id="reactions-list"></div>
+                  <form id="form-add-reaction" class="add-form-inline" novalidate>
+                    <input class="input" type="text" id="reaction-new-name" placeholder="Nome reazione (es. Sentinella)" aria-label="Nome reazione" maxlength="60">
+                    <button type="submit" class="btn btn--sm">+ Aggiungi</button>
+                  </form>
+                </div>
                 <div id="section-class-features">
                   <h3 class="rule-head">Capacità di classe</h3>
                   <div id="class-features-list"></div>
+                  <form id="form-add-class-feature" class="add-form-inline" novalidate>
+                    <input class="input" type="text" id="cf-new-name" placeholder="Nome capacità" aria-label="Nome capacità" maxlength="60">
+                    <button type="submit" class="btn btn--sm">+ Aggiungi</button>
+                  </form>
                 </div>
                 <h3 class="rule-head">Capacità e note</h3>
                                 <div class="field"><label>Capacità di classe e tratti</label><textarea class="input" data-path="features" rows="4" placeholder="Capacità di classe, tratti razziali, imprese..."></textarea></div>

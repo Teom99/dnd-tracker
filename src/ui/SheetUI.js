@@ -1,5 +1,5 @@
 import { findFeature, findItem } from '../logic/actionCatalog.js';
-import { validBar } from '../logic/actionBar.js';
+import { validBar, featureCost } from '../logic/actionBar.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { num } from '../utils/sanitize.js';
 import { icon } from './icons.js';
@@ -507,7 +507,7 @@ export function renderClassFeatures(classFeatures, classStats, onRemoveFeature, 
     html += '<p class="empty-hint">Nessuna capacità di classe.</p>';
   }
 
-  html += featureEntries.map(([id, f]) => `
+  const card = ([id, f]) => `
     <details class="class-feature-card" data-id="${id}">
       <summary class="class-feature-summary">
         <span class="class-feature-name">${escapeHtml(f.name)}</span>
@@ -522,14 +522,20 @@ export function renderClassFeatures(classFeatures, classStats, onRemoveFeature, 
         <textarea class="input cf-desc-input" data-id="${id}" rows="4" placeholder="Descrizione">${escapeHtml(f.description ?? '')}</textarea>
         <button class="btn btn--sm cf-save-btn" data-id="${id}">Salva</button>
       </div>
-    </details>`).join('');
+    </details>`;
 
-  html += `
-    <form id="form-add-class-feature" class="add-form-inline" novalidate>
-      <input class="input" type="text" id="cf-new-name" placeholder="Nome capacità" maxlength="60">
-      <button type="submit" class="btn btn--sm">+ Aggiungi</button>
-    </form>`;
+  const isReaction = ([, f]) => featureCost(f) === 'reaction';
+  html += featureEntries.filter(e => !isReaction(e)).map(card).join('');
+  const reactions = featureEntries.filter(isReaction).map(card).join('');
 
+  const callbacks = { onRemoveFeature, onRemoveStat, onEditFeature, onBar };
+  _fillFeatures(container, html, callbacks);
+  _fillFeatures(document.getElementById('reactions-list'),
+    reactions || '<p class="empty-hint">Nessuna reazione.</p>', callbacks);
+}
+
+function _fillFeatures(container, html, { onRemoveFeature, onRemoveStat, onEditFeature, onBar }) {
+  if (!container) return;
   const focusSnap = captureFocusState(container);
   container.innerHTML = html;
   restoreFocusState(container, focusSnap);

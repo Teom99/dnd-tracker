@@ -27,7 +27,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { spellKind, buildBar, MOVE_AFTER, AREA_TO_TOOL, SPELL_KIND_EXCEPTIONS, activatePlan, applyItemUse, applyStatUse } from "../src/logic/actionBar.js";
+import { spellKind, buildBar, featureCost, MOVE_AFTER, AREA_TO_TOOL, SPELL_KIND_EXCEPTIONS, activatePlan, applyItemUse, applyStatUse } from "../src/logic/actionBar.js";
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -96,15 +96,16 @@ try {
   const bar = buildBar(sheet, ctx);
   const g = (id) => bar.find(x => x.id === id);
   const it = (gid, name) => g(gid)?.items.find(i => i.name === name);
-  check('ordine gruppi', bar.map(x => x.id), ['base', 'weapons', 'class', 'spells', 'items']);
+  check('ordine gruppi', bar.map(x => x.id), ['base', 'weapons', 'class', 'reactions', 'spells', 'items']);
   const sp = g('spells').items;
-  check('trucchetto prima dei livelli', sp.map(i => i.level), [0, 1, 3]);
-  const scudo = sp.find(i => i.level === 1);
+  check('trucchetto prima dei livelli', sp.map(i => i.level), [0, 3]);
+  const scudo = it('reactions', 'Scudo');
+  check('Reazioni: opportunità sempre prima, poi Scudo', g('reactions').items.map(i => i.name), ['Attacco di opportunità', 'Scudo']);
   check('Scudo non off (slot III libero)', [scudo.off, scudo.offReason, scudo.act.slotLevel], [false, null, 3]);
-  const spent = buildBar({ ...sheet, spellSlots: { 1: { max: 2, used: 2 }, 3: { max: 2, used: 2 } } }, ctx).find(x => x.id === 'spells').items;
-  check('slot tutti usati: Scudo', [spent[1].off, spent[1].offReason], [true, 'Nessuno slot di livello I o superiore libero']);
-  check('slot tutti usati: Palla di fuoco', [spent[2].off, spent[2].offReason], [true, 'Nessuno slot di livello III o superiore libero']);
-  check('trucchetto mai off', spent[0].off, false);
+  const spent = buildBar({ ...sheet, spellSlots: { 1: { max: 2, used: 2 }, 3: { max: 2, used: 2 } } }, ctx).flatMap(x => x.items);
+  check('slot tutti usati: Scudo', [spent.find(i => i.name === 'Scudo').off, spent.find(i => i.name === 'Scudo').offReason], [true, 'Nessuno slot di livello I o superiore libero']);
+  check('slot tutti usati: Palla di fuoco', [spent.find(i => i.name === 'Palla di fuoco').off, spent.find(i => i.name === 'Palla di fuoco').offReason], [true, 'Nessuno slot di livello III o superiore libero']);
+  check('trucchetto mai off', spent.find(i => i.name === 'Dardo di fuoco').off, false);
   check('Ira usi', it('class', 'Ira')?.uses, 3);
   check('Ira costo', it('class', 'Ira')?.cost, 'bonus');
   check('Scurovisione assente', !!it('class', 'Scurovisione'), false);
@@ -145,7 +146,7 @@ try {
   check('Cura ferite', [cf.open, cf.preset.slotLevel, cf.preset.targets], ['heal', 1, undefined]);
   const pf2 = activatePlan(it2('spells', 'Palla di fuoco'), 'me');
   check('Palla di fuoco', [pf2.open, pf2.preset.area, pf2.preset.slotLevel], ['area', { tool: 'circle', meters: 6 }, 3]);
-  const sc = activatePlan(it2('spells', 'Scudo'), 'me');
+  const sc = activatePlan(it2('reactions', 'Scudo'), 'me');
   check('Scudo', [sc.open, sc.preset.spent, sc.preset.slotLevel], ['confirm', { cost: 'reaction' }, 1]);
   const pv = activatePlan(it2('spells', 'Passo velato'), 'me');
   check('Passo velato', [pv.open, pv.preset.moveAfter, pv.preset.spent.cost], ['confirm', true, 'bonus']);
@@ -155,7 +156,7 @@ try {
   const ira = activatePlan(it2('class', 'Ira'), 'me');
   check('Ira', [ira.open, ira.preset.statLabel, ira.preset.spent], ['confirm', 'Ire', { cost: 'bonus' }]);
   const offBar = buildBar({ ...sheet2, spellSlots: { 1: { max: 2, used: 2 }, 2: { max: 1, used: 1 }, 3: { max: 2, used: 2 } } }, ctx);
-  const offSc = offBar.find(x => x.id === 'spells').items.find(i => i.name === 'Scudo');
+  const offSc = offBar.find(x => x.id === 'reactions').items.find(i => i.name === 'Scudo');
   const offPlan = activatePlan(offSc, 'me');
   check('icona spenta: stesso piano, slot null', [offSc.off, offPlan.open, offPlan.preset.slotLevel, offPlan.preset.spent], [true, 'confirm', null, { cost: 'reaction' }]);
   check('Recuperare energie: cura su sé', activatePlan({ key: 'feature:second-wind', kind: 'feature', name: 'Recuperare energie', cost: 'bonus', off: false, act: { type: 'heal', name: 'Recuperare energie', featureId: 'second-wind', statLabel: 'Recuperare energie' } }, 'me'),
@@ -180,7 +181,7 @@ try {
   check('senza attacksMax: come prima', activatePlan(it2('weapons', 'Spada lunga'), 'me').preset.spent, { cost: 'action', attack: true });
 
   group('effetto nel piano');
-  const bp = (key, lv = 1) => buildBar({ spells: { [lv]: { x: { name: by.get(key).en.name, prepared: true } } }, spellSlots: { [lv]: { max: 1, used: 0 } } }, ctx).find(x => x.id === 'spells').items[0];
+  const bp = (key, lv = 1) => buildBar({ spells: { [lv]: { x: { name: by.get(key).en.name, prepared: true } } }, spellSlots: { [lv]: { max: 1, used: 0 } } }, ctx).flatMap(x => x.items).find(i => i.kind === 'spell');
   const bl = activatePlan(bp('srd-2024_bless'), 'me');
   check('Benedizione: buff', [bl.open, bl.preset.effect.concentration, bl.preset.effect.turnsLeft, bl.preset.effect.note, bl.preset.effect.onCaster], ['buff', true, 10, '+1d4 a TxC e TS', false]);
   const sh = activatePlan(bp('srd-2024_shield'), 'me');
@@ -212,6 +213,13 @@ try {
   check('etichetta assente: annulla', applyStatUse(st, 'Altro', -1), undefined);
   check('valore non numerico: annulla', applyStatUse({ a: { label: 'Ire', value: 'tante' } }, 'Ire', -1), undefined);
   check('nodo assente: annulla', applyStatUse(null, 'Ire', -1), undefined);
+
+  group('Reazioni');
+  const rx = buildBar({ classFeatures: { a: { name: 'Sentinella' }, b: { name: 'Mia', bar: { cost: 'reaction', icon: 'fire' } }, c: { name: 'Ira' } }, inventory: { i: { name: 'Anello', bar: { cost: 'reaction', icon: 'fire' } } } }, ctx);
+  check('capacità e oggetti a reazione, gruppo svuotato sparito', rx.map(x => [x.id, x.items.length]), [['base', 8], ['class', 1], ['reactions', 4]]);
+  check('opportunità: Attacca, spende la reazione', activatePlan(rx[2].items[0], 'me'), { open: 'damage', preset: { text: 'Attacco di opportunità', spent: { cost: 'reaction' }, docked: true } });
+  check('featureCost', [{ name: 'Sentinella' }, { name: 'Ira', bar: { cost: 'reaction', icon: 'fire' } }, { name: 'Mia', bar: { cost: 'reaction', icon: 'fire' } }, { name: 'Mia' }, {}, null].map(f => featureCost(f)), ['reaction', 'bonus', 'reaction', null, null, null]);
+  check('scheda vuota: opportunità comunque', buildBar({}, ctx).map(x => x.id), ['base', 'reactions']);
 
   group('Casi limite');
   check('scheda nulla: solo base', buildBar(null, ctx).map(x => x.id), ['base']);
