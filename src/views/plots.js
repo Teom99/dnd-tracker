@@ -7,7 +7,7 @@ import { askText, askConfirm, openSheet } from '../ui/dialogs.js';
 import { showNotification } from '../ui/UI.js';
 import * as PlotGraphUI from '../ui/PlotGraphUI.js';
 import { PlotGraphStore, isPermissionError, RULE_MSG } from '../data/PlotGraphStore.js';
-import { LIMITS } from '../logic/plotGraph.js';
+import { LIMITS, exportGraph, importGraph, plotFileName } from '../logic/plotGraph.js';
 import { lastSeenLabel } from '../logic/homeView.js';
 import { esc } from './core.js';
 
@@ -36,13 +36,12 @@ export function loadPlotLibrary(user) {
 
 function _renderList(error) {
   const list = document.getElementById('plot-library-list');
-  const btn = document.getElementById('btn-new-plot');
   if (!list) return;
   const full = _list.length >= LIMITS.graphs;
-  if (btn) {
-    btn.disabled = !!error || full;
-    btn.title = full ? `Al massimo ${LIMITS.graphs} trame: eliminane una per crearne un'altra.` : '';
-  }
+  const btn = document.getElementById('btn-new-plot'), imp = document.getElementById('btn-import-plot');
+  const why = full ? `Al massimo ${LIMITS.graphs} trame: eliminane una per crearne un'altra.` : '';
+  if (btn) { btn.disabled = !!error || full; btn.title = why; }
+  if (imp) { imp.disabled = !!error || full; imp.title = why || 'Crea una trama da un file .json'; }
   if (error) { list.innerHTML = `<p class="lib-empty" style="grid-column:1/-1">${esc(error)}</p>`; return; }
   if (!_loaded) { list.innerHTML = '<p class="lib-empty" style="grid-column:1/-1">Caricamento…</p>'; return; }
   if (!_list.length) { list.innerHTML = '<p class="lib-empty" style="grid-column:1/-1">Nessuna trama. Disegna i luoghi, gli incontri e le scelte della tua campagna.</p>'; return; }
@@ -59,6 +58,7 @@ function _renderList(error) {
     <div class="lib-actions">
       <button type="button" class="btn btn--sm" data-action="plot-open">${icon('scroll')} Apri</button>
       <button type="button" class="btn btn--ghost btn--sm" data-action="plot-rename">${icon('edit')} Rinomina</button>
+      <button type="button" class="btn btn--ghost btn--sm" data-action="plot-export" title="Scarica la trama come file .json">${icon('copy')} Esporta</button>
     </div>
   </div>`;
   }).join('');
@@ -71,6 +71,7 @@ function _bind(section) {
     const id = _store && await createPlot(_store);
     if (id) PlotGraphUI.open(id);
   });
+  document.getElementById('btn-import-plot')?.addEventListener('click', () => _store && importPlot(_store));
   section.addEventListener('click', async (e) => {
     if (e.target.closest('[data-action="plot-upgrade"]')) { document.getElementById('btn-upgrade-google')?.click(); return; }
     const b = e.target.closest('[data-action^="plot-"]');
@@ -80,6 +81,7 @@ function _bind(section) {
     const name = g.title || 'Senza titolo';
     try {
       if (b.dataset.action === 'plot-open') PlotGraphUI.open(id);
+      else if (b.dataset.action === 'plot-export') downloadJson(exportGraph(await _store.read(id)), plotFileName(g.title));
       else if (b.dataset.action === 'plot-rename') {
         const t = await askText({ title: 'Rinomina la trama', label: 'Titolo', value: g.title, maxLength: LIMITS.title, confirmLabel: 'Rinomina' });
         if (t && t !== g.title) await _store.rename(id, t);
@@ -99,6 +101,49 @@ async function createPlot(store) {
   if (!title) return null;
   try { return await store.create(title); }
   catch (err) { showNotification(errText(err, 'Creazione non riuscita.'), 'error'); return null; }
+}
+
+const MAX_FILE_BYTES = 2 * 1024 * 1024;
+
+function pickJsonFile() {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.addEventListener('change', () => resolve(input.files?.[0] ?? null), { once: true });
+    input.addEventListener('cancel', () => resolve(null), { once: true });
+    input.click();
+  });
+}
+
+function downloadJson(data, name) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+// "Importa .json": sempre una trama nuova (create), mai una sovrascrittura
+async function importPlot(store) {
+  const file = await pickJsonFile();
+  if (!file) return;
+  let g;
+  try {
+    if (file.size > MAX_FILE_BYTES) throw new Error('Il file è troppo grande per essere una trama.');
+    let raw;
+    try { raw = JSON.parse(await file.text()); } catch { throw new Error('Il file non è un JSON valido.'); }
+    g = importGraph(raw);
+  } catch (err) { showNotification('Import non riuscito: ' + err.message, 'error'); return; }
+  const title = g.title || file.name.replace(/\.json$/i, '').slice(0, LIMITS.title) || 'Trama importata';
+  try {
+    await store.create(title, g);
+    const n = Object.keys(g.nodes).length, e = Object.keys(g.edges).length;
+    showNotification(`Trama "${title}" importata: ${n === 1 ? '1 nodo' : `${n} nodi`}, ${e === 1 ? '1 ramo' : `${e} rami`}.`);
+  } catch (err) { showNotification(errText(err, 'Import non riuscito.'), 'error'); }
 }
 
 // Menu del master in partita: elenco delle trame in un foglio → editor sopra la mappa
