@@ -27,7 +27,7 @@ Aprila con un server statico: <code>python3 -m http.server</code> → <code>/tes
 <div id="summary">esecuzione…</div>
 
 <script type="module">
-import { shapeCellKeys } from '../src/ui/GridUI.js';
+import { shapeCellKeys, unblendPaint } from '../src/ui/GridUI.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -98,6 +98,14 @@ check('raggio 2 contorno: anello chiuso, centro vuoto',
 check('il raggio è la distanza arrotondata (anche in diagonale)',
   shapeCellKeys('circle', 5, 5, 7, 7, true, 1, 11, 11).length,
   shapeCellKeys('circle', 5, 5, 8, 5, true, 1, 11, 11).length);
+
+group('Contagocce');
+const bgs = ['#e6d6b3', '#262019'];
+const paints = ['#e74c3c', '#3498db', 'red"x'];
+check('tinta vista (chiaro, notte) → colore vero', ['#96bac5', '#2c5670'].map(c => unblendPaint(c, paints, bgs)), ['#3498db', '#3498db']);
+check('un punto di scarto va bene', unblendPaint('#97b9c6', paints, bgs), '#3498db');
+check('colore che non è sulla mappa: resta', unblendPaint('#123456', paints, bgs), '#123456');
+check('mappa vuota: resta', unblendPaint('#96bac5', [], bgs), '#96bac5');
 
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;

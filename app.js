@@ -1529,8 +1529,11 @@ document.getElementById('input-draw-custom')?.addEventListener('blur', () => {
   _customColorPicking = false;
 });
 document.getElementById('input-draw-custom')?.addEventListener('input', (e) => {
-  _lastBrushColor = e.target.value;
-  setDrawColor(e.target.value);
+  const css = getComputedStyle(document.documentElement);
+  const color = GridUI.unblendPaint(e.target.value, Object.values(state.snapshot?.paint ?? {}),
+    ['--c-map', '--c-wall'].map(v => css.getPropertyValue(v).trim()));
+  _lastBrushColor = color;
+  setDrawColor(color);
   _applyDrawControlsUI();
 });
 

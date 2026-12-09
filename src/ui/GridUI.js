@@ -601,6 +601,26 @@ function _gridToScreen(col, row, svg, container) {
 // sessions/{code}, quindi un valore malevolo potrebbe bypassare l'app e finire
 // direttamente in Firebase — qui evitiamo di interpolarlo comunque nell'SVG.
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const PAINT_ALPHA = .45;   // opacità delle caselle dipinte
+
+// Il contagocce legge i pixel, cioè il colore mescolato allo sfondo: se `picked` è la tinta che si vede
+// di un colore già dipinto, restituisce quel colore; altrimenti `picked`.
+// shortcut: non riconosce le caselle sotto raggio o area, velate da un altro colore; serve un contagocce interno se dà fastidio
+export function unblendPaint(picked, paints, backgrounds) {
+  const rgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const target = rgb(picked);
+  let best = picked, bestDist = 5;   // tolleranza per canale: arrotondamenti e profilo colore dello schermo
+  for (const paint of new Set(paints)) {
+    if (!HEX_COLOR_RE.test(paint)) continue;
+    for (const bg of backgrounds) {
+      if (!HEX_COLOR_RE.test(bg)) continue;
+      const b = rgb(bg);
+      const dist = Math.max(...rgb(paint).map((c, i) => Math.abs(c * PAINT_ALPHA + b[i] * (1 - PAINT_ALPHA) - target[i])));
+      if (dist < bestDist) { best = paint; bestDist = dist; }
+    }
+  }
+  return best;
+}
 
 // ─── Template ad area (cerchio/cono/linea) ───────────────────────────────────
 const TEMPLATE_LABEL     = { circle: 'Cerchio', cone: 'Cono', line: 'Linea' };
@@ -930,14 +950,11 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
         cls += ' sq-reach';
       }
       if (templateCells.has(key)) cls += ' sq-template';
-      const color = HEX_COLOR_RE.test(cellPaint[key] ?? '') ? cellPaint[key] : null;
-      // Colore pieno: con la trasparenza il contagocce leggeva la tinta mescolata alla mappa, non quella scelta.
-      // Raggio e area restano una velatura sopra il colore (come .sq-reach e .sq-template); il muro resta muro, solo tinto.
-      const tint = cls.includes('sq-template') ? 'var(--c-foe) 22%' : cls.includes('sq-reach') ? 'var(--c-heading) 16%' : null;
-      const fill = color && !wall[key] ? ` style="fill:${tint ? `color-mix(in srgb, ${tint}, ${color})` : color}"` : '';
-      inner += `<rect class="${cls}"${fill} x="${x}" y="${y}" width="${CELL}" height="${CELL}" data-c="${col}" data-r="${row}"/>`;
-      if (color && wall[key]) {
-        inner += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="${color}" fill-opacity=".45" pointer-events="none"/>`;
+      inner += `<rect class="${cls}" x="${x}" y="${y}" width="${CELL}" height="${CELL}" data-c="${col}" data-r="${row}"/>`;
+
+      const paintColor = cellPaint[key];
+      if (paintColor && HEX_COLOR_RE.test(paintColor)) {
+        inner += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="${paintColor}" fill-opacity="${PAINT_ALPHA}" pointer-events="none"/>`;
       }
     }
   }
