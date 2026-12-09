@@ -1,9 +1,8 @@
 /* Messaggi effimeri: colonna a sinistra, sotto la topbar */
 #whisper-stack { position: fixed; left: 12px; top: 64px; bottom: 12px; width: min(300px, calc(100vw - 24px)); z-index: 66;
-  display: flex; flex-direction: column; gap: 8px; pointer-events: none; overflow: hidden; }
-#whisper-stack[data-expanded] { overflow-y: auto; pointer-events: auto; }
+  display: flex; flex-direction: column; gap: 8px; pointer-events: none; overflow-y: auto; }
 #whisper-stack > * { pointer-events: auto; flex: none; }
-#whisper-stack > .wh-box { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+#whisper-stack > .wh-box { display: flex; flex-direction: column; }
 #whisper-stack > .wh-box[hidden] { display: none; }
 .wh-box { --wh-color: var(--c-gold); --wh-ink: var(--c-paper); background: var(--c-paper); color: var(--c-text);
   border: 1px solid var(--c-rule); border-left: 4px solid var(--wh-color); border-radius: 4px;
@@ -14,7 +13,7 @@
 .wh-box[data-colored] .wh-name { color: var(--wh-ink); }
 .wh-x { background: none; border: 0; color: inherit; cursor: pointer; padding: 4px; line-height: 0; border-radius: 3px; }
 .wh-x:hover, .wh-x:focus-visible { outline: 1px solid currentColor; }
-.wh-list { flex: 1 1 auto; min-height: 3em; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; max-height: 40vh; overflow-y: auto; }
+.wh-list { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; max-height: min(40vh, 12em); overflow-y: auto; }
 .wh-quote { font-size: .85em; color: var(--c-mute); font-style: italic; border-left: 2px solid var(--c-rule); padding-left: 6px; margin-bottom: 2px; }
 .wh-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .wh-reply { flex: none; margin: 0 10px 8px; }
