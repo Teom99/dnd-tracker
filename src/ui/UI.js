@@ -14,6 +14,7 @@ import { splitOnCondition } from '../logic/conditionLog.js';
 import { legacyMonsterKey } from '../logic/bestiary.js';
 import { effectsOn, concentrationOf, durationLabel, effectColor } from '../logic/effects.js';
 import { monsterKeys } from '../utils/monsterData.js';
+import { sessionGate } from '../logic/renderGate.js';
 
 let _prevSceneUrl = null;   // ultima scena vista da questo client (vedi renderScene)
 
@@ -593,6 +594,7 @@ export function effectsHtml(effects, c, fullList, myUid, isMaster) {
 }
 
 export function renderCombatantList(combatants, currentTurnId, myUid, masterUid, callbacks, acMap = {}, myDeathSaves = null, progressionData = {}, listId = 'combatant-list', emptyMsgId = 'empty-list-msg', allCombatants = null, selectedDockId = null) {
+  sessionGate.forget('lists');   // disegno fuori dal listener: il prossimo snapshot non si salta
   const list     = document.getElementById(listId);
   const emptyMsg = document.getElementById(emptyMsgId);
   if (!list) return;

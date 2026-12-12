@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — cancelli del listener</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>renderGate.js — cancelli del listener</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/renderGate.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { makeGate, gateKey, RENDER_DEPS, LOCAL_DEPS, REF_DEPS, COMBATANT_PICKS } from "../src/logic/renderGate.js";
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) { const x = document.createElement('div'); x.className = 'detail'; x.textContent = `atteso ${JSON.stringify(want)}\nottenuto ${JSON.stringify(got)}`; out.append(x); }
+}
+
+// Snapshot campione con tutti i sottoalberi che una sessione può avere
+const snap = () => ({
+  masterUid: 'm', round: 2, currentTurnId: 'a', shipEnabled: false, progressionMode: 'xp',
+  gridConfig: { cols: 20, rows: 20 },
+  combatants: { a: { name: 'Lyra', hpCurrent: 5, hpMax: 9 }, b: { name: 'Orco', hpCurrent: 15, hpMax: 15 } },
+  effects: { e1: { name: 'Benedizione', targets: { a: true } } },
+  grid: { a: { col: 1, row: 1 } }, walls: { '2_2': true }, paint: { '0_0': '#ff0000' },
+  templates: { t1: { shape: 'circle' } }, template: null, trajectories: { r1: { fromId: 'a', toId: 'b' } },
+  diceColors: { m: { color: '#000000' } }, customSpells: { s1: { level: 1 } },
+  logs: { l1: { message: 'ciao', timestamp: 1 } }, xp: { a: 10 }, levelUpGranted: {},
+  sceneImageUrl: null, sessionNotes: { n1: { title: 'x' } }, ship: { hp: 10 },
+});
+const local = () => ({
+  myUid: 'u', myCombatantId: 'a', myCurrentCharId: 'c', selectedDockId: null, selectedGridTokenId: null,
+  acMap: { a: 14 }, session: { isMaster: false, masterUid: 'm' }, ui: { tool: 'move', barTab: 'all' },
+  gridEditMode: false, drawMode: false, drawColor: '#ff0000', drawTool: 'brush', drawSize: 1, drawShape: 'square', drawFill: 'outline',
+  templatePlacingShape: null, templateOrigin: null, templatePreset: null, trajectoryFrom: null,
+  sheetData: { name: 'Lyra' }, sheet: {},
+});
+const NAMES = Object.keys(RENDER_DEPS);
+
+// Esegue il cancello di `name` e dice se il renderer è partito
+function ran(gate, name, data, st) { let r = false; gate.run(name, gateKey(name, data, st), () => { r = true; }); return r; }
+
+group('Prima chiamata e snapshot identico');
+{
+  const g = makeGate(), st = local();
+  for (const n of NAMES) check(`${n}: la prima volta si disegna`, ran(g, n, snap(), st), true);
+  for (const n of NAMES) check(`${n}: snapshot nuovo ma uguale → saltato`, ran(g, n, snap(), st), false);
+}
+
+group('Ogni sottoalbero della tabella apre il suo cancello, gli altri no');
+{
+  const allKeys = Object.keys(snap());
+  for (const n of NAMES) {
+    for (const k of allKeys) {
+      const g = makeGate(), st = local();
+      ran(g, n, snap(), st);
+      const d = snap(); d[k] = { cambiato: k };
+      const want = RENDER_DEPS[n].includes(k) || (k === 'combatants' && COMBATANT_PICKS[n].length > 0);   // via i combattenti scelti
+      check(`${n} · ${k} cambiato → ${want ? 'disegna' : 'saltato'}`, ran(g, n, d, st), want);
+    }
+  }
+}
+
+group('Stato locale nella chiave');
+for (const n of NAMES) {
+  for (const p of LOCAL_DEPS[n]) {
+    const g = makeGate(), st = local();
+    ran(g, n, snap(), st);
+    const [a, b] = p.split('.');
+    if (b) st[a] = { ...st[a], [b]: 'altro' }; else st[a] = 'altro';
+    check(`${n} · ${p} cambiato → disegna`, ran(g, n, snap(), st), true);
+  }
+  for (const p of REF_DEPS[n]) {
+    const g = makeGate(), st = local();
+    ran(g, n, snap(), st);
+    st[p] = { ...st[p] };   // stesso contenuto, oggetto nuovo
+    check(`${n} · ${p} oggetto nuovo → disegna (per riferimento)`, ran(g, n, snap(), st), true);
+  }
+}
+{
+  const g = makeGate(), st = local();
+  ran(g, 'logs', snap(), st);
+  st.selectedDockId = 'b'; st.sheetData = {};
+  check('logs non legge lo stato locale: saltato', ran(g, 'logs', snap(), st), false);
+  const key = gateKey('grid', snap(), local(), ['comfortable']);
+  check('extra in coda ai valori (es. densità)', key.values.at(-1), 'comfortable');
+}
+
+group('Dock: solo il proprio combattente e il soggetto del master');
+{
+  const g = makeGate(), st = local();   // giocatore: myCombatantId 'a', nessun soggetto
+  ran(g, 'dock', snap(), st);
+  const d = snap(); d.combatants.b.hpCurrent = 1;
+  check('vita di un altro → saltato', ran(g, 'dock', d, st), false);
+  d.combatants.a.hpCurrent = 1;
+  check('vita propria → disegna', ran(g, 'dock', d, st), true);
+  const m = { ...local(), myCombatantId: null, selectedDockId: 'b', session: { isMaster: true, masterUid: 'm' } };
+  const g2 = makeGate(); ran(g2, 'dock', snap(), m);
+  const e = snap(); e.combatants.a.hpCurrent = 1;
+  check('master: vita di chi non è il soggetto → saltato', ran(g2, 'dock', e, m), false);
+  e.combatants.b.turnUse = { bonus: true };
+  check('master: segnalini del soggetto → disegna', ran(g2, 'dock', e, m), true);
+  m.selectedDockId = 'a';
+  check('master: soggetto cambiato → disegna', ran(g2, 'dock', e, m), true);
+}
+
+group('Azzeramenti');
+{
+  const g = makeGate(), st = local();
+  for (const n of NAMES) ran(g, n, snap(), st);
+  g.forget('grid');
+  check('forget(grid): grid si ridisegna', ran(g, 'grid', snap(), st), true);
+  check('forget(grid): lists no', ran(g, 'lists', snap(), st), false);
+  g.reset();
+  for (const n of NAMES) check(`reset: ${n} si ridisegna`, ran(g, n, snap(), st), true);
+}
+{
+  const g = makeGate(), st = local();
+  g.run('grid', gateKey('grid', snap(), st), () => g.forget('grid'));   // il renderer stesso chiama forget
+  check('forget dentro il renderer del listener: la memoria resta', ran(g, 'grid', snap(), st), false);
+  try { g.run('logs', gateKey('logs', snap(), st), () => { throw new Error('x'); }); } catch {}
+  check('renderer fallito: il prossimo snapshot riprova', ran(g, 'logs', snap(), st), true);
+}
+
+group('Copertura: campi letti dai renderer (inventario del design, §1)');
+{
+  // Se un renderer comincia a leggere un sottoalbero nuovo, va aggiunto qui e in RENDER_DEPS
+  const READS = {
+    logs:  ['logs'],
+    lists: ['combatants', 'currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'effects', 'masterUid'],
+    grid:  ['grid', 'combatants', 'currentTurnId', 'gridConfig', 'walls', 'paint', 'templates', 'template', 'trajectories', 'effects', 'masterUid'],
+    dock:  ['currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'customSpells'],   // + combatants[myCombatantId], combatants[selectedDockId]
+  };
+  for (const n of Object.keys(READS)) check(`${n}: ogni campo letto è nella tabella`, READS[n].filter(k => !RENDER_DEPS[n].includes(k)), []);
+  check('dock: combattenti scelti', COMBATANT_PICKS.dock, ['myCombatantId', 'selectedDockId']);
+  check('stessi renderer nelle tabelle', [Object.keys(LOCAL_DEPS), Object.keys(REF_DEPS), Object.keys(COMBATANT_PICKS)], [NAMES, NAMES, NAMES]);
+}
+
+group('JSON per valore');
+{
+  const g = makeGate(), st = local();
+  const a = snap(); ran(g, 'lists', a, st);
+  const b = JSON.parse(JSON.stringify(a));   // come un nuovo snap.val(): stesso contenuto, stesso ordine
+  check('copia profonda → saltato', ran(g, 'lists', b, st), false);
+  b.combatants.a.hpCurrent = 4;
+  check('un HP cambiato in profondità → disegna', ran(g, 'lists', b, st), true);
+  const c = JSON.parse(JSON.stringify(b)); delete c.xp;
+  check('sottoalbero sparito → disegna', ran(g, 'lists', c, st), true);
+}
+
+document.getElementById('summary').textContent =
+  fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+</script>
+</body>
+</html>

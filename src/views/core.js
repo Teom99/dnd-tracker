@@ -16,6 +16,7 @@ import { conditionLogMessage } from '../logic/conditionLog.js';
 import { ROMAN }         from '../logic/actionLink.js';
 import { undoTurn, spendTurn, turnChanged } from '../logic/turnUse.js';
 import { attacksPerAction } from '../logic/actionCatalog.js';
+import { sessionGate } from '../logic/renderGate.js';
 
 export function initCombatManagers(code) {
   state.combatantManager = new Combatant(state.db, code);
@@ -35,6 +36,7 @@ export function detachSessionListeners() {
 }
 
 export function exitToHome(errorMessage) {
+  sessionGate.reset();   // il DOM della partita si svuota: al rientro tutto si ridisegna
   NotesPop.flush();   // prima di staccare la scheda: l'ultimo pezzo scritto non va perso
   closeAllSheets();
   ActionPicker.close();

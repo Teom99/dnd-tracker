@@ -33,7 +33,8 @@ import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
 import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet, legacyMonsterKey } from './src/logic/bestiary.js';
 import { startWhispers, refreshWhispers, openWhisperPicker } from './src/views/whispers.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
-import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref, turnAnnouncement } from './src/logic/combatChrome.js';
+import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref, turnAnnouncement, readDensity } from './src/logic/combatChrome.js';
+import { sessionGate, gateKey } from './src/logic/renderGate.js';
 import * as ActionBarUI from './src/ui/ActionBarUI.js';
 import { activate as activateBarItem } from './src/views/actionBar.js';
 import { buildBar } from './src/logic/actionBar.js';
@@ -553,6 +554,7 @@ document.getElementById('btn-monster-open-book')?.addEventListener('click', () =
 });
 // I dati arrivano dopo il primo render: ridisegna card, dock e titolo del pannello
 document.addEventListener('dnd:monsters-loaded', () => {
+  sessionGate.reset();   // dati nuovi: il prossimo snapshot ridisegna tutto
   if (!state.snapshot) return;
   _renderCombatLists();
   _renderMyDock();
@@ -1584,6 +1586,7 @@ NotesPop.init();
 // KO: resta il dock, che ha i tiri salvezza contro la morte.
 // Master: barra della creatura selezionata (state.selectedDockId) se viva e col mostro del bestiario caricato.
 function _renderActionBar() {
+  sessionGate.forget('dock');   // disegno fuori dal listener (anche le linguette): il prossimo snapshot non si salta
   if (state.session?.isMaster) { _renderMasterBar(); return; }
   const el = document.getElementById('action-bar');
   const data = state.snapshot;
@@ -1646,12 +1649,13 @@ function _renderMasterBar() {
 }
 // Icone pronte: gli effetti letti prima avevano l'icona di riserva (listEffects controlla che l'icona esista); nessuna scrittura
 document.addEventListener('dnd:action-icons-loaded', () => {
+  sessionGate.reset();
   if (state.snapshot) state.effects = listEffects(state.snapshot.effects, actionIconExists);
   _renderMyDock();
   _renderCombatLists();
   _rerenderGridFromSnapshot();
 });
-document.addEventListener('dnd:spells-loaded', () => _renderMyDock());
+document.addEventListener('dnd:spells-loaded', () => { sessionGate.reset(); _renderMyDock(); });
 document.getElementById('btn-toggle-action-bar')?.addEventListener('click', () => {
   saveActionBarPref(readActionBarPref() === 'on' ? 'off' : 'on');
   CombatChrome.apply();
@@ -1707,6 +1711,7 @@ let _lastCustomSpellsJson = null;   // ultimo customSpells visto dal listener di
 
 function _startListening() {
   _lastCustomSpellsJson = null;
+  sessionGate.reset();   // il DOM può essere stato svuotato (rientro nella stessa sessione)
   _lastTurnId = undefined;
   // Stacca sempre prima di riattaccare: questa funzione è raggiungibile da
   // quattro punti (crea / entra / rientra dalla lista / restore all'avvio) e
@@ -1756,7 +1761,8 @@ function _onSessionData(data) {
   }
   _lastTurnId = data.currentTurnId ?? null;
 
-  UI.renderLogs(data.logs || {});
+  // Cancelli (src/logic/renderGate.js): dopo il passo del turno, che può spostare selectedDockId
+  sessionGate.run('logs', gateKey('logs', data, state), () => UI.renderLogs(data.logs || {}));
   DiceUI.setColors(data.diceColors, state.myUid);
   GridUI.setCursorColors(diceColorMap(data.diceColors));   // cursori degli altri nel colore dei loro dadi
   refreshWhispers();   // nomi e colori dei riquadri seguono la sessione
@@ -1811,11 +1817,12 @@ function _onSessionData(data) {
   const sorted   = state.tracker.sortedCombatants(data.combatants);
   const currentCombatant = sorted.find(c => c.id === data.currentTurnId);
   UI.renderRound(data.round ?? 1, currentCombatant?.name ?? null, nextInTurnOrder(sorted, data.currentTurnId)?.name ?? null);
-  _renderCombatLists();
+  sessionGate.run('lists', gateKey('lists', data, state), _renderCombatLists);
 
-  _renderMyDock();
+  sessionGate.run('dock', gateKey('dock', data, state, [readActionBarPref()]), _renderMyDock);   // misurato: ~3 ms a snapshot per il giocatore
 
-  renderGrid(data.grid || {}, data.combatants || {}, data.currentTurnId ?? null, sorted, data.gridConfig || null, data.walls || {});
+  sessionGate.run('grid', gateKey('grid', data, state, [readDensity()]),
+    () => renderGrid(data.grid || {}, data.combatants || {}, data.currentTurnId ?? null, sorted, data.gridConfig || null, data.walls || {}));
   _syncGridModeUI();
 
   if (state.session.isMaster) {
