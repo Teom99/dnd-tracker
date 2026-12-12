@@ -11,6 +11,7 @@ import { validBar } from '../logic/actionBar.js';
 import { findFeature } from '../logic/actionCatalog.js';
 import { preloadSpellData } from '../utils/spellData.js';
 import { spellBookUI, sheetImportView, levelUpUI, iconPicker } from '../utils/lazy.js';
+import { pickFile } from '../utils/pickFile.js';
 import { ROMAN } from '../logic/actionLink.js';
 import { LevelUp }   from '../logic/LevelUp.js';
 import { readSheetTab, saveSheetTab, SHEET_TABS, xpSyncAction, sheetMatchesCombatant, tempHpSource } from '../logic/sheetView.js';
@@ -647,7 +648,11 @@ export function bindSheetEvents() {
   const importBtn = document.getElementById('btn-import-xlsx');
   if (importBtn && !importBtn._sheetBound) {
     importBtn._sheetBound = true;
-    importBtn.addEventListener('click', () => sheetImportView().then((m) => m.importIntoCurrentSheet()));
+    importBtn.addEventListener('click', async () => {
+      if (!state.sheet) return;
+      const file = await pickFile();   // finestra aperta durante il clic, poi il modulo
+      if (file) (await sheetImportView()).importIntoCurrentSheet(file);
+    });
   }
   const exportBtn = document.getElementById('btn-export-xlsx');
   if (exportBtn && !exportBtn._sheetBound) {

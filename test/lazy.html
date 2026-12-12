@@ -38,9 +38,27 @@ const EXPECT = {
   iconPicker: ['pickIcon'],
   levelUpUI: ['LevelUpUI'],
 };
-// Moduli che non devono tornare nel grafo statico di avvio (import statici in questi file)
-const LAZY_FILES = ['SpellBookUI.js', 'SpellFormUI.js', 'BestiaryUI.js', 'PlotGraphUI.js', 'PlotNodePanel.js', 'sheetImport.js', 'ShipUI.js', 'IconPicker.js', 'LevelUpUI.js'];
-const STARTUP = ['../app.js', '../src/views/core.js', '../src/views/sheet.js', '../src/views/plots.js', '../src/views/home.js', '../src/ui/UI.js', '../src/ui/CombatChrome.js'];
+// Moduli (e le loro dipendenze esclusive) che non devono stare nel grafo statico di avvio
+const LAZY_FILES = ['ui/SpellBookUI.js', 'ui/SpellFormUI.js', 'data/SpellBookStore.js', 'ui/BestiaryUI.js', 'ui/PlotGraphUI.js', 'ui/PlotNodePanel.js',
+  'views/sheetImport.js', 'utils/xlsx.js', 'utils/xlsxWrite.js', 'logic/sheetExport.js', 'ui/ShipUI.js', 'ui/IconPicker.js', 'ui/LevelUpUI.js'];
+// Grafo statico completo da app.js (solo import/export … from: gli import() dinamici non contano)
+async function staticGraph(entry) {
+  const seen = new Set();
+  let wave = [new URL(entry, location.href).href];
+  while (wave.length) {   // a ondate in parallelo: una alla volta non sta nel tempo della pagina di test headless
+    wave.forEach((u) => seen.add(u));
+    const srcs = await Promise.all(wave.map(async (u) => [u, await (await fetch(u)).text()]));
+    const next = new Set();
+    for (const [u, src] of srcs) {
+      for (const [, spec] of src.matchAll(/^\s*(?:import|export)\s[^;]*?from\s+['"]([^'"]+)['"]/gms)) {
+        const h = new URL(spec, u).href;
+        if (!spec.startsWith('http') && !seen.has(h)) next.add(h);
+      }
+    }
+    wave = [...next];
+  }
+  return [...seen];
+}
 try {
   for (const [name, fns] of Object.entries(EXPECT)) {
     check(`${name}: prima del caricamento loaded() è null`, L[name].loaded() === null);
@@ -50,12 +68,10 @@ try {
   }
   const { LevelUpUI } = L.levelUpUI.loaded();
   check('levelUpUI: bottoni del modal legati al caricamento (se ci sono)', typeof LevelUpUI.bindConfirm === 'function');
-  for (const f of STARTUP) {
-    const src = await (await fetch(f)).text();
-    const statics = [...src.matchAll(/^\s*import\s[^;]*?from\s+['"]([^'"]+)['"]/gms)].map((x) => x[1]);
-    const bad = statics.filter((s) => LAZY_FILES.some((l) => s.endsWith('/' + l) && !s.includes('/logic/')));
-    check(`${f}: nessun import statico dei moduli al primo uso${bad.length ? ' (' + bad.join(', ') + ')' : ''}`, !bad.length);
-  }
+  const graph = await staticGraph('../app.js');
+  check(`grafo statico di app.js letto (${graph.length} moduli)`, graph.length > 40);
+  const bad = graph.filter((u) => LAZY_FILES.some((l) => u.endsWith('/src/' + l)));
+  check(`nessun modulo al primo uso nel grafo statico${bad.length ? ' (' + bad.map((u) => u.split('/src/')[1]).join(', ') + ')' : ''}`, !bad.length);
 } catch (err) {
   check('eccezione: ' + err.message, false);
 }

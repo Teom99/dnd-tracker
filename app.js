@@ -25,6 +25,7 @@ import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
 import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipUI } from './src/utils/lazy.js';
+import { pickFile } from './src/utils/pickFile.js';
 import { loadMonsterData, preloadMonsterData, allMonsters, monsterByKey, monsterKeys } from './src/utils/monsterData.js';
 import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
 import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet, legacyMonsterKey } from './src/logic/bestiary.js';
@@ -187,7 +188,9 @@ document.getElementById('btn-create-player').addEventListener('click', async () 
 });
 
 document.getElementById('btn-import-character').addEventListener('click', async () => {
-  if (await (await sheetImportView()).importNewCharacter()) { loadCharacterLibrary(); populateJoinPicker(); }
+  if (!state.library) return;
+  const file = await pickFile();   // finestra aperta durante il clic, poi il modulo
+  if (file && await (await sheetImportView()).importNewCharacter(file)) { loadCharacterLibrary(); populateJoinPicker(); }
 });
 
 document.getElementById('btn-create-creature').addEventListener('click', async () => {

@@ -4,10 +4,13 @@
 // (per close/refresh: un modulo mai caricato non ha niente di aperto da chiudere né da ridisegnare).
 function lazy(load) {
   let p = null, mod = null;
+  // Se il caricamento fallisce: un solo avviso e una Promise che non si risolve mai, così chi aspetta si ferma
+  // senza "Uncaught (in promise)" né un secondo avviso dal proprio catch; il prossimo clic riprova.
   const get = () => (p ??= load().then((m) => (mod = m), (err) => {
-    p = null;   // offline o file mancante: il prossimo clic riprova
+    p = null;
+    console.warn('modulo non caricato', err);
     import('../ui/UI.js').then((UI) => UI.showError('Impossibile caricare questa funzione: controlla la connessione.'));
-    throw err;
+    return new Promise(() => {});
   }));
   get.loaded = () => mod;
   return get;
