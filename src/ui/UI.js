@@ -14,6 +14,7 @@ import { splitOnCondition } from '../logic/conditionLog.js';
 import { legacyMonsterKey } from '../logic/bestiary.js';
 import { effectsOn, concentrationOf, durationLabel, effectColor } from '../logic/effects.js';
 import { monsterKeys } from '../utils/monsterData.js';
+import { sessionGate } from '../logic/renderGate.js';
 
 let _prevSceneUrl = null;   // ultima scena vista da questo client (vedi renderScene)
 
@@ -393,6 +394,7 @@ export function renderLogs(logsObj) {
       entry.innerHTML = `<time>${ts}</time><div><span class="log-ico">${icon(kind.icon, { size: 14 })}</span>${escapeHtml(log.message)}</div>`;
     }
     logContainer.appendChild(entry);
+    if (isNew) setTimeout(() => entry.classList.remove('anim-in'), 450);   // come la card: niente replay se il diario era nascosto
   });
 
   lastLogId = currentNewestId;
@@ -593,6 +595,7 @@ export function effectsHtml(effects, c, fullList, myUid, isMaster) {
 }
 
 export function renderCombatantList(combatants, currentTurnId, myUid, masterUid, callbacks, acMap = {}, myDeathSaves = null, progressionData = {}, listId = 'combatant-list', emptyMsgId = 'empty-list-msg', allCombatants = null, selectedDockId = null) {
+  sessionGate.forget('lists');   // disegno fuori dal listener: il prossimo snapshot non si salta
   const list     = document.getElementById(listId);
   const emptyMsg = document.getElementById(emptyMsgId);
   if (!list) return;
@@ -678,6 +681,9 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
       (listIsMaster && c.id === selectedDockId) ? 'dock-selected' : '']
       .filter(Boolean).join(' ');
     li.dataset.combatantId = c.id;
+    // A tempo scaduto la classe va tolta: il cancello può saltare i ridisegni e una card nascosta (display:none)
+    // la rianimerebbe quando si apre il dettaglio
+    if (flashClass) setTimeout(() => li.classList.remove(flashClass), flash.until - Date.now());
 
     // ─ XP / level-up (solo player): la barra è la cornice del ritratto (.fc-pframe)
     let xpSectionHtml = '';

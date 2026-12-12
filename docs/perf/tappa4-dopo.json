@@ -1,0 +1,153 @@
+{
+  "cold": {
+    "home": {
+      "desktop": {
+        "loadMs": 152.4,
+        "domContentLoadedMs": 145.9,
+        "requests": 98,
+        "transferKB": 563.9,
+        "lcpMs": 92,
+        "runs": 5,
+        "dataFiles": []
+      },
+      "phone": {
+        "loadMs": 9893.7,
+        "domContentLoadedMs": 9878.3,
+        "requests": 98,
+        "transferKB": 529.1,
+        "lcpMs": 2004,
+        "runs": 5,
+        "dataFiles": []
+      }
+    }
+  },
+  "render": {
+    "desktop": {
+      "medianMs": 4.6,
+      "p90Ms": 4.9,
+      "runs": 20,
+      "roles": {
+        "master": {
+          "hp": {
+            "medianMs": 5.3,
+            "p90Ms": 6.8,
+            "runs": 20
+          },
+          "move": {
+            "medianMs": 2.6,
+            "p90Ms": 2.8,
+            "runs": 20
+          },
+          "log": {
+            "medianMs": 3.6,
+            "p90Ms": 4.3,
+            "runs": 20
+          },
+          "identical": {
+            "medianMs": 1.1,
+            "p90Ms": 1.6,
+            "runs": 20
+          },
+          "mixed": {
+            "medianMs": 4.6,
+            "p90Ms": 4.9,
+            "runs": 20
+          }
+        },
+        "player": {
+          "hp": {
+            "medianMs": 5,
+            "p90Ms": 5.7,
+            "runs": 20
+          },
+          "move": {
+            "medianMs": 3.3,
+            "p90Ms": 3.5,
+            "runs": 20
+          },
+          "log": {
+            "medianMs": 2.1,
+            "p90Ms": 3,
+            "runs": 20
+          },
+          "identical": {
+            "medianMs": 1,
+            "p90Ms": 1.3,
+            "runs": 20
+          },
+          "mixed": {
+            "medianMs": 5.4,
+            "p90Ms": 5.6,
+            "runs": 20
+          }
+        }
+      }
+    },
+    "phone": {
+      "medianMs": 15.8,
+      "p90Ms": 16.5,
+      "runs": 20,
+      "roles": {
+        "master": {
+          "hp": {
+            "medianMs": 15.9,
+            "p90Ms": 20.1,
+            "runs": 20
+          },
+          "move": {
+            "medianMs": 7.9,
+            "p90Ms": 8.2,
+            "runs": 20
+          },
+          "log": {
+            "medianMs": 5.8,
+            "p90Ms": 6.4,
+            "runs": 20
+          },
+          "identical": {
+            "medianMs": 1.1,
+            "p90Ms": 1.7,
+            "runs": 20
+          },
+          "mixed": {
+            "medianMs": 15.8,
+            "p90Ms": 16.5,
+            "runs": 20
+          }
+        },
+        "player": {
+          "hp": {
+            "medianMs": 13.4,
+            "p90Ms": 16.5,
+            "runs": 20
+          },
+          "move": {
+            "medianMs": 7.4,
+            "p90Ms": 7.7,
+            "runs": 20
+          },
+          "log": {
+            "medianMs": 6,
+            "p90Ms": 6.4,
+            "runs": 20
+          },
+          "identical": {
+            "medianMs": 1.3,
+            "p90Ms": 1.8,
+            "runs": 20
+          },
+          "mixed": {
+            "medianMs": 14.3,
+            "p90Ms": 15,
+            "runs": 20
+          }
+        }
+      }
+    }
+  },
+  "meta": {
+    "chrome": "Chrome/158.0.8127.108",
+    "date": "2026-12-12T18:11:15.083Z",
+    "coldBase": "http://localhost:8765/"
+  }
+}

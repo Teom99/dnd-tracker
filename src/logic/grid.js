@@ -10,6 +10,7 @@ import { attr }    from '../utils/sanitize.js';
 import * as CombatChrome from '../ui/CombatChrome.js';
 import * as UI from '../ui/UI.js';
 import { readDensity, tokenTapMode } from './combatChrome.js';
+import { sessionGate } from './renderGate.js';
 
 // ─── Undo/redo del disegno sulla mappa (locale a questo client, non condiviso
 // e non persistito — si perde al reload, come il resto dello stato locale
@@ -59,6 +60,7 @@ export async function redoPaint() {
 }
 
 export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants, gridConfig, walls) {
+  sessionGate.forget('grid');   // disegno fuori dal listener: il prossimo snapshot non si salta
   const container = document.getElementById('grid-container');
   if (!container) return;
 
