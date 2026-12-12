@@ -661,6 +661,7 @@ body.is-master .fight-card { cursor: pointer; }
 /* Death saves (fight card) */
 .death-pips { display: flex; gap: 8px; align-items: center; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--c-mute); flex-wrap: wrap; }
 .death-pips .pips { display: flex; gap: 4px; }
+.dp-grp { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; }   /* etichetta e pallini non si separano */
 .death-pips button { appearance: none; cursor: pointer; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--c-rule); background: transparent; padding: 0; }
 .death-pips .ok button.on { background: var(--c-gold); border-color: var(--c-gold); }
 .death-pips .ko button.on { background: var(--c-foe); border-color: var(--c-foe); }
@@ -1123,7 +1124,7 @@ body.is-master .fight-card { cursor: pointer; }
   .target-chip { min-block-size: 44px; }
   .faction-btn { min-block-size: 44px; min-inline-size: 48px; }
   .death-pips button { width: 32px; height: 32px; position: relative; }
-  .death-pips { gap: 28px; }   /* tra i due gruppi molto più che dentro il gruppo (12px) */
+  .death-pips { gap: 8px 28px; }   /* tra i due gruppi molto più che dentro il gruppo (12px) */
   .death-pips .pips { gap: 12px; }
   .target-chips { max-height: 142px; }   /* tre file da 44px */
   .death-pips button::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }

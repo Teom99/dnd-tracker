@@ -55,6 +55,7 @@ function _renderMonsterPane() {
 // Idempotente, nessun innerHTML. Va chiamata dopo ogni modifica di state.ui
 // e in coda al listener di sessione.
 let _plotRelease = null;
+const POPOVERS = [['menuOpen', 'topbar-more', '#btn-menu'], ['spellsOpen', 'spells-pop', '[data-action="dock-spells"]'], ['moreOpen', 'dock-more', '[data-action="dock-more"]'], ['diceOpen', 'dice-pop', '#btn-dice, #btn-ab-dice'], ['notesOpen', 'notes-pop', '[data-action="dock-notes"]']];
 
 export function apply() {
   const v = view();
@@ -78,6 +79,11 @@ export function apply() {
   // titolare dell'inert come le finestre a velo: un solo conteggio, nessuno cancella l'inert dell'altro
   if (ui.plotOpen && !_plotRelease) _plotRelease = holdInert(v);
   else if (!ui.plotOpen && _plotRelease) { _plotRelease(); _plotRelease = null; }
+  // Un popover chiuso con il fuoco dentro (es. clic fuori): il fuoco torna al suo bottone, non si perde sul body
+  for (const [flag, pop, trigger] of POPOVERS) {
+    if (ui[flag] || !document.getElementById(pop)?.contains(document.activeElement)) continue;
+    [...document.querySelectorAll(trigger)].find(b => b.offsetParent)?.focus();
+  }
   const handle = document.getElementById('turn-pill');
   if (handle) {
     const open = ui.initSheet !== 'closed';

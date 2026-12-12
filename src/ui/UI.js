@@ -44,6 +44,7 @@ export function showError(message, targetId = 'error-message', ms = 4000) {
   const el = document.getElementById(targetId);
   if (!el) return;
   el.textContent = message;   // role="alert": il testo che compare viene letto; vuoto = nascosto (:empty)
+  if (el.closest('[inert]')) announce(message);   // sotto una finestra la regione è inert e tace
   clearTimeout(el._hideTimer);
   el._hideTimer = setTimeout(() => { el.textContent = ''; }, ms);
 }
@@ -69,6 +70,7 @@ export function announce(text) {
   if (!text) return;
   if (!_announcer) {
     _announcer = document.createElement('div');
+    _announcer.id = 'sr-announcer';   // in KEEP_REACHABLE (dialogs.js): resta udibile sotto le finestre
     _announcer.className = 'visually-hidden';
     _announcer.setAttribute('aria-live', 'polite');
     document.body.appendChild(_announcer);
@@ -808,10 +810,8 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
 
       ${isOwnCard && isKO ? `
         <div class="death-pips">
-          <span>Successi</span>
-          <div class="pips ok">${[0,1,2].map(i => `<button class="${i < successes ? 'on' : ''}" data-action="death-save" data-type="successes" data-index="${i}"></button>`).join('')}</div>
-          <span>Fallimenti</span>
-          <div class="pips ko">${[0,1,2].map(i => `<button class="${i < failures ? 'on' : ''}" data-action="death-save" data-type="failures" data-index="${i}"></button>`).join('')}</div>
+          <div class="dp-grp"><span>Successi</span><div class="pips ok">${[0,1,2].map(i => `<button class="${i < successes ? 'on' : ''}" data-action="death-save" data-type="successes" data-index="${i}"></button>`).join('')}</div></div>
+          <div class="dp-grp"><span>Fallimenti</span><div class="pips ko">${[0,1,2].map(i => `<button class="${i < failures ? 'on' : ''}" data-action="death-save" data-type="failures" data-index="${i}"></button>`).join('')}</div></div>
         </div>
       ` : ''}
 
@@ -1191,10 +1191,8 @@ export function renderPlayerDock(combatant, isActive, progressionData = {}, deat
       ${mode === 'xp' && level < 20 ? `<div class="xp-bar-track" style="margin-top:2px;"><div class="xp-bar-fill" style="width:${Math.round(xpPct * 100)}%"></div></div>` : ''}
       ${xpText ? `<span class="dock-xp">${xpText}</span>` : ''}
       ${isKO ? `<div class="death-pips" style="margin-top:3px;">
-        <span>S</span>
-        <div class="pips ok">${[0,1,2].map(i => `<button class="${i < successes ? 'on' : ''}" data-action="death-save" data-type="successes" data-index="${i}" data-dock="1"></button>`).join('')}</div>
-        <span>F</span>
-        <div class="pips ko">${[0,1,2].map(i => `<button class="${i < failures ? 'on' : ''}" data-action="death-save" data-type="failures" data-index="${i}" data-dock="1"></button>`).join('')}</div>
+        <div class="dp-grp"><span>S</span><div class="pips ok">${[0,1,2].map(i => `<button class="${i < successes ? 'on' : ''}" data-action="death-save" data-type="successes" data-index="${i}" data-dock="1"></button>`).join('')}</div></div>
+        <div class="dp-grp"><span>F</span><div class="pips ko">${[0,1,2].map(i => `<button class="${i < failures ? 'on' : ''}" data-action="death-save" data-type="failures" data-index="${i}" data-dock="1"></button>`).join('')}</div></div>
       </div>` : (conditions.length ? `<div class="dock-conds">${condChips}</div>` : '')}
     </div>
     <div class="dock-stat">${dockAc !== null ? `<b>${dockAc}</b><span>CA</span>` : ''}</div>

@@ -200,9 +200,9 @@ group('inert con conteggio');
   page.inert = true; const r = holdInert(page); r();
   check('un inert già presente prima resta', page.inert, true);
   page.inert = false;
-  const keep = ['notification-stack', 'whisper-stack', 'dice-stage'].map(n => { const e = document.createElement('div'); n === 'notification-stack' ? e.className = n : e.id = n; document.body.append(e); return e; });
+  const keep = ['notification-stack', 'whisper-stack', 'dice-stage', 'sr-announcer'].map(n => { const e = document.createElement('div'); n === 'notification-stack' ? e.className = n : e.id = n; document.body.append(e); return e; });
   const rr = holdFocus(v1.firstChild);
-  check('notifiche, sussurri e dadi restano raggiungibili', keep.map(e => e.inert), [false, false, false]);
+  check('notifiche, sussurri, dadi e annunciatore restano raggiungibili', keep.map(e => e.inert), [false, false, false, false]);
   check('il resto no', page.inert, true);
   rr(); keep.forEach(e => e.remove()); page.remove(); v1.remove(); v2.remove();
 }

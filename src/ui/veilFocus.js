@@ -4,7 +4,7 @@
 import { holdFocus } from './dialogs.js';
 
 // id → bottone che le chiude (Esc fa lo stesso clic); null = Esc nasconde il velo
-const VEILS = {
+export const VEILS = {
   'condition-modal': '#btn-close-modal',
   'notes-archive-modal': '#btn-notes-archive-close',
   'levelup-modal': '#btn-levelup-cancel',
@@ -14,10 +14,13 @@ const VEILS = {
   'add-creature-modal': '#btn-add-creature-cancel',
 };
 
+// Aperti col fuoco sul riquadro, non sul primo campo: con il mouse non compaiono anello né cursore
+const FRAME_FIRST = new Set(['xp-award-modal', 'add-pet-modal']);
+
 // Esc dentro un campo di testo con qualcosa scritto: esce solo dal campo (il secondo Esc chiude)
 function _typing(frame) {
   const a = document.activeElement;
-  if (!a || !frame.contains(a) || !a.matches('input, textarea, select')) return false;
+  if (!a || !frame.contains(a) || !a.matches('input, textarea')) return false;
   if (/^(checkbox|radio|button|submit|file|color|range)$/.test(a.type)) return false;
   if (!a.value) return false;
   a.blur();
@@ -35,7 +38,9 @@ export function initVeilFocus(veils = VEILS) {
       const open = !veil.classList.contains('hidden');
       if (open && !release) {
         const frame = veil.querySelector('.modal-frame') ?? veil;
+        if (FRAME_FIRST.has(id)) frame.tabIndex = -1;
         release = holdFocus(frame, {
+          initial: FRAME_FIRST.has(id) ? frame : null,
           onEscape: () => _typing(frame) || (closeSel ? veil.querySelector(closeSel)?.click() : veil.classList.add('hidden')),
         });
       } else if (!open && release) { release(); release = null; }

@@ -67,6 +67,8 @@ document.getElementById('btn-theme-toggle-auth').addEventListener('click', toggl
 document.getElementById('btn-theme-toggle-combat').addEventListener('click', toggleTheme);
 initTheme();
 CombatChrome.init();
+initKbdModality();
+initVeilFocus();
 InitSheet.init();
 // data-theme cambia anche senza click (cambio tema di sistema): si osserva l'attributo
 new MutationObserver(_syncThemeButtons).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -359,9 +361,6 @@ document.addEventListener('dnd:join-with-character', async (e) => {
 });
 
 // ─── COMBAT: Aggiungi creatura (solo master) ──────────────────────────────────
-initKbdModality();
-
-initVeilFocus();
 
 document.getElementById('btn-open-add-creature').addEventListener('click', () => {
   document.getElementById('add-creature-modal').classList.remove('hidden');

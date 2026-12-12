@@ -39,10 +39,11 @@ function _shield() {
 // release() ripristina l'`inert` col conteggio condiviso (utils/inertHold.js: l'editor Trame e altri fogli restano), fuoco al precedente se c'è ancora.
 // Con più finestre aperte risponde alla tastiera solo l'ultima.
 const _holds = [];
-const FOCUSABLE = 'input:not(:disabled), button:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'input:not(:disabled):not([type=hidden]), button:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+const _focusables = (frame) => [...frame.querySelectorAll(FOCUSABLE)].filter(e => !e.closest('[hidden]'));
 
 // Sempre raggiungibili: notifiche (con "Annulla" e regioni live), sussurri, palco dei dadi
-const KEEP_REACHABLE = '.notification-stack, #whisper-stack, #dice-stage';
+const KEEP_REACHABLE = '.notification-stack, #whisper-stack, #dice-stage, #sr-announcer';
 
 export function holdFocus(frame, { onEscape = null, initial = null } = {}) {
   const previous = document.activeElement;
@@ -57,16 +58,16 @@ export function holdFocus(frame, { onEscape = null, initial = null } = {}) {
     if (_holds.at(-1) !== hold) return;
     if (e.key === 'Escape') { if (onEscape) { e.stopPropagation(); onEscape(); } return; }
     if (e.key !== 'Tab') return;
-    const f = [...frame.querySelectorAll(FOCUSABLE)];
+    const f = _focusables(frame);
     if (!f.length) return;
     const first = f[0], last = f[f.length - 1];
-    if (!frame.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    if (!frame.contains(document.activeElement) || document.activeElement === frame) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
     else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   };
   _holds.push(hold);
   document.addEventListener('keydown', onKey, true);
-  if (!frame.contains(document.activeElement)) (initial ?? frame.querySelector(FOCUSABLE))?.focus();
+  if (!frame.contains(document.activeElement)) (initial ?? _focusables(frame)[0])?.focus();
   let released = false;
   return function release() {
     if (released) return;
