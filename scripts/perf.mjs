@@ -104,6 +104,15 @@ async function coldLoad(c, prof) {
   return { loadMs: k('loadMs'), domContentLoadedMs: k('domContentLoadedMs'), requests: k('requests'), transferKB: k('transferKB'), lcpMs: runs.some(r => r.lcpMs != null) ? k('lcpMs') : null, runs: RUNS, dataFiles: [...new Set(runs.flatMap(r => r.dataFiles))] };   // JSON di data/ partiti durante il caricamento della home
 }
 
+// Scenari del ridisegno: ognuno parte da uno snapshot già disegnato e ne cambia una cosa (i tre stateful accumulano)
+const SCENARIOS = {
+  hp: (s, i) => { s.combatants.cr1.hpCurrent = 30 - (i % 25); },
+  move: (s, i) => { s.grid.cr1.col = 2 + (i % 2); },
+  log: (s, i) => { s.logs[`l9${String(i).padStart(3, '0')}`] = { message: `Eroe 2 ha colpito Creatura 2 infliggendogli ${i % 9 + 1} danni`, type: 'damage', actor: 'Eroe 2', target: 'Creatura 2', amount: i % 9 + 1, createdByUid: 'perf-p2', clientTimestamp: 200000 + i }; },
+  identical: () => {},
+  mixed: (s, i) => { s.combatants.cr1.hpCurrent = 30 - (i % 25); s.paint['0_29'] = i % 2 ? '#c0392b' : '#2e86c1'; },
+};
+
 async function renderPerf(c) {
   await c.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });  // la rete non conta per il ridisegno
   await c.send('Page.navigate', { url: BASE + 'index.html' });   // senza ?perf nessun simbolo globale
@@ -111,24 +120,36 @@ async function renderPerf(c) {
   if (await evalJs(c, 'typeof window.__perf') !== 'undefined') throw new Error('window.__perf esiste senza ?perf');
   const sockets = [];
   c.on(m => { if (m.method === 'Network.webSocketCreated') sockets.push(m.params.url); });
-  await c.send('Page.navigate', { url: BASE + 'index.html?perf' });
-  await evalJs(c, `new Promise((r, j) => { const t0 = Date.now(); const go = () => window.__perf ? r() : Date.now() - t0 > 20000 ? j(new Error('__perf non compare')) : setTimeout(go, 50); go(); })`);
-  await sleep(500);
-  const times = await evalJs(c, `(async () => {
-    const snap = window.__perf.makeSnapshot();
-    window.__perf.renderSnapshot(snap);
-    const out = [];
-    for (let i = 0; i < ${RENDERS}; i++) {
-      const s = structuredClone(snap);
-      s.combatants.cr1.hpCurrent = 30 - (i % 25); s.paint['0_30'] = i % 2 ? '#c0392b' : '#2e86c1';
-      out.push(window.__perf.renderSnapshot(s));
-      await new Promise(r => setTimeout(r, 30));
-    }
-    const sane = document.querySelectorAll('#grid-container svg circle, #grid-container svg [data-c]').length;
-    if (!document.getElementById('view-combat') || document.getElementById('view-combat').classList.contains('hidden') || sane < 16) throw new Error('vista combattimento non disegnata (' + sane + ')');
-    return out; })()`);
+  const out = {};
+  for (const role of ['master', 'player']) {
+    await c.send('Page.navigate', { url: BASE + 'index.html?perf' + (role === 'player' ? '=player' : '') });
+    await evalJs(c, `new Promise((r, j) => { const t0 = Date.now(); const go = () => window.__perf ? r() : Date.now() - t0 > 20000 ? j(new Error('__perf non compare')) : setTimeout(go, 50); go(); })`);
+    await sleep(500);
+    out[role] = await evalJs(c, `(async () => {
+      const scenarios = ${JSON.stringify(Object.fromEntries(Object.entries(SCENARIOS).map(([k, f]) => [k, f.toString()])))};
+      const res = {};
+      for (const [name, src] of Object.entries(scenarios)) {
+        const fn = eval('(' + src + ')');
+        let snap = window.__perf.makeSnapshot();
+        window.__perf.renderSnapshot(snap);
+        const t = [];
+        for (let i = 0; i < ${RENDERS}; i++) {
+          snap = structuredClone(snap); fn(snap, i);
+          t.push(window.__perf.renderSnapshot(snap));
+          await new Promise(r => setTimeout(r, 30));
+        }
+        res[name] = t;
+      }
+      const sane = document.querySelectorAll('#grid-container svg circle, #grid-container svg [data-c]').length;
+      const bar = document.getElementById('action-bar');
+      if (!document.getElementById('view-combat') || document.getElementById('view-combat').classList.contains('hidden') || sane < 16) throw new Error('vista combattimento non disegnata (' + sane + ')');
+      if (${role === 'player'} && !(bar && bar.querySelector('button'))) throw new Error('barra azioni del giocatore non disegnata');
+      return res; })()`);
+  }
   if (sockets.length) throw new Error('?perf ha aperto connessioni Firebase: ' + sockets.join(' '));
-  return { medianMs: round(med(times)), p90Ms: round(p90(times)), runs: times.length };
+  const stats = o => Object.fromEntries(Object.entries(o).map(([k, t]) => [k, { medianMs: round(med(t)), p90Ms: round(p90(t)), runs: t.length }]));
+  const roles = { master: stats(out.master), player: stats(out.player) };
+  return { ...roles.master.mixed, roles };   // medianMs/p90Ms in cima = scenario misto del master (confrontabile con le misure vecchie)
 }
 
 const server = await startServer();

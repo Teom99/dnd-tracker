@@ -55,6 +55,20 @@ Stesso computer, stesse impostazioni (`--cache`, mediana di 5), "prima" = commit
 
 Misura del 2026-12-12 (`node scripts/perf.mjs --cache`, mediana di 5). Il computer oggi è più lento di quando si è misurata la tappa 2: la tappa 2 rimisurata subito prima (commit senza la tappa 4 di questa serie) dà telefono `load` 9 845 ms; con le modifiche 9 859-9 881 ms (stesso valore, nel rumore). Ridisegno snapshot telefono 47-52 ms (prima 47), desktop 13-14 ms (prima 14); desktop `load` 140-144 ms (prima 146); LCP telefono 2 072 ms. La soglia assoluta di 9,6 s va quindi letta sul rapporto con la base di oggi, non sul numero: nessuna regressione. Il sito pubblicato (HTTP/2) va rimisurato dopo la pubblicazione.
 
+## Prima della tappa 4
+
+Commit 3306338, 2026-12-12, Chrome 158, `node scripts/perf.mjs --cache --out docs/perf/tappa4-prima.json`; mediana / p90 in ms su 20 ridisegni per scenario (`_onSessionData`, snapshot sintetico). Il banco ora misura anche il giocatore (`?perf=player`, barra azioni disegnata) e la cella dipinta fuori griglia (0_30) è corretta in 0_29.
+
+| Scenario | Master desktop | Giocatore desktop | Master telefono | Giocatore telefono |
+|---|---|---|---|---|
+| Una vita cambiata | 13,2 / 17,8 | 14,4 / 16,3 | 49,5 / 63,4 | 50,6 / 52,7 |
+| Un segnalino spostato | 12,9 / 16,8 | 14,2 / 14,7 | 43,6 / 46,6 | 49,8 / 51,7 |
+| Una voce di diario | 13,0 / 14,2 | 14,2 / 14,8 | 44,2 / 60,7 | 50,3 / 54,0 |
+| Snapshot identico | 12,6 / 13,2 | 14,1 / 14,7 | 43,7 / 46,8 | 48,2 / 51,3 |
+| Misto (vita + cella) | 13,5 / 14,6 | 14,1 / 14,6 | 44,1 / 48,3 | 49,0 / 50,7 |
+
+Lettura: ogni scenario costa quanto lo snapshot identico, cioè oggi il ridisegno è sempre completo.
+
 ## Soglie di successo
 
 Decise dal controllore, da confrontare con `node scripts/perf.mjs --cache` (stesso computer, stesse impostazioni):

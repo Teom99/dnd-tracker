@@ -1,15 +1,26 @@
 // Snapshot di sessione sintetico per la misura del ridisegno (scripts/perf.mjs, solo con ?perf).
 // Mai importato in modo statico dall'app: solo import() dinamico.
 export const MASTER = 'perf-master';
+export const PERF_CHAR = 'perf-char';
 export const PLAYERS = Array.from({ length: 6 }, (_, i) => `perf-p${i + 1}`);
 const KEYS = ['goblin-warrior', 'goblin-boss', 'wolf', 'dire-wolf', 'hobgoblin-warrior', 'goblin-minion', 'werewolf', 'winter-wolf', 'hobgoblin-captain', 'goblin-warrior'];
 const SIZES = ['small', 'medium', 'medium', 'large', 'medium', 'small', 'medium', 'large', 'medium', 'small'];
+
+// Scheda finta del primo giocatore (?perf=player): basta a mostrare la barra azioni con armi, trucchetti e incantesimi
+export function makeSheet() {
+  return { name: 'Eroe 1', level: 5, hpMax: 40, armorClass: 15, speed: 9, proficiencyBonus: 3, spellcastingAbility: 'int',
+    abilities: { str: 10, dex: 14, con: 14, int: 18, wis: 12, cha: 10 },
+    attacks: { a1: { name: 'Spada lunga', ability: 'str', proficient: true, damage: '1d8+2', damageType: 'tagliente' }, a2: { name: 'Arco corto', ability: 'dex', proficient: true, damage: '1d6+2', damageType: 'perforante' } },
+    cantrips: { c1: 'Dardo di fuoco', c2: 'Mano magica' },
+    spells: { 1: { s1: { name: 'Dardo incantato', prepared: true }, s2: { name: 'Scudo', prepared: true } }, 2: { s3: { name: 'Raggio ardente', prepared: true } } },
+    spellSlots: { 1: { max: 4, used: 1 }, 2: { max: 3, used: 0 } }, classFeatures: {}, inventory: {} };
+}
 
 export function makeSnapshot() {
   const combatants = {}, grid = {};
   PLAYERS.forEach((uid, i) => {
     const id = `pc${i + 1}`;
-    combatants[id] = { name: `Eroe ${i + 1}`, type: 'player', initiative: 20 - i, hpMax: 40, hpCurrent: 30 + i, armorClass: 15, ownerUid: uid, charId: null, size: 'medium', speed: 9, conditions: i === 2 ? { Prono: true } : {} };
+    combatants[id] = { name: `Eroe ${i + 1}`, type: 'player', initiative: 20 - i, hpMax: 40, hpCurrent: 30 + i, armorClass: 15, ownerUid: uid, charId: i === 0 ? PERF_CHAR : null, size: 'medium', speed: 9, conditions: i === 2 ? { Prono: true } : {} };
     grid[id] = { col: 2 + i * 2, row: 3 };
   });
   KEYS.forEach((k, i) => {

@@ -1908,13 +1908,19 @@ setTimeout(_endRestoring, 12000);
 // senza Firebase; senza il parametro non esiste nulla di tutto questo.
 async function _perfMode() {
   const noop = () => () => {};
-  const { makeSnapshot, MASTER } = await import('./test/perf-snapshot.js');
+  const { makeSnapshot, makeSheet, MASTER, PLAYERS, PERF_CHAR } = await import('./test/perf-snapshot.js');
+  const player = new URLSearchParams(location.search).get('perf') === 'player';   // ?perf=player: il primo giocatore con una scheda finta collegata
+  const me = player ? PLAYERS[0] : MASTER;
   Object.assign(state.session, { code: 'PERF', masterUid: MASTER, listen: noop, listenNoteLocks: noop, listenCursors: noop });
-  Object.defineProperty(state.session, 'isMaster', { value: true });
-  Object.defineProperty(state.session, 'currentUid', { value: MASTER });
-  state.myUid = MASTER;
+  Object.defineProperty(state.session, 'isMaster', { value: !player });
+  Object.defineProperty(state.session, 'currentUid', { value: me });
+  state.myUid = me;
   initCombatManagers('PERF');
-  _enterCombatView('PERF', true);
+  if (player) {
+    Object.assign(state, { myCombatantId: 'pc1', myCurrentCharId: PERF_CHAR, sheetData: makeSheet(), sheet: { useSpellSlot: async () => {} } });
+    localStorage.removeItem('dnd-action-bar');   // barra accesa (predefinito)
+  }
+  _enterCombatView('PERF', !player);
   window.__perf = {
     makeSnapshot,
     renderSnapshot(data) { const t = performance.now(); _onSessionData(data); return performance.now() - t; },
