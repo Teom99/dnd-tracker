@@ -1698,6 +1698,7 @@ function _renderCombatLists() {
   UI.renderCombatantList(players,   data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, state.sheetData?.deathSaves ?? null, progressionData, 'player-list',   'empty-players-msg', sorted, state.selectedDockId);
 }
 
+const _PERF = new URLSearchParams(location.search).has('perf');   // misura del ridisegno, vedi _perfMode
 let _lastTurnId;   // undefined = primo snapshot: il turno non sposta la selezione
 let _lastCustomSpellsJson = null;   // ultimo customSpells visto dal listener di sessione
 
@@ -1709,7 +1710,7 @@ function _startListening() {
   // senza questo ogni passaggio lasciava attivo il listener precedente.
   // Farlo qui copre tutti e quattro i percorsi in una riga sola.
   detachSessionListeners();
-  startWhispers();
+  if (!_PERF) startWhispers();   // ?perf: nessun listener Firebase
 
   state._sessionUnsubs.push(state.session.listenNoteLocks(locks => {
     _noteLocks = locks;
@@ -1729,117 +1730,117 @@ function _startListening() {
 
 // Corpo del listener di sessione (estratto per poterlo misurare senza Firebase: vedi ?perf)
 function _onSessionData(data) {
-    state.snapshot = data;
+  state.snapshot = data;
 
-    // Incantesimi aggiunti (condivisi nella sessione): unica reazione del libro a questo listener.
-    // Il libro si ridisegna solo se il sottoalbero è davvero cambiato.
-    {
-      const custom = data.customSpells || {};
-      const json = JSON.stringify(custom);
-      state.customSpells = custom;
-      if (json !== _lastCustomSpellsJson) { _lastCustomSpellsJson = json; SpellBookUI.refreshCustom(); refreshSpellLinks(); }
-    }
+  // Incantesimi aggiunti (condivisi nella sessione): unica reazione del libro a questo listener.
+  // Il libro si ridisegna solo se il sottoalbero è davvero cambiato.
+  {
+    const custom = data.customSpells || {};
+    const json = JSON.stringify(custom);
+    state.customSpells = custom;
+    if (json !== _lastCustomSpellsJson) { _lastCustomSpellsJson = json; SpellBookUI.refreshCustom(); refreshSpellLinks(); }
+  }
 
-    if (data.effects && Object.keys(data.effects).length) preloadActionIcons();   // senza barra le icone non partirebbero mai
-    state.effects = listEffects(data.effects, actionIconExists);   // sola lettura: la scadenza gira solo da advanceTurn/takeMyTurn
+  if (data.effects && Object.keys(data.effects).length) preloadActionIcons();   // senza barra le icone non partirebbero mai
+  state.effects = listEffects(data.effects, actionIconExists);   // sola lettura: la scadenza gira solo da advanceTurn/takeMyTurn
 
-    // La barra del master segue il turno, anche se a passarlo è un altro client: stato locale, nessuna scrittura
-    if (_lastTurnId !== undefined && data.currentTurnId !== _lastTurnId && state.session?.isMaster
-        && data.combatants?.[data.currentTurnId]?.type === 'creature') state.selectedDockId = data.currentTurnId;
-    _lastTurnId = data.currentTurnId ?? null;
+  // La barra del master segue il turno, anche se a passarlo è un altro client: stato locale, nessuna scrittura
+  if (_lastTurnId !== undefined && data.currentTurnId !== _lastTurnId && state.session?.isMaster
+      && data.combatants?.[data.currentTurnId]?.type === 'creature') state.selectedDockId = data.currentTurnId;
+  _lastTurnId = data.currentTurnId ?? null;
 
-    UI.renderLogs(data.logs || {});
-    DiceUI.setColors(data.diceColors, state.myUid);
-    GridUI.setCursorColors(diceColorMap(data.diceColors));   // cursori degli altri nel colore dei loro dadi
-    refreshWhispers();   // nomi e colori dei riquadri seguono la sessione
+  UI.renderLogs(data.logs || {});
+  DiceUI.setColors(data.diceColors, state.myUid);
+  GridUI.setCursorColors(diceColorMap(data.diceColors));   // cursori degli altri nel colore dei loro dadi
+  refreshWhispers();   // nomi e colori dei riquadri seguono la sessione
 
-    // Popup di riepilogo attacco/cura, visibile a tutti: diff delle voci di
-    // log non ancora viste da questo client (nessuna scrittura Firebase qui).
-    const logs = data.logs || {};
-    if (state.seenLogIds === null) {
-      // Primo snapshot visto da questo client: registra lo storico senza notificare
-      state.seenLogIds = new Set(Object.keys(logs));
-    } else {
-      for (const [logId, entry] of Object.entries(logs)) {
-        if (state.seenLogIds.has(logId)) continue;
-        state.seenLogIds.add(logId);
-        // Tiro di un altro: si rianima qui; il proprio è già partito al clic (_rollDice)
-        if (entry.type === 'roll' && entry.createdByUid !== state.myUid) {
-          const roll = sanitizeRoll(entry.roll);
-          if (roll) DiceUI.play(roll, entry.actor);
-          continue;
-        }
-        // Annullamento di un altro: lo si vede comparire (il proprio ha già la sua notifica)
-        if (entry.type === 'undo' && entry.createdByUid !== state.myUid) {
-          UI.showNotification(entry.message, 'info', 'undo');
-          continue;
-        }
-        if ((entry.type === 'damage' || entry.type === 'heal') && entry.actor && entry.target) {
-          UI.showNotification(entry.message, entry.type, entry.type === 'damage' ? 'sword' : 'heal');
-        }
+  // Popup di riepilogo attacco/cura, visibile a tutti: diff delle voci di
+  // log non ancora viste da questo client (nessuna scrittura Firebase qui).
+  const logs = data.logs || {};
+  if (state.seenLogIds === null) {
+    // Primo snapshot visto da questo client: registra lo storico senza notificare
+    state.seenLogIds = new Set(Object.keys(logs));
+  } else {
+    for (const [logId, entry] of Object.entries(logs)) {
+      if (state.seenLogIds.has(logId)) continue;
+      state.seenLogIds.add(logId);
+      // Tiro di un altro: si rianima qui; il proprio è già partito al clic (_rollDice)
+      if (entry.type === 'roll' && entry.createdByUid !== state.myUid) {
+        const roll = sanitizeRoll(entry.roll);
+        if (roll) DiceUI.play(roll, entry.actor);
+        continue;
+      }
+      // Annullamento di un altro: lo si vede comparire (il proprio ha già la sua notifica)
+      if (entry.type === 'undo' && entry.createdByUid !== state.myUid) {
+        UI.showNotification(entry.message, 'info', 'undo');
+        continue;
+      }
+      if ((entry.type === 'damage' || entry.type === 'heal') && entry.actor && entry.target) {
+        UI.showNotification(entry.message, entry.type, entry.type === 'damage' ? 'sword' : 'heal');
       }
     }
+  }
 
-    const combatants = data.combatants || {};
-    if (!state.session.isMaster && state.myCombatantId && !combatants[state.myCombatantId]) {
-      exitToHome('Il tuo personaggio è stato rimosso dalla sessione.');
-      return;
-    }
+  const combatants = data.combatants || {};
+  if (!state.session.isMaster && state.myCombatantId && !combatants[state.myCombatantId]) {
+    exitToHome('Il tuo personaggio è stato rimosso dalla sessione.');
+    return;
+  }
 
-    if (state.myCombatantId && combatants[state.myCombatantId]) {
-      const currentHp = combatants[state.myCombatantId].hpCurrent;
-      if (state.lastKnownHp !== null && state.lastKnownHp !== currentHp) {
-        const delta  = currentHp - state.lastKnownHp;
-        const amount = Math.abs(delta);
-        if (delta < 0) {
-          UI.showNotification(`Hai ricevuto ${amount} danni!`, 'damage', 'sword');
-        } else if (delta > 0) {
-          UI.showNotification(`Hai ricevuto ${amount} punti vita!`, 'heal', 'heal');
-        }
+  if (state.myCombatantId && combatants[state.myCombatantId]) {
+    const currentHp = combatants[state.myCombatantId].hpCurrent;
+    if (state.lastKnownHp !== null && state.lastKnownHp !== currentHp) {
+      const delta  = currentHp - state.lastKnownHp;
+      const amount = Math.abs(delta);
+      if (delta < 0) {
+        UI.showNotification(`Hai ricevuto ${amount} danni!`, 'damage', 'sword');
+      } else if (delta > 0) {
+        UI.showNotification(`Hai ricevuto ${amount} punti vita!`, 'heal', 'heal');
       }
-      state.lastKnownHp = currentHp;
     }
+    state.lastKnownHp = currentHp;
+  }
 
-    const sorted   = state.tracker.sortedCombatants(data.combatants);
-    const currentCombatant = sorted.find(c => c.id === data.currentTurnId);
-    UI.renderRound(data.round ?? 1, currentCombatant?.name ?? null, nextInTurnOrder(sorted, data.currentTurnId)?.name ?? null);
-    _renderCombatLists();
+  const sorted   = state.tracker.sortedCombatants(data.combatants);
+  const currentCombatant = sorted.find(c => c.id === data.currentTurnId);
+  UI.renderRound(data.round ?? 1, currentCombatant?.name ?? null, nextInTurnOrder(sorted, data.currentTurnId)?.name ?? null);
+  _renderCombatLists();
 
-    _renderMyDock();
+  _renderMyDock();
 
-    renderGrid(data.grid || {}, data.combatants || {}, data.currentTurnId ?? null, sorted, data.gridConfig || null, data.walls || {});
-    _syncGridModeUI();
+  renderGrid(data.grid || {}, data.combatants || {}, data.currentTurnId ?? null, sorted, data.gridConfig || null, data.walls || {});
+  _syncGridModeUI();
 
-    if (state.session.isMaster) {
-      const cfg = data.gridConfig || { cols: 20, rows: 20 };
-      const colsInput = document.getElementById('input-grid-cols');
-      const rowsInput = document.getElementById('input-grid-rows');
-      if (colsInput && document.activeElement !== colsInput) colsInput.value = cfg.cols;
-      if (rowsInput && document.activeElement !== rowsInput) rowsInput.value = cfg.rows;
-    }
+  if (state.session.isMaster) {
+    const cfg = data.gridConfig || { cols: 20, rows: 20 };
+    const colsInput = document.getElementById('input-grid-cols');
+    const rowsInput = document.getElementById('input-grid-rows');
+    if (colsInput && document.activeElement !== colsInput) colsInput.value = cfg.cols;
+    if (rowsInput && document.activeElement !== rowsInput) rowsInput.value = cfg.rows;
+  }
 
-    const isMaster = data.masterUid === state.myUid;
-    UI.renderScene(data.sceneImageUrl ?? null, data.sceneImageName ?? null);
+  const isMaster = data.masterUid === state.myUid;
+  UI.renderScene(data.sceneImageUrl ?? null, data.sceneImageName ?? null);
 
-    // Progressione: aggiorna controlli master
-    const selLive = document.getElementById('select-progression-mode-live');
-    if (selLive) selLive.value = data.progressionMode ?? 'xp';
-    document.getElementById('xp-award-section')?.classList.toggle('hidden', !isMaster || (data.progressionMode ?? 'xp') !== 'xp');
+  // Progressione: aggiorna controlli master
+  const selLive = document.getElementById('select-progression-mode-live');
+  if (selLive) selLive.value = data.progressionMode ?? 'xp';
+  document.getElementById('xp-award-section')?.classList.toggle('hidden', !isMaster || (data.progressionMode ?? 'xp') !== 'xp');
 
-    // Nave: c'è solo se il master l'ha accesa. Spenta, la voce sparisce a tutti e
-    // chi aveva il pannello aperto torna al combattimento (solo UI locale, nessuna scrittura)
-    const shipOn = isShipEnabled(data);
-    document.getElementById('btn-toggle-ship')?.classList.toggle('hidden', !shipOn);
-    const shipToggle = document.getElementById('toggle-ship-enabled');
-    if (shipToggle) shipToggle.checked = shipOn;
-    state.shipData = data.ship ?? null;
-    if (!shipOn && state.shipPanelOpen) _setShipPanelOpen(false);
-    else if (state.shipPanelOpen) _renderShipPanel();
+  // Nave: c'è solo se il master l'ha accesa. Spenta, la voce sparisce a tutti e
+  // chi aveva il pannello aperto torna al combattimento (solo UI locale, nessuna scrittura)
+  const shipOn = isShipEnabled(data);
+  document.getElementById('btn-toggle-ship')?.classList.toggle('hidden', !shipOn);
+  const shipToggle = document.getElementById('toggle-ship-enabled');
+  if (shipToggle) shipToggle.checked = shipOn;
+  state.shipData = data.ship ?? null;
+  if (!shipOn && state.shipPanelOpen) _setShipPanelOpen(false);
+  else if (state.shipPanelOpen) _renderShipPanel();
 
-    _renderSessionNotes();
-    CombatChrome.apply();
-    // La scheda (se aperta) rilegge XP, vita attuale e ispirazione: nessuna scrittura qui
-    document.dispatchEvent(new CustomEvent('dnd:session-update'));
+  _renderSessionNotes();
+  CombatChrome.apply();
+  // La scheda (se aperta) rilegge XP, vita attuale e ispirazione: nessuna scrittura qui
+  document.dispatchEvent(new CustomEvent('dnd:session-update'));
 }
 
 // Voci di userSessions vecchie o incomplete possono non avere charId: il combattente della sessione lo ha
@@ -1914,7 +1915,7 @@ async function _perfMode() {
   _endRestoring();
 }
 
-if (new URLSearchParams(location.search).has('perf')) _perfMode();
+if (_PERF) _perfMode();
 else (async () => {
   try {
     await _restoreOnStartup();

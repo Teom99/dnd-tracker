@@ -2,37 +2,37 @@
   "cold": {
     "home": {
       "desktop": {
-        "loadMs": 164.5,
-        "domContentLoadedMs": 161.3,
+        "loadMs": 158,
+        "domContentLoadedMs": 155.4,
         "requests": 104,
-        "transferKB": 1527.8,
-        "lcpMs": 104,
+        "transferKB": 1527.7,
+        "lcpMs": 120,
         "runs": 5
       },
       "phone": {
-        "loadMs": 14646,
-        "domContentLoadedMs": 14632.2,
+        "loadMs": 14884.5,
+        "domContentLoadedMs": 14870.8,
         "requests": 117,
         "transferKB": 1606.1,
-        "lcpMs": 2752,
+        "lcpMs": 2664,
         "runs": 5
       }
     }
   },
   "render": {
     "desktop": {
-      "medianMs": 14.3,
-      "p90Ms": 17.2,
+      "medianMs": 14.1,
+      "p90Ms": 15.7,
       "runs": 20
     },
     "phone": {
-      "medianMs": 47.3,
-      "p90Ms": 58.4,
+      "medianMs": 46.9,
+      "p90Ms": 59.3,
       "runs": 20
     }
   },
   "meta": {
     "chrome": "Chrome/158.0.8127.108",
-    "date": "2026-12-12T14:52:58.823Z"
+    "date": "2026-12-12T14:56:37.101Z"
   }
 }

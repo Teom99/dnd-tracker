@@ -70,7 +70,6 @@ async function setup(c, prof) {
 }
 
 const evalJs = async (c, expression) => {
-  if (process.env.PERF_DEBUG) console.error("eval", expression.slice(0, 60));
   const r = await c.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? 'errore in pagina');
   return r.result.value;
@@ -104,6 +103,8 @@ async function renderPerf(c) {
   await c.send('Page.navigate', { url: BASE + 'index.html' });   // senza ?perf nessun simbolo globale
   await sleep(1500);
   if (await evalJs(c, 'typeof window.__perf') !== 'undefined') throw new Error('window.__perf esiste senza ?perf');
+  const sockets = [];
+  c.on(m => { if (m.method === 'Network.webSocketCreated') sockets.push(m.params.url); });
   await c.send('Page.navigate', { url: BASE + 'index.html?perf' });
   await evalJs(c, `new Promise((r, j) => { const t0 = Date.now(); const go = () => window.__perf ? r() : Date.now() - t0 > 20000 ? j(new Error('__perf non compare')) : setTimeout(go, 50); go(); })`);
   await sleep(500);
@@ -120,6 +121,7 @@ async function renderPerf(c) {
     const sane = document.querySelectorAll('#grid-container svg circle, #grid-container svg [data-c]').length;
     if (!document.getElementById('view-combat') || document.getElementById('view-combat').classList.contains('hidden') || sane < 16) throw new Error('vista combattimento non disegnata (' + sane + ')');
     return out; })()`);
+  if (sockets.length) throw new Error('?perf ha aperto connessioni Firebase: ' + sockets.join(' '));
   return { medianMs: round(med(times)), p90Ms: round(p90(times)), runs: times.length };
 }
 
