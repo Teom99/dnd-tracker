@@ -5,7 +5,7 @@ import { state } from '../utils/state.js';
 import { icon } from '../ui/icons.js';
 import { askText, askConfirm, openSheet } from '../ui/dialogs.js';
 import { showNotification } from '../ui/UI.js';
-import { plotGraphUI } from '../utils/lazy.js';
+import { plotGraphUI, whenStill } from '../utils/lazy.js';
 import { PlotGraphStore, isPermissionError, RULE_MSG } from '../data/PlotGraphStore.js';
 import { LIMITS, exportGraph, importGraph, plotFileName } from '../logic/plotGraph.js';
 import { lastSeenLabel } from '../logic/homeView.js';
@@ -176,5 +176,5 @@ export async function openPlotPicker() {
     ],
   });
   const id = r?.id === 'open' ? r.value : r?.id === 'new' ? await createPlot(store) : null;
-  if (id) (await plotGraphUI()).open(id, { inSession: true });
+  if (id) plotGraphUI().then(whenStill((m) => m.open(id, { inSession: true })));
 }

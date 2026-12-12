@@ -10,7 +10,7 @@ import { askConfirm, openSheet } from '../ui/dialogs.js';
 import { validBar } from '../logic/actionBar.js';
 import { findFeature } from '../logic/actionCatalog.js';
 import { preloadSpellData } from '../utils/spellData.js';
-import { spellBookUI, sheetImportView, levelUpUI, iconPicker } from '../utils/lazy.js';
+import { spellBookUI, sheetImportView, levelUpUI, iconPicker, whenStill } from '../utils/lazy.js';
 import { pickFile } from '../utils/pickFile.js';
 import { ROMAN } from '../logic/actionLink.js';
 import { LevelUp }   from '../logic/LevelUp.js';
@@ -321,7 +321,9 @@ async function _openLevelUpModal() {
 
   changes.conMod = Math.floor(((state.sheetData?.abilities?.con ?? 10) - 10) / 2);
 
+  const sheetAtClick = state.sheet;
   const { LevelUpUI } = await levelUpUI();
+  if (state.sheet !== sheetAtClick) return;   // scheda cambiata mentre il modulo arrivava
   LevelUpUI.openLevelUp(changes, fromLevel, className, async (confirmed) => {
     const newHpMax = (state.sheetData?.hpMax ?? 0) + confirmed.hpGained;
 

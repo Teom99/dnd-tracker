@@ -1,6 +1,6 @@
 # Misura di partenza (tappa 0)
 
-Data 2026-12-12 (rimisurato dopo il fix dei sussurri in ?perf), Chrome 158.0.8127.108, commit di partenza f20be57 (più l'estrazione di `_onSessionData` e l'aggancio `?perf`).
+Data 2026-12-12 (misura sul commit f20be57; rimisurato dopo il fix dei sussurri in ?perf), Chrome 158.0.8127.108, commit di partenza f20be57 (più l'estrazione di `_onSessionData` e l'aggancio `?perf`).
 Rilanciabile con `node scripts/perf.mjs --out docs/perf/baseline.json` (cache e service worker disattivati; mediana di 5 caricamenti a freddo e di 20 ridisegni dopo uno di riscaldamento).
 
 | Misura | Desktop (1280x800) | Telefono (390x844, CPU x4, Fast 3G) |
@@ -36,17 +36,26 @@ Perché: con latenza 562 ms e il server HTTP/1.1 della misura (6 connessioni per
 
 ## Dopo la tappa 2
 
-Moduli usati solo da azioni esplicite (libro degli incantesimi e modulo, bestiario, Trame (editor e pannello del nodo), import/export Excel con xlsx/xlsxWrite/sheetExport, nave, scelta dell'icona, level-up) caricati con `import()` al primo uso (`src/utils/lazy.js`): grafo statico di `app.js` da 77 moduli / 960 KB (non compressi) a 65 / 791 KB. I tre JSON di `data/` non partono durante il caricamento della home né prima (`dataFiles: []` in entrambe le misure): già su richiesta, nessun cambio.
+Moduli usati solo da azioni esplicite (libro degli incantesimi e modulo, bestiario, Trame (editor e pannello del nodo), import/export Excel con xlsx/xlsxWrite/sheetExport, nave, scelta dell'icona, level-up) caricati con `import()` al primo uso (`src/utils/lazy.js`): grafo statico di `app.js` da 77 moduli / 960 KB (non compressi) a 66 / 791 KB (con `pickFile.js`). I tre JSON di `data/` non partono durante il caricamento della home né prima (`dataFiles: []` in entrambe le misure): già su richiesta, nessun cambio.
 
-Stesso computer, stesse impostazioni (`--cache`, mediana di 5), "prima" = commit 3c6c464 rimisurato subito prima; dati in `docs/perf/tappa2.json`.
+Stesso computer, stesse impostazioni (`--cache`, mediana di 5), "prima" = commit 3c6c464 rimisurato subito prima, "dopo" = commit 7be5821 più le rifiniture (`node scripts/perf.mjs --cache --out docs/perf/tappa2.json`, 2026-12-12); dati in `docs/perf/tappa2.json`.
 
 | Telefono (Fast 3G, CPU x4) | Prima | Dopo la tappa 2 |
 |---|---|---|
-| `load` | 10 614 ms | 9 528 ms (−10%) |
+| `load` | 10 614 ms | 9 552 ms (−10%) |
 | LCP | 1 988 ms | 1 992 ms |
-| Richieste | 105 | 93 |
-| Trasferito | 576 KB | 518 KB |
-| Desktop `load` / LCP | 150 / 84 ms | 149 / 96 ms |
-| Ridisegno snapshot (desktop / telefono) | 14,2 / 46,4 ms | 14,0 / 45,6 ms |
+| Richieste | 105 | 94 |
+| Trasferito | 576 KB | 519 KB |
+| Desktop `load` / LCP | 150 / 84 ms | 135 / 84 ms |
+| Ridisegno snapshot (desktop / telefono) | 14,2 / 46,4 ms | 13,3 / 46,5 ms |
 
 **Sito pubblicato (HTTP/2)**, `node scripts/perf.mjs --cache --base https://teom99.github.io/dnd-tracker/` su main (3c6c464, prima della tappa 2), dati in `docs/perf/live-main.json`: telefono `load` 5 551 ms, LCP 1 612 ms, 105 richieste, 580 KB; desktop `load` 229 ms, LCP 96 ms. Con HTTP/2 il telefono impiega circa metà del server locale HTTP/1.1: i numeri locali sovrastimano il costo delle richieste, ma la riduzione del loro numero resta il guadagno principale. Da rimisurare dal vivo dopo la pubblicazione della tappa 2.
+
+## Soglie di successo
+
+Decise dal controllore, da confrontare con `node scripts/perf.mjs --cache` (stesso computer, stesse impostazioni):
+
+- **Tappa 4**: ridisegno snapshot da telefono, mediana ≤ 25 ms (oggi ~46 ms); da desktop ≤ 8 ms (oggi ~13 ms).
+- **Tappe 3 e 5**: nessuna regressione rispetto alla tappa 2: telefono `load` locale ≤ 9,6 s, sito pubblicato (`--base`) ≤ 5,6 s.
+
+Non è misurato il caricamento a freddo della vista di combattimento: serve una sessione Firebase vera (con `?perf` non c'è rete); il costo del suo disegno lo copre il ridisegno dello snapshot sintetico.

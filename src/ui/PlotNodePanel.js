@@ -12,7 +12,7 @@ import { filterMonsters, buildCreatureEntries, crLabel } from '../logic/bestiary
 import { loadMonsterData, allMonsters, monsterByKey } from '../utils/monsterData.js';
 import { isPermissionError, RULE_MSG } from '../data/PlotGraphStore.js';
 import * as PlotGraphUI from './PlotGraphUI.js';
-import { bestiaryUI } from '../utils/lazy.js';
+import { bestiaryUI, whenStill } from '../utils/lazy.js';
 import { showNotification } from './UI.js';
 
 const SAVE_DELAY = 700;   // ms dopo l'ultimo tasto, come le Note
@@ -247,7 +247,7 @@ async function _onClick(e) {
       if (v !== c.count) _write({ [`creatures/${id}/count`]: v });
       return;
     }
-    case 'cbook': { const monsterKey = n.creatures[id]?.monsterKey; if (monsterKey) bestiaryUI().then((m) => m.open({ monsterKey })); return; }
+    case 'cbook': { const monsterKey = n.creatures[id]?.monsterKey; if (monsterKey) bestiaryUI().then(whenStill((m) => m.open({ monsterKey }))); return; }
     case 'cdel': _write({ [`creatures/${id}`]: null }); return;
     case 'padd': {
       const name = q('.pn-pname').value.trim().slice(0, LIMITS.name);

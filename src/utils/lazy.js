@@ -2,19 +2,26 @@
 // si caricano con import() al primo uso, così all'avvio partono meno richieste.
 // x() → Promise del modulo (sempre la stessa istanza: stesso URL); x.loaded() → il modulo se già arrivato, altrimenti null
 // (per close/refresh: un modulo mai caricato non ha niente di aperto da chiudere né da ridisegnare).
+import { state } from './state.js';
+
 function lazy(load) {
   let p = null, mod = null;
   // Se il caricamento fallisce: un solo avviso e una Promise che non si risolve mai, così chi aspetta si ferma
-  // senza "Uncaught (in promise)" né un secondo avviso dal proprio catch; il prossimo clic riprova.
+  // senza "Uncaught (in promise)" né un secondo avviso dal proprio catch; la Promise si azzera (innocuo), ma il browser può tenere il fallimento nella mappa dei moduli: se persiste serve ricaricare.
   const get = () => (p ??= load().then((m) => (mod = m), (err) => {
     p = null;
     console.warn('modulo non caricato', err);
-    import('../ui/UI.js').then((UI) => UI.showError('Impossibile caricare questa funzione: controlla la connessione.'));
+    import('../ui/UI.js').then((UI) => UI.showError('Non riesco a caricare questa parte: controlla la connessione e ricarica la pagina.'));
     return new Promise(() => {});
   }));
   get.loaded = () => mod;
   return get;
 }
+
+// Contesto di chi ha cliccato: se sessione o scheda sono cambiate quando il modulo arriva (uscita, altra scheda), non si apre nulla.
+// whenStill(fn) → (m) => fn(m) solo se il contesto è lo stesso di quando è stata chiamata.
+const _ctx = () => [state.snapshot ? state.session?.code : null, state.sheet];
+export const whenStill = (fn) => { const a = _ctx(); return (m) => { const b = _ctx(); if (a[0] === b[0] && a[1] === b[1]) return fn(m); }; };
 
 export const spellBookUI     = lazy(() => import('../ui/SpellBookUI.js'));
 export const bestiaryUI      = lazy(() => import('../ui/BestiaryUI.js'));
