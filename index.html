@@ -6,8 +6,9 @@
   <title>D&D Combat Tracker</title>
   <!-- App installabile (PWA): manifest, colore della barra, icona e nome su iPhone/iPad -->
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#efe3c8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1d1814" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#efe3c8" media="(prefers-color-scheme: light)" data-scheme="light">
+  <meta name="theme-color" content="#1d1814" media="(prefers-color-scheme: dark)" data-scheme="dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Combat Tracker">
@@ -45,6 +46,10 @@
       var theme = (saved === 'light' || saved === 'night') ? saved
         : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'light');
       document.documentElement.dataset.theme = theme;
+      // Come applyTheme: schema dei controlli nativi prima del CSS e colore della barra secondo il tema scelto
+      var scheme = theme === 'night' ? 'dark' : 'light';
+      document.querySelector('meta[name="color-scheme"]').content = scheme;
+      document.querySelectorAll('meta[name="theme-color"][data-scheme]').forEach(function (m) { m.media = m.dataset.scheme === scheme ? 'all' : 'not all'; });
     })();
     // Rientro all'avvio: se c'è una sessione salvata la home resta nascosta finché app.js non ha deciso
     // (entra nella sessione o, se non è più valida, toglie data-restoring e la home compare). Niente lampo.

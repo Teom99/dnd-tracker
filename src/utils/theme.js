@@ -22,6 +22,12 @@ export function saveTheme(theme) {
 
 export function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
+  // <meta name="color-scheme"> vale prima che arrivi il CSS; il theme-color (barra del browser,
+  // finestra dell'app installata) segue il tema scelto, non quello di sistema. Lo script inline fa lo stesso.
+  const scheme = theme === 'night' ? 'dark' : 'light';
+  const cs = document.querySelector('meta[name="color-scheme"]');
+  if (cs) cs.content = scheme;
+  for (const m of document.querySelectorAll('meta[name="theme-color"][data-scheme]')) m.media = m.dataset.scheme === scheme ? 'all' : 'not all';
 }
 
 export function toggleTheme() {

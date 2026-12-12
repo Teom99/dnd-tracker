@@ -72,6 +72,16 @@ check('toggleTheme salva la scelta', localStorage.getItem('dnd-theme'), 'night')
 check('secondo toggle torna a light', toggleTheme(), 'light');
 localStorage.removeItem('dnd-theme');
 
+group('meta color-scheme e theme-color');
+document.head.insertAdjacentHTML('beforeend', '<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)" data-scheme="light"><meta name="theme-color" content="#000" media="(prefers-color-scheme: dark)" data-scheme="dark">');
+const tc = (s) => document.querySelector(`meta[name="theme-color"][data-scheme="${s}"]`).media;
+applyTheme('night');
+check('notte: color-scheme dark', document.querySelector('meta[name="color-scheme"]').content, 'dark');
+check('notte: barra scura attiva, chiara spenta', [tc('dark'), tc('light')], ['all', 'not all']);
+applyTheme('light');
+check('chiaro: color-scheme light', document.querySelector('meta[name="color-scheme"]').content, 'light');
+check('chiaro: barra chiara attiva, scura spenta', [tc('light'), tc('dark')], ['all', 'not all']);
+
 group('storage bloccato (navigazione privata)');
 const real = Object.getOwnPropertyDescriptor(window, 'localStorage');
 Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); }, configurable: true });

@@ -418,7 +418,7 @@ function paintActions() {
   const box = $('sb-actions');
   if (!box) return;
   const sp = _all.find((x) => x.key === _sel), ch = activeCharacter();
-  if (!sp || !ch) { box.hidden = true; box.innerHTML = ''; return; }
+  if (!sp || !ch) { box.hidden = true; box.replaceChildren(); return; }
   const tt = t(), key = sp.key;
   if (!box.firstElementChild) {
     box.innerHTML = `

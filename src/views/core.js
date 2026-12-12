@@ -80,7 +80,7 @@ export function exitToHome(errorMessage) {
   CombatChrome.reset();
   ActionBarUI.clear(document.getElementById('action-bar'));
   const gridContainer = document.getElementById('grid-container');
-  if (gridContainer) gridContainer.innerHTML = '';
+  if (gridContainer) gridContainer.replaceChildren();
   GridUI.clearCursors();
   WhisperUI.clear();
   DiceUI.stop();   // il palco sta su <body>: un tiro in volo non deve finire sulla home

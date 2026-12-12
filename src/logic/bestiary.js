@@ -76,7 +76,7 @@ export function groupByCr(list) {
   return [...byCr.keys()].sort((a, b) => a - b).map((cr) => ({
     cr,
     label: crLabel(cr),
-    monsters: byCr.get(cr).slice().sort((a, b) => a.name.localeCompare(b.name)),
+    monsters: byCr.get(cr).toSorted((a, b) => a.name.localeCompare(b.name)),
   }));
 }
 

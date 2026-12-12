@@ -106,7 +106,7 @@ function _show({ title, text = '', rows = null, notes = null, field = null, cont
     const row = document.createElement('div');
     row.className = 'sheet-dialog-actions';
     const all = [...buttons];
-    const cancel = all.find(b => b.id === cancelId) ?? [...all].reverse().find(b => b.kind === 'plain');
+    const cancel = all.find(b => b.id === cancelId) ?? all.findLast(b => b.kind === 'plain');
     let done = false;
     const finish = (result) => {
       if (done) return;
@@ -139,7 +139,7 @@ function _show({ title, text = '', rows = null, notes = null, field = null, cont
 
     function onKey(e) {
       if (e.key === 'Escape') { e.stopPropagation(); finish(null); return; }
-      if (e.key === 'Enter' && input && e.target === input) {
+      if (e.key === 'Enter' && !e.isComposing && input && e.target === input) {
         e.preventDefault();
         const main = all.find(b => b.kind === 'primary') ?? all.find(b => b !== cancel);
         if (main) finish({ id: main.id, value: input.value });

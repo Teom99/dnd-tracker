@@ -204,7 +204,7 @@ export function stop() {
   _playing?.cancel();
   _playing = null;
   const el = document.getElementById('dice-stage');
-  if (el) { el.innerHTML = ''; el.className = 'dice-stage'; }
+  if (el) { el.replaceChildren(); el.className = 'dice-stage'; }
 }
 
 function _next() {
@@ -215,7 +215,7 @@ function _next() {
 
 function _run(roll, actor, done) {
   const st = stage();
-  st.innerHTML = '';
+  st.replaceChildren();
   const ck = critKind(roll);
   st.className = `dice-stage show${ck ? ` is-${ck}` : ''}`;
   const W = st.clientWidth || window.innerWidth;
@@ -291,7 +291,7 @@ function _run(roll, actor, done) {
   const settle = still ? 120 : (roll.dice.length - 1) * STAGGER_MS + FLIGHT_MS + 40;
   later(() => _showTotal(st, roll, actor, ck, still), settle);
   later(() => st.classList.add('leaving'), settle + HOLD_MS);
-  later(() => { st.innerHTML = ''; st.className = 'dice-stage'; done(); }, settle + HOLD_MS + 380);
+  later(() => { st.replaceChildren(); st.className = 'dice-stage'; done(); }, settle + HOLD_MS + 380);
 
   return {
     cancel() {
@@ -302,7 +302,7 @@ function _run(roll, actor, done) {
     // Clic sul risultato: chiude subito e passa al prossimo tiro in coda
     skip() {
       this.cancel();
-      st.innerHTML = '';
+      st.replaceChildren();
       st.className = 'dice-stage';
       done();
     },

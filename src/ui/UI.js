@@ -159,7 +159,7 @@ export function renderSessionNotes(notesObj, canEdit, expandedIds, noteLocks = {
     const active = document.activeElement;
     const isEditingNote = active?.classList.contains('note-textarea') ||
                           active?.classList.contains('note-title-input');
-    if (!isEditingNote) container.innerHTML = '';
+    if (!isEditingNote) container.replaceChildren();
     return;
   }
 
@@ -310,7 +310,7 @@ export function renderLogs(logsObj) {
   if (!logContainer) return;
   
   // Rendi vuoto il container per riscriverlo
-  logContainer.innerHTML = '';
+  logContainer.replaceChildren();
   
   if (!logsObj) return;
 
@@ -569,7 +569,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
 
   // ── Rebuild ───────────────────────────────────────────────────────────────
   _rendering = true;
-  list.innerHTML = '';
+  list.replaceChildren();
   _rendering = false;
 
   if (combatants.length === 0) {
@@ -813,7 +813,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
         },
       });
       actionInput.addEventListener('blur',    () => { if (_rendering) return; callbacks.onSetAction(c.id, actionInput.value.trim()); });
-      actionInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') actionInput.blur(); });
+      actionInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) actionInput.blur(); });
       if (detailBox) actionInput.addEventListener('input', () => updateActionDetail(actionInput, detailBox, c.id, c.id));
     }
 
@@ -982,7 +982,7 @@ function _openInlineNumberEdit(btn, id, field, initialValue, { min, max, placeho
   // _activeInlineEdit resta e renderCombatantList ricrea l'editor col valore e il cursore.
   input.onblur    = () => { if (_rendering) return; confirm(); };
   input.onkeydown = (e) => {
-    if (e.key === 'Enter')  { e.preventDefault(); input.blur(); }
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); input.blur(); }
     if (e.key === 'Escape') { _activeInlineEdit = null; input.value = String(initialValue); input.blur(); }
   };
 
@@ -1112,7 +1112,7 @@ export function dockFrame(c, { levelUpReady, xpPct, xpText }) {
 export function renderPlayerDock(combatant, isActive, progressionData = {}, deathSaves = null) {
   const dock = document.getElementById('my-dock');
   if (!dock) return;
-  if (!combatant) { dock.innerHTML = ''; return; }
+  if (!combatant) { dock.replaceChildren(); return; }
 
   const c      = combatant;
   const isKO   = c.hpCurrent === 0;

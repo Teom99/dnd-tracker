@@ -346,7 +346,7 @@ export function renderTokenBar(gridPos, combatants) {
     return myOwnedIds.has(id);
   });
 
-  if (entries.length === 0) { bar.innerHTML = ''; return; }
+  if (entries.length === 0) { bar.replaceChildren(); return; }
 
   bar.innerHTML = entries.map(([id, c]) => {
     const placed   = pos[id] != null;
