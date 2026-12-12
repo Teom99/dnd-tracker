@@ -1,0 +1,145 @@
+// Misura di partenza: node scripts/perf.mjs [--runs N] [--out file.json]
+// Solo moduli integrati di Node (fetch e WebSocket inclusi). Chrome headless via CDP.
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { extname, normalize } from 'node:path';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const args = process.argv.slice(2);
+const opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
+const RUNS = Number(opt('--runs', 5)), OUT = opt('--out', null), RENDERS = 20;
+const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const PORT = 8765, BASE = `http://localhost:${PORT}/`;
+const PROFILES = {
+  desktop: { w: 1280, h: 800, cpu: 1, net: null },
+  phone: { w: 390, h: 844, cpu: 4, net: { offline: false, latency: 562, downloadThroughput: 180 * 1024, uploadThroughput: 84 * 1024 } },
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+const p90 = a => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.ceil(s.length * 0.9) - 1)]; };
+const round = n => Math.round(n * 10) / 10;
+
+// Server statico proprio (python3 http.server perde connessioni sotto la raffica dei moduli ES)
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+function startServer() {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const srv = createServer(async (req, res) => {
+    try {
+      let p = normalize(decodeURIComponent(new URL(req.url, BASE).pathname));
+      if (p.endsWith('/')) p += 'index.html';
+      const body = await readFile(join(root, p));
+      res.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'application/octet-stream' }).end(body);
+    } catch { res.writeHead(404).end(); }
+  });
+  return new Promise(r => srv.listen(PORT, () => r(srv)));
+}
+
+async function launch() {
+  const dir = mkdtempSync(join(tmpdir(), 'perf-'));
+  const proc = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=9333', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' });
+  let targets;
+  for (let i = 0; i < 50; i++) { await sleep(200); try { targets = await (await fetch('http://localhost:9333/json')).json(); break; } catch {} }
+  if (!targets) throw new Error('Chrome non parte');
+  const version = (await (await fetch('http://localhost:9333/json/version')).json()).Browser;
+  const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
+  await new Promise(r => ws.addEventListener('open', r));
+  let id = 0; const pending = new Map(), listeners = [];
+  ws.addEventListener('message', e => {
+    const m = JSON.parse(e.data);
+    if (m.method === 'Runtime.exceptionThrown') console.error('eccezione in pagina:', m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+    if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); }
+    else listeners.forEach(l => l(m));
+  });
+  const send = (method, params = {}) => new Promise((res, rej) => { pending.set(++id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
+  const close = async () => { try { ws.close(); proc.kill(); } catch {} await sleep(500); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} };
+  return { send, on: l => listeners.push(l), version, close };
+}
+
+async function setup(c, prof) {
+  const P = PROFILES[prof];
+  await c.send('Page.enable'); await c.send('Network.enable'); await c.send('Runtime.enable');
+  await c.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await c.send('Network.setBypassServiceWorker', { bypass: true });
+  await c.send('Emulation.setDeviceMetricsOverride', { width: P.w, height: P.h, deviceScaleFactor: 1, mobile: prof === 'phone' });
+  await c.send('Emulation.setCPUThrottlingRate', { rate: P.cpu });
+  await c.send('Network.emulateNetworkConditions', P.net ?? { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+}
+
+const evalJs = async (c, expression) => {
+  const r = await c.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? 'errore in pagina');
+  return r.result.value;
+};
+
+async function coldLoad(c, prof) {
+  let requests = 0, bytes = 0;
+  c.on(m => {
+    if (m.method === 'Network.requestWillBeSent') requests++;
+    if (m.method === 'Network.loadingFailed') console.error('rete fallita:', m.params.errorText);
+    if (m.method === 'Network.loadingFinished') bytes += m.params.encodedDataLength;
+  });
+  const runs = [];
+  for (let i = 0; i < RUNS; i++) {
+    requests = 0; bytes = 0;
+    await c.send('Page.navigate', { url: 'about:blank' }); await sleep(300);
+    await c.send('Page.navigate', { url: BASE + 'index.html' });
+    await evalJs(c, `new Promise(r => { const go = () => document.readyState === 'complete' && document.getElementById('view-home') && !document.getElementById('view-home').classList.contains('hidden') ? r() : setTimeout(go, 50); go(); })`).catch(() => {});
+    await sleep(500);
+    const m = await evalJs(c, `new Promise(r => { const n = performance.getEntriesByType('navigation')[0]; let lcp = null;
+      try { new PerformanceObserver(l => { lcp = l.getEntries().at(-1).startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch {}
+      setTimeout(() => r({ loadMs: n.loadEventEnd, domContentLoadedMs: n.domContentLoadedEventEnd, lcpMs: lcp }), 100); })`);
+    runs.push({ ...m, requests, transferKB: bytes / 1024 });
+  }
+  const k = f => round(med(runs.map(r => r[f]).filter(v => v != null)) ?? 0);
+  return { loadMs: k('loadMs'), domContentLoadedMs: k('domContentLoadedMs'), requests: k('requests'), transferKB: k('transferKB'), lcpMs: runs.some(r => r.lcpMs != null) ? k('lcpMs') : null, runs: RUNS };
+}
+
+async function renderPerf(c) {
+  await c.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });  // la rete non conta per il ridisegno
+  await c.send('Page.navigate', { url: BASE + 'index.html' });   // senza ?perf nessun simbolo globale
+  await sleep(1500);
+  if (await evalJs(c, 'typeof window.__perf') !== 'undefined') throw new Error('window.__perf esiste senza ?perf');
+  const sockets = [];
+  c.on(m => { if (m.method === 'Network.webSocketCreated') sockets.push(m.params.url); });
+  await c.send('Page.navigate', { url: BASE + 'index.html?perf' });
+  await evalJs(c, `new Promise((r, j) => { const t0 = Date.now(); const go = () => window.__perf ? r() : Date.now() - t0 > 20000 ? j(new Error('__perf non compare')) : setTimeout(go, 50); go(); })`);
+  await sleep(500);
+  const times = await evalJs(c, `(async () => {
+    const snap = window.__perf.makeSnapshot();
+    window.__perf.renderSnapshot(snap);
+    const out = [];
+    for (let i = 0; i < ${RENDERS}; i++) {
+      const s = structuredClone(snap);
+      s.combatants.cr1.hpCurrent = 30 - (i % 25); s.paint['0_30'] = i % 2 ? '#c0392b' : '#2e86c1';
+      out.push(window.__perf.renderSnapshot(s));
+      await new Promise(r => setTimeout(r, 30));
+    }
+    const sane = document.querySelectorAll('#grid-container svg circle, #grid-container svg [data-c]').length;
+    if (!document.getElementById('view-combat') || document.getElementById('view-combat').classList.contains('hidden') || sane < 16) throw new Error('vista combattimento non disegnata (' + sane + ')');
+    return out; })()`);
+  if (sockets.length) throw new Error('?perf ha aperto connessioni Firebase: ' + sockets.join(' '));
+  return { medianMs: round(med(times)), p90Ms: round(p90(times)), runs: times.length };
+}
+
+const server = await startServer();
+const result = { cold: { home: {} }, render: {} };
+let version;
+try {
+  for (const prof of Object.keys(PROFILES)) {
+    const c = await launch(); version = c.version;
+    try {
+      await setup(c, prof);
+      result.cold.home[prof] = await coldLoad(c, prof);
+      result.render[prof] = await renderPerf(c);
+    } finally { await c.close(); }
+    await sleep(500);
+  }
+} finally { server.close(); }
+result.meta = { chrome: version, date: new Date().toISOString() };
+console.log(JSON.stringify(result, null, 2));
+if (OUT) writeFileSync(OUT, JSON.stringify(result, null, 2) + '\n');
+process.exit(0);
