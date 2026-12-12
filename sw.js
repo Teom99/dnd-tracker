@@ -5,7 +5,7 @@
 // Fanno eccezione i file di libreria di Firebase (www.gstatic.com, versione nell'indirizzo: non cambiano mai) e i
 // caratteri di Google Fonts: copia salvata per prima, rete solo se mancano. Senza, offline l'app non partirebbe.
 // Gli altri siti esterni (database, accesso Google, API) non passano di qui. Le sessioni restano legate alla rete.
-const CACHE = 'combat-tracker-v2';
+const CACHE = 'combat-tracker-v3';
 
 // Siti esterni con file che non cambiano: SDK di Firebase (versione nell'URL) e caratteri
 const STATIC_HOSTS = new Set(['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com']);

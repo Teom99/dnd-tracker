@@ -1723,6 +1723,12 @@ function _startListening() {
   state._sessionUnsubs.push(state.session.listen((snap) => {
     const data = snap.val();
     if (!data) return;
+    _onSessionData(data);
+  }));
+}
+
+// Corpo del listener di sessione (estratto per poterlo misurare senza Firebase: vedi ?perf)
+function _onSessionData(data) {
     state.snapshot = data;
 
     // Incantesimi aggiunti (condivisi nella sessione): unica reazione del libro a questo listener.
@@ -1834,7 +1840,6 @@ function _startListening() {
     CombatChrome.apply();
     // La scheda (se aperta) rilegge XP, vita attuale e ispirazione: nessuna scrittura qui
     document.dispatchEvent(new CustomEvent('dnd:session-update'));
-  }));
 }
 
 // Voci di userSessions vecchie o incomplete possono non avere charId: il combattente della sessione lo ha
@@ -1891,7 +1896,26 @@ function _endRestoring() { delete document.documentElement.dataset.restoring; }
 // Rete bloccata: dopo 12 s si torna comunque alla home invece di restare sul velo
 setTimeout(_endRestoring, 12000);
 
-(async () => {
+// ?perf: misura del ridisegno (scripts/perf.mjs). Mostra il combattimento con una sessione finta,
+// senza Firebase; senza il parametro non esiste nulla di tutto questo.
+async function _perfMode() {
+  const noop = () => () => {};
+  const { makeSnapshot, MASTER } = await import('./test/perf-snapshot.js');
+  Object.assign(state.session, { code: 'PERF', masterUid: MASTER, listen: noop, listenNoteLocks: noop, listenCursors: noop });
+  Object.defineProperty(state.session, 'isMaster', { value: true });
+  Object.defineProperty(state.session, 'currentUid', { value: MASTER });
+  state.myUid = MASTER;
+  initCombatManagers('PERF');
+  _enterCombatView('PERF', true);
+  window.__perf = {
+    makeSnapshot,
+    renderSnapshot(data) { const t = performance.now(); _onSessionData(data); return performance.now() - t; },
+  };
+  _endRestoring();
+}
+
+if (new URLSearchParams(location.search).has('perf')) _perfMode();
+else (async () => {
   try {
     await _restoreOnStartup();
   } finally {
