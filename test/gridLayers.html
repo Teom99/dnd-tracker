@@ -111,6 +111,20 @@ calls.length = 0;
 click(1, 1);
 check('...e i gestori sul nuovo SVG funzionano', calls.length === 1 && calls[0].name === 'select' && calls[0].args[0] === 'a');
 
+// Hover: mouse ancora sulla cella → dopo un nuovo disegno l'evidenziazione torna; tocco → niente
+const hov = () => svg().querySelector('.sq-hover');
+const hit = (c, r) => svg().querySelector(`.sq-hit[data-c="${c}"][data-r="${r}"]`);
+container.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true }));
+hit(5, 5).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+hit(5, 5).dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+render({ tag: 'h1', paint: { '0_0': '#00ff00' } });
+check('mouse ancora sulla cella: dopo il disegno .sq-hover torna', !!hov() && hov().dataset.c === '5');
+container.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', isPrimary: true, pointerId: 1, bubbles: true }));
+hit(2, 2).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));   // evento mouse emulato dal tocco
+hit(2, 2).dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+render({ tag: 'h2', paint: { '0_0': '#00ff01' } });
+check('dopo un tocco e un disegno: niente .sq-hover, tooltip o anteprima', !hov() && !svg().querySelector('.sq-tooltip-name') && !svg().querySelector('[class*="ghost"]'));
+
 } catch (err) { check('eccezione: ' + (err?.message || err), false); }
 const s = document.getElementById('summary');
 s.textContent = fail ? `✗ ${fail} falliti, ${pass} passati` : `✓ ${pass} test passati`;

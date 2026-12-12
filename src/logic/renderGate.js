@@ -43,12 +43,19 @@ export const REF_DEPS = {
 
 const at = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
 
+// Diario: conta + chiave più recente (push-id crescenti) invece dell'intero JSON; le voci non si modificano, si aggiungono o si cancellano
+function logsKey(logs) {
+  const ks = logs ? Object.keys(logs) : [];
+  return ks.length ? [ks.length, ks.reduce((m, k) => (k > m ? k : m))] : null;
+}
+
 // Chiave del renderer `name`; `extra` = valori che non stanno in `state` (es. readDensity())
 export function gateKey(name, data, st, extra = []) {
   return {
-    values: [...RENDER_DEPS[name].map(k => data?.[k] ?? null), ...COMBATANT_PICKS[name].map(p => data?.combatants?.[at(st, p)] ?? null),
-             ...LOCAL_DEPS[name].map(p => at(st, p) ?? null), ...extra],
-    refs:   REF_DEPS[name].map(p => at(st, p)),
+    values: [...(RENDER_DEPS[name] ?? []).map(k => k === 'logs' ? logsKey(data?.logs) : (data?.[k] ?? null)),
+             ...(COMBATANT_PICKS[name] ?? []).map(p => data?.combatants?.[at(st, p)] ?? null),
+             ...(LOCAL_DEPS[name] ?? []).map(p => at(st, p) ?? null), ...extra],
+    refs:   (REF_DEPS[name] ?? []).map(p => at(st, p)),
   };
 }
 

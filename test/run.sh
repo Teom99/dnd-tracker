@@ -13,7 +13,8 @@ rc=0
 for p in "${pages[@]}"; do
   dom=$("$CHROME" --headless=new --disable-gpu --user-data-dir="$PROFILE" --no-first-run --virtual-time-budget=8000 --dump-dom "http://localhost:8000/test/$p" 2>/dev/null)
   s=$(echo "$dom" | grep -o '<div id="summary"[^>]*>[^<]*' | sed 's/.*>//')
-  echo "$p: ${s:-NESSUN RISULTATO}"
+  case "$s" in "✓"*|"✗"*) msg="$s";; "esecuzione"*) msg="pagina bloccata / nessun risultato ($s)";; *) msg="${s:-NESSUN RISULTATO}";; esac
+  echo "$p: $msg"
   echo "$dom" | grep -o 'class="t ko">[^<]*' | sed 's/.*>/  FAIL: /'
   case "$s" in "✓"*) ;; *) rc=1;; esac
 done

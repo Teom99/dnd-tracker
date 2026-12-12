@@ -107,6 +107,16 @@ for (const n of NAMES) {
   ran(g, 'logs', snap(), st);
   st.selectedDockId = 'b'; st.sheetData = {};
   check('logs non legge lo stato locale: saltato', ran(g, 'logs', snap(), st), false);
+  const withLogs = (l) => { const d = snap(); d.logs = l; return d; };
+  const L = (...ks) => Object.fromEntries(ks.map(k => [k, { message: k }]));
+  const g2 = makeGate();
+  ran(g2, 'logs', withLogs(L('a1', 'a2')), st);
+  check('logs: voce aggiunta → disegna', ran(g2, 'logs', withLogs(L('a1', 'a2', 'a3')), st), true);
+  check('logs: diario svuotato → disegna', ran(g2, 'logs', withLogs(undefined), st), true);
+  ran(g2, 'logs', withLogs(L('a1', 'a2')), st);
+  check('logs: stesso numero, voce più recente diversa → disegna', ran(g2, 'logs', withLogs(L('a1', 'a3')), st), true);
+  check('logs: stesse voci → saltato', ran(g2, 'logs', withLogs(L('a1', 'a3')), st), false);
+  check('gateKey: tabella mancante non lancia', gateKey('nuovo', snap(), local()).values.length, 0);
   const key = gateKey('grid', snap(), local(), ['comfortable']);
   check('extra in coda ai valori (es. densità)', key.values.at(-1), 'comfortable');
 }

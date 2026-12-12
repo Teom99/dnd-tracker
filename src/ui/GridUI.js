@@ -151,6 +151,7 @@ let _paintValue        = false; // usato da _paintMode === 'wall'
 let _paintColorValue   = null;  // usato da _paintMode === 'color' (hex o null = gomma)
 let _paintedThisStroke = null;
 let _colorStrokeChanges = null; // { [cellKey]: { before, after } } — solo modalità colore, per l'undo/redo
+let _lastPointerType = 'mouse';   // touch/pen: niente evidenziazione sotto il dito (gli eventi mouse emulati non hanno mouseleave)
 let _hoverCell = null;   // ultima cella sotto il mouse (null se fuori dalla mappa)
 let _shapeDrag          = null; // { tool, sc, sr, ec, er } — forma (rect/square/circle) in corso di trascinamento
 let _shapeGhost         = null; // <g> SVG dell'anteprima forma, ricreato dopo ogni disegno, che lo toglie
@@ -481,6 +482,8 @@ function _bindCellPaint(container) {
   // Primo coordinatore dei puntatori touch: tiene la mappa dei dita e avvia/aggiorna il gesto
   // a due dita. Registrato PRIMA del resto, così gli altri handler vedono già lo stato giusto.
   container.addEventListener('pointerdown', (e) => {
+    _lastPointerType = e.pointerType;
+    if (e.pointerType !== 'mouse') { _hoverCell = null; _removeHoverGhosts(); _svg?.querySelectorAll('.sq.sq-hover').forEach(h => h.classList.remove('sq-hover')); }
     _gestureClickUntil = 0;   // un tocco vero dopo un gesto non va scartato
     if (e.pointerType !== 'touch') return;
     if (e.isPrimary) {
@@ -1193,7 +1196,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   _removeHoverGhosts();
   if (svgIsNew) _bindSvg(_svg, container);
   // Se il puntatore è ancora su una cella, evidenziazione e anteprima restano coerenti col nuovo disegno
-  if (_hoverCell && _hoverCell.c < cols && _hoverCell.r < rows) {
+  if (_hoverCell && _lastPointerType === 'mouse' && _hoverCell.c < cols && _hoverCell.r < rows) {
     _svg.querySelector(`.sq[data-c="${_hoverCell.c}"][data-r="${_hoverCell.r}"]`)?.classList.add('sq-hover');
     _applyHover(_hoverCell.c, _hoverCell.r, _svg);
   }
@@ -1220,6 +1223,7 @@ function _applyLayers(container, cols, rows, html) {
     _svg = container.querySelector('svg');
     _svgSize = size;
     _layerHtml = { ...html };
+    _hoverCell = null;
     _ghost = _templateGhost = _drawGhost = _nameTooltip = null;   // erano nell'SVG vecchio
   } else {
     for (const k of LAYERS) {
@@ -1336,27 +1340,27 @@ function _updateDrawGhost(c, r) {
 // Anteprime sotto il mouse per la cella (c,r): le usa il mousemove e, dopo un disegno, la cella ancora sotto il puntatore
 function _applyHover(c, r, svg) {
   const v = _view;
-    if (v.placingShape) { _removeGhost(); _removeDrawGhost(); _updateTemplateGhost(c, r); }
-    else if (v.colorDrawMode) { _removeGhost(); _removeTemplateGhost(); _updateDrawGhost(c, r); }
-    else { _removeTemplateGhost(); _removeDrawGhost(); _updateGhost(c, r); }
-    // Tooltip nome al passaggio del mouse
-    const occId = v.occCell[`${c}_${r}`];
-    const occ   = occId ? v.comb[occId] : null;
-    if (occ) {
-      const { x, y } = cellXY(c, r);
-      if (!_nameTooltip) {
-        _nameTooltip = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        _nameTooltip.setAttribute('class', 'sq-tooltip-name');
-        _nameTooltip.setAttribute('text-anchor', 'middle');
-        _nameTooltip.setAttribute('font-size', '13');
-        svg.appendChild(_nameTooltip);
-      }
-      _nameTooltip.setAttribute('x', x + CELL / 2);
-      _nameTooltip.setAttribute('y', y - 6);
-      _nameTooltip.textContent = occ.name;
-    } else {
-      _removeNameTooltip();
+  if (v.placingShape) { _removeGhost(); _removeDrawGhost(); _updateTemplateGhost(c, r); }
+  else if (v.colorDrawMode) { _removeGhost(); _removeTemplateGhost(); _updateDrawGhost(c, r); }
+  else { _removeTemplateGhost(); _removeDrawGhost(); _updateGhost(c, r); }
+  // Tooltip nome al passaggio del mouse
+  const occId = v.occCell[`${c}_${r}`];
+  const occ   = occId ? v.comb[occId] : null;
+  if (occ) {
+    const { x, y } = cellXY(c, r);
+    if (!_nameTooltip) {
+      _nameTooltip = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      _nameTooltip.setAttribute('class', 'sq-tooltip-name');
+      _nameTooltip.setAttribute('text-anchor', 'middle');
+      _nameTooltip.setAttribute('font-size', '13');
+      svg.appendChild(_nameTooltip);
     }
+    _nameTooltip.setAttribute('x', x + CELL / 2);
+    _nameTooltip.setAttribute('y', y - 6);
+    _nameTooltip.textContent = occ.name;
+  } else {
+    _removeNameTooltip();
+  }
 }
 
 // Gestori dell'SVG: legati una volta per SVG, leggono _view (l'ultimo disegno) al momento dell'evento
@@ -1371,6 +1375,7 @@ function _bindSvg(svg, container) {
         v.onCursorMove(Math.max(0, Math.min(v.cols, col)), Math.max(0, Math.min(v.rows, row)));
       }
     }
+    if (_lastPointerType !== 'mouse') return;
     const hit = e.target.closest('.sq-hit');
     if (!hit) { _hoverCell = null; _removeHoverGhosts(); return; }
     _hoverCell = { c: parseInt(hit.dataset.c), r: parseInt(hit.dataset.r) };
@@ -1378,6 +1383,7 @@ function _bindSvg(svg, container) {
   });
 
   svg.addEventListener('mouseover', (e) => {
+    if (_lastPointerType !== 'mouse') return;
     const hit = e.target.closest('.sq-hit');
     if (!hit) return;
     svg.querySelectorAll('.sq.sq-hover').forEach(h => h.classList.remove('sq-hover'));

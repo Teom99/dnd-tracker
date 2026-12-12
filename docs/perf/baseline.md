@@ -53,7 +53,7 @@ Stesso computer, stesse impostazioni (`--cache`, mediana di 5), "prima" = commit
 
 ## Dopo la tappa 3
 
-Misura del 2026-12-12 (`node scripts/perf.mjs --cache`, mediana di 5). Il computer oggi è più lento di quando si è misurata la tappa 2: la tappa 2 rimisurata subito prima (commit senza la tappa 4 di questa serie) dà telefono `load` 9 845 ms; con le modifiche 9 859-9 881 ms (stesso valore, nel rumore). Ridisegno snapshot telefono 47-52 ms (prima 47), desktop 13-14 ms (prima 14); desktop `load` 140-144 ms (prima 146); LCP telefono 2 072 ms. La soglia assoluta di 9,6 s va quindi letta sul rapporto con la base di oggi, non sul numero: nessuna regressione. Il sito pubblicato (HTTP/2) va rimisurato dopo la pubblicazione.
+Misura del 2026-12-12 (`node scripts/perf.mjs --cache`, mediana di 5). Il computer oggi è più lento di quando si è misurata la tappa 2: la tappa 2 rimisurata subito prima (commit senza la tappa 4 di questa serie) dà telefono `load` 9 845 ms; con le modifiche 9 859-9 881 ms (stesso valore, nel rumore). Ridisegno snapshot telefono 47-52 ms (prima 47), desktop 13-14 ms (prima 14); desktop `load` 140-144 ms (prima 146); LCP telefono 2 072 ms. Detto chiaramente: su questa macchina la soglia assoluta di 9,6 s per il `load` del telefono era già superata prima delle tappe 3 e 4 (la tappa 2 rimisurata dà 9 845 ms); il confronto a parità di macchina non mostra regressioni. La soglia va quindi letta sul rapporto con la base di oggi, non sul numero: nessuna regressione. Il sito pubblicato (HTTP/2) va rimisurato dopo la pubblicazione.
 
 ## Prima della tappa 4
 
