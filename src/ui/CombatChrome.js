@@ -4,6 +4,7 @@
 // i nodi di ogni comando sono quelli di index.html, spostati di posto.
 import { state } from '../utils/state.js';
 import { icon } from './icons.js';
+import { holdInert } from '../utils/inertHold.js';
 import { monsterByKey } from '../utils/monsterData.js';
 import { renderStatBlock } from './MonsterSheet.js';
 import { detailStillValid, readDensity, saveDensity, sheetAfterPatch, readActionBarPref } from '../logic/combatChrome.js';
@@ -53,6 +54,9 @@ function _renderMonsterPane() {
 
 // Idempotente, nessun innerHTML. Va chiamata dopo ogni modifica di state.ui
 // e in coda al listener di sessione.
+let _plotRelease = null;
+const POPOVERS = [['menuOpen', 'topbar-more', '#btn-menu'], ['spellsOpen', 'spells-pop', '[data-action="dock-spells"]'], ['moreOpen', 'dock-more', '[data-action="dock-more"]'], ['diceOpen', 'dice-pop', '#btn-dice, #btn-ab-dice'], ['notesOpen', 'notes-pop', '[data-action="dock-notes"]']];
+
 export function apply() {
   const v = view();
   if (!v) return;
@@ -72,7 +76,14 @@ export function apply() {
   v.dataset.initSheet = ui.initSheet;
   // Trame a schermo intero sopra la mappa: niente focus, puntatore o tastiera arrivano sotto
   v.dataset.plot = ui.plotOpen ? 'open' : '';
-  v.inert = !!ui.plotOpen;
+  // titolare dell'inert come le finestre a velo: un solo conteggio, nessuno cancella l'inert dell'altro
+  if (ui.plotOpen && !_plotRelease) _plotRelease = holdInert(v);
+  else if (!ui.plotOpen && _plotRelease) { _plotRelease(); _plotRelease = null; }
+  // Un popover chiuso con il fuoco dentro (es. clic fuori): il fuoco torna al suo bottone, non si perde sul body
+  for (const [flag, pop, trigger] of POPOVERS) {
+    if (ui[flag] || !document.getElementById(pop)?.contains(document.activeElement)) continue;
+    [...document.querySelectorAll(trigger)].find(b => b.offsetParent)?.focus();
+  }
   const handle = document.getElementById('turn-pill');
   if (handle) {
     const open = ui.initSheet !== 'closed';
@@ -173,11 +184,13 @@ export function init() {
     if (state.ui.spellbookOpen || state.ui.bestiaryOpen || state.ui.plotOpen) return;   // Esc lo gestisce il libro, il bestiario o l'editor delle Trame
     // Esc mentre si scrive (cronaca, campo azione, iniziativa) non deve far sparire il pannello su cui si sta lavorando
     if (e.target?.matches?.('input, textarea, select, [contenteditable]')) return;
-    if (state.ui.menuOpen) set({ menuOpen: false });
-    else if (state.ui.diceOpen) set({ diceOpen: false });
-    else if (state.ui.spellsOpen) set({ spellsOpen: false });
-    else if (state.ui.notesOpen) set({ notesOpen: false });
-    else if (state.ui.moreOpen) set({ moreOpen: false });
+    // Il popover sparisce col suo contenuto: il fuoco torna al bottone che lo apre (primo visibile)
+    const close = (patch, trigger) => { set(patch); [...document.querySelectorAll(trigger)].find(b => b.offsetParent)?.focus(); };
+    if (state.ui.menuOpen) close({ menuOpen: false }, '#btn-menu');
+    else if (state.ui.diceOpen) close({ diceOpen: false }, '#btn-dice, #btn-ab-dice');
+    else if (state.ui.spellsOpen) close({ spellsOpen: false }, '[data-action="dock-spells"]');
+    else if (state.ui.notesOpen) close({ notesOpen: false }, '[data-action="dock-notes"]');
+    else if (state.ui.moreOpen) close({ moreOpen: false }, '[data-action="dock-more"]');
     else if (state.ui.initSheet !== 'closed') set({ initSheet: 'closed' });
     else if (state.ui.drawer) set({ drawer: null, detailId: null });
   });

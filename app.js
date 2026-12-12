@@ -21,6 +21,8 @@ import { icon } from './src/ui/icons.js';
 import { num, attr } from './src/utils/sanitize.js';
 import { askConfirm, askText, askChoice } from './src/ui/dialogs.js';
 import * as CombatChrome from './src/ui/CombatChrome.js';
+import { initKbdModality } from './src/ui/kbdModality.js';
+import { initVeilFocus } from './src/ui/veilFocus.js';
 import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
@@ -31,7 +33,7 @@ import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
 import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet, legacyMonsterKey } from './src/logic/bestiary.js';
 import { startWhispers, refreshWhispers, openWhisperPicker } from './src/views/whispers.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
-import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref } from './src/logic/combatChrome.js';
+import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref, turnAnnouncement } from './src/logic/combatChrome.js';
 import * as ActionBarUI from './src/ui/ActionBarUI.js';
 import { activate as activateBarItem } from './src/views/actionBar.js';
 import { buildBar } from './src/logic/actionBar.js';
@@ -65,6 +67,8 @@ document.getElementById('btn-theme-toggle-auth').addEventListener('click', toggl
 document.getElementById('btn-theme-toggle-combat').addEventListener('click', toggleTheme);
 initTheme();
 CombatChrome.init();
+initKbdModality();
+initVeilFocus();
 InitSheet.init();
 // data-theme cambia anche senza click (cambio tema di sistema): si osserva l'attributo
 new MutationObserver(_syncThemeButtons).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -1425,6 +1429,7 @@ function _applyDrawControlsUI() {
 
   document.querySelectorAll('#grid-draw-palette .draw-swatch:not(.draw-eraser)').forEach(sw => {
     sw.classList.toggle('active', state.drawColor === sw.dataset.color);
+    sw.setAttribute('aria-pressed', String(state.drawColor === sw.dataset.color));
   });
   document.getElementById('btn-draw-eraser')?.classList.toggle('active', state.drawColor === null);
 
@@ -1745,6 +1750,10 @@ function _onSessionData(data) {
   // La barra del master segue il turno, anche se a passarlo è un altro client: stato locale, nessuna scrittura
   if (_lastTurnId !== undefined && data.currentTurnId !== _lastTurnId && state.session?.isMaster
       && data.combatants?.[data.currentTurnId]?.type === 'creature') state.selectedDockId = data.currentTurnId;
+  if (_lastTurnId !== undefined && (data.currentTurnId ?? null) !== _lastTurnId && data.currentTurnId) {
+    const cur = data.combatants?.[data.currentTurnId];
+    UI.announce(turnAnnouncement(cur?.name, data.currentTurnId === state.myCombatantId));   // solo voce locale, nessuna scrittura
+  }
   _lastTurnId = data.currentTurnId ?? null;
 
   UI.renderLogs(data.logs || {});

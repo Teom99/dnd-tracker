@@ -245,14 +245,16 @@ body.sheet-only .sheet-back-btn {
 /* ═══════════════════════════════════════════
    NOTIFICHE POPUP
 ═══════════════════════════════════════════ */
-@keyframes slideIn {
-  from { transform: translateX(120%) scale(0.92); opacity: 0; }
-  to   { transform: translateX(0)   scale(1);    opacity: 1; }
-}
-
-@keyframes slideOut {
-  from { transform: translateX(0)    scale(1);    opacity: 1; }
-  to   { transform: translateX(120%) scale(0.92); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes slideIn {
+    from { transform: translateX(120%) scale(0.92); opacity: 0; }
+    to   { transform: translateX(0)   scale(1);    opacity: 1; }
+  }
+  @keyframes slideOut {
+    from { transform: translateX(0)    scale(1);    opacity: 1; }
+    to   { transform: translateX(120%) scale(0.92); opacity: 0; }
+  }
+  .notification { animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
 }
 
 .notification-stack {
@@ -279,7 +281,6 @@ body.sheet-only .sheet-back-btn {
   border-radius: var(--r);
   word-wrap: break-word;
   line-height: 1.4;
-  animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 4px 14px var(--c-shadow);
 }
 
@@ -660,6 +661,7 @@ body.is-master .fight-card { cursor: pointer; }
 /* Death saves (fight card) */
 .death-pips { display: flex; gap: 8px; align-items: center; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--c-mute); flex-wrap: wrap; }
 .death-pips .pips { display: flex; gap: 4px; }
+.dp-grp { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; }   /* etichetta e pallini non si separano */
 .death-pips button { appearance: none; cursor: pointer; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--c-rule); background: transparent; padding: 0; }
 .death-pips .ok button.on { background: var(--c-gold); border-color: var(--c-gold); }
 .death-pips .ko button.on { background: var(--c-foe); border-color: var(--c-foe); }
@@ -737,6 +739,7 @@ body.is-master .fight-card { cursor: pointer; }
 
 /* Utility */
 .or-divider, .char-picker-label { font-size: 11px; color: var(--c-mute); letter-spacing: .1em; text-transform: uppercase; margin: 4px 0 2px; }
+#error-message:empty, #error-message-combat:empty, #error-message-sheet:empty { display: none; }
 #error-message, #error-message-combat, #error-message-sheet { background: color-mix(in srgb, var(--c-foe) 18%, transparent); border: 1px solid var(--c-foe); border-radius: var(--r); padding: 10px 14px; color: var(--c-foe); font-size: 13px; margin-bottom: 8px; }
 
 /* Condition modal chips */
@@ -1113,3 +1116,17 @@ body.is-master .fight-card { cursor: pointer; }
 .init-whisper { display: inline-flex; background: none; border: 0; padding: 2px; color: var(--c-mute); cursor: pointer; }
 .init-whisper:hover, .init-whisper:focus-visible { color: var(--c-heading); }
 .wh-count { font-size: .8em; color: var(--c-mute); text-align: right; }
+
+/* Telefono (puntatore grosso): bersagli da almeno 44px. Dove l'aspetto deve restare compatto,
+   l'area di tocco si allarga con un ::after trasparente. */
+@media (pointer: coarse) {
+  .target-chip, .faction-btn, .hp-max-btn, .ac-edit-btn, .init-whisper { position: relative; }
+  .target-chip { min-block-size: 44px; }
+  .faction-btn { min-block-size: 44px; min-inline-size: 48px; }
+  .death-pips button { width: 32px; height: 32px; position: relative; }
+  .death-pips { gap: 8px 28px; }   /* tra i due gruppi molto più che dentro il gruppo (12px) */
+  .death-pips .pips { gap: 12px; }
+  .target-chips { max-height: 142px; }   /* tre file da 44px */
+  .death-pips button::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+  .hp-max-btn::after, .ac-edit-btn::after, .init-whisper::after { content: ""; position: absolute; inset: -12px -8px; }
+}

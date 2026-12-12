@@ -926,3 +926,13 @@ body.sheet-only .sheet-back-btn { display: inline-flex; }
 .bar-opts label { display: inline-flex; align-items: center; gap: 6px; }
 .bar-mark { color: var(--c-gold); display: inline-flex; align-items: center; }
 .btn[aria-pressed="true"].bar-btn { color: var(--c-gold); }
+
+/* contorno da tastiera sul riquadro: il campo interno ha outline: none (K5) */
+html[data-kbd] #view-character :is(.ab, .cstat, .cur):has(:focus-visible) { outline: 2px solid var(--c-heading); outline-offset: 2px; }
+
+@media (pointer: coarse) {
+  /* 32px visibili + 6px di area su ogni lato = 44px, senza sovrapporsi ai vicini (gap 12px) */
+  #view-character .death-pip { width: 32px; height: 32px; position: relative; }
+  #view-character .death-pip::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+  #view-character .death-pips .pips { gap: 12px; }
+}

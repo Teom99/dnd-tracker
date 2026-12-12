@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — accessibilità del markup</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>index.html — id unici e nomi accessibili</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/a11y.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const check = (label, ok, detail = '') => {
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label + (ok ? '' : ' — ' + detail);
+  out.append(d);
+};
+const doc = new DOMParser().parseFromString(await (await fetch('../index.html')).text(), 'text/html');
+
+const seen = new Map();
+doc.querySelectorAll('[id]').forEach(e => seen.set(e.id, (seen.get(e.id) || 0) + 1));
+const dup = [...seen].filter(([, n]) => n > 1).map(([id]) => id);
+check('nessun id duplicato', dup.length === 0, dup.join(', '));
+
+const named = (e) => e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.closest('label')
+  || (e.id && doc.querySelector(`label[for="${e.id}"]`));
+const bad = [...doc.querySelectorAll('input, select, textarea')].filter(e => e.type !== 'hidden' && !named(e));
+check('ogni campo ha un nome', bad.length === 0, bad.map(e => e.outerHTML.slice(0, 70)).join(' | '));
+
+const noText = [...doc.querySelectorAll('.pip, .death-pip, .draw-swatch')].filter(b => !named(b));
+check('pallini e campioni di colore hanno un nome', noText.length === 0, noText.map(e => e.outerHTML.slice(0, 70)).join(' | '));
+const unlinked = [...doc.querySelectorAll('label')].filter(l => !l.control && !l.querySelector('input,select,textarea')
+  && (l.nextElementSibling?.matches('input,select,textarea') || l.previousElementSibling?.matches('input,select,textarea')));
+check('ogni etichetta accanto a un campo lo collega (for o dentro)', unlinked.length === 0, unlinked.map(e => e.outerHTML.slice(0, 60)).join(' | '));
+check('#error-message è un avviso', doc.getElementById('error-message')?.getAttribute('role') === 'alert');
+
+document.getElementById('summary').textContent =
+  fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+</script>
+</body>
+</html>

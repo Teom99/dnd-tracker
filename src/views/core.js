@@ -3,6 +3,7 @@ import { Combatant }    from '../data/Combatant.js';
 import { CombatTracker } from '../logic/CombatTracker.js';
 import * as UI           from '../ui/UI.js';
 import { closeAllSheets } from '../ui/dialogs.js';
+import { VEILS } from '../ui/veilFocus.js';
 import * as GridUI       from '../ui/GridUI.js';
 import * as DiceUI       from '../ui/DiceUI.js';
 import * as WhisperUI    from '../ui/WhisperUI.js';
@@ -37,6 +38,7 @@ export function exitToHome(errorMessage) {
   NotesPop.flush();   // prima di staccare la scheda: l'ultimo pezzo scritto non va perso
   closeAllSheets();
   ActionPicker.close();
+  for (const id of Object.keys(VEILS)) document.getElementById(id)?.classList.add('hidden');   // un velo aperto terrebbe inert la home
   UI.closeDockAction();   // la finestra docked non ha velo: resterebbe sopra la home e "aperta" nella sessione dopo
   spellBookUI.loaded()?.close({ force: true });   // mai caricati = niente da chiudere
   bestiaryUI.loaded()?.close();

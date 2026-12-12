@@ -79,3 +79,8 @@ export function sheetMatchesCombatant({ combatantCharId, sheetCharId } = {}) {
 export function tempHpSource({ inSession = false, combatantCharId, sheetCharId } = {}) {
   return inSession && sheetMatchesCombatant({ combatantCharId, sheetCharId }) ? 'combatant' : 'sheet';
 }
+
+// Nome accessibile del segnalino di competenza di un'abilità (0 niente, 1 competenza, 2 expertise).
+export function skillPipLabel(name, level) {
+  return `${name}: ${level >= 2 ? 'expertise' : level === 1 ? 'competente' : 'nessuna competenza'}`;
+}

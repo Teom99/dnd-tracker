@@ -43,10 +43,10 @@ export function showView(viewId) {
 export function showError(message, targetId = 'error-message', ms = 4000) {
   const el = document.getElementById(targetId);
   if (!el) return;
-  el.textContent = message;
-  el.classList.remove('hidden');
+  el.textContent = message;   // role="alert": il testo che compare viene letto; vuoto = nascosto (:empty)
+  if (el.closest('[inert]')) announce(message);   // sotto una finestra la regione è inert e tace
   clearTimeout(el._hideTimer);
-  el._hideTimer = setTimeout(() => el.classList.add('hidden'), ms);
+  el._hideTimer = setTimeout(() => { el.textContent = ''; }, ms);
 }
 
 // Container fisso che impila le notifiche verticalmente (flex): creato una
@@ -56,13 +56,42 @@ function _getNotificationStack() {
   if (!_notificationStack) {
     _notificationStack = document.createElement('div');
     _notificationStack.className = 'notification-stack';
+    _notificationStack.setAttribute('role', 'region');
+    _notificationStack.setAttribute('aria-label', 'Notifiche');
     document.body.appendChild(_notificationStack);
   }
   return _notificationStack;
 }
 
+// Annunciatore unico (aria-live polite, fuori vista): notifiche e cambio turno passano da qui.
+let _announcer = null, _announceTimer = null;
+const _announceQueue = [];
+export function announce(text) {
+  if (!text) return;
+  if (!_announcer) {
+    _announcer = document.createElement('div');
+    _announcer.id = 'sr-announcer';   // in KEEP_REACHABLE (dialogs.js): resta udibile sotto le finestre
+    _announcer.className = 'visually-hidden';
+    _announcer.setAttribute('aria-live', 'polite');
+    document.body.appendChild(_announcer);
+  }
+  // Ogni messaggio è un nodo a sé, aggiunto dopo un attimo: due annunci nello stesso istante si leggono entrambi.
+  _announceQueue.push(text);
+  if (_announceTimer) return;
+  const step = () => {
+    const t = _announceQueue.shift();
+    if (t === undefined) { _announceTimer = null; setTimeout(() => { if (!_announceTimer) _announcer.textContent = ''; }, 5000); return; }
+    const n = document.createElement('div'); n.textContent = t; _announcer.append(n);
+    while (_announcer.children.length > 5) _announcer.firstChild.remove();
+    _announceTimer = setTimeout(step, 400);
+  };
+  _announceTimer = setTimeout(step, 50);
+}
+
+const NOTIFICATION_RESUME_MS = 2500;
+
 // action = { label, onClick }: un bottone nella notifica (es. "Annulla"); duration in ms.
-export function showNotification(message, type = 'info', iconName = null, { action = null, duration = 3000 } = {}) {
+export function showNotification(message, type = 'info', iconName = null, { action = null, duration = 3000, resume = NOTIFICATION_RESUME_MS } = {}) {
   const stack = _getNotificationStack();
   const notification = document.createElement('div');
   notification.className = `notification notification-${type}`;
@@ -76,9 +105,25 @@ export function showNotification(message, type = 'info', iconName = null, { acti
   const dismiss = () => {
     if (gone) return;
     gone = true;
-    notification.style.animation = 'slideOut 0.3s ease-in';
-    setTimeout(() => notification.remove(), 300);
+    notification.dataset.closing = '1';
+    clearTimeout(timer);
+    // Se il fuoco è dentro la notifica, passa alla prossima (o torna a chi lo aveva) invece di cadere sul body.
+    if (notification.contains(document.activeElement)) {
+      const live = el => el && !el.dataset.closing ? el.querySelector('button') : null;
+      const next = live(notification.nextElementSibling) || live(notification.previousElementSibling);
+      (next || (prevFocus?.isConnected && prevFocus))?.focus?.();
+    }
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!still) notification.style.animation = 'slideOut 0.3s ease-in';
+    setTimeout(() => notification.remove(), still ? 0 : 300);
   };
+  // Il timer si ferma mentre il puntatore o il fuoco sono sulla notifica e riparte (breve) all'uscita.
+  let timer, prevFocus = null, hover = false;
+  const arm = ms => { clearTimeout(timer); timer = setTimeout(dismiss, ms); };
+  notification.addEventListener('pointerenter', () => { hover = true; clearTimeout(timer); });
+  notification.addEventListener('focusin', e => { clearTimeout(timer); if (!notification.contains(e.relatedTarget)) prevFocus = e.relatedTarget; });
+  notification.addEventListener('pointerleave', () => { hover = false; if (!gone && !notification.contains(document.activeElement)) arm(resume); });
+  notification.addEventListener('focusout', e => { if (!gone && !hover && !notification.contains(e.relatedTarget)) arm(resume); });
   if (action) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -92,7 +137,8 @@ export function showNotification(message, type = 'info', iconName = null, { acti
     notification.append(btn);
   }
   stack.appendChild(notification);
-  setTimeout(dismiss, duration);
+  announce(action ? `${message}. Azioni disponibili` : message);
+  arm(duration);
   return dismiss;
 }
 
@@ -764,10 +810,8 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
 
       ${isOwnCard && isKO ? `
         <div class="death-pips">
-          <span>Successi</span>
-          <div class="pips ok">${[0,1,2].map(i => `<button class="${i < successes ? 'on' : ''}" data-action="death-save" data-type="successes" data-index="${i}"></button>`).join('')}</div>
-          <span>Fallimenti</span>
-          <div class="pips ko">${[0,1,2].map(i => `<button class="${i < failures ? 'on' : ''}" data-action="death-save" data-type="failures" data-index="${i}"></button>`).join('')}</div>
+          <div class="dp-grp"><span>Successi</span><div class="pips ok">${[0,1,2].map(i => `<button class="${i < successes ? 'on' : ''}" data-action="death-save" data-type="successes" data-index="${i}"></button>`).join('')}</div></div>
+          <div class="dp-grp"><span>Fallimenti</span><div class="pips ko">${[0,1,2].map(i => `<button class="${i < failures ? 'on' : ''}" data-action="death-save" data-type="failures" data-index="${i}"></button>`).join('')}</div></div>
         </div>
       ` : ''}
 
@@ -1100,7 +1144,7 @@ export function dockXp(c, progressionData = {}) {
 // Ritratto con l'anello XP (dock e barra azioni)
 export function dockFrame(c, { levelUpReady, xpPct, xpText }) {
   const dockRawThumb = c.avatarThumb;
-  const dockAvatar   = typeof dockRawThumb === 'string' && dockRawThumb.startsWith('data:image/') ? dockRawThumb : null;
+  const dockAvatar   = safeImageUrl(dockRawThumb);
   const dockPortrait = dockAvatar
     ? `<img src="${escapeHtml(dockAvatar)}" class="fc-avatar" alt="">`
     : (c.type === 'pet' ? icon('paw', { size: 20 }) : c.type === 'creature' ? icon('monster', { size: 22 }) : escapeHtml((c.name || '?').trim().charAt(0).toUpperCase()));
@@ -1147,10 +1191,8 @@ export function renderPlayerDock(combatant, isActive, progressionData = {}, deat
       ${mode === 'xp' && level < 20 ? `<div class="xp-bar-track" style="margin-top:2px;"><div class="xp-bar-fill" style="width:${Math.round(xpPct * 100)}%"></div></div>` : ''}
       ${xpText ? `<span class="dock-xp">${xpText}</span>` : ''}
       ${isKO ? `<div class="death-pips" style="margin-top:3px;">
-        <span>S</span>
-        <div class="pips ok">${[0,1,2].map(i => `<button class="${i < successes ? 'on' : ''}" data-action="death-save" data-type="successes" data-index="${i}" data-dock="1"></button>`).join('')}</div>
-        <span>F</span>
-        <div class="pips ko">${[0,1,2].map(i => `<button class="${i < failures ? 'on' : ''}" data-action="death-save" data-type="failures" data-index="${i}" data-dock="1"></button>`).join('')}</div>
+        <div class="dp-grp"><span>S</span><div class="pips ok">${[0,1,2].map(i => `<button class="${i < successes ? 'on' : ''}" data-action="death-save" data-type="successes" data-index="${i}" data-dock="1"></button>`).join('')}</div></div>
+        <div class="dp-grp"><span>F</span><div class="pips ko">${[0,1,2].map(i => `<button class="${i < failures ? 'on' : ''}" data-action="death-save" data-type="failures" data-index="${i}" data-dock="1"></button>`).join('')}</div></div>
       </div>` : (conditions.length ? `<div class="dock-conds">${condChips}</div>` : '')}
     </div>
     <div class="dock-stat">${dockAc !== null ? `<b>${dockAc}</b><span>CA</span>` : ''}</div>
@@ -1188,7 +1230,7 @@ export function renderMasterDock(combatant) {
   const kind = c.type === 'creature' ? 'Creatura' : c.type === 'pet' ? 'Famiglio' : 'PG';
   const subtitle = [kind, c.type === 'creature' && c.faction === 'good' ? 'alleato' : (c.type === 'creature' ? 'nemico' : null)].filter(Boolean).join(' · ');
   const masterRawThumb = c.avatarThumb;
-  const masterAvatar   = typeof masterRawThumb === 'string' && masterRawThumb.startsWith('data:image/') ? masterRawThumb : null;
+  const masterAvatar   = safeImageUrl(masterRawThumb);
   const masterPortrait = masterAvatar
     ? `<img src="${escapeHtml(masterAvatar)}" class="fc-avatar" alt="">`
     : portraitFallback;

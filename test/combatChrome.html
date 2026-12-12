@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { toolTransition, toolFromState, detailStillValid, readDensity, saveDensity, nextInTurnOrder, isShipEnabled, sheetAfterPatch, readActionBarPref, saveActionBarPref, tokenTapMode } from '../src/logic/combatChrome.js';
+import { toolTransition, toolFromState, detailStillValid, readDensity, saveDensity, nextInTurnOrder, isShipEnabled, sheetAfterPatch, readActionBarPref, saveActionBarPref, tokenTapMode, turnAnnouncement } from '../src/logic/combatChrome.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -133,6 +133,11 @@ check('aprire i Dadi chiude il foglio da full', sheetAfterPatch('full', { diceOp
 check('chiudere i Dadi lascia il foglio', sheetAfterPatch('half', { diceOpen: false }), 'half');
 check('initSheet esplicito vince', sheetAfterPatch('closed', { initSheet: 'full' }), 'full');
 check('il menu non tocca il foglio', sheetAfterPatch('half', { menuOpen: true }), 'half');
+
+group('annuncio del turno');
+check('turno altrui', turnAnnouncement('Lyra', false), 'Tocca a Lyra');
+check('turno mio', turnAnnouncement('Lyra', true), 'È il tuo turno');
+check('nessun nome', turnAnnouncement('', false), '');
 
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;

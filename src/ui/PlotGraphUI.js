@@ -10,6 +10,7 @@ import { pathStates, nodeSummary, KIND_LABELS, LIMITS, canAddEdge, newNodePositi
 import { touchIntent, TOUCH_HOLD_MS } from '../logic/touchGestures.js';
 import * as NodePanel from './PlotNodePanel.js';
 import * as CombatChrome from './CombatChrome.js';
+import { holdInert } from '../utils/inertHold.js';
 
 export const NODE_W = 220;
 export const NODE_H = 76;
@@ -111,7 +112,7 @@ let _view = { x: 0, y: 0, z: 1 }, _fitted = false;
 let _p = null, _drag = null, _link = null, _pinch = null;
 let _pick = null;   // "Collega a…": nodo di partenza in attesa del tocco sul nodo di arrivo
 const _touches = new Map();
-let _raf = 0, _msgTimer = 0, _opener = null;
+let _raf = 0, _msgTimer = 0, _opener = null, _homeRelease = null;
 
 export function isOpen() { return !!_graphId; }
 // Per il pannello del nodo (Task 4): stato corrente in sola lettura
@@ -136,7 +137,8 @@ export function open(graphId, { inSession = false } = {}) {
   _root.hidden = false;
   _root.setAttribute('aria-label', 'Trama');
   _opener = document.activeElement;
-  if (!_inSession) document.getElementById('view-home')?.setAttribute('inert', '');
+  const home = document.getElementById('view-home');
+  if (!_inSession && home) _homeRelease = holdInert(home);
   _root.querySelector('.pg-close').focus();
   CombatChrome.set({ plotOpen: true, menuOpen: false });   // la mappa sotto diventa inert e non riceve scorciatoie
   _msg('');
@@ -157,7 +159,7 @@ export function close() {
   window.removeEventListener('resize', _applyView);
   _graphId = null; _graph = null; _store = null; _p = _drag = _link = _pinch = _pick = null; _touches.clear();
   _root.hidden = true;
-  document.getElementById('view-home')?.removeAttribute('inert');
+  _homeRelease?.(); _homeRelease = null;
   if (_opener?.isConnected) _opener.focus();
   _opener = null;
   CombatChrome.set({ plotOpen: false });
