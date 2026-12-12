@@ -23,3 +23,8 @@
 @keyframes wh-flash { from { box-shadow: 0 0 0 3px var(--wh-color); } to { box-shadow: 0 2px 10px color-mix(in srgb, var(--c-text) 25%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .wh-flash { animation: none; } }
 @media (max-width: 760px) { #whisper-stack { left: 8px; width: calc(100vw - 16px); } }
+
+@media (pointer: coarse) {
+  .wh-x { position: relative; }
+  .wh-x::after { content: ""; position: absolute; inset: -12px; }
+}

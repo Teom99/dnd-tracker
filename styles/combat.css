@@ -245,14 +245,16 @@ body.sheet-only .sheet-back-btn {
 /* ═══════════════════════════════════════════
    NOTIFICHE POPUP
 ═══════════════════════════════════════════ */
-@keyframes slideIn {
-  from { transform: translateX(120%) scale(0.92); opacity: 0; }
-  to   { transform: translateX(0)   scale(1);    opacity: 1; }
-}
-
-@keyframes slideOut {
-  from { transform: translateX(0)    scale(1);    opacity: 1; }
-  to   { transform: translateX(120%) scale(0.92); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes slideIn {
+    from { transform: translateX(120%) scale(0.92); opacity: 0; }
+    to   { transform: translateX(0)   scale(1);    opacity: 1; }
+  }
+  @keyframes slideOut {
+    from { transform: translateX(0)    scale(1);    opacity: 1; }
+    to   { transform: translateX(120%) scale(0.92); opacity: 0; }
+  }
+  .notification { animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
 }
 
 .notification-stack {
@@ -279,7 +281,6 @@ body.sheet-only .sheet-back-btn {
   border-radius: var(--r);
   word-wrap: break-word;
   line-height: 1.4;
-  animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 4px 14px var(--c-shadow);
 }
 
@@ -1114,3 +1115,15 @@ body.is-master .fight-card { cursor: pointer; }
 .init-whisper { display: inline-flex; background: none; border: 0; padding: 2px; color: var(--c-mute); cursor: pointer; }
 .init-whisper:hover, .init-whisper:focus-visible { color: var(--c-heading); }
 .wh-count { font-size: .8em; color: var(--c-mute); text-align: right; }
+
+/* Telefono (puntatore grosso): bersagli da almeno 44px. Dove l'aspetto deve restare compatto,
+   l'area di tocco si allarga con un ::after trasparente. */
+@media (pointer: coarse) {
+  .target-chip, .faction-btn, .hp-max-btn, .ac-edit-btn, .init-whisper { position: relative; }
+  .target-chip { min-block-size: 44px; }
+  .faction-btn { min-block-size: 44px; min-inline-size: 48px; }
+  .death-pips button { width: 32px; height: 32px; position: relative; }
+  .death-pips .pips { gap: 12px; }
+  .death-pips button::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+  .hp-max-btn::after, .ac-edit-btn::after, .init-whisper::after { content: ""; position: absolute; inset: -12px -8px; }
+}

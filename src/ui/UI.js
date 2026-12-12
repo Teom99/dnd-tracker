@@ -86,6 +86,8 @@ export function announce(text) {
   _announceTimer = setTimeout(step, 50);
 }
 
+const NOTIFICATION_RESUME_MS = 2500;
+
 // action = { label, onClick }: un bottone nella notifica (es. "Annulla"); duration in ms.
 export function showNotification(message, type = 'info', iconName = null, { action = null, duration = 3000 } = {}) {
   const stack = _getNotificationStack();
@@ -101,9 +103,23 @@ export function showNotification(message, type = 'info', iconName = null, { acti
   const dismiss = () => {
     if (gone) return;
     gone = true;
-    notification.style.animation = 'slideOut 0.3s ease-in';
-    setTimeout(() => notification.remove(), 300);
+    clearTimeout(timer);
+    // Se il fuoco è dentro la notifica, passa alla prossima (o torna a chi lo aveva) invece di cadere sul body.
+    if (notification.contains(document.activeElement)) {
+      const next = notification.nextElementSibling?.querySelector('button') || notification.previousElementSibling?.querySelector('button');
+      (next || (prevFocus?.isConnected && prevFocus))?.focus?.();
+    }
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!still) notification.style.animation = 'slideOut 0.3s ease-in';
+    setTimeout(() => notification.remove(), still ? 0 : 300);
   };
+  // Il timer si ferma mentre il puntatore o il fuoco sono sulla notifica e riparte (breve) all'uscita.
+  let timer, prevFocus = null;
+  const arm = ms => { clearTimeout(timer); timer = setTimeout(dismiss, ms); };
+  notification.addEventListener('pointerenter', () => clearTimeout(timer));
+  notification.addEventListener('focusin', e => { clearTimeout(timer); if (!notification.contains(e.relatedTarget)) prevFocus = e.relatedTarget; });
+  notification.addEventListener('pointerleave', () => { if (!gone && !notification.contains(document.activeElement)) arm(NOTIFICATION_RESUME_MS); });
+  notification.addEventListener('focusout', e => { if (!gone && !notification.contains(e.relatedTarget)) arm(NOTIFICATION_RESUME_MS); });
   if (action) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -118,7 +134,7 @@ export function showNotification(message, type = 'info', iconName = null, { acti
   }
   stack.appendChild(notification);
   announce(action ? `${message}. Azioni disponibili` : message);
-  setTimeout(dismiss, duration);
+  arm(duration);
   return dismiss;
 }
 
