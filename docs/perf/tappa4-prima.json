@@ -2,20 +2,20 @@
   "cold": {
     "home": {
       "desktop": {
-        "loadMs": 155.3,
-        "domContentLoadedMs": 152.4,
+        "loadMs": 135.9,
+        "domContentLoadedMs": 133.1,
         "requests": 97,
         "transferKB": 560.3,
-        "lcpMs": 100,
+        "lcpMs": 88,
         "runs": 5,
         "dataFiles": []
       },
       "phone": {
-        "loadMs": 9822.6,
-        "domContentLoadedMs": 9806.3,
+        "loadMs": 9877.3,
+        "domContentLoadedMs": 9862.4,
         "requests": 97,
-        "transferKB": 525.4,
-        "lcpMs": 1988,
+        "transferKB": 525.5,
+        "lcpMs": 1992,
         "runs": 5,
         "dataFiles": []
       }
@@ -23,122 +23,122 @@
   },
   "render": {
     "desktop": {
-      "medianMs": 13.5,
-      "p90Ms": 14.6,
+      "medianMs": 12.8,
+      "p90Ms": 15.8,
       "runs": 20,
       "roles": {
         "master": {
           "hp": {
-            "medianMs": 13.2,
-            "p90Ms": 17.8,
+            "medianMs": 14.2,
+            "p90Ms": 15.6,
             "runs": 20
           },
           "move": {
-            "medianMs": 12.9,
-            "p90Ms": 16.8,
+            "medianMs": 12.8,
+            "p90Ms": 15.4,
             "runs": 20
           },
           "log": {
-            "medianMs": 13,
-            "p90Ms": 14.2,
+            "medianMs": 13.1,
+            "p90Ms": 14.6,
             "runs": 20
           },
           "identical": {
-            "medianMs": 12.6,
-            "p90Ms": 13.2,
+            "medianMs": 13.6,
+            "p90Ms": 14.3,
             "runs": 20
           },
           "mixed": {
-            "medianMs": 13.5,
-            "p90Ms": 14.6,
+            "medianMs": 12.8,
+            "p90Ms": 15.8,
             "runs": 20
           }
         },
         "player": {
           "hp": {
-            "medianMs": 14.4,
-            "p90Ms": 16.3,
+            "medianMs": 14.2,
+            "p90Ms": 17.3,
             "runs": 20
           },
           "move": {
-            "medianMs": 14.2,
-            "p90Ms": 14.7,
+            "medianMs": 14.1,
+            "p90Ms": 14.8,
             "runs": 20
           },
           "log": {
-            "medianMs": 14.2,
-            "p90Ms": 14.8,
+            "medianMs": 14.4,
+            "p90Ms": 15.1,
             "runs": 20
           },
           "identical": {
             "medianMs": 14.1,
-            "p90Ms": 14.7,
+            "p90Ms": 14.6,
             "runs": 20
           },
           "mixed": {
-            "medianMs": 14.1,
-            "p90Ms": 14.6,
+            "medianMs": 14.3,
+            "p90Ms": 14.8,
             "runs": 20
           }
         }
       }
     },
     "phone": {
-      "medianMs": 44.1,
-      "p90Ms": 48.3,
+      "medianMs": 42.8,
+      "p90Ms": 43.8,
       "runs": 20,
       "roles": {
         "master": {
           "hp": {
-            "medianMs": 49.5,
-            "p90Ms": 63.4,
+            "medianMs": 46.9,
+            "p90Ms": 64.3,
             "runs": 20
           },
           "move": {
-            "medianMs": 43.6,
-            "p90Ms": 46.6,
+            "medianMs": 43.1,
+            "p90Ms": 44.4,
             "runs": 20
           },
           "log": {
-            "medianMs": 44.2,
-            "p90Ms": 60.7,
+            "medianMs": 43.4,
+            "p90Ms": 46.5,
             "runs": 20
           },
           "identical": {
-            "medianMs": 43.7,
-            "p90Ms": 46.8,
+            "medianMs": 42.2,
+            "p90Ms": 43.7,
             "runs": 20
           },
           "mixed": {
-            "medianMs": 44.1,
-            "p90Ms": 48.3,
+            "medianMs": 42.8,
+            "p90Ms": 43.8,
             "runs": 20
           }
         },
         "player": {
           "hp": {
-            "medianMs": 50.6,
-            "p90Ms": 52.7,
+            "medianMs": 48.1,
+            "p90Ms": 54.5,
             "runs": 20
           },
           "move": {
-            "medianMs": 49.8,
-            "p90Ms": 51.7,
+            "medianMs": 48.6,
+            "p90Ms": 52.1,
             "runs": 20
           },
           "log": {
-            "medianMs": 50.3,
-            "p90Ms": 54,
+            "medianMs": 49.2,
+            "p90Ms": 53.7,
             "runs": 20
           },
           "identical": {
-            "medianMs": 48.2,
-            "p90Ms": 51.3,
+            "medianMs": 48.8,
+            "p90Ms": 53.5,
             "runs": 20
           },
           "mixed": {
-            "medianMs": 49,
-            "p90Ms": 50.7,
+            "medianMs": 47,
+            "p90Ms": 48.6,
             "runs": 20
           }
         }
@@ -147,7 +147,7 @@
   },
   "meta": {
     "chrome": "Chrome/158.0.8127.108",
-    "date": "2026-12-12T17:27:17.153Z",
+    "date": "2026-12-12T17:31:28.081Z",
     "coldBase": "http://localhost:8765/"
   }
 }

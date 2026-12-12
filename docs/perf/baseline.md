@@ -61,11 +61,11 @@ Commit 3306338, 2026-12-12, Chrome 158, `node scripts/perf.mjs --cache --out doc
 
 | Scenario | Master desktop | Giocatore desktop | Master telefono | Giocatore telefono |
 |---|---|---|---|---|
-| Una vita cambiata | 13,2 / 17,8 | 14,4 / 16,3 | 49,5 / 63,4 | 50,6 / 52,7 |
-| Un segnalino spostato | 12,9 / 16,8 | 14,2 / 14,7 | 43,6 / 46,6 | 49,8 / 51,7 |
-| Una voce di diario | 13,0 / 14,2 | 14,2 / 14,8 | 44,2 / 60,7 | 50,3 / 54,0 |
-| Snapshot identico | 12,6 / 13,2 | 14,1 / 14,7 | 43,7 / 46,8 | 48,2 / 51,3 |
-| Misto (vita + cella) | 13,5 / 14,6 | 14,1 / 14,6 | 44,1 / 48,3 | 49,0 / 50,7 |
+| Una vita cambiata (master: creatura; giocatore: un PG) | 14,2 / 15,6 | 14,2 / 17,3 | 46,9 / 64,3 | 48,1 / 54,5 |
+| Un segnalino spostato | 12,8 / 15,4 | 14,1 / 14,8 | 43,1 / 44,4 | 48,6 / 52,1 |
+| Una voce di diario (con la notifica broadcast) | 13,1 / 14,6 | 14,4 / 15,1 | 43,4 / 46,5 | 49,2 / 53,7 |
+| Snapshot identico | 13,6 / 14,3 | 14,1 / 14,6 | 42,2 / 43,7 | 48,8 / 53,5 |
+| Misto (vita + cella) | 12,8 / 15,8 | 14,3 / 14,8 | 42,8 / 43,8 | 47,0 / 48,6 |
 
 Lettura: ogni scenario costa quanto lo snapshot identico, cioè oggi il ridisegno è sempre completo.
 

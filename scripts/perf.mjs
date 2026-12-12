@@ -106,11 +106,11 @@ async function coldLoad(c, prof) {
 
 // Scenari del ridisegno: ognuno parte da uno snapshot già disegnato e ne cambia una cosa (i tre stateful accumulano)
 const SCENARIOS = {
-  hp: (s, i) => { s.combatants.cr1.hpCurrent = 30 - (i % 25); },
-  move: (s, i) => { s.grid.cr1.col = 2 + (i % 2); },
-  log: (s, i) => { s.logs[`l9${String(i).padStart(3, '0')}`] = { message: `Eroe 2 ha colpito Creatura 2 infliggendogli ${i % 9 + 1} danni`, type: 'damage', actor: 'Eroe 2', target: 'Creatura 2', amount: i % 9 + 1, createdByUid: 'perf-p2', clientTimestamp: 200000 + i }; },
+  hp: (s, i, role) => { (role === 'player' ? s.combatants.pc2 : s.combatants.cr1).hpCurrent = 30 - ((i + 1) % 25); },   // il giocatore non vede la vita dei nemici: cambia un PG
+  move: (s, i) => { s.grid.cr1.col = 2 + ((i + 1) % 2); },
+  log: (s, i) => { s.logs[`l9${String(i).padStart(3, '0')}`] = { message: `Eroe 2 ha colpito Creatura 2 infliggendogli ${i % 9 + 1} danni`, type: 'damage', actor: 'Eroe 2', target: 'Creatura 2', amount: i % 9 + 1, createdByUid: 'perf-p2', clientTimestamp: 200000 + i }; },   // include la notifica broadcast
   identical: () => {},
-  mixed: (s, i) => { s.combatants.cr1.hpCurrent = 30 - (i % 25); s.paint['0_29'] = i % 2 ? '#c0392b' : '#2e86c1'; },
+  mixed: (s, i, role) => { (role === 'player' ? s.combatants.pc2 : s.combatants.cr1).hpCurrent = 30 - ((i + 1) % 25); s.paint['0_29'] = (i + 1) % 2 ? '#c0392b' : '#2e86c1'; },
 };
 
 async function renderPerf(c) {
@@ -134,7 +134,7 @@ async function renderPerf(c) {
         window.__perf.renderSnapshot(snap);
         const t = [];
         for (let i = 0; i < ${RENDERS}; i++) {
-          snap = structuredClone(snap); fn(snap, i);
+          snap = structuredClone(snap); fn(snap, i, '${role}');
           t.push(window.__perf.renderSnapshot(snap));
           await new Promise(r => setTimeout(r, 30));
         }

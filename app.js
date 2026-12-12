@@ -1918,7 +1918,7 @@ async function _perfMode() {
   initCombatManagers('PERF');
   if (player) {
     Object.assign(state, { myCombatantId: 'pc1', myCurrentCharId: PERF_CHAR, sheetData: makeSheet(), sheet: { useSpellSlot: async () => {} } });
-    localStorage.removeItem('dnd-action-bar');   // barra accesa (predefinito)
+    localStorage.removeItem('dnd-action-bar');   // effetto collaterale solo di sviluppo (localhost, ?perf=player)   // barra accesa (predefinito)
   }
   _enterCombatView('PERF', !player);
   window.__perf = {
