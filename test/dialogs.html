@@ -26,6 +26,8 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
+import { holdInert } from '../src/utils/inertHold.js';
+import { initVeilFocus } from '../src/ui/veilFocus.js';
 import { openSheet, askConfirm, askText, askChoice, closeAllSheets, holdFocus } from '../src/ui/dialogs.js';
 
 const out = document.getElementById('out');
@@ -176,11 +178,52 @@ group('foglio: descrizione e inert');
   const fr = document.querySelector('.sheet-dialog-frame');
   check('aria-describedby punta al testo', document.getElementById(fr.getAttribute('aria-describedby'))?.textContent, 'Sicuro?');
   check('la pagina dietro è inert', page.inert, true);
-  fr.dispatchEvent(new Event('x'));
   document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   check('Esc chiude il foglio (null = annulla)', await pa, false);
   check('chiuso: niente inert', page.inert, false);
   page.remove();
+}
+
+group('inert con conteggio');
+{
+  const page = document.createElement('main'); document.body.append(page);
+  const mk = () => { const v = document.createElement('div'); v.innerHTML = '<div class="fr"><button>x</button></div>'; document.body.append(v); return v; };
+  const v1 = mk(), v2 = mk();
+  const a = holdFocus(v1.firstChild), b = holdFocus(v2.firstChild);
+  const c = holdInert(page);   // come CombatChrome con plotOpen
+  a(); check('rilascio non LIFO: la pagina resta inert (altri titolari)', page.inert, true);
+  c(); check('ancora inert per la finestra sopra', page.inert, true);
+  b(); check('ultimo rilascio: libera', page.inert, false);
+  const a2 = holdFocus(v1.firstChild), c2 = holdInert(page), b2 = holdFocus(v2.firstChild);
+  c2(); b2(); check('ordine inverso: resta inert finché c\'è la prima finestra', page.inert, true);
+  a2(); check('e poi si libera', page.inert, false);
+  page.inert = true; const r = holdInert(page); r();
+  check('un inert già presente prima resta', page.inert, true);
+  page.inert = false;
+  const keep = ['notification-stack', 'whisper-stack', 'dice-stage'].map(n => { const e = document.createElement('div'); n === 'notification-stack' ? e.className = n : e.id = n; document.body.append(e); return e; });
+  const rr = holdFocus(v1.firstChild);
+  check('notifiche, sussurri e dadi restano raggiungibili', keep.map(e => e.inert), [false, false, false]);
+  check('il resto no', page.inert, true);
+  rr(); keep.forEach(e => e.remove()); page.remove(); v1.remove(); v2.remove();
+}
+group('veilFocus: Esc nei campi');
+{
+  const v = document.createElement('div'); v.id = 'tv'; v.className = 'hidden';
+  v.innerHTML = '<div class="modal-frame"><input id="ti"><button id="tc">Chiudi</button></div>';
+  document.body.append(v);
+  let closed = 0; v.querySelector('#tc').addEventListener('click', () => { closed++; v.classList.add('hidden'); });
+  initVeilFocus({ tv: '#tc' });
+  v.classList.remove('hidden'); await tick();
+  const ti = document.getElementById('ti'); ti.focus(); ti.value = 'abc';
+  const esc = () => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  esc();
+  check('Esc con testo: esce dal campo, non chiude', [closed, document.activeElement === ti, !v.classList.contains('hidden')], [0, false, true]);
+  esc(); await tick();
+  check('secondo Esc: chiude', [closed, v.classList.contains('hidden')], [1, true]);
+  await tick(); v.classList.remove('hidden'); await tick();
+  ti.value = ''; ti.focus(); esc(); await tick();
+  check('campo vuoto: Esc chiude subito', closed, 2);
+  v.remove();
 }
 
 document.getElementById('summary').textContent =

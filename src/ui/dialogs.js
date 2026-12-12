@@ -2,6 +2,7 @@
 // Tutto è una Promise; un solo foglio alla volta (le chiamate successive aspettano in coda).
 // Il testo passa SEMPRE da textContent: nomi di personaggi o creature non diventano HTML.
 import { icon } from './icons.js';
+import { holdInert } from '../utils/inertHold.js';
 
 let _queue = Promise.resolve();
 let _epoch = 0;          // closeAllSheets() lo incrementa: i fogli già in coda si risolvono a null senza aprirsi
@@ -35,17 +36,20 @@ function _shield() {
 // ── Aiutante del fuoco (fogli e finestre a velo) ─────────────────────────────
 // holdFocus(frame, {onEscape, initial}) → release(): porta il fuoco nella finestra, lo fa ciclare con Tab
 // (senza i controlli disattivati), chiama onEscape con Esc, rende `inert` tutto il resto della pagina e a
-// release() ripristina: solo gli `inert` messi da qui (quello dell'editor Trame resta), fuoco al precedente se c'è ancora.
+// release() ripristina l'`inert` col conteggio condiviso (utils/inertHold.js: l'editor Trame e altri fogli restano), fuoco al precedente se c'è ancora.
 // Con più finestre aperte risponde alla tastiera solo l'ultima.
 const _holds = [];
 const FOCUSABLE = 'input:not(:disabled), button:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+
+// Sempre raggiungibili: notifiche (con "Annulla" e regioni live), sussurri, palco dei dadi
+const KEEP_REACHABLE = '.notification-stack, #whisper-stack, #dice-stage';
 
 export function holdFocus(frame, { onEscape = null, initial = null } = {}) {
   const previous = document.activeElement;
   const mine = [];
   for (let n = frame; n && n !== document.body; n = n.parentElement) {
     for (const sib of n.parentElement.children) {
-      if (sib !== n && !sib.inert) { sib.inert = true; mine.push(sib); }
+      if (sib !== n && !sib.matches(KEEP_REACHABLE)) mine.push(holdInert(sib));
     }
   }
   const hold = {};
@@ -70,7 +74,7 @@ export function holdFocus(frame, { onEscape = null, initial = null } = {}) {
     const i = _holds.indexOf(hold);
     if (i >= 0) _holds.splice(i, 1);
     document.removeEventListener('keydown', onKey, true);
-    for (const el of mine) el.inert = false;
+    for (const r of mine) r();
     try { if (previous?.isConnected) previous.focus?.(); } catch { /* l'elemento può non esistere più */ }
   };
 }

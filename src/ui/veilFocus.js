@@ -14,16 +14,29 @@ const VEILS = {
   'add-creature-modal': '#btn-add-creature-cancel',
 };
 
-export function initVeilFocus() {
-  for (const [id, closeSel] of Object.entries(VEILS)) {
+// Esc dentro un campo di testo con qualcosa scritto: esce solo dal campo (il secondo Esc chiude)
+function _typing(frame) {
+  const a = document.activeElement;
+  if (!a || !frame.contains(a) || !a.matches('input, textarea, select')) return false;
+  if (/^(checkbox|radio|button|submit|file|color|range)$/.test(a.type)) return false;
+  if (!a.value) return false;
+  a.blur();
+  frame.tabIndex = -1;
+  frame.focus();
+  return true;
+}
+
+export function initVeilFocus(veils = VEILS) {
+  for (const [id, closeSel] of Object.entries(veils)) {
     const veil = document.getElementById(id);
     if (!veil) continue;
     let release = null;
     const sync = () => {
       const open = !veil.classList.contains('hidden');
       if (open && !release) {
-        release = holdFocus(veil.querySelector('.modal-frame') ?? veil, {
-          onEscape: () => (closeSel ? veil.querySelector(closeSel)?.click() : veil.classList.add('hidden')),
+        const frame = veil.querySelector('.modal-frame') ?? veil;
+        release = holdFocus(frame, {
+          onEscape: () => _typing(frame) || (closeSel ? veil.querySelector(closeSel)?.click() : veil.classList.add('hidden')),
         });
       } else if (!open && release) { release(); release = null; }
     };

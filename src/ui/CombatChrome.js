@@ -4,6 +4,7 @@
 // i nodi di ogni comando sono quelli di index.html, spostati di posto.
 import { state } from '../utils/state.js';
 import { icon } from './icons.js';
+import { holdInert } from '../utils/inertHold.js';
 import { monsterByKey } from '../utils/monsterData.js';
 import { renderStatBlock } from './MonsterSheet.js';
 import { detailStillValid, readDensity, saveDensity, sheetAfterPatch, readActionBarPref } from '../logic/combatChrome.js';
@@ -53,6 +54,8 @@ function _renderMonsterPane() {
 
 // Idempotente, nessun innerHTML. Va chiamata dopo ogni modifica di state.ui
 // e in coda al listener di sessione.
+let _plotRelease = null;
+
 export function apply() {
   const v = view();
   if (!v) return;
@@ -72,7 +75,9 @@ export function apply() {
   v.dataset.initSheet = ui.initSheet;
   // Trame a schermo intero sopra la mappa: niente focus, puntatore o tastiera arrivano sotto
   v.dataset.plot = ui.plotOpen ? 'open' : '';
-  v.inert = !!ui.plotOpen;
+  // titolare dell'inert come le finestre a velo: un solo conteggio, nessuno cancella l'inert dell'altro
+  if (ui.plotOpen && !_plotRelease) _plotRelease = holdInert(v);
+  else if (!ui.plotOpen && _plotRelease) { _plotRelease(); _plotRelease = null; }
   const handle = document.getElementById('turn-pill');
   if (handle) {
     const open = ui.initSheet !== 'closed';
