@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — moduli caricati al primo uso</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2; margin:0; padding:24px 20px 60px; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; }
+  .ko { color:#e0685c; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#161b19; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>lazy.js — ogni import() si risolve, e nessuno li importa staticamente all'avvio</h1>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+<script type="module">
+import * as L from "../src/utils/lazy.js";
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+function check(label, ok) {
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+}
+const EXPECT = {
+  spellBookUI: ['open', 'close', 'refreshCustom', 'refreshMarks'],
+  bestiaryUI: ['open', 'close'],
+  plotGraphUI: ['open', 'close', 'context'],
+  sheetImportView: ['importIntoCurrentSheet', 'downloadCurrentSheet', 'importNewCharacter'],
+  shipUI: ['renderShipPanel'],
+  iconPicker: ['pickIcon'],
+  levelUpUI: ['LevelUpUI'],
+};
+// Moduli che non devono tornare nel grafo statico di avvio (import statici in questi file)
+const LAZY_FILES = ['SpellBookUI.js', 'SpellFormUI.js', 'BestiaryUI.js', 'PlotGraphUI.js', 'PlotNodePanel.js', 'sheetImport.js', 'ShipUI.js', 'IconPicker.js', 'LevelUpUI.js'];
+const STARTUP = ['../app.js', '../src/views/core.js', '../src/views/sheet.js', '../src/views/plots.js', '../src/views/home.js', '../src/ui/UI.js', '../src/ui/CombatChrome.js'];
+try {
+  for (const [name, fns] of Object.entries(EXPECT)) {
+    check(`${name}: prima del caricamento loaded() è null`, L[name].loaded() === null);
+    const m = await L[name]();
+    check(`${name}: esporta ${fns.join(', ')}`, fns.every((f) => typeof m[f] === 'function'));
+    check(`${name}: loaded() e una seconda chiamata danno la stessa istanza`, L[name].loaded() === m && (await L[name]()) === m);
+  }
+  const { LevelUpUI } = L.levelUpUI.loaded();
+  check('levelUpUI: bottoni del modal legati al caricamento (se ci sono)', typeof LevelUpUI.bindConfirm === 'function');
+  for (const f of STARTUP) {
+    const src = await (await fetch(f)).text();
+    const statics = [...src.matchAll(/^\s*import\s[^;]*?from\s+['"]([^'"]+)['"]/gms)].map((x) => x[1]);
+    const bad = statics.filter((s) => LAZY_FILES.some((l) => s.endsWith('/' + l) && !s.includes('/logic/')));
+    check(`${f}: nessun import statico dei moduli al primo uso${bad.length ? ' (' + bad.join(', ') + ')' : ''}`, !bad.length);
+  }
+} catch (err) {
+  check('eccezione: ' + err.message, false);
+}
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+</script>
+</body>
+</html>

@@ -33,3 +33,20 @@ Note: il numero dominante è il caricamento da telefono (grafo di moduli ES a ca
 
 Esito: nessuna variante batte la base su `load` e LCP insieme (il `load` guadagna 2-4%, ma l'LCP peggiora del 9-22%). Tenuti solo i `preconnect` a `www.gstatic.com` e `fonts.gstatic.com`; niente blocco `modulepreload`.
 Perché: con latenza 562 ms e il server HTTP/1.1 della misura (6 connessioni per host) le ~105 richieste sono ~18 giri di rete (~10 s) con o senza preload; il preload non toglie i giri, li anticipa e li fa concorrere con CSS e font che bloccano il rendering. GitHub Pages usa HTTP/2 (multiplexing), quindi il collo di bottiglia reale è diverso e questa misura non lo vede: va verificata sul sito pubblicato (o con un server h2) prima di giudicare i moduli.
+
+## Dopo la tappa 2
+
+Moduli usati solo da azioni esplicite (libro degli incantesimi e modulo, bestiario, Trame (editor e pannello del nodo), import/export Excel con xlsx/xlsxWrite/sheetExport, nave, scelta dell'icona, level-up) caricati con `import()` al primo uso (`src/utils/lazy.js`): grafo statico di `app.js` da 77 moduli / 960 KB (non compressi) a 65 / 791 KB. I tre JSON di `data/` non partono durante il caricamento della home né prima (`dataFiles: []` in entrambe le misure): già su richiesta, nessun cambio.
+
+Stesso computer, stesse impostazioni (`--cache`, mediana di 5), "prima" = commit 3c6c464 rimisurato subito prima; dati in `docs/perf/tappa2.json`.
+
+| Telefono (Fast 3G, CPU x4) | Prima | Dopo la tappa 2 |
+|---|---|---|
+| `load` | 10 614 ms | 9 528 ms (−10%) |
+| LCP | 1 988 ms | 1 992 ms |
+| Richieste | 105 | 93 |
+| Trasferito | 576 KB | 518 KB |
+| Desktop `load` / LCP | 150 / 84 ms | 149 / 96 ms |
+| Ridisegno snapshot (desktop / telefono) | 14,2 / 46,4 ms | 14,0 / 45,6 ms |
+
+**Sito pubblicato (HTTP/2)**, `node scripts/perf.mjs --cache --base https://teom99.github.io/dnd-tracker/` su main (3c6c464, prima della tappa 2), dati in `docs/perf/live-main.json`: telefono `load` 5 551 ms, LCP 1 612 ms, 105 richieste, 580 KB; desktop `load` 229 ms, LCP 96 ms. Con HTTP/2 il telefono impiega circa metà del server locale HTTP/1.1: i numeri locali sovrastimano il costo delle richieste, ma la riduzione del loro numero resta il guadagno principale. Da rimisurare dal vivo dopo la pubblicazione della tappa 2.

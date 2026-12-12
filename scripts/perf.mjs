@@ -1,4 +1,5 @@
-// Misura di partenza: node scripts/perf.mjs [--runs N] [--out file.json]
+// Misura di partenza: node scripts/perf.mjs [--runs N] [--cache] [--base https://…/] [--out file.json]
+// --base: il caricamento a freddo si misura su quell'indirizzo (es. il sito pubblicato, HTTP/2); il ridisegno resta in locale
 // Solo moduli integrati di Node (fetch e WebSocket inclusi). Chrome headless via CDP.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -14,7 +15,7 @@ const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
 const RUNS = Number(opt('--runs', 5)), OUT = opt('--out', null), RENDERS = 20, CACHE = args.includes('--cache');   // --cache: cache attiva ma svuotata a ogni caricamento (con la cache disattivata il modulepreload non si abbina e scarica due volte)
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const PORT = 8765, BASE = `http://localhost:${PORT}/`;
+const PORT = 8765, BASE = `http://localhost:${PORT}/`, COLD_BASE = opt('--base', BASE);
 const PROFILES = {
   desktop: { w: 1280, h: 800, cpu: 1, net: null },
   phone: { w: 390, h: 844, cpu: 4, net: { offline: false, latency: 562, downloadThroughput: 180 * 1024, uploadThroughput: 84 * 1024 } },
@@ -80,27 +81,27 @@ const evalJs = async (c, expression) => {
 };
 
 async function coldLoad(c, prof) {
-  let requests = 0, bytes = 0;
+  let requests = 0, bytes = 0, data = new Set();
   c.on(m => {
-    if (m.method === 'Network.requestWillBeSent') requests++;
+    if (m.method === 'Network.requestWillBeSent') { requests++; const f = m.params.request.url.match(/\/data\/[^?]+\.json/); if (f) data.add(f[0]); }
     if (m.method === 'Network.loadingFailed') console.error('rete fallita:', m.params.errorText);
     if (m.method === 'Network.loadingFinished') bytes += m.params.encodedDataLength;
   });
   const runs = [];
   for (let i = 0; i < RUNS; i++) {
-    requests = 0; bytes = 0;
+    requests = 0; bytes = 0; data.clear();
     if (CACHE) await c.send('Network.clearBrowserCache');
     await c.send('Page.navigate', { url: 'about:blank' }); await sleep(300);
-    await c.send('Page.navigate', { url: BASE + 'index.html' });
+    await c.send('Page.navigate', { url: COLD_BASE + 'index.html' });
     await evalJs(c, `new Promise(r => { const go = () => document.readyState === 'complete' && document.getElementById('view-home') && !document.getElementById('view-home').classList.contains('hidden') ? r() : setTimeout(go, 50); go(); })`).catch(() => {});
     await sleep(500);
     const m = await evalJs(c, `new Promise(r => { const n = performance.getEntriesByType('navigation')[0]; let lcp = null;
       try { new PerformanceObserver(l => { lcp = l.getEntries().at(-1).startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch {}
       setTimeout(() => r({ loadMs: n.loadEventEnd, domContentLoadedMs: n.domContentLoadedEventEnd, lcpMs: lcp }), 100); })`);
-    runs.push({ ...m, requests, transferKB: bytes / 1024 });
+    runs.push({ ...m, requests, transferKB: bytes / 1024, dataFiles: [...data] });
   }
   const k = f => round(med(runs.map(r => r[f]).filter(v => v != null)) ?? 0);
-  return { loadMs: k('loadMs'), domContentLoadedMs: k('domContentLoadedMs'), requests: k('requests'), transferKB: k('transferKB'), lcpMs: runs.some(r => r.lcpMs != null) ? k('lcpMs') : null, runs: RUNS };
+  return { loadMs: k('loadMs'), domContentLoadedMs: k('domContentLoadedMs'), requests: k('requests'), transferKB: k('transferKB'), lcpMs: runs.some(r => r.lcpMs != null) ? k('lcpMs') : null, runs: RUNS, dataFiles: [...new Set(runs.flatMap(r => r.dataFiles))] };   // JSON di data/ partiti durante il caricamento della home
 }
 
 async function renderPerf(c) {
@@ -144,7 +145,7 @@ try {
     await sleep(500);
   }
 } finally { server.close(); }
-result.meta = { chrome: version, date: new Date().toISOString() };
+result.meta = { chrome: version, date: new Date().toISOString(), coldBase: COLD_BASE };
 console.log(JSON.stringify(result, null, 2));
 if (OUT) writeFileSync(OUT, JSON.stringify(result, null, 2) + '\n');
 process.exit(0);

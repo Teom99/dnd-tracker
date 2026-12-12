@@ -12,11 +12,8 @@ import { state }             from './src/utils/state.js';
 import { initCombatManagers, exitToHome, esc, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction, advanceTurn, previousTurn, takeMyTurn, refreshMyTurnButton } from './src/views/core.js';
 import { renderGrid, toggleTemplatePlacement, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint } from './src/logic/grid.js';
 import { initSheet, makeCallbacks, refreshSpellLinks } from './src/views/sheet.js';
-import { importNewCharacter } from './src/views/sheetImport.js';
 import { LevelUp }   from './src/logic/LevelUp.js';
-import { LevelUpUI } from './src/ui/LevelUpUI.js';
 import { Ship }    from './src/data/Ship.js';
-import * as ShipUI from './src/ui/ShipUI.js';
 import { captureFocusState, restoreFocusState } from './src/utils/domPreserve.js';
 import { playerColor } from './src/utils/presence.js';
 import { initTheme, toggleTheme } from './src/utils/theme.js';
@@ -27,8 +24,7 @@ import * as CombatChrome from './src/ui/CombatChrome.js';
 import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
-import * as SpellBookUI from './src/ui/SpellBookUI.js';
-import * as BestiaryUI from './src/ui/BestiaryUI.js';
+import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipUI } from './src/utils/lazy.js';
 import { loadMonsterData, preloadMonsterData, allMonsters, monsterByKey, monsterKeys } from './src/utils/monsterData.js';
 import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
 import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet, legacyMonsterKey } from './src/logic/bestiary.js';
@@ -181,7 +177,7 @@ document.getElementById('btn-upgrade-google').addEventListener('click', async ()
 
 document.getElementById('btn-create-player').addEventListener('click', async () => {
   if (!state.library) return;
-  const classesData = await LevelUp.load();
+  const [classesData, { LevelUpUI }] = await Promise.all([LevelUp.load(), levelUpUI()]);
   LevelUpUI.openCreation(classesData, async (confirmed) => {
     await state.library.createWithData(confirmed.name, 'player', confirmed);
     LevelUpUI.close();
@@ -191,7 +187,7 @@ document.getElementById('btn-create-player').addEventListener('click', async () 
 });
 
 document.getElementById('btn-import-character').addEventListener('click', async () => {
-  if (await importNewCharacter()) { loadCharacterLibrary(); populateJoinPicker(); }
+  if (await (await sheetImportView()).importNewCharacter()) { loadCharacterLibrary(); populateJoinPicker(); }
 });
 
 document.getElementById('btn-create-creature').addEventListener('click', async () => {
@@ -457,7 +453,7 @@ function _onDockClick(e) {
     else cb.onOpenSheet?.();
     return;
   }
-  if (action === 'dock-spellbook')  { SpellBookUI.open({ from: 'combat' }); return; }
+  if (action === 'dock-spellbook')  { spellBookUI().then((m) => m.open({ from: 'combat' })); return; }
   if (action === 'dock-notes')      { NotesPop.toggle(); return; }
   if (action === 'dock-end-turn')   { cb.onEndTurn?.(); return; }
   if (action === 'dock-attack' || action === 'dock-heal') {
@@ -503,7 +499,7 @@ document.getElementById('spells-pop')?.addEventListener('click', (e) => {
     document.dispatchEvent(new CustomEvent('dnd:open-spell', { detail: { key: link.dataset.spellKey, from: 'combat' } }));
     return;
   }
-  if (hit('#btn-spells-book')) { CombatChrome.set({ spellsOpen: false }); SpellBookUI.open({ from: 'combat' }); return; }
+  if (hit('#btn-spells-book')) { CombatChrome.set({ spellsOpen: false }); spellBookUI().then((m) => m.open({ from: 'combat' })); return; }
   if (hit('#btn-spells-close')) { CombatChrome.set({ spellsOpen: false }); return; }
   if (hit('#btn-spells-sheet')) { CombatChrome.set({ spellsOpen: false }); makeCallbacks().onOpenSheet?.(); }
 });
@@ -546,7 +542,7 @@ document.getElementById('creature-list').addEventListener('click', (e) => {
   if (btn) _openMonsterPane(btn.dataset.monsterKey);
 });
 document.getElementById('btn-monster-open-book')?.addEventListener('click', () => {
-  if (state.ui.monsterKey) BestiaryUI.open({ monsterKey: state.ui.monsterKey });
+  if (state.ui.monsterKey) { const monsterKey = state.ui.monsterKey; bestiaryUI().then((m) => m.open({ monsterKey })); }
 });
 // I dati arrivano dopo il primo render: ridisegna card, dock e titolo del pannello
 document.addEventListener('dnd:monsters-loaded', () => {
@@ -560,7 +556,7 @@ document.addEventListener('dnd:monsters-loaded', () => {
 
 document.getElementById('btn-creature-browse').addEventListener('click', () => {
   _closeAddCreatureModal();
-  BestiaryUI.open();
+  bestiaryUI().then((m) => m.open());
 });
 
 {
@@ -782,7 +778,7 @@ function _setShipPanelOpen(open) {
   state.shipPanelOpen = open;
   document.querySelector('.combat-shell').classList.toggle('hidden', open);
   document.getElementById('ship-panel').classList.toggle('hidden', !open);
-  if (open) _renderShipPanel();
+  if (open) shipUI().then(_renderShipPanel);   // il primo disegno aspetta il modulo
 }
 
 document.getElementById('btn-toggle-ship').addEventListener('click', () => {
@@ -890,13 +886,11 @@ document.getElementById('btn-clear-scene').addEventListener('click', async () =>
 });
 document.getElementById('btn-close-scene').addEventListener('click', UI.closeSceneLocally);
 // Libro degli incantesimi: si apre dal menu e da qualunque punto con dnd:open-spell
-SpellBookUI.init();
-BestiaryUI.init();
-document.getElementById('btn-open-bestiary')?.addEventListener('click', () => BestiaryUI.open());
+document.getElementById('btn-open-bestiary')?.addEventListener('click', () => bestiaryUI().then((m) => m.open()));
 document.getElementById('btn-open-plots')?.addEventListener('click', () => { if (state.session?.isMaster) openPlotPicker(); });
-document.getElementById('btn-open-spellbook').addEventListener('click', () => SpellBookUI.open({ from: 'combat' }));
-document.getElementById('btn-sheet-spellbook')?.addEventListener('click', () => SpellBookUI.open({ from: 'sheet' }));
-document.addEventListener('dnd:open-spell', (e) => { if (e.detail?.key) SpellBookUI.open({ spellKey: e.detail.key, from: e.detail.from }); });
+document.getElementById('btn-open-spellbook').addEventListener('click', () => spellBookUI().then((m) => m.open({ from: 'combat' })));
+document.getElementById('btn-sheet-spellbook')?.addEventListener('click', () => spellBookUI().then((m) => m.open({ from: 'sheet' })));
+document.addEventListener('dnd:open-spell', (e) => { const { key, from } = e.detail || {}; if (key) spellBookUI().then((m) => m.open({ spellKey: key, from })); });
 // Il JSON del libro è arrivato: i nomi di scheda e dock diventano link
 document.addEventListener('dnd:spells-loaded', () => refreshSpellLinks());
 document.getElementById('btn-view-scene').addEventListener('click', UI.openSceneLocally);
@@ -1076,8 +1070,7 @@ document.getElementById('btn-back-to-combat').addEventListener('click', () => {
 
 // ─── MODAL Level Up ───────────────────────────────────────────────────────────
 
-LevelUpUI.bindConfirm();
-LevelUpUI.bindCancel();
+// bottoni Conferma/Annulla legati al primo caricamento del modulo (src/utils/lazy.js)
 
 // ─── MODAL Condizioni ─────────────────────────────────────────────────────────
 
@@ -1102,7 +1095,8 @@ document.addEventListener('dnd:rejoin', (e) => {
 
 function _renderShipPanel() {
   const el = document.getElementById('ship-panel');
-  if (!el || !state.shipPanelOpen) return;
+  const ShipUI = shipUI.loaded();
+  if (!el || !state.shipPanelOpen || !ShipUI) return;   // modulo non ancora arrivato: lo disegna _setShipPanelOpen
   const combatants = Object.entries(state.snapshot?.combatants ?? {})
     .map(([id, c]) => ({ id, ...c }));
   const focusSnap = captureFocusState(el);
@@ -1738,7 +1732,7 @@ function _onSessionData(data) {
     const custom = data.customSpells || {};
     const json = JSON.stringify(custom);
     state.customSpells = custom;
-    if (json !== _lastCustomSpellsJson) { _lastCustomSpellsJson = json; SpellBookUI.refreshCustom(); refreshSpellLinks(); }
+    if (json !== _lastCustomSpellsJson) { _lastCustomSpellsJson = json; spellBookUI.loaded()?.refreshCustom(); refreshSpellLinks(); }
   }
 
   if (data.effects && Object.keys(data.effects).length) preloadActionIcons();   // senza barra le icone non partirebbero mai

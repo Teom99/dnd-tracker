@@ -5,7 +5,7 @@ import { state } from '../utils/state.js';
 import { icon } from '../ui/icons.js';
 import { askText, askConfirm, openSheet } from '../ui/dialogs.js';
 import { showNotification } from '../ui/UI.js';
-import * as PlotGraphUI from '../ui/PlotGraphUI.js';
+import { plotGraphUI } from '../utils/lazy.js';
 import { PlotGraphStore, isPermissionError, RULE_MSG } from '../data/PlotGraphStore.js';
 import { LIMITS, exportGraph, importGraph, plotFileName } from '../logic/plotGraph.js';
 import { lastSeenLabel } from '../logic/homeView.js';
@@ -19,11 +19,11 @@ let _store = null, _unsub = null, _list = [], _uid = null, _loaded = false;
 // Chiamata a ogni cambio di utente (anche null all'uscita): stacca il listener precedente
 export function loadPlotLibrary(user) {
   _unsub?.(); _unsub = null; _list = []; _loaded = false;
-  if (user?.uid !== _uid) PlotGraphUI.close();   // cambio di account: l'editor aperto era di un altro uid
+  if (user?.uid !== _uid) plotGraphUI.loaded()?.close();   // cambio di account: l'editor aperto era di un altro uid
   _uid = user?.uid ?? null;
   const section = document.getElementById('plot-library-section');
   if (!section) return;
-  if (!user) { PlotGraphUI.close(); section.classList.add('hidden'); _store = null; return; }
+  if (!user) { plotGraphUI.loaded()?.close(); section.classList.add('hidden'); _store = null; return; }
   _store = new PlotGraphStore(state.db, user.uid);
   section.classList.remove('hidden');
   document.getElementById('plot-anon-note')?.classList.toggle('hidden', !!state.session.isGoogleUser);
@@ -69,7 +69,7 @@ function _bind(section) {
   section._plotBound = true;
   document.getElementById('btn-new-plot')?.addEventListener('click', async () => {
     const id = _store && await createPlot(_store);
-    if (id) PlotGraphUI.open(id);
+    if (id) (await plotGraphUI()).open(id);
   });
   document.getElementById('btn-import-plot')?.addEventListener('click', () => _store && importPlot(_store));
   section.addEventListener('click', async (e) => {
@@ -80,14 +80,14 @@ function _bind(section) {
     if (!g || !_store) return;
     const name = g.title || 'Senza titolo';
     try {
-      if (b.dataset.action === 'plot-open') PlotGraphUI.open(id);
+      if (b.dataset.action === 'plot-open') (await plotGraphUI()).open(id);
       else if (b.dataset.action === 'plot-export') downloadJson(exportGraph(await _store.read(id)), plotFileName(g.title));
       else if (b.dataset.action === 'plot-rename') {
         const t = await askText({ title: 'Rinomina la trama', label: 'Titolo', value: g.title, maxLength: LIMITS.title, confirmLabel: 'Rinomina' });
         if (t && t !== g.title) await _store.rename(id, t);
       } else if (b.dataset.action === 'plot-delete') {
         if (await askConfirm({ title: `Eliminare "${name}"?`, text: 'Nodi, rami e percorso della trama saranno persi.', confirmLabel: 'Elimina', danger: true })) {
-          if (PlotGraphUI.context().graphId === id) PlotGraphUI.close();
+          if (plotGraphUI.loaded()?.context().graphId === id) plotGraphUI.loaded().close();
           await _store.remove(id);
         }
       }
@@ -176,5 +176,5 @@ export async function openPlotPicker() {
     ],
   });
   const id = r?.id === 'open' ? r.value : r?.id === 'new' ? await createPlot(store) : null;
-  if (id) PlotGraphUI.open(id, { inSession: true });
+  if (id) (await plotGraphUI()).open(id, { inSession: true });
 }

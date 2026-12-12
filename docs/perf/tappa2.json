@@ -1,0 +1,41 @@
+{
+  "cold": {
+    "home": {
+      "desktop": {
+        "loadMs": 149.2,
+        "domContentLoadedMs": 146.4,
+        "requests": 93,
+        "transferKB": 552.3,
+        "lcpMs": 96,
+        "runs": 5,
+        "dataFiles": []
+      },
+      "phone": {
+        "loadMs": 9528.4,
+        "domContentLoadedMs": 9513.5,
+        "requests": 93,
+        "transferKB": 517.5,
+        "lcpMs": 1992,
+        "runs": 5,
+        "dataFiles": []
+      }
+    }
+  },
+  "render": {
+    "desktop": {
+      "medianMs": 14,
+      "p90Ms": 15.9,
+      "runs": 20
+    },
+    "phone": {
+      "medianMs": 45.6,
+      "p90Ms": 62.3,
+      "runs": 20
+    }
+  },
+  "meta": {
+    "chrome": "Chrome/158.0.8127.108",
+    "date": "2026-12-12T15:24:32.273Z",
+    "coldBase": "http://localhost:8765/"
+  }
+}

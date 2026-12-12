@@ -7,15 +7,12 @@ import { resizeToBase64 } from '../utils/imageUtils.js';
 import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn, spendResources, createEffect } from './core.js';
 import { castLogText } from '../logic/effects.js';
 import { askConfirm, openSheet } from '../ui/dialogs.js';
-import { pickIcon } from '../ui/IconPicker.js';
 import { validBar } from '../logic/actionBar.js';
 import { findFeature } from '../logic/actionCatalog.js';
-import * as SpellBookUI from '../ui/SpellBookUI.js';
 import { preloadSpellData } from '../utils/spellData.js';
-import { importIntoCurrentSheet, downloadCurrentSheet } from './sheetImport.js';
+import { spellBookUI, sheetImportView, levelUpUI, iconPicker } from '../utils/lazy.js';
 import { ROMAN } from '../logic/actionLink.js';
 import { LevelUp }   from '../logic/LevelUp.js';
-import { LevelUpUI } from '../ui/LevelUpUI.js';
 import { readSheetTab, saveSheetTab, SHEET_TABS, xpSyncAction, sheetMatchesCombatant, tempHpSource } from '../logic/sheetView.js';
 
 let editingInventoryId = null;
@@ -73,7 +70,7 @@ async function editBar(kind, id) {
     if (r.id === 'off') { await state.sheet.setBarConfig(`${kind}/${id}`, null); return; }
     const cost = costSel.querySelector('input:checked')?.value || null;
     const statLabel = statSel?.value || null;
-    const icon = await pickIcon({ current: cur?.icon });
+    const icon = await (await iconPicker()).pickIcon({ current: cur?.icon });
     if (!icon) return;
     await state.sheet.setBarConfig(`${kind}/${id}`, { cost, icon, statLabel });
   } catch (err) { UI.showError('Errore salvataggio: ' + err.message); }
@@ -184,7 +181,7 @@ export function setupSheetListener() {
     // Popover incantesimi del dock: si ridisegna se aperto (stessi dati della scheda)
     if (state.ui?.spellsOpen) UI.renderSpellsPopover(state.sheetData);
     // Il libro può essere aperto anche dalla scheda, dove dnd:sheet-changed non scatta: lo avviso da qui
-    SpellBookUI.refreshMarks();
+    spellBookUI.loaded()?.refreshMarks();
     refreshSessionDerived();
     syncXpWithSession();
     SheetUI.renderSaveChecks(state.sheetData.savingThrows);
@@ -323,6 +320,7 @@ async function _openLevelUpModal() {
 
   changes.conMod = Math.floor(((state.sheetData?.abilities?.con ?? 10) - 10) / 2);
 
+  const { LevelUpUI } = await levelUpUI();
   LevelUpUI.openLevelUp(changes, fromLevel, className, async (confirmed) => {
     const newHpMax = (state.sheetData?.hpMax ?? 0) + confirmed.hpGained;
 
@@ -649,12 +647,12 @@ export function bindSheetEvents() {
   const importBtn = document.getElementById('btn-import-xlsx');
   if (importBtn && !importBtn._sheetBound) {
     importBtn._sheetBound = true;
-    importBtn.addEventListener('click', importIntoCurrentSheet);
+    importBtn.addEventListener('click', () => sheetImportView().then((m) => m.importIntoCurrentSheet()));
   }
   const exportBtn = document.getElementById('btn-export-xlsx');
   if (exportBtn && !exportBtn._sheetBound) {
     exportBtn._sheetBound = true;
-    exportBtn.addEventListener('click', downloadCurrentSheet);
+    exportBtn.addEventListener('click', () => sheetImportView().then((m) => m.downloadCurrentSheet()));
   }
 
   const levelupBtn = document.getElementById('btn-levelup');
