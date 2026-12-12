@@ -16,3 +16,20 @@ Rilanciabile con `node scripts/perf.mjs --out docs/perf/baseline.json` (cache e 
 Snapshot sintetico (`test/perf-snapshot.js`): 6 giocatori, 10 creature, griglia 30x30, 60 muri, 200 celle dipinte, 4 aree, 3 traiettorie, 6 effetti, 150 voci di diario. Il ridisegno è `_onSessionData`, la stessa funzione del listener di sessione, senza Firebase.
 
 Note: il numero dominante è il caricamento da telefono (grafo di moduli ES a cascata su latenza di 562 ms); `load` aspetta tutto il grafo mentre l'LCP arriva molto prima.
+
+> **Superata** dalla sezione seguente: questa misura usava un server senza compressione (GitHub Pages serve il testo in gzip), quindi la banda pesava 3-4 volte di più.
+
+## Rimisura con gzip e tappa 1
+
+`scripts/perf.mjs` ora comprime il testo con gzip come GitHub Pages, e con `--cache` tiene la cache attiva ma svuotata a ogni caricamento (con la cache disattivata via CDP i `modulepreload` non si abbinano e il numero di richieste sale: la tabella non compressa "dopo" con 197 richieste era in parte questo). Mediana di 5 caricamenti a freddo; dati in `docs/perf/tappa1.json`.
+
+| Telefono (Fast 3G, CPU x4) | Senza preload | Preload completo (77 moduli) | Preload leggero (Firebase + import diretti di app.js, 46 moduli) |
+|---|---|---|---|
+| `load` | 10 629 ms | 10 360 ms | 10 167 ms |
+| LCP | 1 992 ms | 2 424 ms | 2 176 ms |
+| Richieste | 105 | 127 | 105 |
+| Trasferito | 576 KB | 608 KB | 576 KB |
+| Desktop `load` / LCP | 145 / 80 ms | 128 / 100 ms | 133 / 100 ms |
+
+Esito: nessuna variante batte la base su `load` e LCP insieme (il `load` guadagna 2-4%, ma l'LCP peggiora del 9-22%). Tenuti solo i `preconnect` a `www.gstatic.com` e `fonts.gstatic.com`; niente blocco `modulepreload`.
+Perché: con latenza 562 ms e il server HTTP/1.1 della misura (6 connessioni per host) le ~105 richieste sono ~18 giri di rete (~10 s) con o senza preload; il preload non toglie i giri, li anticipa e li fa concorrere con CSS e font che bloccano il rendering. GitHub Pages usa HTTP/2 (multiplexing), quindi il collo di bottiglia reale è diverso e questa misura non lo vede: va verificata sul sito pubblicato (o con un server h2) prima di giudicare i moduli.
