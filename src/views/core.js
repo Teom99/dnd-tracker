@@ -8,9 +8,7 @@ import * as DiceUI       from '../ui/DiceUI.js';
 import * as WhisperUI    from '../ui/WhisperUI.js';
 import * as NotesPop     from '../ui/NotesPop.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
-import * as SpellBookUI  from '../ui/SpellBookUI.js';
-import * as BestiaryUI   from '../ui/BestiaryUI.js';
-import * as PlotGraphUI  from '../ui/PlotGraphUI.js';
+import { spellBookUI, bestiaryUI, plotGraphUI } from '../utils/lazy.js';
 import * as ActionBarUI  from '../ui/ActionBarUI.js';
 import { state }         from '../utils/state.js';
 import { conditionLogMessage } from '../logic/conditionLog.js';
@@ -40,9 +38,9 @@ export function exitToHome(errorMessage) {
   closeAllSheets();
   ActionPicker.close();
   UI.closeDockAction();   // la finestra docked non ha velo: resterebbe sopra la home e "aperta" nella sessione dopo
-  SpellBookUI.close({ force: true });
-  BestiaryUI.close();
-  PlotGraphUI.close();   // stacca anche il listener del grafo
+  spellBookUI.loaded()?.close({ force: true });   // mai caricati = niente da chiudere
+  bestiaryUI.loaded()?.close();
+  plotGraphUI.loaded()?.close();   // stacca anche il listener del grafo
   document.dispatchEvent(new CustomEvent('dnd:reset-draw-history'));   // la pila undo vive in logic/grid.js (niente import circolare)
   state.gridEditMode = false;
   state.drawMode     = false;

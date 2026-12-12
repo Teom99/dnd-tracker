@@ -8,21 +8,9 @@ import { writeXlsx } from '../utils/xlsxWrite.js';
 import { askConfirm, openSheet } from '../ui/dialogs.js';
 import * as UI from '../ui/UI.js';
 import { state } from '../utils/state.js';
+import { pickFile } from '../utils/pickFile.js';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const XLSX_ACCEPT = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-
-// Finestra di sistema per scegliere il file; null se si annulla
-function pickFile() {
-  return new Promise((resolve) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = XLSX_ACCEPT;
-    input.addEventListener('change', () => resolve(input.files?.[0] ?? null), { once: true });
-    input.addEventListener('cancel', () => resolve(null), { once: true });
-    input.click();
-  });
-}
 
 async function readCharacter(file) {
   if (!/\.xlsx$/i.test(file.name)) throw new Error('Serve un file .xlsx (Excel o Google Fogli → Scarica → Microsoft Excel).');
@@ -37,10 +25,11 @@ async function readCharacter(file) {
 const hasSpells = (d) => !!(d && (Object.keys(d.cantrips || {}).length || Object.keys(d.spells || {}).length
   || Object.values(d.spellSlots || {}).some(s => (s?.max ?? 0) > 0)));
 
-// Dalla scheda aperta: sovrascrive tutto (ritratto, XP, taglia e preferiti restano)
-export async function importIntoCurrentSheet() {
+// Dalla scheda aperta: sovrascrive tutto (ritratto, XP, taglia e preferiti restano).
+// file: già scelto da chi clicca (pickFile prima dell'import() del modulo); senza, si apre qui la finestra
+export async function importIntoCurrentSheet(file) {
   if (!state.sheet) return;
-  const file = await pickFile();
+  file ??= await pickFile();
   if (!file) return;
   let parsed;
   try { parsed = await readCharacter(file); }
@@ -105,9 +94,9 @@ export function downloadCurrentSheet() {
 }
 
 // Dalla libreria: un personaggio nuovo. Ritorna il charId creato, o null.
-export async function importNewCharacter() {
+export async function importNewCharacter(file) {
   if (!state.library) return null;
-  const file = await pickFile();
+  file ??= await pickFile();
   if (!file) return null;
   let parsed;
   try { parsed = await readCharacter(file); }

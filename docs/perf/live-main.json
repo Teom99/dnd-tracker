@@ -1,0 +1,41 @@
+{
+  "cold": {
+    "home": {
+      "desktop": {
+        "loadMs": 228.8,
+        "domContentLoadedMs": 225.7,
+        "requests": 105,
+        "transferKB": 614.4,
+        "lcpMs": 96,
+        "runs": 5,
+        "dataFiles": []
+      },
+      "phone": {
+        "loadMs": 5550.8,
+        "domContentLoadedMs": 5536.5,
+        "requests": 105,
+        "transferKB": 579.8,
+        "lcpMs": 1612,
+        "runs": 5,
+        "dataFiles": []
+      }
+    }
+  },
+  "render": {
+    "desktop": {
+      "medianMs": 14.3,
+      "p90Ms": 17,
+      "runs": 20
+    },
+    "phone": {
+      "medianMs": 45.1,
+      "p90Ms": 63,
+      "runs": 20
+    }
+  },
+  "meta": {
+    "chrome": "Chrome/158.0.8127.108",
+    "date": "2026-12-12T15:25:33.408Z",
+    "coldBase": "https://teom99.github.io/dnd-tracker/"
+  }
+}

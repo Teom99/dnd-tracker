@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — moduli caricati al primo uso</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2; margin:0; padding:24px 20px 60px; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; }
+  .ko { color:#e0685c; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#161b19; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>lazy.js — ogni import() si risolve, e nessuno li importa staticamente all'avvio</h1>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+<script type="module">
+import * as L from "../src/utils/lazy.js";
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+function check(label, ok) {
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+}
+const EXPECT = {
+  spellBookUI: ['open', 'close', 'refreshCustom', 'refreshMarks'],
+  bestiaryUI: ['open', 'close'],
+  plotGraphUI: ['open', 'close', 'context'],
+  sheetImportView: ['importIntoCurrentSheet', 'downloadCurrentSheet', 'importNewCharacter'],
+  shipUI: ['renderShipPanel'],
+  iconPicker: ['pickIcon'],
+  levelUpUI: ['LevelUpUI'],
+};
+// Moduli (e le loro dipendenze esclusive) che non devono stare nel grafo statico di avvio
+const LAZY_FILES = ['ui/SpellBookUI.js', 'ui/SpellFormUI.js', 'data/SpellBookStore.js', 'ui/BestiaryUI.js', 'ui/PlotGraphUI.js', 'ui/PlotNodePanel.js',
+  'views/sheetImport.js', 'utils/xlsx.js', 'utils/xlsxWrite.js', 'logic/sheetExport.js', 'ui/ShipUI.js', 'ui/IconPicker.js', 'ui/LevelUpUI.js'];
+// Grafo statico completo da app.js (solo import/export … from: gli import() dinamici non contano)
+async function staticGraph(entry) {
+  const seen = new Set();
+  let wave = [new URL(entry, location.href).href];
+  while (wave.length) {   // a ondate in parallelo: una alla volta non sta nel tempo della pagina di test headless
+    wave.forEach((u) => seen.add(u));
+    const srcs = await Promise.all(wave.map(async (u) => [u, await (await fetch(u)).text()]));
+    const next = new Set();
+    for (const [u, src] of srcs) {
+      for (const [, spec] of src.matchAll(/^\s*(?:import|export)\s[^;]*?from\s+['"]([^'"]+)['"]/gms)) {
+        const h = new URL(spec, u).href;
+        if (!spec.startsWith('http') && !seen.has(h)) next.add(h);
+      }
+    }
+    wave = [...next];
+  }
+  return [...seen];
+}
+try {
+  for (const [name, fns] of Object.entries(EXPECT)) {
+    check(`${name}: prima del caricamento loaded() è null`, L[name].loaded() === null);
+    const m = await L[name]();
+    check(`${name}: esporta ${fns.join(', ')}`, fns.every((f) => typeof m[f] === 'function'));
+    check(`${name}: loaded() e una seconda chiamata danno la stessa istanza`, L[name].loaded() === m && (await L[name]()) === m);
+  }
+  const { LevelUpUI } = L.levelUpUI.loaded();
+  check('levelUpUI: bottoni del modal legati al caricamento (se ci sono)', typeof LevelUpUI.bindConfirm === 'function');
+  const graph = await staticGraph('../app.js');
+  check(`grafo statico di app.js letto (${graph.length} moduli)`, graph.length > 40);
+  const bad = graph.filter((u) => LAZY_FILES.some((l) => u.endsWith('/src/' + l)));
+  check(`nessun modulo al primo uso nel grafo statico${bad.length ? ' (' + bad.map((u) => u.split('/src/')[1]).join(', ') + ')' : ''}`, !bad.length);
+} catch (err) {
+  check('eccezione: ' + err.message, false);
+}
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+</script>
+</body>
+</html>
