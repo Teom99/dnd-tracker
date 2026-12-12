@@ -582,7 +582,7 @@ document.getElementById('btn-creature-browse').addEventListener('click', () => {
 
   searchInput.addEventListener('input', async () => {
     const q = searchInput.value.trim().toLowerCase();
-    suggestionBox.innerHTML = '';
+    suggestionBox.replaceChildren();
     if (!q) keyInput.value = '';   // svuotare la ricerca scollega il mostro
     if (q.length < 2) { suggestionBox.classList.add('hidden'); return; }
 
@@ -638,7 +638,7 @@ document.getElementById('btn-creature-browse').addEventListener('click', () => {
 
   async function _showSpellSuggestions(input, q) {
     _activeSpellInput = input;
-    _spellBox.innerHTML = '';
+    _spellBox.replaceChildren();
     if (q.length < 1) { _hideSpellBox(); return; }
 
     if (!_spellList) _spellList = await getSpellList().catch(() => []);
@@ -1222,7 +1222,7 @@ function _initGridMasterControls(isMaster) {
     if (!el) return;
     el.addEventListener('change', _applyGridDims);
     el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); _applyGridDims(); el.blur(); }
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); _applyGridDims(); el.blur(); }
     });
   });
 

@@ -350,5 +350,5 @@ export function clear(container) {
   hideTip();
   _lastHtml = '';
   _items = new Map();
-  if (container) container.innerHTML = '';
+  if (container) container.replaceChildren();
 }

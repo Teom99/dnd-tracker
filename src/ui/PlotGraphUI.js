@@ -162,7 +162,7 @@ export function close() {
   _opener = null;
   CombatChrome.set({ plotOpen: false });
   delete _root.dataset.pick;
-  _svg.innerHTML = '';
+  _svg.replaceChildren();
   _emitSelect(id, null);
 }
 
@@ -185,7 +185,7 @@ function _build() {
   q('.pg-fit').addEventListener('click', _fit);
   const title = q('.pg-title-input');
   title.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') title.blur();
+    if (e.key === 'Enter' && !e.isComposing) title.blur();
     if (e.key === 'Escape') { e.stopPropagation(); title.value = _graph?.title ?? ''; title.blur(); }
   });
   title.addEventListener('change', () => {
@@ -207,7 +207,7 @@ function _build() {
 
 function _onGraph(graph) {
   if (!_graphId) return;
-  if (!graph) { _graph = null; _p = _drag = _link = _pick = null; _svg.innerHTML = ''; _select(null); _msg('Questa trama non esiste più.', true); _sync(); return; }
+  if (!graph) { _graph = null; _p = _drag = _link = _pick = null; _svg.replaceChildren(); _select(null); _msg('Questa trama non esiste più.', true); _sync(); return; }
   _graph = graph;
   if (_selected && !graph.nodes[_selected]) _select(null);
   if (_drag && !graph.nodes[_drag.id]) { _drag = null; _p = null; }

@@ -150,7 +150,7 @@ function _list(sel, rows, row, empty) {
 function _renderResults() {
   const ul = q('.pn-results');
   const t = q('.pn-cq').value.trim();
-  if (!t) { ul.hidden = true; ul.innerHTML = ''; return; }
+  if (!t) { ul.hidden = true; ul.replaceChildren(); return; }
   const found = filterMonsters(allMonsters(), { q: t }).slice(0, 8);
   ul.innerHTML = found.length
     ? found.map((m) => `<li><button type="button" class="pn-result" data-act="cadd" data-id="${esc(m.key)}">${esc(m.name)}<small>GS ${esc(crLabel(m.cr))}</small></button></li>`).join('')
@@ -321,7 +321,7 @@ function _build() {
     </div>`;
   _el.addEventListener('click', _onClick);
   const title = q('.pn-title');
-  title.addEventListener('keydown', (e) => { if (e.key === 'Enter') title.blur(); });
+  title.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) title.blur(); });
   title.addEventListener('change', () => {
     const t = title.value.trim().slice(0, LIMITS.title);
     if (t !== _node()?.title) _write({ title: t });
@@ -338,8 +338,8 @@ function _build() {
     _renderResults();
     if (!allMonsters().length) loadMonsterData().then(_renderResults).catch(() => { q('.pn-results').innerHTML = '<li class="pn-none">Impossibile caricare il bestiario.</li>'; });
   });
-  cq.addEventListener('keydown', (e) => { if (e.key === 'Enter') q('.pn-results .pn-result')?.click(); });
-  const enter = (inp, act) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') q(`[data-act="${act}"]`).click(); });
+  cq.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) q('.pn-results .pn-result')?.click(); });
+  const enter = (inp, act) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) q(`[data-act="${act}"]`).click(); });
   enter(q('.pn-pname'), 'padd'); enter(q('.pn-iname'), 'iadd'); enter(q('.pn-inote'), 'iadd');
   q('.pn-plib').addEventListener('change', (e) => {
     const charId = e.target.value, name = _lib?.get(charId);

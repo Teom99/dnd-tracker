@@ -320,7 +320,7 @@ function mountAddBox(key) {
   const slot = $('bx-add-slot');
   const m = _all.find((x) => x.key === key);
   if (!slot) return;
-  slot.innerHTML = '';
+  slot.replaceChildren();
   if (!m || !state.session?.isMaster || !(state.session.code && state.snapshot)) return;
   slot.innerHTML = `
     <h3 class="rule-head">${T.addTitle}</h3>
