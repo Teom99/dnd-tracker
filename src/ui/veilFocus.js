@@ -1,0 +1,33 @@
+// Finestre a velo di index.html (condizioni, cronache, level-up, carica scena, XP, compagno, creatura):
+// aprirle e chiuderle significa togliere/mettere `hidden`, da punti sparsi (app.js, core.js, UI.js…).
+// Un solo osservatore sulla classe applica a tutte fuoco, Tab ciclico, Esc e `inert` (holdFocus), qualunque sia chi le apre.
+import { holdFocus } from './dialogs.js';
+
+// id → bottone che le chiude (Esc fa lo stesso clic); null = Esc nasconde il velo
+const VEILS = {
+  'condition-modal': '#btn-close-modal',
+  'notes-archive-modal': '#btn-notes-archive-close',
+  'levelup-modal': '#btn-levelup-cancel',
+  'scene-upload-modal': '#btn-scene-cancel',
+  'xp-award-modal': null,
+  'add-pet-modal': '#btn-add-pet-cancel',
+  'add-creature-modal': '#btn-add-creature-cancel',
+};
+
+export function initVeilFocus() {
+  for (const [id, closeSel] of Object.entries(VEILS)) {
+    const veil = document.getElementById(id);
+    if (!veil) continue;
+    let release = null;
+    const sync = () => {
+      const open = !veil.classList.contains('hidden');
+      if (open && !release) {
+        release = holdFocus(veil.querySelector('.modal-frame') ?? veil, {
+          onEscape: () => (closeSel ? veil.querySelector(closeSel)?.click() : veil.classList.add('hidden')),
+        });
+      } else if (!open && release) { release(); release = null; }
+    };
+    new MutationObserver(sync).observe(veil, { attributes: true, attributeFilter: ['class'] });
+    sync();
+  }
+}

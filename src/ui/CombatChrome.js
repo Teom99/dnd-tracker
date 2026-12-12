@@ -173,11 +173,13 @@ export function init() {
     if (state.ui.spellbookOpen || state.ui.bestiaryOpen || state.ui.plotOpen) return;   // Esc lo gestisce il libro, il bestiario o l'editor delle Trame
     // Esc mentre si scrive (cronaca, campo azione, iniziativa) non deve far sparire il pannello su cui si sta lavorando
     if (e.target?.matches?.('input, textarea, select, [contenteditable]')) return;
-    if (state.ui.menuOpen) set({ menuOpen: false });
-    else if (state.ui.diceOpen) set({ diceOpen: false });
-    else if (state.ui.spellsOpen) set({ spellsOpen: false });
-    else if (state.ui.notesOpen) set({ notesOpen: false });
-    else if (state.ui.moreOpen) set({ moreOpen: false });
+    // Il popover sparisce col suo contenuto: il fuoco torna al bottone che lo apre (primo visibile)
+    const close = (patch, trigger) => { set(patch); [...document.querySelectorAll(trigger)].find(b => b.offsetParent)?.focus(); };
+    if (state.ui.menuOpen) close({ menuOpen: false }, '#btn-menu');
+    else if (state.ui.diceOpen) close({ diceOpen: false }, '#btn-dice, #btn-ab-dice');
+    else if (state.ui.spellsOpen) close({ spellsOpen: false }, '[data-action="dock-spells"]');
+    else if (state.ui.notesOpen) close({ notesOpen: false }, '[data-action="dock-notes"]');
+    else if (state.ui.moreOpen) close({ moreOpen: false }, '[data-action="dock-more"]');
     else if (state.ui.initSheet !== 'closed') set({ initSheet: 'closed' });
     else if (state.ui.drawer) set({ drawer: null, detailId: null });
   });

@@ -32,9 +32,51 @@ function _shield() {
   setTimeout(() => s.remove(), 300);
 }
 
+// ── Aiutante del fuoco (fogli e finestre a velo) ─────────────────────────────
+// holdFocus(frame, {onEscape, initial}) → release(): porta il fuoco nella finestra, lo fa ciclare con Tab
+// (senza i controlli disattivati), chiama onEscape con Esc, rende `inert` tutto il resto della pagina e a
+// release() ripristina: solo gli `inert` messi da qui (quello dell'editor Trame resta), fuoco al precedente se c'è ancora.
+// Con più finestre aperte risponde alla tastiera solo l'ultima.
+const _holds = [];
+const FOCUSABLE = 'input:not(:disabled), button:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+
+export function holdFocus(frame, { onEscape = null, initial = null } = {}) {
+  const previous = document.activeElement;
+  const mine = [];
+  for (let n = frame; n && n !== document.body; n = n.parentElement) {
+    for (const sib of n.parentElement.children) {
+      if (sib !== n && !sib.inert) { sib.inert = true; mine.push(sib); }
+    }
+  }
+  const hold = {};
+  const onKey = (e) => {
+    if (_holds.at(-1) !== hold) return;
+    if (e.key === 'Escape') { if (onEscape) { e.stopPropagation(); onEscape(); } return; }
+    if (e.key !== 'Tab') return;
+    const f = [...frame.querySelectorAll(FOCUSABLE)];
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (!frame.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
+  _holds.push(hold);
+  document.addEventListener('keydown', onKey, true);
+  if (!frame.contains(document.activeElement)) (initial ?? frame.querySelector(FOCUSABLE))?.focus();
+  let released = false;
+  return function release() {
+    if (released) return;
+    released = true;
+    const i = _holds.indexOf(hold);
+    if (i >= 0) _holds.splice(i, 1);
+    document.removeEventListener('keydown', onKey, true);
+    for (const el of mine) el.inert = false;
+    try { if (previous?.isConnected) previous.focus?.(); } catch { /* l'elemento può non esistere più */ }
+  };
+}
+
 function _show({ title, text = '', rows = null, notes = null, field = null, content = null, buttons = [], cancelId = null }) {
   return new Promise((resolve) => {
-    const previous = document.activeElement;
     const uid = 'sd' + Math.random().toString(36).slice(2, 8);
 
     const veil = document.createElement('div');
@@ -44,6 +86,7 @@ function _show({ title, text = '', rows = null, notes = null, field = null, cont
     frame.setAttribute('role', 'dialog');
     frame.setAttribute('aria-modal', 'true');
     frame.setAttribute('aria-labelledby', uid + '-t');
+    if (text) frame.setAttribute('aria-describedby', uid + '-d');
 
     const head = document.createElement('div');
     head.className = 'ds-heading';
@@ -56,6 +99,7 @@ function _show({ title, text = '', rows = null, notes = null, field = null, cont
     if (text) {
       const p = document.createElement('p');
       p.className = 'sheet-dialog-text';
+      p.id = uid + '-d';
       p.textContent = text;
       frame.append(p);
     }
@@ -107,7 +151,7 @@ function _show({ title, text = '', rows = null, notes = null, field = null, cont
     row.className = 'sheet-dialog-actions';
     const all = [...buttons];
     const cancel = all.find(b => b.id === cancelId) ?? all.findLast(b => b.kind === 'plain');
-    let done = false;
+    let done = false, release = () => {};
     const finish = (result) => {
       if (done) return;
       done = true;
@@ -115,7 +159,7 @@ function _show({ title, text = '', rows = null, notes = null, field = null, cont
       document.removeEventListener('keydown', onKey, true);
       veil.remove();
       _shield();
-      try { previous?.focus?.(); } catch { /* l'elemento può non esistere più */ }
+      release();
       resolve(result);
     };
 
@@ -137,21 +181,13 @@ function _show({ title, text = '', rows = null, notes = null, field = null, cont
     frame.append(row);
     veil.append(frame);
 
+    // Esc e Tab (ciclo, fuoco, inert) sono di holdFocus; qui resta solo Invio nel campo
     function onKey(e) {
-      if (e.key === 'Escape') { e.stopPropagation(); finish(null); return; }
       if (e.key === 'Enter' && !e.isComposing && input && e.target === input) {
         e.preventDefault();
         const main = all.find(b => b.kind === 'primary') ?? all.find(b => b !== cancel);
         if (main) finish({ id: main.id, value: input.value });
         return;
-      }
-      if (e.key === 'Tab') {
-        const f = [...frame.querySelectorAll('input, button, select, textarea')];
-        if (!f.length) return;
-        const first = f[0], last = f[f.length - 1];
-        if (!frame.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
-        else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       }
     }
     _current = finish;
@@ -164,7 +200,7 @@ function _show({ title, text = '', rows = null, notes = null, field = null, cont
     // Foco: sul campo; su un'azione distruttiva su Annulla (un Invio distratto non deve cancellare)
     const danger = all.some(b => b.kind === 'danger');
     const main = els[all.findIndex(b => b.kind === 'primary')] ?? els[0];
-    (input ?? (danger ? els[all.indexOf(cancel)] : main) ?? els[0])?.focus();
+    release = holdFocus(frame, { onEscape: () => finish(null), initial: input ?? (danger ? els[all.indexOf(cancel)] : main) ?? els[0] });
   });
 }
 
