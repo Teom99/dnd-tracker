@@ -89,7 +89,7 @@ export function announce(text) {
 const NOTIFICATION_RESUME_MS = 2500;
 
 // action = { label, onClick }: un bottone nella notifica (es. "Annulla"); duration in ms.
-export function showNotification(message, type = 'info', iconName = null, { action = null, duration = 3000 } = {}) {
+export function showNotification(message, type = 'info', iconName = null, { action = null, duration = 3000, resume = NOTIFICATION_RESUME_MS } = {}) {
   const stack = _getNotificationStack();
   const notification = document.createElement('div');
   notification.className = `notification notification-${type}`;
@@ -103,10 +103,12 @@ export function showNotification(message, type = 'info', iconName = null, { acti
   const dismiss = () => {
     if (gone) return;
     gone = true;
+    notification.dataset.closing = '1';
     clearTimeout(timer);
     // Se il fuoco è dentro la notifica, passa alla prossima (o torna a chi lo aveva) invece di cadere sul body.
     if (notification.contains(document.activeElement)) {
-      const next = notification.nextElementSibling?.querySelector('button') || notification.previousElementSibling?.querySelector('button');
+      const live = el => el && !el.dataset.closing ? el.querySelector('button') : null;
+      const next = live(notification.nextElementSibling) || live(notification.previousElementSibling);
       (next || (prevFocus?.isConnected && prevFocus))?.focus?.();
     }
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -114,12 +116,12 @@ export function showNotification(message, type = 'info', iconName = null, { acti
     setTimeout(() => notification.remove(), still ? 0 : 300);
   };
   // Il timer si ferma mentre il puntatore o il fuoco sono sulla notifica e riparte (breve) all'uscita.
-  let timer, prevFocus = null;
+  let timer, prevFocus = null, hover = false;
   const arm = ms => { clearTimeout(timer); timer = setTimeout(dismiss, ms); };
-  notification.addEventListener('pointerenter', () => clearTimeout(timer));
+  notification.addEventListener('pointerenter', () => { hover = true; clearTimeout(timer); });
   notification.addEventListener('focusin', e => { clearTimeout(timer); if (!notification.contains(e.relatedTarget)) prevFocus = e.relatedTarget; });
-  notification.addEventListener('pointerleave', () => { if (!gone && !notification.contains(document.activeElement)) arm(NOTIFICATION_RESUME_MS); });
-  notification.addEventListener('focusout', e => { if (!gone && !notification.contains(e.relatedTarget)) arm(NOTIFICATION_RESUME_MS); });
+  notification.addEventListener('pointerleave', () => { hover = false; if (!gone && !notification.contains(document.activeElement)) arm(resume); });
+  notification.addEventListener('focusout', e => { if (!gone && !hover && !notification.contains(e.relatedTarget)) arm(resume); });
   if (action) {
     const btn = document.createElement('button');
     btn.type = 'button';

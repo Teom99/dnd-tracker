@@ -22,23 +22,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const count = () => document.querySelectorAll('.notification').length;
 
 // senza interazione: si chiude da sola
-showNotification('Uno', 'info', null, { duration: 100 });
+showNotification('Uno', 'info', null, { duration: 100, resume: 400 });
 await sleep(600);
 check('senza interazione la notifica si chiude', count(), 0);
 
 // il puntatore sopra ferma il timer, l'uscita lo riavvia (breve)
-const n = (showNotification('Due', 'info', null, { duration: 100 }), document.querySelector('.notification'));
+const n = (showNotification('Due', 'info', null, { duration: 100, resume: 400 }), document.querySelector('.notification'));
 n.dispatchEvent(new Event('pointerenter'));
 await sleep(600);
 check('col puntatore sopra resta aperta', count(), 1);
 n.dispatchEvent(new Event('pointerleave'));
-await sleep(1000);
+await sleep(150);
 check('dopo l\'uscita non è ancora chiusa (ripresa breve, non immediata)', count(), 1);
-await sleep(2500);
+await sleep(700);
 check('dopo la ripresa si chiude', count(), 0);
 
 // con il fuoco dentro: resta aperta e, chiudendo, il fuoco passa alla notifica vicina
-const a = showNotification('Tre', 'info', null, { duration: 100, action: { label: 'Annulla', onClick() {} } });
+const a = showNotification('Tre', 'info', null, { duration: 100, resume: 400, action: { label: 'Annulla', onClick() {} } });
 const b = showNotification('Quattro', 'info', null, { duration: 60000, action: { label: 'Annulla', onClick() {} } });
 const [na, nb] = document.querySelectorAll('.notification');
 na.querySelector('button').focus();
@@ -47,6 +47,16 @@ check('col fuoco dentro resta aperta', count(), 2);
 a();
 check('chiudendo, il fuoco passa alla notifica vicina', nb.contains(document.activeElement), true);
 b();
+
+// il fuoco che esce mentre il puntatore è ancora sopra non riavvia il timer
+await sleep(400);
+const h = (showNotification('Cinque', 'info', null, { duration: 100, resume: 400, action: { label: 'Annulla', onClick() {} } }), document.querySelector('.notification'));
+h.dispatchEvent(new Event('pointerenter')); h.querySelector('button').focus(); h.querySelector('button').blur();
+await sleep(1000);
+check('focusout con il puntatore ancora sopra non riavvia il timer', count(), 1);
+h.dispatchEvent(new Event('pointerleave'));
+await sleep(900);
+check('all\'uscita del puntatore si chiude', count(), 0);
 
 document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
 document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';

@@ -130,19 +130,6 @@
 .event-log::-webkit-scrollbar-track { background: transparent; }
 .event-log::-webkit-scrollbar-thumb { background: var(--c-rule); border-radius: 2px; }
 
-@media (prefers-reduced-motion: no-preference) {
-@keyframes slideInNew {
-  from {
-    opacity: 0;
-    transform: translateY(-5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-}
-
 /* ─── SVG elementi ─── */
 .sq-svg {
   display: block;
