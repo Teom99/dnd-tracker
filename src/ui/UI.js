@@ -1144,7 +1144,7 @@ export function dockXp(c, progressionData = {}) {
 // Ritratto con l'anello XP (dock e barra azioni)
 export function dockFrame(c, { levelUpReady, xpPct, xpText }) {
   const dockRawThumb = c.avatarThumb;
-  const dockAvatar   = typeof dockRawThumb === 'string' && dockRawThumb.startsWith('data:image/') ? dockRawThumb : null;
+  const dockAvatar   = safeImageUrl(dockRawThumb);
   const dockPortrait = dockAvatar
     ? `<img src="${escapeHtml(dockAvatar)}" class="fc-avatar" alt="">`
     : (c.type === 'pet' ? icon('paw', { size: 20 }) : c.type === 'creature' ? icon('monster', { size: 22 }) : escapeHtml((c.name || '?').trim().charAt(0).toUpperCase()));
@@ -1232,7 +1232,7 @@ export function renderMasterDock(combatant) {
   const kind = c.type === 'creature' ? 'Creatura' : c.type === 'pet' ? 'Famiglio' : 'PG';
   const subtitle = [kind, c.type === 'creature' && c.faction === 'good' ? 'alleato' : (c.type === 'creature' ? 'nemico' : null)].filter(Boolean).join(' · ');
   const masterRawThumb = c.avatarThumb;
-  const masterAvatar   = typeof masterRawThumb === 'string' && masterRawThumb.startsWith('data:image/') ? masterRawThumb : null;
+  const masterAvatar   = safeImageUrl(masterRawThumb);
   const masterPortrait = masterAvatar
     ? `<img src="${escapeHtml(masterAvatar)}" class="fc-avatar" alt="">`
     : portraitFallback;

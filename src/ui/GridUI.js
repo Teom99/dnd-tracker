@@ -587,11 +587,10 @@ function _screenToGrid(clientX, clientY, svg) {
   return { col: (p.x - PAD) / CELL, row: (p.y - PAD) / CELL };
 }
 
-function _gridToScreen(col, row, svg, container) {
-  const ctm = svg.getScreenCTM();
+// ctm e rect si leggono una volta per giro (più cursori = un solo layout, non uno ciascuno)
+function _gridToScreen(col, row, ctm, rect) {
   if (!ctm) return { x: -9999, y: -9999 };
   const p = new DOMPoint(PAD + col * CELL, PAD + row * CELL).matrixTransform(ctm);
-  const rect = container.getBoundingClientRect();
   return { x: p.x - rect.left, y: p.y - rect.top };
 }
 
@@ -733,12 +732,14 @@ function _renderCursorOverlay() {
   layer.style.width  = `${container.offsetWidth}px`;
   layer.style.height = `${container.offsetHeight}px`;
 
+  const ctm = svg.getScreenCTM();
+  const rect = container.getBoundingClientRect();
   const seen = new Set();
   for (const [uid, c] of Object.entries(_cursors)) {
     if (uid === _cursorsMyUid) continue;
     if (c == null || typeof c.col !== 'number' || typeof c.row !== 'number') continue;
     seen.add(uid);
-    const { x, y } = _gridToScreen(c.col, c.row, svg, container);
+    const { x, y } = _gridToScreen(c.col, c.row, ctm, rect);
     let el = [...layer.children].find(n => n.dataset.cursorUid === uid);   // niente selettore con l'uid: viene da Firebase
     if (!el) {
       el = document.createElement('div');
@@ -747,8 +748,7 @@ function _renderCursorOverlay() {
       el.innerHTML = '<span class="dot"></span><span class="label"></span>';
       layer.appendChild(el);
     }
-    el.style.left = `${x}px`;
-    el.style.top  = `${y}px`;
+    el.style.transform = `translate(${x - 2}px, ${y - 2}px)`;
     const sent  = typeof c.color === 'string' && HEX_COLOR_RE.test(c.color) ? c.color : null;
     const color = _cursorColors[uid] || sent;
     el.querySelector('.dot').style.background   = color || 'var(--c-mute)';

@@ -220,8 +220,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  transform: translate(-2px, -2px);
-  transition: left .08s linear, top .08s linear;
+  top: 0; left: 0;
+  transition: transform .08s linear;
 }
 .grid-cursor .dot {
   width: 10px;

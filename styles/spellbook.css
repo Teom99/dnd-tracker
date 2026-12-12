@@ -163,6 +163,8 @@
   font: 700 12px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--c-mute);
 }
 .sb-group { padding: 10px 0 2px; }
+/* Fuori schermo non si disegna; il primo gruppo resta pieno. Il contenuto resta nel DOM (tastiera, scrollIntoView, ricerca per chiave) */
+.sb-group:not(:first-child) { content-visibility: auto; contain-intrinsic-size: auto 400px; }
 .sb-group .rule-head { margin: 0 14px 4px; display: flex; justify-content: space-between; align-items: baseline; }
 .sb-gn { font: 13px var(--f-body); color: var(--c-mute); }
 .sb-row {

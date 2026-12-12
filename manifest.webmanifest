@@ -3,6 +3,7 @@
   "short_name": "Combat Tracker",
   "description": "Tracker di combattimento in tempo reale per D&D 5e, condiviso tra master e giocatori.",
   "lang": "it",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
