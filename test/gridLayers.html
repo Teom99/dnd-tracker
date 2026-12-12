@@ -39,6 +39,7 @@ function check(label, ok) {
   out.append(d);
 }
 
+try {
 const container = document.getElementById('grid-container');
 const calls = [];
 // Tutti i parametri di renderGrid; o = solo quelli che cambiano
@@ -92,6 +93,10 @@ check('clic sul segnalino spostato: callback nuovo, id giusto', calls.length ===
 calls.length = 0;
 click(1, 1);
 check('clic sulla vecchia casella (ora vuota, nessuna selezione): nessuna selezione', !calls.some(c => c.name === 'select' && c.args[0] === 'a'));
+render({ tag: 'v2b', selectedId: 'b', pos: { a: { col: 3, row: 3 }, b: { col: 4, row: 4 } } });
+calls.length = 0;
+click(1, 1);   // un gestore rimasto al disegno vecchio (a in 1,1) selezionerebbe 'a'
+check('vecchia casella con b selezionato: si muove b lì, a non si seleziona', calls[0]?.name === 'move' && calls[0].tag === 'v2b' && calls[0].args.join() === 'b,1,1' && !calls.some(c => c.name === 'select' && c.args[0] === 'a'));
 
 calls.length = 0;
 render({ tag: 'v3', selectedId: 'b', pos: { a: { col: 3, row: 3 }, b: { col: 4, row: 4 } } });
@@ -106,6 +111,7 @@ calls.length = 0;
 click(1, 1);
 check('...e i gestori sul nuovo SVG funzionano', calls.length === 1 && calls[0].name === 'select' && calls[0].args[0] === 'a');
 
+} catch (err) { check('eccezione: ' + (err?.message || err), false); }
 const s = document.getElementById('summary');
 s.textContent = fail ? `✗ ${fail} falliti, ${pass} passati` : `✓ ${pass} test passati`;
 </script>

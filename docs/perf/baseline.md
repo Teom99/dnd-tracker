@@ -69,6 +69,20 @@ Commit 3306338, 2026-12-12, Chrome 158, `node scripts/perf.mjs --cache --out doc
 
 Lettura: ogni scenario costa quanto lo snapshot identico, cioè oggi il ridisegno è sempre completo.
 
+## Dopo la tappa 4
+
+Commit d6995e6 più le rifiniture di questa serie (cancelli del listener, mappa a strati, anteprime sotto il mouse dopo il disegno), 2026-12-12, Chrome 158, `node scripts/perf.mjs --cache --out docs/perf/tappa4-dopo.json`; mediana / p90 in ms, prima = sezione precedente.
+
+| Scenario | Master desktop | Giocatore desktop | Master telefono | Giocatore telefono |
+|---|---|---|---|---|
+| Una vita cambiata | 14,2 -> 5,3 / 6,8 | 14,2 -> 5,0 / 5,7 | 46,9 -> 15,9 / 20,1 | 48,1 -> 13,4 / 16,5 |
+| Un segnalino spostato | 12,8 -> 2,6 / 2,8 | 14,1 -> 3,3 / 3,5 | 43,1 -> 7,9 / 8,2 | 48,6 -> 7,4 / 7,7 |
+| Una voce di diario | 13,1 -> 3,6 / 4,3 | 14,4 -> 2,1 / 3,0 | 43,4 -> 5,8 / 6,4 | 49,2 -> 6,0 / 6,4 |
+| Snapshot identico | 13,6 -> 1,1 / 1,6 | 14,1 -> 1,0 / 1,3 | 42,2 -> 1,1 / 1,7 | 48,8 -> 1,3 / 1,8 |
+| Misto (vita + cella) | 12,8 -> 4,6 / 4,9 | 14,3 -> 5,4 / 5,6 | 42,8 -> 15,8 / 16,5 | 47,0 -> 14,3 / 15,0 |
+
+Soglie: telefono mediana <= 25 ms: rispettata (peggiore 15,9); desktop <= 8 ms: rispettata (peggiore 5,4). Caricamento (stesso computer, stessa sessione di misura): telefono `load` 9 894 ms (9 859-9 881 prima, nel rumore), LCP 2 004 ms, 98 richieste, 529 KB; desktop `load` 152 ms, LCP 92 ms: nessuna regressione. Dati in `docs/perf/tappa4-dopo.json`.
+
 ## Soglie di successo
 
 Decise dal controllore, da confrontare con `node scripts/perf.mjs --cache` (stesso computer, stesse impostazioni):

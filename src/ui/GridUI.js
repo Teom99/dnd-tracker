@@ -48,7 +48,7 @@ function _applyViewBox() {
 }
 
 // ─── Barre di scorrimento (solo con zoom > 1) ────────────────────────────────
-// Come il layer dei cursori sono fratelli di #grid-container (il rebuild dell'SVG non le tocca) e si
+// Come il layer dei cursori sono fratelli di #grid-container (il disegno non le tocca) e si
 // allineano ai suoi bordi a ogni aggiornamento. Leggono e scrivono solo _panX/_panY: nessun altro stato.
 const SCROLL_BAR = 12;   // spessore in px
 let _scrollBars = null;  // { h, v } — ciascuno { track, thumb }
@@ -151,8 +151,9 @@ let _paintValue        = false; // usato da _paintMode === 'wall'
 let _paintColorValue   = null;  // usato da _paintMode === 'color' (hex o null = gomma)
 let _paintedThisStroke = null;
 let _colorStrokeChanges = null; // { [cellKey]: { before, after } } — solo modalità colore, per l'undo/redo
+let _hoverCell = null;   // ultima cella sotto il mouse (null se fuori dalla mappa)
 let _shapeDrag          = null; // { tool, sc, sr, ec, er } — forma (rect/square/circle) in corso di trascinamento
-let _shapeGhost         = null; // <g> SVG dell'anteprima forma, ricreato dopo ogni rebuild dell'SVG
+let _shapeGhost         = null; // <g> SVG dell'anteprima forma, ricreato dopo ogni disegno, che lo toglie
 
 const SHAPE_TOOLS = new Set(['rect', 'square', 'circle']);
 export function isShapeTool(tool) { return SHAPE_TOOLS.has(tool); }
@@ -313,7 +314,7 @@ function _shapeLabel(d) {
 function _removeShapeGhost() { _shapeGhost?.remove(); _shapeGhost = null; }
 
 // Anteprima locale (nessuna scrittura Firebase) della forma in corso. Chiamata
-// a ogni pointermove e dopo ogni renderGrid, perché il rebuild dell'SVG la cancella.
+// a ogni pointermove e dopo ogni renderGrid (che toglie ciò che sta sulla radice dell'SVG).
 function _renderShapeGhost() {
   const svg = _ctx?.container?.querySelector('svg');
   if (!_shapeDrag || !svg) { _removeShapeGhost(); return; }
@@ -702,8 +703,8 @@ export function setReRenderCallback(fn) { _reRenderCallback = fn; }
 
 // ─── Cursori live multiplayer ─────────────────────────────────────────────────
 // Layer HTML separato, sibling di #grid-container (mai toccato dal
-// container.innerHTML di renderGrid, che ricostruisce l'SVG a ogni update
-// Firebase). I dati arrivano da un canale Firebase dedicato (vedi
+// disegno della griglia, che sostituisce solo gli strati cambiati
+// a ogni update Firebase). I dati arrivano da un canale Firebase dedicato (vedi
 // Session.listenCursors), non dal render principale della griglia.
 let _cursors      = {};
 let _cursorsMyUid = null; // il proprio riflesso non viene mai mostrato (si ha già il puntatore reale)
@@ -1179,7 +1180,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   _ctx = { cols, rows, wall, occCell, isMaster, editMode: !!editMode, onSetWall, paint: cellPaint, drawMode: !!drawMode, drawColor: drawColor ?? null, onSetPaint, drawTool: drawTool || 'brush', onPaintCells, drawSize: drawSize || 1, drawShape: drawShape || 'square', onStrokeEnd, drawFill: drawFill || 'outline', container };
   _bindCellPaint(container);
   if (_shapeDrag && !(drawMode && !(editMode && isMaster) && isShapeTool(drawTool))) _shapeDrag = null; // strumento cambiato a metà drag
-  _renderShapeGhost(); // il rebuild dell'SVG ha cancellato l'anteprima della forma in corso
+  _renderShapeGhost(); // ridisegna l'anteprima della forma in corso
 
   // Contesto letto dai gestori dell'SVG (legati una volta sola, quando l'SVG nasce): sempre i dati di questo disegno
   _view = {
@@ -1191,6 +1192,11 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   // Come faceva la ricostruzione: le anteprime sotto il mouse spariscono e le ridisegna il prossimo movimento
   _removeHoverGhosts();
   if (svgIsNew) _bindSvg(_svg, container);
+  // Se il puntatore è ancora su una cella, evidenziazione e anteprima restano coerenti col nuovo disegno
+  if (_hoverCell && _hoverCell.c < cols && _hoverCell.r < rows) {
+    _svg.querySelector(`.sq[data-c="${_hoverCell.c}"][data-r="${_hoverCell.r}"]`)?.classList.add('sq-hover');
+    _applyHover(_hoverCell.c, _hoverCell.r, _svg);
+  }
 }
 
 // ─── SVG a strati ─────────────────────────────────────────────────────────────
@@ -1327,21 +1333,9 @@ function _updateDrawGhost(c, r) {
   _drawGhost.innerHTML = rects;
 }
 
-// Gestori dell'SVG: legati una volta per SVG, leggono _view (l'ultimo disegno) al momento dell'evento
-function _bindSvg(svg, container) {
-  svg.addEventListener('mousemove', (e) => {
-    const v = _view;
-    if (v.onCursorMove) {
-      const now = Date.now();
-      if (now - _lastCursorSend >= CURSOR_THROTTLE_MS) {
-        _lastCursorSend = now;
-        const { col, row } = _screenToGrid(e.clientX, e.clientY, svg, container);
-        v.onCursorMove(Math.max(0, Math.min(v.cols, col)), Math.max(0, Math.min(v.rows, row)));
-      }
-    }
-    const hit = e.target.closest('.sq-hit');
-    if (!hit) { _removeHoverGhosts(); return; }
-    const c = parseInt(hit.dataset.c), r = parseInt(hit.dataset.r);
+// Anteprime sotto il mouse per la cella (c,r): le usa il mousemove e, dopo un disegno, la cella ancora sotto il puntatore
+function _applyHover(c, r, svg) {
+  const v = _view;
     if (v.placingShape) { _removeGhost(); _removeDrawGhost(); _updateTemplateGhost(c, r); }
     else if (v.colorDrawMode) { _removeGhost(); _removeTemplateGhost(); _updateDrawGhost(c, r); }
     else { _removeTemplateGhost(); _removeDrawGhost(); _updateGhost(c, r); }
@@ -1363,15 +1357,35 @@ function _bindSvg(svg, container) {
     } else {
       _removeNameTooltip();
     }
+}
+
+// Gestori dell'SVG: legati una volta per SVG, leggono _view (l'ultimo disegno) al momento dell'evento
+function _bindSvg(svg, container) {
+  svg.addEventListener('mousemove', (e) => {
+    const v = _view;
+    if (v.onCursorMove) {
+      const now = Date.now();
+      if (now - _lastCursorSend >= CURSOR_THROTTLE_MS) {
+        _lastCursorSend = now;
+        const { col, row } = _screenToGrid(e.clientX, e.clientY, svg, container);
+        v.onCursorMove(Math.max(0, Math.min(v.cols, col)), Math.max(0, Math.min(v.rows, row)));
+      }
+    }
+    const hit = e.target.closest('.sq-hit');
+    if (!hit) { _hoverCell = null; _removeHoverGhosts(); return; }
+    _hoverCell = { c: parseInt(hit.dataset.c), r: parseInt(hit.dataset.r) };
+    _applyHover(_hoverCell.c, _hoverCell.r, svg);
   });
 
   svg.addEventListener('mouseover', (e) => {
     const hit = e.target.closest('.sq-hit');
     if (!hit) return;
     svg.querySelectorAll('.sq.sq-hover').forEach(h => h.classList.remove('sq-hover'));
+    _hoverCell = { c: parseInt(hit.dataset.c), r: parseInt(hit.dataset.r) };
     svg.querySelector(`.sq[data-c="${hit.dataset.c}"][data-r="${hit.dataset.r}"]`)?.classList.add('sq-hover');
   });
   svg.addEventListener('mouseleave', () => {
+    _hoverCell = null;
     svg.querySelectorAll('.sq.sq-hover').forEach(h => h.classList.remove('sq-hover'));
     _removeHoverGhosts();
     _view.onCursorMove?.(null, null);
