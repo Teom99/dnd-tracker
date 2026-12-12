@@ -147,18 +147,36 @@ group('Azzeramenti');
   check('renderer fallito: il prossimo snapshot riprova', ran(g, 'logs', snap(), st), true);
 }
 
-group('Copertura: campi letti dai renderer (inventario del design, §1)');
+group('Copertura: cosa leggono i renderer (scritto a mano, indipendente dalle tabelle)');
 {
-  // Se un renderer comincia a leggere un sottoalbero nuovo, va aggiunto qui e in RENDER_DEPS
-  const READS = {
+  // Campi che ciascun renderer legge (anche tramite helper: allSpells → customSpells nelle card e nella barra)
+  // e campi che non legge. Se un renderer comincia a leggere un sottoalbero, il test qui va aggiornato.
+  const MUST = {
     logs:  ['logs'],
-    lists: ['combatants', 'currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'effects', 'masterUid'],
+    lists: ['combatants', 'currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'effects', 'masterUid', 'customSpells'],
     grid:  ['grid', 'combatants', 'currentTurnId', 'gridConfig', 'walls', 'paint', 'templates', 'template', 'trajectories', 'effects', 'masterUid'],
-    dock:  ['currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'customSpells'],   // + combatants[myCombatantId], combatants[selectedDockId]
+    dock:  ['currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'customSpells'],
   };
-  for (const n of Object.keys(READS)) check(`${n}: ogni campo letto è nella tabella`, READS[n].filter(k => !RENDER_DEPS[n].includes(k)), []);
+  const MUST_NOT = {
+    logs:  ['combatants', 'grid', 'paint', 'round'],
+    lists: ['logs', 'grid', 'paint', 'walls', 'round', 'diceColors', 'sessionNotes'],
+    grid:  ['logs', 'round', 'customSpells', 'sessionNotes', 'ship'],
+    dock:  ['logs', 'grid', 'paint', 'round', 'effects'],
+  };
+  const reruns = (n, k) => { const g = makeGate(), st = local(); ran(g, n, snap(), st); const d = snap(); d[k] = { cambiato: k }; return ran(g, n, d, st); };
+  for (const n of NAMES) {
+    for (const k of MUST[n]) check(`${n} legge ${k}: si ridisegna`, reruns(n, k), true);
+    for (const k of MUST_NOT[n]) check(`${n} non legge ${k}: saltato`, reruns(n, k), false);
+  }
   check('dock: combattenti scelti', COMBATANT_PICKS.dock, ['myCombatantId', 'selectedDockId']);
   check('stessi renderer nelle tabelle', [Object.keys(LOCAL_DEPS), Object.keys(REF_DEPS), Object.keys(COMBATANT_PICKS)], [NAMES, NAMES, NAMES]);
+}
+{
+  const g = makeGate(), st = local();
+  ran(g, 'grid', snap(), st);
+  const d = snap(); d.paint = { '1_1': '#00ff00' };
+  try { g.run('grid', gateKey('grid', d, st), () => { throw new Error('x'); }); } catch {}
+  check('renderer fallito su dati nuovi: anche i dati vecchi ridisegnano', ran(g, 'grid', snap(), st), true);
 }
 
 group('JSON per valore');

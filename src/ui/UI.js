@@ -394,6 +394,7 @@ export function renderLogs(logsObj) {
       entry.innerHTML = `<time>${ts}</time><div><span class="log-ico">${icon(kind.icon, { size: 14 })}</span>${escapeHtml(log.message)}</div>`;
     }
     logContainer.appendChild(entry);
+    if (isNew) setTimeout(() => entry.classList.remove('anim-in'), 450);   // come la card: niente replay se il diario era nascosto
   });
 
   lastLogId = currentNewestId;
@@ -680,6 +681,9 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
       (listIsMaster && c.id === selectedDockId) ? 'dock-selected' : '']
       .filter(Boolean).join(' ');
     li.dataset.combatantId = c.id;
+    // A tempo scaduto la classe va tolta: il cancello può saltare i ridisegni e una card nascosta (display:none)
+    // la rianimerebbe quando si apre il dettaglio
+    if (flashClass) setTimeout(() => li.classList.remove(flashClass), flash.until - Date.now());
 
     // ─ XP / level-up (solo player): la barra è la cornice del ritratto (.fc-pframe)
     let xpSectionHtml = '';

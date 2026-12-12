@@ -6,7 +6,8 @@
 // Sottoalberi dello snapshot letti da ciascun renderer (inventario del design della tappa 4, §1)
 export const RENDER_DEPS = {
   logs:  ['logs'],
-  lists: ['combatants', 'currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'effects', 'masterUid'],
+  // customSpells: dettaglio dell'azione dichiarata (updateActionDetail → allSpells)
+  lists: ['combatants', 'currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'effects', 'masterUid', 'customSpells'],
   grid:  ['grid', 'combatants', 'currentTurnId', 'gridConfig', 'walls', 'paint', 'templates', 'template',
           'trajectories', 'effects', 'masterUid'],
   // dock del giocatore / del master e barra azioni (customSpells: incantesimi della barra, via allSpells);
@@ -61,6 +62,7 @@ export function makeGate() {
       const prev = last.get(name);
       if (prev && prev.json === json && prev.refs.length === key.refs.length
           && prev.refs.every((r, i) => r === key.refs[i])) return false;
+      last.delete(name);   // un renderer che lancia non lascia una chiave vecchia
       fn();
       last.set(name, { json, refs: key.refs });
       return true;
