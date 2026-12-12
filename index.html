@@ -601,12 +601,12 @@
               <section class="sheet-sec">
                 <h3 class="rule-head">Caratteristiche</h3>
                                 <div class="ability-grid">
-                                  <div class="ab"><label>For</label><input type="number" data-path="abilities/str" data-number min="1" max="30" placeholder="10" aria-label="Forza"><div class="mod" id="mod-str">+0</div></div>
-                                  <div class="ab"><label>Des</label><input type="number" data-path="abilities/dex" data-number min="1" max="30" placeholder="10" aria-label="Destrezza"><div class="mod" id="mod-dex">+0</div></div>
-                                  <div class="ab"><label>Cos</label><input type="number" data-path="abilities/con" data-number min="1" max="30" placeholder="10" aria-label="Costituzione"><div class="mod" id="mod-con">+0</div></div>
-                                  <div class="ab"><label>Int</label><input type="number" data-path="abilities/int" data-number min="1" max="30" placeholder="10" aria-label="Intelligenza"><div class="mod" id="mod-int">+0</div></div>
-                                  <div class="ab"><label>Sag</label><input type="number" data-path="abilities/wis" data-number min="1" max="30" placeholder="10" aria-label="Saggezza"><div class="mod" id="mod-wis">+0</div></div>
-                                  <div class="ab"><label>Car</label><input type="number" data-path="abilities/cha" data-number min="1" max="30" placeholder="10" aria-label="Carisma"><div class="mod" id="mod-cha">+0</div></div>
+                                  <div class="ab"><label for="f-abilities-str">For</label><input type="number" data-path="abilities/str" data-number min="1" max="30" placeholder="10" aria-label="Forza" id="f-abilities-str"><div class="mod" id="mod-str">+0</div></div>
+                                  <div class="ab"><label for="f-abilities-dex">Des</label><input type="number" data-path="abilities/dex" data-number min="1" max="30" placeholder="10" aria-label="Destrezza" id="f-abilities-dex"><div class="mod" id="mod-dex">+0</div></div>
+                                  <div class="ab"><label for="f-abilities-con">Cos</label><input type="number" data-path="abilities/con" data-number min="1" max="30" placeholder="10" aria-label="Costituzione" id="f-abilities-con"><div class="mod" id="mod-con">+0</div></div>
+                                  <div class="ab"><label for="f-abilities-int">Int</label><input type="number" data-path="abilities/int" data-number min="1" max="30" placeholder="10" aria-label="Intelligenza" id="f-abilities-int"><div class="mod" id="mod-int">+0</div></div>
+                                  <div class="ab"><label for="f-abilities-wis">Sag</label><input type="number" data-path="abilities/wis" data-number min="1" max="30" placeholder="10" aria-label="Saggezza" id="f-abilities-wis"><div class="mod" id="mod-wis">+0</div></div>
+                                  <div class="ab"><label for="f-abilities-cha">Car</label><input type="number" data-path="abilities/cha" data-number min="1" max="30" placeholder="10" aria-label="Carisma" id="f-abilities-cha"><div class="mod" id="mod-cha">+0</div></div>
                                 </div>
               
               </section>
@@ -662,9 +662,9 @@
               <section class="sheet-pane" role="tabpanel" id="pane-combat" data-pane="combat" aria-labelledby="tab-combat">
                 <h3 class="rule-head">Dadi vita e morte</h3>
                                 <div class="combat-stats">
-                                  <div class="cstat"><input type="number" data-path="hitDiceUsed" data-number min="0" placeholder="0" aria-label="Dadi vita usati"><label>Dadi vita usati</label></div>
+                                  <div class="cstat"><input type="number" data-path="hitDiceUsed" data-number min="0" placeholder="0" aria-label="Dadi vita usati" id="f-hitDiceUsed"><label for="f-hitDiceUsed">Dadi vita usati</label></div>
                                 </div>
-                                <div class="prof-row"><span class="t-label">Tipo dado vita</span><select data-path="hitDiceType" class="select" aria-label="Tipo dado vita"><option value="d6">d6</option><option value="d8">d8</option><option value="d10">d10</option><option value="d12">d12</option></select></div>
+                                <div class="prof-row"><label class="t-label" for="f-hitDiceType">Tipo dado vita</label><select data-path="hitDiceType" id="f-hitDiceType" class="select" aria-label="Tipo dado vita"><option value="d6">d6</option><option value="d8">d8</option><option value="d10">d10</option><option value="d12">d12</option></select></div>
                                 <div class="death-saves-row">
                                   <span class="t-label">TS morte</span>
                                   <span class="death-pips">
@@ -699,10 +699,10 @@
                 <h3 class="rule-head">Magia</h3>
                 <button type="button" id="btn-sheet-spellbook" class="btn btn--sm" data-icon="spellbook"><span class="lbl">Libro degli incantesimi</span></button>
                                 <div class="magic-stats">
-                                  <div class="cstat"><select data-path="spellcastingAbility" class="cstat-select" aria-label="Caratteristica da incantatore"><option value="">—</option><option value="int">INT</option><option value="wis">SAG</option><option value="cha">CAR</option></select><label>Caratteristica</label></div>
+                                  <div class="cstat"><select data-path="spellcastingAbility" class="cstat-select" aria-label="Caratteristica da incantatore" id="f-spellcastingAbility"><option value="">—</option><option value="int">INT</option><option value="wis">SAG</option><option value="cha">CAR</option></select><label for="f-spellcastingAbility">Caratteristica</label></div>
                                   <div class="cstat"><b id="spell-save-dc">—</b><label>CD incantesimi</label></div>
                                   <div class="cstat"><b id="spell-attack-bonus">—</b><label>Bonus attacco</label></div>
-                                  <div class="cstat"><input type="number" data-path="spellBonusModifier" data-number min="-20" max="20" placeholder="0" title="Modificatore extra applicato sia alla CD che al bonus attacco degli incantesimi" aria-label="Modificatore extra incantesimi"><label>Mod. extra</label></div>
+                                  <div class="cstat"><input type="number" data-path="spellBonusModifier" data-number min="-20" max="20" placeholder="0" title="Modificatore extra applicato sia alla CD che al bonus attacco degli incantesimi" aria-label="Modificatore extra incantesimi" id="f-spellBonusModifier"><label for="f-spellBonusModifier">Mod. extra</label></div>
                                 </div>
                                 <div>
                                   <span class="t-label">Slot incantesimo</span>
@@ -723,11 +723,11 @@
               <section class="sheet-pane" role="tabpanel" id="pane-bag" data-pane="bag" aria-labelledby="tab-bag">
                 <h3 class="rule-head">Inventario</h3>
                                 <div class="currency-grid">
-                                  <div class="cur"><input type="number" data-path="currency/pp" data-number min="0" placeholder="0" aria-label="MP"><label>MP</label></div>
-                                  <div class="cur gold"><input type="number" data-path="currency/gp" data-number min="0" placeholder="0" aria-label="MO"><label>MO</label></div>
-                                  <div class="cur"><input type="number" data-path="currency/ep" data-number min="0" placeholder="0" aria-label="ME"><label>ME</label></div>
-                                  <div class="cur"><input type="number" data-path="currency/sp" data-number min="0" placeholder="0" aria-label="MA"><label>MA</label></div>
-                                  <div class="cur"><input type="number" data-path="currency/cp" data-number min="0" placeholder="0" aria-label="MR"><label>MR</label></div>
+                                  <div class="cur"><input type="number" data-path="currency/pp" data-number min="0" placeholder="0" aria-label="MP" id="f-currency-pp"><label for="f-currency-pp">MP</label></div>
+                                  <div class="cur gold"><input type="number" data-path="currency/gp" data-number min="0" placeholder="0" aria-label="MO" id="f-currency-gp"><label for="f-currency-gp">MO</label></div>
+                                  <div class="cur"><input type="number" data-path="currency/ep" data-number min="0" placeholder="0" aria-label="ME" id="f-currency-ep"><label for="f-currency-ep">ME</label></div>
+                                  <div class="cur"><input type="number" data-path="currency/sp" data-number min="0" placeholder="0" aria-label="MA" id="f-currency-sp"><label for="f-currency-sp">MA</label></div>
+                                  <div class="cur"><input type="number" data-path="currency/cp" data-number min="0" placeholder="0" aria-label="MR" id="f-currency-cp"><label for="f-currency-cp">MR</label></div>
                                 </div>
                                 <div id="inventory-list" class="inventory-list"></div>
                                 <form id="form-add-item" class="add-form" novalidate>
@@ -760,31 +760,31 @@
                   </form>
                 </div>
                 <h3 class="rule-head">Capacità e note</h3>
-                                <div class="field"><label>Capacità di classe e tratti</label><textarea class="input" data-path="features" rows="4" placeholder="Capacità di classe, tratti razziali, imprese..." aria-label="Capacità di classe e tratti"></textarea></div>
-                                <div class="field"><label>Lingue</label><textarea class="input" data-path="languages" rows="2" placeholder="—" aria-label="Lingue"></textarea></div>
-                                <div class="field"><label>Altre competenze e strumenti</label><textarea class="input" data-path="otherProficiencies" rows="2" placeholder="—" aria-label="Altre competenze e strumenti"></textarea></div>
-                                <div class="field"><label>Note libere</label><textarea class="input" data-path="notes" rows="4" placeholder="Note libere..." aria-label="Note libere"></textarea></div>
+                                <div class="field"><label for="f-features">Capacità di classe e tratti</label><textarea class="input" data-path="features" rows="4" placeholder="Capacità di classe, tratti razziali, imprese..." aria-label="Capacità di classe e tratti" id="f-features"></textarea></div>
+                                <div class="field"><label for="f-languages">Lingue</label><textarea class="input" data-path="languages" rows="2" placeholder="—" aria-label="Lingue" id="f-languages"></textarea></div>
+                                <div class="field"><label for="f-otherProficiencies">Altre competenze e strumenti</label><textarea class="input" data-path="otherProficiencies" rows="2" placeholder="—" aria-label="Altre competenze e strumenti" id="f-otherProficiencies"></textarea></div>
+                                <div class="field"><label for="f-notes">Note libere</label><textarea class="input" data-path="notes" rows="4" placeholder="Note libere..." aria-label="Note libere" id="f-notes"></textarea></div>
               
               </section>
 
               <section class="sheet-pane" role="tabpanel" id="pane-character" data-pane="character" aria-labelledby="tab-character">
                 <h3 class="rule-head">Identità</h3>
                                 <div class="id-grid">
-                                  <div class="field"><label>Razza</label><input class="input" type="text" data-path="race" maxlength="30" placeholder="—" aria-label="Razza"></div>
-                                  <div class="field"><label>Classe</label><select data-path="class" id="class-select" class="select" aria-label="Classe"><option value="">— Scegli —</option></select></div>
-                                  <div class="field"><label>Sottoclasse</label><input class="input" type="text" data-path="subclass" maxlength="30" placeholder="—" aria-label="Sottoclasse"></div>
-                                  <div class="field"><label>Livello</label><input class="input" type="number" data-path="level" data-number min="1" max="20" placeholder="1" aria-label="Livello"></div>
-                                  <div class="field"><label>Background</label><input class="input" type="text" data-path="background" maxlength="30" placeholder="—" aria-label="Background"></div>
-                                  <div class="field"><label>Allineamento</label><input class="input" type="text" data-path="alignment" maxlength="20" placeholder="—" aria-label="Allineamento"></div>
+                                  <div class="field"><label for="f-race">Razza</label><input class="input" type="text" data-path="race" maxlength="30" placeholder="—" aria-label="Razza" id="f-race"></div>
+                                  <div class="field"><label for="class-select">Classe</label><select data-path="class" id="class-select" class="select" aria-label="Classe"><option value="">— Scegli —</option></select></div>
+                                  <div class="field"><label for="f-subclass">Sottoclasse</label><input class="input" type="text" data-path="subclass" maxlength="30" placeholder="—" aria-label="Sottoclasse" id="f-subclass"></div>
+                                  <div class="field"><label for="f-level">Livello</label><input class="input" type="number" data-path="level" data-number min="1" max="20" placeholder="1" aria-label="Livello" id="f-level"></div>
+                                  <div class="field"><label for="f-background">Background</label><input class="input" type="text" data-path="background" maxlength="30" placeholder="—" aria-label="Background" id="f-background"></div>
+                                  <div class="field"><label for="f-alignment">Allineamento</label><input class="input" type="text" data-path="alignment" maxlength="20" placeholder="—" aria-label="Allineamento" id="f-alignment"></div>
                                 </div>
-                                <div class="field"><label>Punti esperienza</label><input class="input" type="number" data-path="xp" data-number min="0" placeholder="0" aria-label="Punti esperienza"></div>
+                                <div class="field"><label for="f-xp">Punti esperienza</label><input class="input" type="number" data-path="xp" data-number min="0" placeholder="0" aria-label="Punti esperienza" id="f-xp"></div>
               
                 <details class="sheet-fold" open>
                   <summary>Personalità e legami</summary>
-                                  <div class="field"><label>Tratti</label><textarea class="input" data-path="personalityTraits" rows="2" placeholder="—" aria-label="Tratti"></textarea></div>
-                                  <div class="field"><label>Ideali</label><textarea class="input" data-path="ideals" rows="2" placeholder="—" aria-label="Ideali"></textarea></div>
-                                  <div class="field"><label>Legami</label><textarea class="input" data-path="bonds" rows="2" placeholder="—" aria-label="Legami"></textarea></div>
-                                  <div class="field"><label>Difetti</label><textarea class="input" data-path="flaws" rows="2" placeholder="—" aria-label="Difetti"></textarea></div>
+                                  <div class="field"><label for="f-personalityTraits">Tratti</label><textarea class="input" data-path="personalityTraits" rows="2" placeholder="—" aria-label="Tratti" id="f-personalityTraits"></textarea></div>
+                                  <div class="field"><label for="f-ideals">Ideali</label><textarea class="input" data-path="ideals" rows="2" placeholder="—" aria-label="Ideali" id="f-ideals"></textarea></div>
+                                  <div class="field"><label for="f-bonds">Legami</label><textarea class="input" data-path="bonds" rows="2" placeholder="—" aria-label="Legami" id="f-bonds"></textarea></div>
+                                  <div class="field"><label for="f-flaws">Difetti</label><textarea class="input" data-path="flaws" rows="2" placeholder="—" aria-label="Difetti" id="f-flaws"></textarea></div>
               
                 </details>
               </section>

@@ -21,6 +21,7 @@ import { icon } from './src/ui/icons.js';
 import { num, attr } from './src/utils/sanitize.js';
 import { askConfirm, askText, askChoice } from './src/ui/dialogs.js';
 import * as CombatChrome from './src/ui/CombatChrome.js';
+import { initKbdModality } from './src/ui/kbdModality.js';
 import { initVeilFocus } from './src/ui/veilFocus.js';
 import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
@@ -358,6 +359,7 @@ document.addEventListener('dnd:join-with-character', async (e) => {
 });
 
 // ─── COMBAT: Aggiungi creatura (solo master) ──────────────────────────────────
+initKbdModality();
 
 initVeilFocus();
 

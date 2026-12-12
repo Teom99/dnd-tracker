@@ -63,18 +63,27 @@ function _getNotificationStack() {
 }
 
 // Annunciatore unico (aria-live polite, fuori vista): notifiche e cambio turno passano da qui.
-let _announcer = null;
+let _announcer = null, _announceTimer = null;
+const _announceQueue = [];
 export function announce(text) {
   if (!text) return;
   if (!_announcer) {
     _announcer = document.createElement('div');
     _announcer.className = 'visually-hidden';
     _announcer.setAttribute('aria-live', 'polite');
-    _announcer.setAttribute('aria-atomic', 'true');
     document.body.appendChild(_announcer);
   }
-  _announcer.textContent = '';
-  setTimeout(() => { _announcer.textContent = text; }, 50);   // svuotare e riscrivere fa rileggere anche un testo uguale
+  // Ogni messaggio è un nodo a sé, aggiunto dopo un attimo: due annunci nello stesso istante si leggono entrambi.
+  _announceQueue.push(text);
+  if (_announceTimer) return;
+  const step = () => {
+    const t = _announceQueue.shift();
+    if (t === undefined) { _announceTimer = null; setTimeout(() => { if (!_announceTimer) _announcer.textContent = ''; }, 5000); return; }
+    const n = document.createElement('div'); n.textContent = t; _announcer.append(n);
+    while (_announcer.children.length > 5) _announcer.firstChild.remove();
+    _announceTimer = setTimeout(step, 400);
+  };
+  _announceTimer = setTimeout(step, 50);
 }
 
 // action = { label, onClick }: un bottone nella notifica (es. "Annulla"); duration in ms.
