@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url';
 import { extname, normalize } from 'node:path';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
-const RUNS = Number(opt('--runs', 5)), OUT = opt('--out', null), RENDERS = 20;
+const RUNS = Number(opt('--runs', 5)), OUT = opt('--out', null), RENDERS = 20, CACHE = args.includes('--cache');   // --cache: cache attiva ma svuotata a ogni caricamento (con la cache disattivata il modulepreload non si abbina e scarica due volte)
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 8765, BASE = `http://localhost:${PORT}/`;
 const PROFILES = {
@@ -32,7 +33,10 @@ function startServer() {
       let p = normalize(decodeURIComponent(new URL(req.url, BASE).pathname));
       if (p.endsWith('/')) p += 'index.html';
       const body = await readFile(join(root, p));
-      res.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'application/octet-stream' }).end(body);
+      const type = TYPES[extname(p)] ?? 'application/octet-stream';
+      // come GitHub Pages: testo compresso con gzip se il browser lo accetta
+      if (/gzip/.test(req.headers['accept-encoding'] ?? '') && /^(text\/|application\/(json|manifest)|image\/svg)/.test(type)) res.writeHead(200, { 'content-type': type, 'content-encoding': 'gzip' }).end(gzipSync(body));
+      else res.writeHead(200, { 'content-type': type }).end(body);
     } catch { res.writeHead(404).end(); }
   });
   return new Promise(r => srv.listen(PORT, () => r(srv)));
@@ -62,7 +66,7 @@ async function launch() {
 async function setup(c, prof) {
   const P = PROFILES[prof];
   await c.send('Page.enable'); await c.send('Network.enable'); await c.send('Runtime.enable');
-  await c.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await c.send('Network.setCacheDisabled', { cacheDisabled: !CACHE });
   await c.send('Network.setBypassServiceWorker', { bypass: true });
   await c.send('Emulation.setDeviceMetricsOverride', { width: P.w, height: P.h, deviceScaleFactor: 1, mobile: prof === 'phone' });
   await c.send('Emulation.setCPUThrottlingRate', { rate: P.cpu });
@@ -85,6 +89,7 @@ async function coldLoad(c, prof) {
   const runs = [];
   for (let i = 0; i < RUNS; i++) {
     requests = 0; bytes = 0;
+    if (CACHE) await c.send('Network.clearBrowserCache');
     await c.send('Page.navigate', { url: 'about:blank' }); await sleep(300);
     await c.send('Page.navigate', { url: BASE + 'index.html' });
     await evalJs(c, `new Promise(r => { const go = () => document.readyState === 'complete' && document.getElementById('view-home') && !document.getElementById('view-home').classList.contains('hidden') ? r() : setTimeout(go, 50); go(); })`).catch(() => {});
