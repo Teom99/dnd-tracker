@@ -32,7 +32,7 @@ import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
 import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet, legacyMonsterKey } from './src/logic/bestiary.js';
 import { startWhispers, refreshWhispers, openWhisperPicker } from './src/views/whispers.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
-import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref } from './src/logic/combatChrome.js';
+import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref, turnAnnouncement } from './src/logic/combatChrome.js';
 import * as ActionBarUI from './src/ui/ActionBarUI.js';
 import { activate as activateBarItem } from './src/views/actionBar.js';
 import { buildBar } from './src/logic/actionBar.js';
@@ -1428,6 +1428,7 @@ function _applyDrawControlsUI() {
 
   document.querySelectorAll('#grid-draw-palette .draw-swatch:not(.draw-eraser)').forEach(sw => {
     sw.classList.toggle('active', state.drawColor === sw.dataset.color);
+    sw.setAttribute('aria-pressed', String(state.drawColor === sw.dataset.color));
   });
   document.getElementById('btn-draw-eraser')?.classList.toggle('active', state.drawColor === null);
 
@@ -1748,6 +1749,10 @@ function _onSessionData(data) {
   // La barra del master segue il turno, anche se a passarlo è un altro client: stato locale, nessuna scrittura
   if (_lastTurnId !== undefined && data.currentTurnId !== _lastTurnId && state.session?.isMaster
       && data.combatants?.[data.currentTurnId]?.type === 'creature') state.selectedDockId = data.currentTurnId;
+  if (_lastTurnId !== undefined && (data.currentTurnId ?? null) !== _lastTurnId && data.currentTurnId) {
+    const cur = data.combatants?.[data.currentTurnId];
+    UI.announce(turnAnnouncement(cur?.name, data.currentTurnId === state.myCombatantId));   // solo voce locale, nessuna scrittura
+  }
   _lastTurnId = data.currentTurnId ?? null;
 
   UI.renderLogs(data.logs || {});

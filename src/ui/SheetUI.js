@@ -1,5 +1,6 @@
 import { findFeature, findItem } from '../logic/actionCatalog.js';
 import { validBar, featureCost } from '../logic/actionBar.js';
+import { skillPipLabel } from '../logic/sheetView.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { num } from '../utils/sanitize.js';
 import { icon } from './icons.js';
@@ -188,6 +189,7 @@ export function renderDeathSaves(deathSaves) {
     const count = type === 'successes' ? successes : failures;
     document.querySelectorAll(`.death-pip[data-type="${type}"]`).forEach((btn, i) => {
       btn.classList.toggle('filled', i < count);
+      btn.setAttribute('aria-pressed', String(i < count));
     });
   });
 }
@@ -200,6 +202,7 @@ export function renderSaveChecks(savingThrows) {
     const active  = !!(savingThrows?.[ab]);
     btn.dataset.level = active ? '1' : '0';
     btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
   });
 }
 
@@ -211,6 +214,9 @@ export function renderSkillProfs(skills) {
     btn.dataset.level = level;
     btn.classList.toggle('active',     level >= 1);
     btn.classList.toggle('expertise',  level === 2);
+    btn.setAttribute('aria-pressed', String(level >= 1));
+    const name = btn.closest('.skill-row')?.querySelector('.sk-name')?.textContent;
+    if (name) btn.setAttribute('aria-label', skillPipLabel(name, level));
   });
 }
 

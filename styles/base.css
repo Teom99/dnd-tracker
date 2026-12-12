@@ -588,3 +588,6 @@ html[data-restoring] .restore-veil {
 .restore-veil-mark { color: var(--c-heading); animation: restore-breathe 1.6s ease-in-out infinite; }
 @keyframes restore-breathe { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .restore-veil-mark { animation: none; } }
+
+/* testo solo per gli screen reader (annunciatore) */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

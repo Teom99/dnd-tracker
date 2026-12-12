@@ -926,3 +926,6 @@ body.sheet-only .sheet-back-btn { display: inline-flex; }
 .bar-opts label { display: inline-flex; align-items: center; gap: 6px; }
 .bar-mark { color: var(--c-gold); display: inline-flex; align-items: center; }
 .btn[aria-pressed="true"].bar-btn { color: var(--c-gold); }
+
+/* contorno da tastiera sul riquadro: il campo interno ha outline: none (K5) */
+#view-character :is(.ab, .cstat, .cur):has(:focus-visible) { outline: 2px solid var(--c-heading); outline-offset: 2px; }

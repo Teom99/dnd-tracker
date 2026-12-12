@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { xpProgress, levelUpReady, sheetSubtitle, effectiveXp, xpSyncAction, sheetMatchesCombatant, tempHpSource, readSheetTab, saveSheetTab, SHEET_TABS, XP_THRESHOLDS } from '../src/logic/sheetView.js';
+import { xpProgress, levelUpReady, sheetSubtitle, effectiveXp, xpSyncAction, sheetMatchesCombatant, tempHpSource, readSheetTab, saveSheetTab, SHEET_TABS, XP_THRESHOLDS, skillPipLabel } from '../src/logic/sheetView.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -123,6 +123,11 @@ try { got = readSheetTab(); saveSheetTab('bag'); } catch { threw = true; }
 check('storage bloccato: non lancia', threw, false);
 check('storage bloccato: legge combattimento', got, 'combat');
 if (real) Object.defineProperty(window, 'localStorage', real); else delete window.localStorage;
+
+group('nome del segnalino abilità');
+check('nessuna', skillPipLabel('Furtività', 0), 'Furtività: nessuna competenza');
+check('competenza', skillPipLabel('Furtività', 1), 'Furtività: competente');
+check('expertise', skillPipLabel('Furtività', 2), 'Furtività: expertise');
 
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;

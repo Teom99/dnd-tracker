@@ -43,10 +43,9 @@ export function showView(viewId) {
 export function showError(message, targetId = 'error-message', ms = 4000) {
   const el = document.getElementById(targetId);
   if (!el) return;
-  el.textContent = message;
-  el.classList.remove('hidden');
+  el.textContent = message;   // role="alert": il testo che compare viene letto; vuoto = nascosto (:empty)
   clearTimeout(el._hideTimer);
-  el._hideTimer = setTimeout(() => el.classList.add('hidden'), ms);
+  el._hideTimer = setTimeout(() => { el.textContent = ''; }, ms);
 }
 
 // Container fisso che impila le notifiche verticalmente (flex): creato una
@@ -56,9 +55,26 @@ function _getNotificationStack() {
   if (!_notificationStack) {
     _notificationStack = document.createElement('div');
     _notificationStack.className = 'notification-stack';
+    _notificationStack.setAttribute('role', 'region');
+    _notificationStack.setAttribute('aria-label', 'Notifiche');
     document.body.appendChild(_notificationStack);
   }
   return _notificationStack;
+}
+
+// Annunciatore unico (aria-live polite, fuori vista): notifiche e cambio turno passano da qui.
+let _announcer = null;
+export function announce(text) {
+  if (!text) return;
+  if (!_announcer) {
+    _announcer = document.createElement('div');
+    _announcer.className = 'visually-hidden';
+    _announcer.setAttribute('aria-live', 'polite');
+    _announcer.setAttribute('aria-atomic', 'true');
+    document.body.appendChild(_announcer);
+  }
+  _announcer.textContent = '';
+  setTimeout(() => { _announcer.textContent = text; }, 50);   // svuotare e riscrivere fa rileggere anche un testo uguale
 }
 
 // action = { label, onClick }: un bottone nella notifica (es. "Annulla"); duration in ms.
@@ -92,6 +108,7 @@ export function showNotification(message, type = 'info', iconName = null, { acti
     notification.append(btn);
   }
   stack.appendChild(notification);
+  announce(action ? `${message}. Azioni disponibili` : message);
   setTimeout(dismiss, duration);
   return dismiss;
 }

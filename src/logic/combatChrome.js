@@ -96,3 +96,9 @@ export function tokenTapMode(target, me, myUid) {
   if (!(target.hpCurrent > 0)) return null;
   return target.faction === 'good' ? 'heal' : 'damage';
 }
+
+// Annuncio vocale del cambio di turno: "È il tuo turno" a chi lo riceve, altrimenti "Tocca a X". Vuoto senza turno.
+export function turnAnnouncement(name, isMine) {
+  if (isMine) return 'È il tuo turno';
+  return name ? `Tocca a ${name}` : '';
+}

@@ -737,6 +737,7 @@ body.is-master .fight-card { cursor: pointer; }
 
 /* Utility */
 .or-divider, .char-picker-label { font-size: 11px; color: var(--c-mute); letter-spacing: .1em; text-transform: uppercase; margin: 4px 0 2px; }
+#error-message:empty, #error-message-combat:empty, #error-message-sheet:empty { display: none; }
 #error-message, #error-message-combat, #error-message-sheet { background: color-mix(in srgb, var(--c-foe) 18%, transparent); border: 1px solid var(--c-foe); border-radius: var(--r); padding: 10px 14px; color: var(--c-foe); font-size: 13px; margin-bottom: 8px; }
 
 /* Condition modal chips */
