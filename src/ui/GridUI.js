@@ -69,7 +69,7 @@ function _ensureScrollbars(container) {
     return { track, thumb };
   };
   _scrollBars = { h: make('h'), v: make('v') };
-  if (typeof ResizeObserver === 'function') new ResizeObserver(() => _updateScrollbars()).observe(container);
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { _updateScrollbars(); _renderCursorOverlay(); }).observe(container);   // l'SVG resta: il ridisegno non riallinea più i cursori
   return _scrollBars;
 }
 
@@ -936,8 +936,9 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   _totalW = PAD * 2 + cols * CELL;
   _totalH = PAD * 2 + rows * CELL;
 
-  let defs  = '<pattern id="tpl-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--c-foe)" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--c-foe)" stroke-opacity=".45" stroke-width="1.5"/></pattern>';
-  let inner = '';
+  // Quattro strati: caselle, colore, segnalini (con aree e traiettorie), celle cliccabili. Il colore copre solo
+  // la propria casella, quindi separarlo dalle caselle non cambia la resa.
+  let board = '', paintHtml = '', tokDefs = '', inner = '', hitHtml = '';
 
   // 1) Celle di sfondo + muri + raggio di movimento
   for (let row = 0; row < rows; row++) {
@@ -950,11 +951,11 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
         cls += ' sq-reach';
       }
       if (templateCells.has(key)) cls += ' sq-template';
-      inner += `<rect class="${cls}" x="${x}" y="${y}" width="${CELL}" height="${CELL}" data-c="${col}" data-r="${row}"/>`;
+      board += `<rect class="${cls}" x="${x}" y="${y}" width="${CELL}" height="${CELL}" data-c="${col}" data-r="${row}"/>`;
 
       const paintColor = cellPaint[key];
       if (paintColor && HEX_COLOR_RE.test(paintColor)) {
-        inner += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="${paintColor}" fill-opacity="${PAINT_ALPHA}" pointer-events="none"/>`;
+        paintHtml += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="${paintColor}" fill-opacity="${PAINT_ALPHA}" pointer-events="none"/>`;
       }
     }
   }
@@ -1039,7 +1040,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     const avatarSrc = safeImageUrl(rawThumb);
     if (avatarSrc && !isDead) {
       const clipId = `tc_${id.replace(/[^a-zA-Z0-9]/g, '_')}`;
-      defs += `<clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${rBody.toFixed(1)}"/></clipPath>`;
+      tokDefs += `<clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${rBody.toFixed(1)}"/></clipPath>`;
       inner += `<image href="${attr(avatarSrc)}" x="${(cx - rBody).toFixed(1)}" y="${(cy - rBody).toFixed(1)}" width="${(rBody * 2).toFixed(1)}" height="${(rBody * 2).toFixed(1)}" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid slice" pointer-events="none"/>`;
     } else {
       inner += `<text x="${cx}" y="${(cy + fsz * 0.36).toFixed(1)}" text-anchor="middle" font-size="${fsz}" class="sq-name" pointer-events="none">${isDead ? '' : letter}</text>`;
@@ -1111,20 +1112,15 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
       const { x, y } = cellXY(col, row);
-      inner += `<rect class="sq-hit" x="${x}" y="${y}" width="${CELL}" height="${CELL}" data-c="${col}" data-r="${row}"/>`;
+      hitHtml += `<rect class="sq-hit" x="${x}" y="${y}" width="${CELL}" height="${CELL}" data-c="${col}" data-r="${row}"/>`;
     }
   }
 
-  container.innerHTML =
-    `<svg class="sq-svg" viewBox="${_viewBoxAttr()}" preserveAspectRatio="xMidYMid meet" width="100%" height="100%">${defs ? `<defs>${defs}</defs>` : ''}${inner}</svg>`;
+  const svgIsNew = _applyLayers(container, cols, rows, {
+    board, paint: paintHtml, tok: (tokDefs ? `<defs>${tokDefs}</defs>` : '') + inner, hit: hitHtml,
+  });
   container.classList.toggle('grid-edit-active', !!editMode);
   container.classList.toggle('grid-draw-active', !!drawMode);
-
-  // Il layer cursori vive fuori dall'SVG (sibling), ma le posizioni a schermo
-  // vanno ricalcolate ad ogni rebuild (nuovo viewBox.baseVal dopo zoom/pan/update).
-  _ensureCursorLayer(container);
-  _renderCursorOverlay();
-  _updateScrollbars();
 
   // Elenco dei combattenti dentro l'area, sotto le opzioni dell'area
   const hitEl = document.getElementById('area-hit');
@@ -1185,135 +1181,187 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   if (_shapeDrag && !(drawMode && !(editMode && isMaster) && isShapeTool(drawTool))) _shapeDrag = null; // strumento cambiato a metà drag
   _renderShapeGhost(); // il rebuild dell'SVG ha cancellato l'anteprima della forma in corso
 
-  const svg = container.querySelector('svg');
+  // Contesto letto dai gestori dell'SVG (legati una volta sola, quando l'SVG nasce): sempre i dati di questo disegno
+  _view = {
+    cols, rows, pos, comb, wall, occCell, isMaster, myCombatantId, myOwnedIds, selectedId, editMode, drawMode,
+    drawTool, drawSize, drawShape, drawColor, placingShape, templateOrigin, presetM, presetCircle, trajTool,
+    selSide, selOff, selRing, colorDrawMode: drawMode && !(editMode && isMaster),
+    onSelect, onMove, onSetTemplateOrigin, onCommitTemplate, onTrajectoryPick, onCursorMove,
+  };
+  // Come faceva la ricostruzione: le anteprime sotto il mouse spariscono e le ridisegna il prossimo movimento
+  _removeHoverGhosts();
+  if (svgIsNew) _bindSvg(_svg, container);
+}
 
-  // Validazione piazzamento: footprint dentro i bordi, niente muri, niente sovrapposizioni
-  function canPlace(anchorCol, anchorRow, side, movingId) {
-    if (anchorCol < 0 || anchorRow < 0 || anchorCol + side > cols || anchorRow + side > rows) return false;
-    for (let dc = 0; dc < side; dc++) {
-      for (let dr = 0; dr < side; dr++) {
-        const key = `${anchorCol + dc}_${anchorRow + dr}`;
-        if (wall[key]) return false;
-        const occId = occCell[key];
-        if (occId && occId !== movingId) return false;
-      }
+// ─── SVG a strati ─────────────────────────────────────────────────────────────
+// L'SVG resta tra un disegno e l'altro: si sostituisce l'innerHTML del solo strato il cui markup è cambiato.
+// Si ricrea intero solo se manca (primo disegno, contenitore svuotato da exitToHome) o se cambiano le dimensioni.
+const LAYERS = ['board', 'paint', 'tok', 'hit'];
+let _svg = null;
+let _svgSize = '';
+let _layerHtml = {};
+let _view = null;
+let _overlayRaf = 0;
+
+function _applyLayers(container, cols, rows, html) {
+  const size = `${cols}x${rows}`;
+  const vb = _viewBoxAttr();
+  const isNew = !(_svg?.isConnected && container.contains(_svg)) || _svgSize !== size;
+  if (isNew) {
+    container.innerHTML =
+      `<svg class="sq-svg" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" width="100%" height="100%"><defs>${HATCH_PATTERN}</defs>`
+      + LAYERS.map(k => `<g data-layer="${k}">${html[k]}</g>`).join('') + '</svg>';
+    _svg = container.querySelector('svg');
+    _svgSize = size;
+    _layerHtml = { ...html };
+    _ghost = _templateGhost = _drawGhost = _nameTooltip = null;   // erano nell'SVG vecchio
+  } else {
+    for (const k of LAYERS) {
+      if (_layerHtml[k] === html[k]) continue;
+      _svg.querySelector(`:scope > g[data-layer="${k}"]`).innerHTML = html[k];
+      _layerHtml[k] = html[k];
     }
-    return true;
   }
-
-  // Preview di spostamento: ghost del footprint sotto il cursore, grigio se la destinazione non è valida
-  let ghost = null;
-  const removeGhost = () => { ghost?.remove(); ghost = null; };
-  function updateGhost(c, r) {
-    const canMoveSel = selectedId && !((editMode && isMaster)) && !drawMode && !trajTool && (isMaster || myOwnedIds.has(selectedId));
-    if (!canMoveSel || occCell[`${c}_${r}`]) { removeGhost(); return; }   // sopra un token il click seleziona, niente preview
-    const ac = c - selOff;
-    const ar = r - selOff;
-    const ok = canPlace(ac, ar, selSide, selectedId);
-    const { x: gx, y: gy } = cellXY(ac, ar);
-    const gw    = selSide * CELL;
-    const color = ok ? selRing : 'var(--c-dead)';
-    if (!ghost) {
-      ghost = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      ghost.setAttribute('pointer-events', 'none');
-      svg.appendChild(ghost);
-    }
-    ghost.innerHTML =
-      `<rect x="${gx + 1.5}" y="${gy + 1.5}" width="${gw - 3}" height="${gw - 3}" fill="${color}" fill-opacity=".1"
-             stroke="${color}" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="5 4"/>` +
-      `<circle cx="${gx + gw / 2}" cy="${gy + gw / 2}" r="${gw / 2 - 4.75}" fill="none"
-               stroke="${color}" stroke-opacity=".55" stroke-width="3.5"/>`;
+  const vbChanged = isNew || _svg.getAttribute('viewBox') !== vb;
+  if (!isNew && vbChanged) _svg.setAttribute('viewBox', vb);
+  // Cursori e barre leggono il layout: con un SVG nuovo o un viewBox cambiato si allineano al fotogramma
+  // successivo, non subito dopo la scrittura (layout forzato dell'SVG appena creato)
+  if (vbChanged && !_overlayRaf) {
+    _overlayRaf = requestAnimationFrame(() => { _overlayRaf = 0; _renderCursorOverlay(); _updateScrollbars(); });
   }
+  return isNew;
+}
 
-  // Anteprima del template in corso di piazzamento: segue il mouse una volta fissata l'origine
-  let templateGhost = null;
-  const removeTemplateGhost = () => { templateGhost?.remove(); templateGhost = null; };
-  function updateTemplateGhost(c, r) {
-    // Cerchio a misura fissa: l'anteprima segue il mouse già prima del clic (il clic lo piazza)
-    const origin = templateOrigin || (presetCircle ? { col: c, row: r } : null);
-    if (!placingShape || !origin) { removeTemplateGhost(); return; }
-    const { distM, angleDeg } = templateGeometryTo(origin.col, origin.row, c, r);
-    const size = presetM ?? (distM < 0.5 ? TEMPLATE_MIN_M[placingShape] : distM);
-    if (!templateGhost) {
-      templateGhost = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      templateGhost.setAttribute('pointer-events', 'none');
-      svg.appendChild(templateGhost);
+const HATCH_PATTERN = '<pattern id="tpl-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--c-foe)" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--c-foe)" stroke-opacity=".45" stroke-width="1.5"/></pattern>';
+
+// Validazione piazzamento: footprint dentro i bordi, niente muri, niente sovrapposizioni
+function _canPlace(anchorCol, anchorRow, side, movingId) {
+  const { cols, rows, wall, occCell } = _view;
+  if (anchorCol < 0 || anchorRow < 0 || anchorCol + side > cols || anchorRow + side > rows) return false;
+  for (let dc = 0; dc < side; dc++) {
+    for (let dr = 0; dr < side; dr++) {
+      const key = `${anchorCol + dc}_${anchorRow + dr}`;
+      if (wall[key]) return false;
+      const occId = occCell[key];
+      if (occId && occId !== movingId) return false;
     }
-    const { x: lx, y: ly } = cellCenterOf(c, r);
-    const label = `<text x="${lx.toFixed(1)}" y="${(ly - 10).toFixed(1)}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${esc(fmtM(size))}</text>`;
-    templateGhost.innerHTML = templateShapeMarkup(placingShape, origin.col, origin.row, size, angleDeg, TEMPLATE_COLOR, 0.18, 0.9, true) + label;
   }
+  return true;
+}
 
-  // Anteprima area pennello/gomma: le celle del blocco N×N (quadrato o maschera
-  // rotonda, stessa logica di _paintAt/_isInRoundMask) che verrebbero toccate
-  // cliccando qui. Non per il secchiello (area dipendente dal flood fill, non
-  // da size/shape).
-  const colorDrawMode = drawMode && !(editMode && isMaster);
-  let drawGhost = null;
-  const removeDrawGhost = () => { drawGhost?.remove(); drawGhost = null; };
-  function updateDrawGhost(c, r) {
-    if (!colorDrawMode || drawTool === 'bucket' || _shapeDrag) { removeDrawGhost(); return; }
-    // Con una forma, prima del drag si evidenzia solo la cella di partenza
-    const shape   = isShapeTool(drawTool);
-    const size    = shape ? 1 : Math.max(1, Math.min(4, drawSize || 1));
-    const offset  = Math.floor((size - 1) / 2);
-    const round   = !shape && drawShape === 'round';
-    const isErase = !drawColor;
-    const col_    = isErase ? 'var(--c-text)' : drawColor;
-    let rects = '';
-    for (let dc = 0; dc < size; dc++) {
-      for (let dr = 0; dr < size; dr++) {
-        if (round && !_isInRoundMask(dc, dr, size)) continue;
-        const cc = c - offset + dc;
-        const rr = r - offset + dr;
-        if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
-        const { x, y } = cellXY(cc, rr);
-        rects += `<rect x="${x + 1}" y="${y + 1}" width="${CELL - 2}" height="${CELL - 2}" rx="3"
-          fill="${isErase ? 'none' : col_}" fill-opacity="${isErase ? 0 : 0.28}"
-          stroke="${col_}" stroke-opacity=".8" stroke-width="1.5" ${isErase ? 'stroke-dasharray="4 3"' : ''}/>`;
-      }
+let _ghost = null, _templateGhost = null, _drawGhost = null, _nameTooltip = null;
+
+function _newGhostGroup() {
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('pointer-events', 'none');
+  _svg.appendChild(g);
+  return g;
+}
+function _removeGhost()         { _ghost?.remove(); _ghost = null; }
+function _removeTemplateGhost() { _templateGhost?.remove(); _templateGhost = null; }
+function _removeDrawGhost()     { _drawGhost?.remove(); _drawGhost = null; }
+function _removeNameTooltip()   { _nameTooltip?.remove(); _nameTooltip = null; }
+function _removeHoverGhosts()   { _removeGhost(); _removeTemplateGhost(); _removeDrawGhost(); _removeNameTooltip(); }
+
+// Preview di spostamento: ghost del footprint sotto il cursore, grigio se la destinazione non è valida
+function _updateGhost(c, r) {
+  const v = _view;
+  const canMoveSel = v.selectedId && !((v.editMode && v.isMaster)) && !v.drawMode && !v.trajTool && (v.isMaster || v.myOwnedIds.has(v.selectedId));
+  if (!canMoveSel || v.occCell[`${c}_${r}`]) { _removeGhost(); return; }   // sopra un token il click seleziona, niente preview
+  const ac = c - v.selOff;
+  const ar = r - v.selOff;
+  const ok = _canPlace(ac, ar, v.selSide, v.selectedId);
+  const { x: gx, y: gy } = cellXY(ac, ar);
+  const gw    = v.selSide * CELL;
+  const color = ok ? v.selRing : 'var(--c-dead)';
+  if (!_ghost) _ghost = _newGhostGroup();
+  _ghost.innerHTML =
+    `<rect x="${gx + 1.5}" y="${gy + 1.5}" width="${gw - 3}" height="${gw - 3}" fill="${color}" fill-opacity=".1"
+           stroke="${color}" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="5 4"/>` +
+    `<circle cx="${gx + gw / 2}" cy="${gy + gw / 2}" r="${gw / 2 - 4.75}" fill="none"
+             stroke="${color}" stroke-opacity=".55" stroke-width="3.5"/>`;
+}
+
+// Anteprima del template in corso di piazzamento: segue il mouse una volta fissata l'origine
+function _updateTemplateGhost(c, r) {
+  const { placingShape, templateOrigin, presetCircle, presetM } = _view;
+  // Cerchio a misura fissa: l'anteprima segue il mouse già prima del clic (il clic lo piazza)
+  const origin = templateOrigin || (presetCircle ? { col: c, row: r } : null);
+  if (!placingShape || !origin) { _removeTemplateGhost(); return; }
+  const { distM, angleDeg } = templateGeometryTo(origin.col, origin.row, c, r);
+  const size = presetM ?? (distM < 0.5 ? TEMPLATE_MIN_M[placingShape] : distM);
+  if (!_templateGhost) _templateGhost = _newGhostGroup();
+  const { x: lx, y: ly } = cellCenterOf(c, r);
+  const label = `<text x="${lx.toFixed(1)}" y="${(ly - 10).toFixed(1)}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${esc(fmtM(size))}</text>`;
+  _templateGhost.innerHTML = templateShapeMarkup(placingShape, origin.col, origin.row, size, angleDeg, TEMPLATE_COLOR, 0.18, 0.9, true) + label;
+}
+
+// Anteprima area pennello/gomma: le celle del blocco N×N (quadrato o maschera
+// rotonda, stessa logica di _paintAt/_isInRoundMask) che verrebbero toccate
+// cliccando qui. Non per il secchiello (area dipendente dal flood fill, non
+// da size/shape).
+function _updateDrawGhost(c, r) {
+  const { colorDrawMode, drawTool, drawSize, drawShape, drawColor, cols, rows } = _view;
+  if (!colorDrawMode || drawTool === 'bucket' || _shapeDrag) { _removeDrawGhost(); return; }
+  // Con una forma, prima del drag si evidenzia solo la cella di partenza
+  const shape   = isShapeTool(drawTool);
+  const size    = shape ? 1 : Math.max(1, Math.min(4, drawSize || 1));
+  const offset  = Math.floor((size - 1) / 2);
+  const round   = !shape && drawShape === 'round';
+  const isErase = !drawColor;
+  const col_    = isErase ? 'var(--c-text)' : drawColor;
+  let rects = '';
+  for (let dc = 0; dc < size; dc++) {
+    for (let dr = 0; dr < size; dr++) {
+      if (round && !_isInRoundMask(dc, dr, size)) continue;
+      const cc = c - offset + dc;
+      const rr = r - offset + dr;
+      if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
+      const { x, y } = cellXY(cc, rr);
+      rects += `<rect x="${x + 1}" y="${y + 1}" width="${CELL - 2}" height="${CELL - 2}" rx="3"
+        fill="${isErase ? 'none' : col_}" fill-opacity="${isErase ? 0 : 0.28}"
+        stroke="${col_}" stroke-opacity=".8" stroke-width="1.5" ${isErase ? 'stroke-dasharray="4 3"' : ''}/>`;
     }
-    if (!drawGhost) {
-      drawGhost = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      drawGhost.setAttribute('pointer-events', 'none');
-      svg.appendChild(drawGhost);
-    }
-    drawGhost.innerHTML = rects;
   }
+  if (!_drawGhost) _drawGhost = _newGhostGroup();
+  _drawGhost.innerHTML = rects;
+}
 
-  // Tooltip nome al passaggio del mouse
-  let nameTooltip = null;
+// Gestori dell'SVG: legati una volta per SVG, leggono _view (l'ultimo disegno) al momento dell'evento
+function _bindSvg(svg, container) {
   svg.addEventListener('mousemove', (e) => {
-    if (onCursorMove) {
+    const v = _view;
+    if (v.onCursorMove) {
       const now = Date.now();
       if (now - _lastCursorSend >= CURSOR_THROTTLE_MS) {
         _lastCursorSend = now;
         const { col, row } = _screenToGrid(e.clientX, e.clientY, svg, container);
-        onCursorMove(Math.max(0, Math.min(cols, col)), Math.max(0, Math.min(rows, row)));
+        v.onCursorMove(Math.max(0, Math.min(v.cols, col)), Math.max(0, Math.min(v.rows, row)));
       }
     }
     const hit = e.target.closest('.sq-hit');
-    if (!hit) { nameTooltip?.remove(); nameTooltip = null; removeGhost(); removeTemplateGhost(); removeDrawGhost(); return; }
+    if (!hit) { _removeHoverGhosts(); return; }
     const c = parseInt(hit.dataset.c), r = parseInt(hit.dataset.r);
-    if (placingShape) { removeGhost(); removeDrawGhost(); updateTemplateGhost(c, r); }
-    else if (colorDrawMode) { removeGhost(); removeTemplateGhost(); updateDrawGhost(c, r); }
-    else { removeTemplateGhost(); removeDrawGhost(); updateGhost(c, r); }
-    const occId = occCell[`${c}_${r}`];
-    const occ   = occId ? comb[occId] : null;
+    if (v.placingShape) { _removeGhost(); _removeDrawGhost(); _updateTemplateGhost(c, r); }
+    else if (v.colorDrawMode) { _removeGhost(); _removeTemplateGhost(); _updateDrawGhost(c, r); }
+    else { _removeTemplateGhost(); _removeDrawGhost(); _updateGhost(c, r); }
+    // Tooltip nome al passaggio del mouse
+    const occId = v.occCell[`${c}_${r}`];
+    const occ   = occId ? v.comb[occId] : null;
     if (occ) {
       const { x, y } = cellXY(c, r);
-      if (!nameTooltip) {
-        nameTooltip = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        nameTooltip.setAttribute('class', 'sq-tooltip-name');
-        nameTooltip.setAttribute('text-anchor', 'middle');
-        nameTooltip.setAttribute('font-size', '13');
-        svg.appendChild(nameTooltip);
+      if (!_nameTooltip) {
+        _nameTooltip = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        _nameTooltip.setAttribute('class', 'sq-tooltip-name');
+        _nameTooltip.setAttribute('text-anchor', 'middle');
+        _nameTooltip.setAttribute('font-size', '13');
+        svg.appendChild(_nameTooltip);
       }
-      nameTooltip.setAttribute('x', x + CELL / 2);
-      nameTooltip.setAttribute('y', y - 6);
-      nameTooltip.textContent = occ.name;
+      _nameTooltip.setAttribute('x', x + CELL / 2);
+      _nameTooltip.setAttribute('y', y - 6);
+      _nameTooltip.textContent = occ.name;
     } else {
-      nameTooltip?.remove(); nameTooltip = null;
+      _removeNameTooltip();
     }
   });
 
@@ -1325,70 +1373,68 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   });
   svg.addEventListener('mouseleave', () => {
     svg.querySelectorAll('.sq.sq-hover').forEach(h => h.classList.remove('sq-hover'));
-    nameTooltip?.remove(); nameTooltip = null;
-    removeGhost();
-    removeTemplateGhost();
-    removeDrawGhost();
-    onCursorMove?.(null, null);
+    _removeHoverGhosts();
+    _view.onCursorMove?.(null, null);
   });
 
   svg.addEventListener('click', (e) => {
     if (_panStart?.moved || _consumeGestureClick()) return;
     const el = e.target.closest('[data-c]');
     if (!el) return;
+    const v = _view;
     const col = parseInt(el.dataset.c);
     const row = parseInt(el.dataset.r);
-    const occupantId = occCell[`${col}_${row}`];
+    const occupantId = v.occCell[`${col}_${row}`];
 
     // Piazzamento template: primo tocco fissa l'origine, il secondo conferma
-    if (placingShape) {
-      if (presetCircle) {
-        onCommitTemplate(placingShape, col, row, presetM, 0);
-      } else if (!templateOrigin) {
-        onSetTemplateOrigin(col, row);
+    if (v.placingShape) {
+      if (v.presetCircle) {
+        v.onCommitTemplate(v.placingShape, col, row, v.presetM, 0);
+      } else if (!v.templateOrigin) {
+        v.onSetTemplateOrigin(col, row);
       } else {
-        const { distM, angleDeg } = templateGeometryTo(templateOrigin.col, templateOrigin.row, col, row);
-        const size = presetM ?? (distM < 0.5 ? TEMPLATE_MIN_M[placingShape] : distM);
-        onCommitTemplate(placingShape, templateOrigin.col, templateOrigin.row, size, angleDeg);
+        const { distM, angleDeg } = templateGeometryTo(v.templateOrigin.col, v.templateOrigin.row, col, row);
+        const size = v.presetM ?? (distM < 0.5 ? TEMPLATE_MIN_M[v.placingShape] : distM);
+        v.onCommitTemplate(v.placingShape, v.templateOrigin.col, v.templateOrigin.row, size, angleDeg);
       }
       return;
     }
 
     // Traiettoria: il primo tocco sceglie chi attacca, il secondo il bersaglio (segnalino o casella)
-    if (trajTool) {
-      onTrajectoryPick?.({ col, row, tokenId: occupantId ?? null });
+    if (v.trajTool) {
+      v.onTrajectoryPick?.({ col, row, tokenId: occupantId ?? null });
       return;
     }
 
     // Modalità modifica (master) o disegno: si dipinge con mousedown/drag (vedi _bindCellPaint)
-    if ((editMode && isMaster) || drawMode) return;
+    if ((v.editMode && v.isMaster) || v.drawMode) return;
 
     if (occupantId) {
       // Click su token → seleziona/deseleziona
-      onSelect(occupantId === selectedId ? null : occupantId, occupantId);
+      v.onSelect(occupantId === v.selectedId ? null : occupantId, occupantId);
       return;
     }
 
-    if (selectedId) {
+    if (v.selectedId) {
       // Sposta il token selezionato (la cella cliccata è circa il centro del footprint, come la preview)
-      if (isMaster || myOwnedIds.has(selectedId)) {
-        const ac = col - selOff;
-        const ar = row - selOff;
-        if (canPlace(ac, ar, selSide, selectedId)) onMove(selectedId, ac, ar);
+      if (v.isMaster || v.myOwnedIds.has(v.selectedId)) {
+        const ac = col - v.selOff;
+        const ar = row - v.selOff;
+        if (_canPlace(ac, ar, v.selSide, v.selectedId)) v.onMove(v.selectedId, ac, ar);
       }
-      onSelect(null);
+      v.onSelect(null);
       return;
     }
 
     // Player senza selezione → piazza il proprio token (se non ancora sulla griglia)
-    if (!isMaster) {
-      const placeId = (myCombatantId && pos[myCombatantId] == null)
-        ? myCombatantId
-        : [...myOwnedIds].find(id => id !== myCombatantId && pos[id] == null);
+    if (!v.isMaster) {
+      const placeId = (v.myCombatantId && v.pos[v.myCombatantId] == null)
+        ? v.myCombatantId
+        : [...v.myOwnedIds].find(id => id !== v.myCombatantId && v.pos[id] == null);
       if (placeId) {
-        const side = footprintOf(comb[placeId]?.size);
+        const side = footprintOf(v.comb[placeId]?.size);
         const off  = Math.floor((side - 1) / 2);
-        if (canPlace(col - off, row - off, side, placeId)) onMove(placeId, col - off, row - off);
+        if (_canPlace(col - off, row - off, side, placeId)) v.onMove(placeId, col - off, row - off);
       }
     }
   });

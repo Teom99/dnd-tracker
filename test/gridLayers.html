@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — mappa a strati</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>GridUI.js — mappa a strati</h1>
+<p class="sub">L'SVG resta tra un disegno e l'altro: si sostituisce solo lo strato cambiato; i gestori leggono i dati dell'ultimo disegno.</p>
+<div id="grid-container" style="width:400px;height:400px;position:relative"></div>
+<div id="out"></div>
+<div id="summary">esecuzione…</div>
+
+<script type="module">
+import * as GridUI from '../src/ui/GridUI.js';
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+function check(label, ok) {
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+}
+
+const container = document.getElementById('grid-container');
+const calls = [];
+// Tutti i parametri di renderGrid; o = solo quelli che cambiano
+function render(o = {}) {
+  const d = {
+    pos: { a: { col: 1, row: 1 }, b: { col: 4, row: 4 } },
+    comb: { a: { name: 'Orco', type: 'creature', hpCurrent: 10, hpMax: 10 }, b: { name: 'Lyra', type: 'player', hpCurrent: 8, hpMax: 8 } },
+    cfg: { cols: 8, rows: 8 }, walls: {}, paint: {}, selectedId: null, tag: 'v1', ...o,
+  };
+  const cb = (name) => (...args) => calls.push({ name, tag: d.tag, args });
+  GridUI.renderGrid(container, d.pos, d.comb, null, new Set(), true, d.selectedId, null, d.cfg, d.walls, false,
+    cb('select'), cb('move'), cb('wall'), [], null, null, cb('origin'), cb('commit'), d.paint, false, null, cb('paint'),
+    null, 'brush', cb('cells'), 1, 'square', cb('stroke'), 'outline', {}, null, false, cb('traj'), null, []);
+}
+const svg = () => container.querySelector('svg');
+const layer = (k) => svg().querySelector(`:scope > g[data-layer="${k}"]`);
+const firsts = () => Object.fromEntries(['board', 'paint', 'tok', 'hit'].map(k => [k, layer(k).firstChild]));
+const click = (c, r) => svg().querySelector(`.sq-hit[data-c="${c}"][data-r="${r}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+render();
+check('quattro strati nell\'ordine', [...svg().children].filter(n => n.tagName === 'g').map(n => n.dataset.layer).join() === 'board,paint,tok,hit');
+const svg0 = svg(), f0 = firsts();
+
+render();
+const f1 = firsts();
+check('stessi dati: stesso SVG e stessi nodi in tutti gli strati', svg() === svg0 && ['board', 'paint', 'tok', 'hit'].every(k => f0[k] === f1[k]));
+
+render({ comb: { a: { name: 'Orco', type: 'creature', hpCurrent: 3, hpMax: 10 }, b: { name: 'Lyra', type: 'player', hpCurrent: 8, hpMax: 8 } } });
+const f2 = firsts();
+check('vita cambiata: lo strato segnalini è rifatto', f2.tok !== f1.tok);
+check('vita cambiata: caselle, colore e celle cliccabili intatti', f2.board === f1.board && f2.paint === f1.paint && f2.hit === f1.hit && svg() === svg0);
+
+render({ paint: { '2_2': '#ff0000' } });
+const f3 = firsts();
+check('colore cambiato: solo lo strato colore è rifatto', f3.paint !== f2.paint && f3.paint?.getAttribute('fill') === '#ff0000' && f3.board === f2.board && f3.hit === f2.hit);
+
+render({ walls: { '6_6': true }, paint: { '2_2': '#ff0000' } });
+check('muro: lo strato caselle è rifatto', firsts().board !== f3.board && !!layer('board').querySelector('.sq-wall'));
+
+render({ cfg: { cols: 9, rows: 8 } });
+check('dimensioni cambiate: SVG ricreato', svg() !== svg0 && layer('hit').children.length === 72);
+
+// Gestori legati una volta: un clic dopo un nuovo disegno usa callback e dati di quel disegno
+render();
+const svg1 = svg();
+calls.length = 0;
+render({ tag: 'v2', pos: { a: { col: 3, row: 3 }, b: { col: 4, row: 4 } } });
+check('nuovo disegno con gli stessi dati di griglia: SVG che resta', svg() === svg1);
+click(3, 3);
+check('clic sul segnalino spostato: callback nuovo, id giusto', calls.length === 1 && calls[0].name === 'select' && calls[0].tag === 'v2' && calls[0].args[0] === 'a');
+calls.length = 0;
+click(1, 1);
+check('clic sulla vecchia casella (ora vuota, nessuna selezione): nessuna selezione', !calls.some(c => c.name === 'select' && c.args[0] === 'a'));
+
+calls.length = 0;
+render({ tag: 'v3', selectedId: 'b', pos: { a: { col: 3, row: 3 }, b: { col: 4, row: 4 } } });
+click(6, 6);
+check('selezionato + clic su casella vuota: move con il callback e la selezione attuali',
+  calls[0]?.name === 'move' && calls[0].tag === 'v3' && calls[0].args.join() === 'b,6,6' && calls[1]?.name === 'select' && calls[1].args[0] === null);
+
+container.replaceChildren();
+render();
+check('contenitore svuotato (uscita dalla sessione): SVG ricreato', !!svg() && svg() !== svg1);
+calls.length = 0;
+click(1, 1);
+check('...e i gestori sul nuovo SVG funzionano', calls.length === 1 && calls[0].name === 'select' && calls[0].args[0] === 'a');
+
+const s = document.getElementById('summary');
+s.textContent = fail ? `✗ ${fail} falliti, ${pass} passati` : `✓ ${pass} test passati`;
+</script>
+</body>
+</html>
