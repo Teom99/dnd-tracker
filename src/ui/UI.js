@@ -1110,12 +1110,6 @@ export function renderConditionModal(combatantId, activeConditions, onToggle) {
   modal.classList.remove('hidden');
 }
 
-function hpBarColor(percent) {
-  if (percent > 50) return 'var(--c-pc)';
-  if (percent > 25) return 'var(--c-gold)';
-  return 'var(--c-foe)';
-}
-
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;')

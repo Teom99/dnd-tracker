@@ -36,13 +36,6 @@ export function restoreFocusState(root, snapshot) {
   if (typeof snapshot.scrollTop === 'number') el.scrollTop = snapshot.scrollTop;
 }
 
-// Scorciatoia per il caso comune "cattura → rebuild → ripristina"
-export function withPreservedFocus(root, rebuildFn) {
-  const snap = captureFocusState(root);
-  rebuildFn();
-  restoreFocusState(root, snap);
-}
-
 function _buildSelector(el) {
   if (!el || el.nodeType !== 1) return null;
   const tag  = el.tagName.toLowerCase();

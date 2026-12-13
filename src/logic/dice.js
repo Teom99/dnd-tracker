@@ -9,8 +9,6 @@ export const ADV_MODES = ['normal', 'adv', 'dis'];
 const isSide = (s) => DIE_SIDES.includes(s);
 const clampMod = (m) => Math.max(-MAX_MOD, Math.min(MAX_MOD, Math.trunc(Number(m) || 0)));
 
-export const emptyPool = () => ({});
-
 export function poolCount(pool) {
   return Object.values(pool || {}).reduce((a, n) => a + n, 0);
 }

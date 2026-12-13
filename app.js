@@ -687,11 +687,6 @@ document.getElementById('btn-creature-browse').addEventListener('click', () => {
     if (e.target !== _activeSpellInput && !_spellBox.contains(e.target))
       _hideSpellBox();
   });
-
-  document.addEventListener('click', (e) => {
-    if (e.target !== _activeSpellInput && !_spellBox.contains(e.target))
-      _hideSpellBox();
-  });
 }
 
 // ─── D&D API: Condition Descriptions (background) ────────────────────────────
@@ -1076,10 +1071,6 @@ document.getElementById('btn-back-to-combat').addEventListener('click', () => {
     UI.showView('view-combat');
   }
 });
-
-// ─── MODAL Level Up ───────────────────────────────────────────────────────────
-
-// bottoni Conferma/Annulla legati al primo caricamento del modulo (src/utils/lazy.js)
 
 // ─── MODAL Condizioni ─────────────────────────────────────────────────────────
 
@@ -1592,7 +1583,7 @@ function _renderActionBar() {
   const data = state.snapshot;
   const id = state.myCombatantId;
   const myRaw = id ? data?.combatants?.[id] : null;
-  const live = !!el && !!myRaw && !state.session?.isMaster && readActionBarPref() === 'on'
+  const live = !!el && !!myRaw && readActionBarPref() === 'on'
     && UI.isLinkedAction(id) && num(myRaw.hpCurrent) > 0;
   if (live !== state.ui.barLive) CombatChrome.set({ barLive: live });
   if (!live) { if (el?.firstChild) ActionBarUI.clear(el); return; }

@@ -2,8 +2,6 @@
 // strumento della mappa è attivo, cosa va annullato cambiandolo, densità
 // dell'iniziativa. Nessun accesso al DOM: si testa in test/combatChrome.html.
 
-export const TOOLS = ['move', 'area', 'traj', 'draw', 'walls'];
-
 // Cosa va azzerato in `state` uscendo da ciascuno strumento
 const RESET_ON_EXIT = {
   move:  [],

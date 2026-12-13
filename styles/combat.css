@@ -480,8 +480,6 @@ body.sheet-only .sheet-back-btn {
 .combat-topbar { gap: 12px; }
 .topbar-brand { color: var(--c-heading); display: inline-flex; flex: none; }
 .menu-anchor { position: relative; flex: none; }
-.master-only { display: none; }
-body.is-master .master-only { display: inline-flex; }
 .player-only { display: inline-flex; }
 body.is-master .player-only { display: none; }
 
@@ -683,7 +681,6 @@ body.is-master .fight-card { cursor: pointer; }
 /* Note entries */
 .note-entry { background: var(--c-paper); border: 1px solid var(--c-rule-soft); border-radius: var(--r); padding: 10px 12px; }
 .note-entry h4 { margin: 0 0 2px; font-family: var(--f-display); font-size: 15px; font-weight: 600; color: var(--c-text); }
-.note-entry .nd { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-mute); }
 .note-entry p { margin: 6px 0 0; font-size: 12.5px; color: var(--c-mute); }
 
 /* Scena in finestra (#scene-modal): immagine a grandezza normale, ridotta solo se non entra */

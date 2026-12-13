@@ -10,7 +10,7 @@ import { askConfirm, openSheet } from '../ui/dialogs.js';
 import { validBar } from '../logic/actionBar.js';
 import { findFeature } from '../logic/actionCatalog.js';
 import { preloadSpellData } from '../utils/spellData.js';
-import { spellBookUI, sheetImportView, levelUpUI, iconPicker, whenStill } from '../utils/lazy.js';
+import { spellBookUI, sheetImportView, levelUpUI, iconPicker } from '../utils/lazy.js';
 import { pickFile } from '../utils/pickFile.js';
 import { ROMAN } from '../logic/actionLink.js';
 import { LevelUp }   from '../logic/LevelUp.js';
