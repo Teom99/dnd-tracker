@@ -11,13 +11,13 @@ import { touchIntent, TOUCH_HOLD_MS } from '../logic/touchGestures.js';
 import * as NodePanel from './PlotNodePanel.js';
 import * as CombatChrome from './CombatChrome.js';
 import { holdInert } from '../utils/inertHold.js';
+import { attr as esc } from '../utils/sanitize.js';
 
 export const NODE_W = 220;
 export const NODE_H = 76;
 // La tela è illimitata: niente clampView (pensata per la mappa a bordi fissi), solo lo zoom ha un limite
 const Z_MIN = 0.3, Z_MAX = 2.5;
 
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const clampZ = (z) => Math.min(Z_MAX, Math.max(Z_MIN, z));
 

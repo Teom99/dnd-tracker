@@ -17,6 +17,8 @@ import { ROMAN }         from '../logic/actionLink.js';
 import { undoTurn, spendTurn, turnChanged } from '../logic/turnUse.js';
 import { attacksPerAction } from '../logic/actionCatalog.js';
 import { sessionGate } from '../logic/renderGate.js';
+import { attr } from '../utils/sanitize.js';
+export { attr as esc };
 
 export function initCombatManagers(code) {
   state.combatantManager = new Combatant(state.db, code);
@@ -103,10 +105,6 @@ export function setJoinBusy(busy) {
   btn.disabled = busy;
   const lbl = btn.querySelector('.lbl');
   if (lbl) lbl.textContent = busy ? 'Caricamento…' : 'Varca la soglia';
-}
-
-export function esc(str) {
-  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 export function openConditionModal(combatantId, conditionsObj) {

@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { toolTransition, toolFromState, detailStillValid, readDensity, saveDensity, nextInTurnOrder, isShipEnabled, sheetAfterPatch, readActionBarPref, saveActionBarPref, tokenTapMode, turnAnnouncement } from '../src/logic/combatChrome.js';
+import { toolTransition, toolFromState, detailStillValid, readDensity, saveDensity, nextInTurnOrder, isShipEnabled, sheetAfterPatch, readActionBarPref, saveActionBarPref, tokenTapMode, turnAnnouncement, progressionOf } from '../src/logic/combatChrome.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -138,6 +138,11 @@ group('annuncio del turno');
 check('turno altrui', turnAnnouncement('Lyra', false), 'Tocca a Lyra');
 check('turno mio', turnAnnouncement('Lyra', true), 'È il tuo turno');
 check('nessun nome', turnAnnouncement('', false), '');
+
+group('progressionOf');
+check('snapshot completo', progressionOf({ progressionMode: 'milestone', xp: { a: 5 }, levelUpGranted: { a: true } }), { mode: 'milestone', xp: { a: 5 }, levelUpGranted: { a: true } });
+check('snapshot vuoto', progressionOf({}), { mode: 'xp', xp: {}, levelUpGranted: {} });
+check('null', progressionOf(null), { mode: 'xp', xp: {}, levelUpGranted: {} });
 
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;

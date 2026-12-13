@@ -4,6 +4,7 @@
 import { state } from '../utils/state.js';
 import { snapSheet, sheetToggle, isSheetDrag } from '../logic/touchGestures.js';
 import { set } from './CombatChrome.js';
+import { holdInert } from '../utils/inertHold.js';
 
 const HANDLE_PX = 59;   // maniglia 56px + filetto superiore 3px
 let _safe = 0;          // area sicura in basso, solo se manca il dock (altrimenti la gestisce il dock)
@@ -77,10 +78,12 @@ function _end(e, cancelled) {
 }
 
 // Foglio chiuso (solo telefono): il contenuto dopo la maniglia non è raggiungibile da tastiera né da screen reader
+let _inertRelease = null;   // rilasci dei figli di #panel-init (tranne la maniglia) resi inert
 function _syncInert() {
   const panel = $('panel-init');
   const off = matchMedia(PHONE).matches && state.ui.initSheet === 'closed';
-  [...panel.children].forEach(el => { if (el.id !== 'turn-pill') el.inert = off; });
+  if (off && !_inertRelease) _inertRelease = [...panel.children].filter(el => el.id !== 'turn-pill').map(holdInert);
+  else if (!off && _inertRelease) { _inertRelease.forEach(r => r()); _inertRelease = null; }
 }
 
 function _scrollToActiveTurn() {

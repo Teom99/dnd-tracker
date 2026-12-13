@@ -9,6 +9,7 @@ import { allSpells } from '../utils/spellData.js';
 import { SpellBookStore } from '../data/SpellBookStore.js';
 import { pickIcon } from './IconPicker.js';
 import { loadActionIcons, actionIconSvg } from '../utils/actionIcons.js';
+import { attr as esc } from '../utils/sanitize.js';
 
 const FT = {
   it: {
@@ -37,7 +38,6 @@ const FT = {
   },
 };
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (id) => document.getElementById(id);
 
 // Gli incantesimi aggiunti vivono nella sessione: senza una sessione attiva non si aggiungono né si modificano.

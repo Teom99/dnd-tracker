@@ -58,13 +58,6 @@
   box-shadow: 0 0 0 2px var(--c-reach), 0 2px 8px var(--c-shadow);
 }
 
-.hint-text {
-  font-size: 0.8rem;
-  color: var(--c-mute);
-  font-style: italic;
-  margin-bottom: 0.25rem;
-}
-
 /* ─── Ability grid ─── */
 .ability-grid {
   display: grid;
@@ -138,8 +131,6 @@
 
 .save-check.active { border-color: var(--c-heading); color: var(--c-heading); background: color-mix(in srgb, var(--c-gold) 15%, transparent); }
 
-.save-name { flex: 1; font-size: 0.95rem; }
-.save-value { font-family: var(--f-display); font-size: 0.9rem; color: var(--c-heading); min-width: 2.5rem; text-align: right; }
 
 /* ─── Skills ─── */
 .skill-list {
@@ -174,9 +165,6 @@
 .skill-prof.active    { border-color: var(--c-heading); color: var(--c-heading); background: color-mix(in srgb, var(--c-heading) 14%, transparent); }
 .skill-prof.expertise { border-color: var(--c-heading); color: var(--c-heading); background: color-mix(in srgb, var(--c-gold) 18%, transparent); }
 
-.skill-name    { flex: 1; font-size: 0.9rem; }
-.skill-ability { font-size: 0.75rem; color: var(--c-mute); font-family: var(--f-display); min-width: 2.2rem; text-align: center; }
-.skill-total   { font-family: var(--f-display); font-size: 0.9rem; color: var(--c-heading); min-width: 2.5rem; text-align: right; }
 
 .death-saves-row {
   display: flex;
@@ -323,16 +311,6 @@
 /* ─── Spells by level ─── */
 .spell-level-block {
   margin-top: 0.5rem;
-}
-
-.spell-level-header {
-  font-family: var(--f-display);
-  font-size: 0.8rem;
-  color: var(--c-mute);
-  letter-spacing: 0.06em;
-  margin-bottom: 0.25rem;
-  padding-bottom: 0.15rem;
-  border-bottom: 1px solid var(--c-rule);
 }
 
 .spell-level-entries { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.3rem; }

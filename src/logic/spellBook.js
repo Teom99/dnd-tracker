@@ -3,6 +3,7 @@
 // I colori delle scuole sono dati (eccezione ai letterali), a tono medio: almeno 3:1 sulla carta chiara e sulla notte (verificato col contrasto WCAG).
 
 import { sheetMatchesCombatant } from './sheetView.js';
+import { attr as escapeHtml } from '../utils/sanitize.js';
 
 export const SCHOOLS = {
   abjuration:    { it: 'Abiurazione',   en: 'Abjuration',    color: '#4f7fb8' },
@@ -205,11 +206,6 @@ export function textFor(spell, lang) {
 }
 
 // ── testo ───────────────────────────────────────────────────────────────
-
-function escapeHtml(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
 
 const inline = (s) => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 const SEP_ROW = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;

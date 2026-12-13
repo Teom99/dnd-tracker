@@ -2,7 +2,10 @@
 // strumento della mappa è attivo, cosa va annullato cambiandolo, densità
 // dell'iniziativa. Nessun accesso al DOM: si testa in test/combatChrome.html.
 
-export const TOOLS = ['move', 'area', 'traj', 'draw', 'walls'];
+// Progressione dallo snapshot di sessione (modalità, XP assegnata, level-up concesso); regge anche null
+export function progressionOf(data) {
+  return { mode: data?.progressionMode ?? 'xp', xp: data?.xp ?? {}, levelUpGranted: data?.levelUpGranted ?? {} };
+}
 
 // Cosa va azzerato in `state` uscendo da ciascuno strumento
 const RESET_ON_EXIT = {

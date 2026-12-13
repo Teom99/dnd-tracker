@@ -2,38 +2,36 @@ import { initializeApp }      from 'https://www.gstatic.com/firebasejs/10.12.0/f
 import { getDatabase, ref, get, remove } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
-import { FIREBASE_CONFIG, DISCORD_WEBHOOK_URL } from './config.js';
+import { FIREBASE_CONFIG } from './config.js';
 import { getSpellList, getConditionDescriptions } from './src/utils/DndApi.js';
 import { Session }           from './src/data/Session.js';
-import { CharacterLibrary }  from './src/data/CharacterLibrary.js';
 import * as UI               from './src/ui/UI.js';
 import * as GridUI           from './src/ui/GridUI.js';
 import { state }             from './src/utils/state.js';
-import { initCombatManagers, exitToHome, esc, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction, advanceTurn, previousTurn, takeMyTurn, refreshMyTurnButton } from './src/views/core.js';
-import { renderGrid, toggleTemplatePlacement, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint } from './src/logic/grid.js';
+import { initCombatManagers, exitToHome, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction, advanceTurn, previousTurn, takeMyTurn, refreshMyTurnButton } from './src/views/core.js';
+import { renderGrid, rerenderGridFromSnapshot, toggleTemplatePlacement, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint } from './src/logic/grid.js';
 import { initSheet, makeCallbacks, refreshSpellLinks } from './src/views/sheet.js';
 import { LevelUp }   from './src/logic/LevelUp.js';
 import { Ship }    from './src/data/Ship.js';
-import { captureFocusState, restoreFocusState } from './src/utils/domPreserve.js';
 import { playerColor } from './src/utils/presence.js';
 import { initTheme, toggleTheme } from './src/utils/theme.js';
 import { icon } from './src/ui/icons.js';
-import { num, attr } from './src/utils/sanitize.js';
-import { askConfirm, askText, askChoice } from './src/ui/dialogs.js';
+import { num } from './src/utils/sanitize.js';
+import { askConfirm, askText } from './src/ui/dialogs.js';
 import * as CombatChrome from './src/ui/CombatChrome.js';
 import { initKbdModality } from './src/ui/kbdModality.js';
 import { initVeilFocus } from './src/ui/veilFocus.js';
 import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
-import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipUI, whenStill } from './src/utils/lazy.js';
+import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipView, joinView, creaturesView, sceneUploadView, xpAwardView, whenStill } from './src/utils/lazy.js';
 import { pickFile } from './src/utils/pickFile.js';
-import { loadMonsterData, preloadMonsterData, allMonsters, monsterByKey, monsterKeys } from './src/utils/monsterData.js';
+import { preloadMonsterData, monsterByKey, monsterKeys } from './src/utils/monsterData.js';
 import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
-import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet, legacyMonsterKey } from './src/logic/bestiary.js';
+import { legacyMonsterKey } from './src/logic/bestiary.js';
 import { startWhispers, refreshWhispers, openWhisperPicker } from './src/views/whispers.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
-import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref, turnAnnouncement, readDensity } from './src/logic/combatChrome.js';
+import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref, turnAnnouncement, readDensity, progressionOf } from './src/logic/combatChrome.js';
 import { sessionGate, gateKey } from './src/logic/renderGate.js';
 import * as ActionBarUI from './src/ui/ActionBarUI.js';
 import { activate as activateBarItem } from './src/views/actionBar.js';
@@ -147,15 +145,14 @@ async function _googleSignIn(run) {
   }
 }
 
-const GOOGLE_BTN_HTML = `<svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg> Accedi con Google`;
-
 document.getElementById('btn-google-signin').addEventListener('click', async () => {
   const btn = document.getElementById('btn-google-signin');
+  const html = btn.innerHTML;   // il logo com'è in index.html
   btn.disabled = true;
   btn.textContent = 'Accesso in corso...';
   await _googleSignIn(() => state.session.signInWithGoogle());
   btn.disabled = false;
-  btn.innerHTML = GOOGLE_BTN_HTML;
+  btn.innerHTML = html;
 });
 
 document.getElementById('btn-anon-signin').addEventListener('click', async () => {
@@ -222,107 +219,6 @@ document.getElementById('btn-create-session').addEventListener('click', async ()
 
 // ─── HOME: Entra nella sessione (giocatore) ───────────────────────────────────
 
-// Logica condivisa di ingresso in sessione: usata sia dal form "Entra nella
-// sessione" (con eventuale personaggio scelto dal picker) sia dal tasto
-// "Entra" diretto sotto ogni personaggio in libreria (dnd:join-with-character).
-//
-// _joinInProgress blocca chiamate concorrenti (es. doppio click su un tasto
-// senza feedback immediato): due chiamate sovrapposte possono entrambe trovare
-// lo stesso combattente esistente, aprire ciascuna il proprio confirm() (che
-// blocca l'intero thread JS, quindi i due dialoghi si accodano invece di
-// escludersi a vicenda), e finire per scrivere risultati incoerenti tra loro
-// sullo stesso record — causa concreta di un personaggio corrotto in sessione.
-let _joinInProgress = false;
-
-async function _joinSessionAsCharacter(code, name, charId, initiative = '0') {
-  if (_joinInProgress) return;
-  _joinInProgress = true;
-  try {
-    await _doJoinSessionAsCharacter(code, name, charId, initiative);
-  } finally {
-    _joinInProgress = false;
-  }
-}
-
-async function _doJoinSessionAsCharacter(code, name, charId, initiative = '0') {
-  // join() sovrascrive il rientro automatico: se l'ingresso viene annullato si rimette com'era
-  const prev = { code: localStorage.getItem('dnd_session_code'), combatant: localStorage.getItem('dnd_combatant_id') };
-  state.myUid = await state.session.join(code);
-  initCombatManagers(code);
-
-  let createdCharId = null;   // scheda nuova creata da questa chiamata: se si annulla l'ingresso, si toglie
-  if (!state.library && auth.currentUser) state.library = new CharacterLibrary(db, auth.currentUser.uid);
-  if (!charId && state.library) {
-    // Nessun personaggio scelto: se in libreria ce n'è uno con lo stesso nome si usa quello (con la sua scheda),
-    // invece di crearne uno vuoto che lascerebbe il giocatore senza incantesimi e senza HP max
-    try {
-      const all = (await state.library.getAll()) || {};
-      const key = String(name).trim().toLowerCase();
-      const match = Object.entries(all).find(([, c]) => c?.type !== 'creature' && String(c?.name ?? '').trim().toLowerCase() === key);
-      if (match) charId = match[0];
-    } catch { /* libreria illeggibile: si crea una scheda nuova */ }
-  }
-  const chosenCharId = charId;   // scelto dall'utente (o trovato per nome): da preferire a quello salvato sul combattente
-  if (!charId && state.library) charId = createdCharId = await state.library.create(name, 'player');
-
-  const existing = await state.combatantManager.findByOwner(state.myUid);
-  let savedCharName = name;
-  if (existing) {
-    const existingName = existing.name || 'il tuo personaggio';
-    const choice = await askChoice({
-      title: 'Sei già in questa sessione',
-      text: `Sei già presente con il personaggio "${existingName}".`,
-      primaryLabel: `Rientra con "${existingName}"`,
-      secondaryLabel: `Sostituisci con "${name}"`,
-    });
-    if (choice === null) {
-      if (createdCharId) { try { await state.library.delete(createdCharId); } catch { /* resta una scheda in più */ } }
-      for (const [key, v] of [['dnd_session_code', prev.code], ['dnd_combatant_id', prev.combatant]]) {
-        if (v == null) localStorage.removeItem(key); else localStorage.setItem(key, v);
-      }
-      state.session.code = null;
-      const cancelled = new Error('Ingresso annullato.');
-      cancelled.cancelled = true;
-      throw cancelled;
-    }
-    if (choice === 'primary') {
-      state.myCombatantId = existing.id;
-      if (createdCharId && existing.charId && existing.charId !== createdCharId) {
-        // la scheda appena creata per questo ingresso resterebbe orfana in libreria
-        try { await state.library.delete(createdCharId); } catch { /* resta una scheda in più */ }
-      }
-      savedCharName = existing.name || name;
-      if (!existing.name) await state.combatantManager.setName(existing.id, name);
-      if (chosenCharId && existing.charId !== chosenCharId) {
-        // Si rientra col personaggio scelto: il combattente (che poteva non avere scheda, o averne una vuota) viene ricollegato
-        await state.combatantManager.setCharId(existing.id, chosenCharId);
-        charId = chosenCharId;
-      } else {
-        charId = existing.charId ?? charId;
-      }
-    } else {
-      await state.combatantManager.remove(existing.id);
-      state.myCombatantId = await state.combatantManager.add(name, initiative, null, 'player', state.myUid, charId);
-    }
-  } else {
-    state.myCombatantId = await state.combatantManager.add(name, initiative, null, 'player', state.myUid, charId);
-  }
-
-  // Avviato solo ora che myCombatantId e charId sono definitivi: la primissima
-  // sincronizzazione HP max/avatar/nome dalla scheda (dentro setupSheetListener,
-  // condizionata su state.myCombatantId) deve trovarlo già valorizzato, altrimenti
-  // viene scartata silenziosamente e il combattente resta bloccato ai placeholder
-  // (hpMax 1, nessun avatar) finché la scheda non cambia di nuovo per altri motivi.
-  initSheet(state.myUid, charId);
-
-  state.selectedJoinCharId = null;
-  localStorage.setItem('dnd_combatant_id', state.myCombatantId);
-  await saveUserSession(state.myUid, code, state.myCombatantId, savedCharName, 'player', charId);
-  state.lastKnownHp = null;
-  state.seenLogIds  = null;
-  _enterCombatView(code, false);
-}
-
 document.getElementById('form-join').addEventListener('submit', async (e) => {
   e.preventDefault();
 
@@ -338,7 +234,7 @@ document.getElementById('form-join').addEventListener('submit', async (e) => {
   setJoinBusy(true);
 
   try {
-    await _joinSessionAsCharacter(code, name, state.selectedJoinCharId ?? null, initiative);
+    await joinView().then((m) => m.joinAsCharacter(code, name, state.selectedJoinCharId ?? null, initiative, { enterCombatView: _enterCombatView }));
   } catch (err) {
     if (!err.cancelled) UI.showError(err.message);
     setJoinBusy(false);
@@ -351,7 +247,7 @@ document.addEventListener('dnd:join-with-character', async (e) => {
   const { code, charId, name } = e.detail;
   if (!code || !charId) return;
   try {
-    await _joinSessionAsCharacter(code, name, charId);
+    await joinView().then((m) => m.joinAsCharacter(code, name, charId, undefined, { enterCombatView: _enterCombatView }));
   } catch (err) {
     if (!err.cancelled) UI.showError(err.message);
     // riattiva campo e tasto della carta SENZA ricaricare la libreria: il codice digitato resta lì
@@ -363,75 +259,11 @@ document.addEventListener('dnd:join-with-character', async (e) => {
 
 // ─── COMBAT: Aggiungi creatura (solo master) ──────────────────────────────────
 
-document.getElementById('btn-open-add-creature').addEventListener('click', () => {
-  document.getElementById('add-creature-modal').classList.remove('hidden');
-  setTimeout(() => document.getElementById('input-monster-search')?.focus(), 50);
-});
-
-function _closeAddCreatureModal() {
-  document.getElementById('add-creature-modal').classList.add('hidden');
-}
-
-document.getElementById('btn-add-creature-cancel').addEventListener('click', _closeAddCreatureModal);
-document.getElementById('add-creature-modal').addEventListener('click', (e) => {
-  if (e.target === document.getElementById('add-creature-modal')) _closeAddCreatureModal();
-});
-
-document.getElementById('form-add-creature').addEventListener('submit', async (e) => {
-  e.preventDefault();
-
-  const name       = document.getElementById('input-creature-name').value.trim();
-  const hp         = document.getElementById('input-creature-hp').value;
-  const initiative = document.getElementById('input-creature-initiative').value || '0';
-  const ac       = document.getElementById('input-creature-ac').value || null;
-  const monsterKey = document.getElementById('input-creature-monster-key').value || null;
-  const size     = document.getElementById('input-creature-size').value || 'medium';
-
-  if (!name || !hp) return;
-
-  const charId = state.selectedCreatureCharId ?? null;
-  // con un mostro scelto, la velocità è la sua più alta (come "Aggiungi allo scontro")
-  let speed = null;
-  if (monsterKey) {
-    const picked = await loadMonsterData().then(() => allMonsters().find((m) => m.key === monsterKey)).catch(() => null);
-    if (picked) speed = feetToMeters(maxSpeedFeet(picked.speed));
-  }
-  const avatar = state.selectedCreatureAvatar ?? null;
-  const newKey = await state.combatantManager.add(name, initiative, hp, 'creature', state.myUid, charId, ac, monsterKey, size, speed);
-  if (avatar && newKey) await state.combatantManager.setAvatarThumb(newKey, avatar);
-  document.getElementById('input-creature-monster-key').value = '';
-  state.selectedCreatureCharId = null;
-  state.selectedCreatureAvatar = null;
-  document.querySelectorAll('#creature-library-list .char-pick-btn').forEach(b => b.classList.remove('selected'));
-  e.target.reset();
-  _closeAddCreatureModal();
-});
+document.getElementById('btn-open-add-creature').addEventListener('click', () => creaturesView().then(whenStill((m) => m.openAddCreature())));
 
 // ─── COMBAT: Aggiungi compagno (player only) ──────────────────────────────────
 
-const _addPetModal = document.getElementById('add-pet-modal');
-function _closeAddPetModal() { _addPetModal.classList.add('hidden'); }
-document.getElementById('btn-open-add-pet').addEventListener('click', () => {
-  _addPetModal.classList.remove('hidden');
-  setTimeout(() => document.getElementById('input-pet-name')?.focus(), 50);
-});
-document.getElementById('btn-add-pet-cancel').addEventListener('click', _closeAddPetModal);
-_addPetModal.addEventListener('click', (e) => { if (e.target === _addPetModal) _closeAddPetModal(); });
-
-document.getElementById('form-add-pet').addEventListener('submit', async (e) => {
-  e.preventDefault();
-
-  const name       = document.getElementById('input-pet-name').value.trim();
-  const hp         = document.getElementById('input-pet-hp').value;
-  const initiative = document.getElementById('input-pet-initiative').value || '0';
-  const ac         = document.getElementById('input-pet-ac').value || null;
-
-  if (!name || !hp) return;
-
-  await state.combatantManager.add(name, initiative, hp, 'pet', state.myUid, null, ac, null);
-  e.target.reset();
-  _closeAddPetModal();
-});
+document.getElementById('btn-open-add-pet').addEventListener('click', () => creaturesView().then(whenStill((m) => m.openAddPet())));
 
 // Dock giocatore — azioni rapide (condizioni, scheda, fine turno, death saves)
 function _onDockClick(e) {
@@ -525,7 +357,7 @@ function _setDockSubject(id) {
   state.selectedDockId = id;
   _renderMyDock();             // dock del master o barra della creatura
   _renderCombatLists();        // aggiorna l'evidenziazione delle carte
-  _rerenderGridFromSnapshot(); // aggiorna l'evidenziazione della tabella iniziativa
+  rerenderGridFromSnapshot(); // aggiorna l'evidenziazione della tabella iniziativa
 }
 
 document.addEventListener('dnd:dock-select', (e) => _setDockSubject(e.detail?.id ?? null));
@@ -534,7 +366,7 @@ document.addEventListener('dnd:dock-select', (e) => _setDockSubject(e.detail?.id
 document.addEventListener('dnd:toggle-inspiration', (e) => {
   makeCallbacks().onToggleInspiration?.(e.detail.id, e.detail.current);
 });
-document.addEventListener('dnd:rerender-grid', () => _rerenderGridFromSnapshot());
+document.addEventListener('dnd:rerender-grid', () => rerenderGridFromSnapshot());
 document.addEventListener('dnd:grid-mode-changed', () => _syncGridModeUI());
 
 // ─── Bestiario: scheda mostro accanto alla mappa (solo master) ────────────────
@@ -560,62 +392,6 @@ document.addEventListener('dnd:monsters-loaded', () => {
   _renderMyDock();
   CombatChrome.apply();
 });
-
-// ─── Aggiungi creatura: ricerca nel bestiario 2024 ────────────────────────────
-
-document.getElementById('btn-creature-browse').addEventListener('click', () => {
-  _closeAddCreatureModal();
-  bestiaryUI().then(whenStill((m) => m.open()));
-});
-
-{
-  const searchInput   = document.getElementById('input-monster-search');
-  const suggestionBox = document.getElementById('monster-suggestions');
-  const keyInput      = document.getElementById('input-creature-monster-key');
-  const SIZE_OPTION   = { tiny: 'small' };   // il modulo non ha "Minuscola"
-
-  searchInput.addEventListener('focus', () => loadMonsterData().catch(() => {}));
-
-  function pick(m) {
-    document.getElementById('input-creature-name').value = m.name;
-    document.getElementById('input-creature-hp').value = m.hp;
-    document.getElementById('input-creature-ac').value = m.ac;
-    document.getElementById('input-creature-initiative').value = rollInitiative(m.initBonus || 0);
-    document.getElementById('input-creature-size').value = SIZE_OPTION[m.size] || m.size;
-    keyInput.value = m.key;
-  }
-
-  searchInput.addEventListener('input', async () => {
-    const q = searchInput.value.trim().toLowerCase();
-    suggestionBox.replaceChildren();
-    if (!q) keyInput.value = '';   // svuotare la ricerca scollega il mostro
-    if (q.length < 2) { suggestionBox.classList.add('hidden'); return; }
-
-    await loadMonsterData().catch(() => {});
-    if (searchInput.value.trim().toLowerCase() !== q) return;   // risposta vecchia
-    const matches = allMonsters().filter(m => m.name.toLowerCase().includes(q))
-      .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 8);
-    if (!matches.length) { suggestionBox.classList.add('hidden'); return; }
-
-    matches.forEach(m => {
-      const li       = document.createElement('li');
-      li.className   = 'api-suggestion-item';
-      li.textContent = `${m.name} · GS ${crLabel(m.cr)} · ${SIZE_LABELS[m.size] || m.size}`;
-      li.addEventListener('mousedown', (ev) => {
-        ev.preventDefault();
-        suggestionBox.classList.add('hidden');
-        searchInput.value = m.name;
-        pick(m);
-      });
-      suggestionBox.appendChild(li);
-    });
-    suggestionBox.classList.remove('hidden');
-  });
-
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#monster-api-search')) suggestionBox.classList.add('hidden');
-  });
-}
 
 // ─── D&D API: Spell Autocomplete (custom floating dropdown) ──────────────────
 
@@ -687,11 +463,6 @@ document.getElementById('btn-creature-browse').addEventListener('click', () => {
     if (e.target !== _activeSpellInput && !_spellBox.contains(e.target))
       _hideSpellBox();
   });
-
-  document.addEventListener('click', (e) => {
-    if (e.target !== _activeSpellInput && !_spellBox.contains(e.target))
-      _hideSpellBox();
-  });
 }
 
 // ─── D&D API: Condition Descriptions (background) ────────────────────────────
@@ -747,19 +518,19 @@ document.getElementById('btn-reset').addEventListener('click', async () => {
 
 document.getElementById('btn-undo-hp').addEventListener('click', () => undoLastHpAction());
 
-document.getElementById('btn-rest-short').addEventListener('click', async () => {
-  if (!await askConfirm({ title: 'Riposo breve', text: 'Tutti i giocatori (e i famigli) recuperano metà della loro vita massima.', confirmLabel: 'Riposo breve' })) return;
-  await state.combatantManager.restParty('short');
-  try { await state.session.restEffects('short'); } catch (err) { console.warn('effetti non aggiornati dal riposo', err); }
-  await state.session.addLogEvent('Riposo breve — il gruppo recupera metà della vita massima', 'heal');
-});
-
-document.getElementById('btn-rest-long').addEventListener('click', async () => {
-  if (!await askConfirm({ title: 'Riposo lungo', text: 'Tutti i giocatori (e i famigli) recuperano tutta la vita e perdono gli HP temporanei.', confirmLabel: 'Riposo lungo' })) return;
-  await state.combatantManager.restParty('long');
-  try { await state.session.restEffects('long'); } catch (err) { console.warn('effetti non aggiornati dal riposo', err); }
-  await state.session.addLogEvent('Riposo lungo — il gruppo recupera tutta la vita', 'heal');
-});
+// Riposo breve/lungo: conferma, cura del gruppo, effetti a scadenza, diario
+async function _rest(kind, { title, text, log }) {
+  if (!await askConfirm({ title, text, confirmLabel: title })) return;
+  await state.combatantManager.restParty(kind);
+  try { await state.session.restEffects(kind); } catch (err) { console.warn('effetti non aggiornati dal riposo', err); }
+  await state.session.addLogEvent(log, 'heal');
+}
+document.getElementById('btn-rest-short').addEventListener('click', () => _rest('short', {
+  title: 'Riposo breve', text: 'Tutti i giocatori (e i famigli) recuperano metà della loro vita massima.',
+  log: 'Riposo breve — il gruppo recupera metà della vita massima' }));
+document.getElementById('btn-rest-long').addEventListener('click', () => _rest('long', {
+  title: 'Riposo lungo', text: 'Tutti i giocatori (e i famigli) recuperano tutta la vita e perdono gli HP temporanei.',
+  log: 'Riposo lungo — il gruppo recupera tutta la vita' }));
 
 document.getElementById('btn-copy-code').addEventListener('click', () => {
   navigator.clipboard.writeText(state.session.code).then(() => {
@@ -787,7 +558,8 @@ function _setShipPanelOpen(open) {
   state.shipPanelOpen = open;
   document.querySelector('.combat-shell').classList.toggle('hidden', open);
   document.getElementById('ship-panel').classList.toggle('hidden', !open);
-  if (open) shipUI().then(whenStill(() => state.shipPanelOpen && _renderShipPanel()));   // il primo disegno aspetta il modulo
+  if (open) { const still = whenStill((m) => state.shipPanelOpen && m.renderShipPanel());
+    shipView().then((m) => { m.bindShipEvents(); still(m); }); }   // gestori sempre (idempotenti): il listener può disegnare il pannello dopo
 }
 
 document.getElementById('btn-toggle-ship').addEventListener('click', () => {
@@ -797,19 +569,6 @@ document.getElementById('btn-toggle-ship').addEventListener('click', () => {
 document.getElementById('toggle-ship-enabled').addEventListener('change', (e) => {
   if (state.session) state.session.setShipEnabled(e.target.checked);
 });
-
-// ─── SCENA: Upload immagine via Discord Webhook ───────────────────────────────
-
-async function _uploadToDiscord(file) {
-  if (!DISCORD_WEBHOOK_URL) throw new Error('DISCORD_WEBHOOK_URL non configurato in config.js');
-  const formData = new FormData();
-  formData.append('file', file, file.name);
-  const res = await fetch(DISCORD_WEBHOOK_URL + '?wait=true', { method: 'POST', body: formData });
-  if (!res.ok) throw new Error(`Discord upload error: ${res.status}`);
-  const data = await res.json();
-  if (!data.attachments?.length) throw new Error('Nessun allegato nella risposta Discord');
-  return data.attachments[0].url;
-}
 
 const _expandedNoteIds    = new Set();
 const _noteDebounceTimers = {};
@@ -825,40 +584,18 @@ function _renderSessionNotes() {
   );
 }
 
+// ─── SCENA: Upload immagine via Discord Webhook ───────────────────────────────
+
+// Finestra di caricamento della scena: al primo uso (src/views/sceneUpload.js). Qui restano i gestori che leggono
+// il file durante l'evento (scelta, trascina, incolla): il browser lo concede solo lì.
 const _inputSceneImage   = document.getElementById('input-scene-image');
-const _btnUploadScene    = document.getElementById('btn-upload-scene');
-const _btnChangeScene    = document.getElementById('btn-change-scene');
 const _sceneUploadModal  = document.getElementById('scene-upload-modal');
 const _sceneDropZone     = document.getElementById('scene-drop-zone');
-const _sceneDropText     = document.getElementById('scene-drop-text');
+const _openSceneUpload = () => sceneUploadView().then(whenStill((m) => m.openSceneUpload()));
+const _handleSceneFile = (file, name) => sceneUploadView().then((m) => m.handleSceneFile(file, name));
 
-function _openSceneModal()  { _sceneUploadModal.classList.remove('hidden'); }
-function _closeSceneModal() { _sceneUploadModal.classList.add('hidden'); }
-
-_btnUploadScene.addEventListener('click', _openSceneModal);
-_btnChangeScene.addEventListener('click', _openSceneModal);
-document.getElementById('btn-scene-cancel').addEventListener('click', _closeSceneModal);
-_sceneUploadModal.addEventListener('click', (e) => { if (e.target === _sceneUploadModal) _closeSceneModal(); });
-
-async function _handleSceneFile(file, name) {
-  if (!state.session) return;
-  _sceneDropZone.classList.add('uploading');
-  _sceneDropText.textContent = 'Caricamento…';
-  try {
-    const url = await _uploadToDiscord(file);
-    await state.session.setSceneImage(url, name ?? file.name);
-    _closeSceneModal();
-  } catch (err) {
-    console.error(err);
-    const banner = document.getElementById('error-message-combat');
-    banner.textContent = `Errore upload: ${err.message}`;
-    banner.classList.remove('hidden');
-    setTimeout(() => banner.classList.add('hidden'), 5000);
-  } finally {
-    _sceneDropZone.classList.remove('uploading');
-    _sceneDropText.textContent = 'Trascina un\'immagine qui';
-  }
-}
+document.getElementById('btn-upload-scene').addEventListener('click', _openSceneUpload);
+document.getElementById('btn-change-scene').addEventListener('click', _openSceneUpload);
 
 // File picker
 document.getElementById('btn-scene-pick-file').addEventListener('click', () => _inputSceneImage.click());
@@ -888,11 +625,7 @@ document.addEventListener('paste', async (e) => {
 });
 
 // Scena in finestra: chiunque può caricarla, cambiarla ed eliminarla; chiudere vale solo per chi chiude.
-document.getElementById('btn-clear-scene').addEventListener('click', async () => {
-  if (!state.session) return;
-  if (!await askConfirm({ title: 'Eliminare la scena?', text: 'La scena sparirà per tutta la compagnia.', confirmLabel: 'Elimina', danger: true })) return;
-  await state.session.clearSceneImage();
-});
+document.getElementById('btn-clear-scene').addEventListener('click', () => sceneUploadView().then(whenStill((m) => m.deleteScene())));
 document.getElementById('btn-close-scene').addEventListener('click', UI.closeSceneLocally);
 // Libro degli incantesimi: si apre dal menu e da qualunque punto con dnd:open-spell
 document.getElementById('btn-open-bestiary')?.addEventListener('click', () => bestiaryUI().then(whenStill((m) => m.open())));
@@ -901,13 +634,13 @@ document.getElementById('btn-open-spellbook').addEventListener('click', () => sp
 document.getElementById('btn-sheet-spellbook')?.addEventListener('click', () => spellBookUI().then(whenStill((m) => m.open({ from: 'sheet' }))));
 document.addEventListener('dnd:open-spell', (e) => { const { key, from } = e.detail || {}; if (key) spellBookUI().then(whenStill((m) => m.open({ spellKey: key, from }))); });
 // Il JSON del libro è arrivato: i nomi di scheda e dock diventano link
-document.addEventListener('dnd:spells-loaded', () => refreshSpellLinks());
+document.addEventListener('dnd:spells-loaded', () => { refreshSpellLinks(); sessionGate.reset(); _renderMyDock(); });
 document.getElementById('btn-view-scene').addEventListener('click', UI.openSceneLocally);
 document.getElementById('scene-modal').addEventListener('click', (e) => { if (e.target.id === 'scene-modal') UI.closeSceneLocally(); });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || state.ui.plotOpen) return;   // sopra c'è l'editor delle Trame: l'Esc è suo
   const upload = document.getElementById('scene-upload-modal');
-  if (!upload.classList.contains('hidden')) { _closeSceneModal(); return; }   // prima il caricamento, poi la scena
+  if (!upload.classList.contains('hidden')) { upload.classList.add('hidden'); return; }   // prima il caricamento, poi la scena
   UI.closeSceneLocally();
 });
 
@@ -1006,59 +739,7 @@ document.getElementById('select-progression-mode-live').addEventListener('change
   if (state.session) state.session.setProgressionMode(e.target.value);
 });
 
-function _renderXpAwardNote() {
-  const amount = parseInt(document.getElementById('input-xp-amount')?.value) || 0;
-  const count  = document.querySelectorAll('#xp-award-targets .xp-target.sel').length;
-  const note   = document.getElementById('xp-award-note');
-  if (!note) return;
-  if (!amount || !count) { note.textContent = ''; return; }
-  note.textContent = `${amount.toLocaleString('it')} xp a ciascuno · ${count} selezionat${count === 1 ? 'o' : 'i'} · modalità: XP`;
-}
-
-function _openXpAwardModal() {
-  const snap = state.snapshot;
-  if (!snap) return;
-  const players = Object.entries(snap.combatants ?? {})
-    .map(([id, c]) => ({ id, ...c }))
-    .filter(c => c.type === 'player');
-  const targetsEl = document.getElementById('xp-award-targets');
-  targetsEl.innerHTML = players.map(c => {
-    const xp  = num(snap.xp?.[c.id]);
-    const lvl = num(c.level, 1);
-    return `<div class="xp-target sel" data-id="${attr(c.id)}">
-      <span class="box"></span>
-      <span class="grow">${esc(c.name)} <span class="t-mono" style="color:var(--c-mute);font-size:11px;">Lv.${lvl}</span></span>
-      <span class="t-mono">${xp.toLocaleString('it')} xp</span>
-    </div>`;
-  }).join('');
-  document.getElementById('input-xp-amount').value = '';
-  _renderXpAwardNote();
-  document.getElementById('xp-award-modal').classList.remove('hidden');
-}
-
-document.getElementById('xp-award-section').addEventListener('click', _openXpAwardModal);
-
-document.getElementById('xp-award-targets').addEventListener('click', (e) => {
-  const row = e.target.closest('.xp-target');
-  if (!row) return;
-  row.classList.toggle('sel');
-  _renderXpAwardNote();
-});
-
-document.getElementById('input-xp-amount').addEventListener('input', _renderXpAwardNote);
-
-document.getElementById('xp-award-modal').addEventListener('click', (e) => {
-  if (e.target === document.getElementById('xp-award-modal'))
-    document.getElementById('xp-award-modal').classList.add('hidden');
-});
-
-document.getElementById('btn-award-xp').addEventListener('click', async () => {
-  const amount = parseInt(document.getElementById('input-xp-amount')?.value) || 0;
-  if (!amount || !state.session) return;
-  const selected = [...document.querySelectorAll('#xp-award-targets .xp-target.sel')];
-  for (const row of selected) await state.session.addXp(row.dataset.id, amount);
-  document.getElementById('xp-award-modal').classList.add('hidden');
-});
+document.getElementById('xp-award-section').addEventListener('click', () => xpAwardView().then(whenStill((m) => m.openXpAward())));
 
 // ─── SCHEDA: Torna indietro ───────────────────────────────────────────────────
 
@@ -1076,10 +757,6 @@ document.getElementById('btn-back-to-combat').addEventListener('click', () => {
     UI.showView('view-combat');
   }
 });
-
-// ─── MODAL Level Up ───────────────────────────────────────────────────────────
-
-// bottoni Conferma/Annulla legati al primo caricamento del modulo (src/utils/lazy.js)
 
 // ─── MODAL Condizioni ─────────────────────────────────────────────────────────
 
@@ -1102,78 +779,6 @@ document.addEventListener('dnd:rejoin', (e) => {
 
 // ─── Core orchestration ───────────────────────────────────────────────────────
 
-function _renderShipPanel() {
-  const el = document.getElementById('ship-panel');
-  const ShipUI = shipUI.loaded();
-  if (!el || !state.shipPanelOpen || !ShipUI) return;   // modulo non ancora arrivato: lo disegna _setShipPanelOpen
-  const combatants = Object.entries(state.snapshot?.combatants ?? {})
-    .map(([id, c]) => ({ id, ...c }));
-  const focusSnap = captureFocusState(el);
-  el.innerHTML = ShipUI.renderShipPanel(
-    state.shipData,
-    combatants,
-    state.myUid,
-    state.session.isMaster,
-    state._selectedShipToken
-  );
-  restoreFocusState(el, focusSnap);
-}
-
-function _bindShipEvents() {
-  const el = document.getElementById('ship-panel');
-  if (!el || el._shipBound) return;
-  el._shipBound = true;
-
-  el.addEventListener('click', async (e) => {
-    const target = e.target.closest('[data-action]');
-    if (!target) return;
-    const action = target.dataset.action;
-
-    if (action === 'ship-hp') {
-      if (!state.session.isMaster) return;
-      await state.ship.updateHp(parseInt(target.dataset.delta) || 0);
-      return;
-    }
-    if (action === 'toggle-crew') {
-      const cId = target.dataset.combatant;
-      const c   = state.snapshot?.combatants?.[cId];
-      if (!c) return;
-      if (!state.session.isMaster && c.ownerUid !== state.myUid) return;
-      await state.ship.toggleCrewMember(target.dataset.weapon, cId);
-      _renderShipPanel();
-      return;
-    }
-    if (action === 'select-token') {
-      const cId = target.closest('[data-combatant]')?.dataset.combatant;
-      if (!cId) return;
-      const c = state.snapshot?.combatants?.[cId];
-      if (!c) return;
-      if (!state.session.isMaster && c.ownerUid !== state.myUid) return;
-      state._selectedShipToken = state._selectedShipToken === cId ? null : cId;
-      _renderShipPanel();
-      return;
-    }
-    if (action === 'place-token') {
-      if (!state._selectedShipToken || !target.dataset.deck) return;
-      await state.ship.setTokenPosition(
-        state._selectedShipToken,
-        target.dataset.deck,
-        parseInt(target.dataset.col),
-        parseInt(target.dataset.row)
-      );
-      state._selectedShipToken = null;
-      _renderShipPanel();
-      return;
-    }
-  });
-
-  el.addEventListener('change', async (e) => {
-    const target = e.target.closest('[data-action]');
-    if (!target || target.dataset.action !== 'weapon-state') return;
-    await state.ship.setWeaponState(target.dataset.weapon, target.value);
-  });
-}
-
 function _enterCombatView(code, isMaster) {
   UI.renderSessionCode(code);
   UI.renderMasterPanel(isMaster);
@@ -1188,11 +793,10 @@ function _enterCombatView(code, isMaster) {
   // Un solo bottone pieno per schermata: per i giocatori lo è "Fine turno" del dock
   document.getElementById('btn-next-turn')?.classList.toggle('btn--primary', isMaster);
   _startListening();
-  _bindShipEvents();
   GridUI.initGridControls(async () => {
     if (await askConfirm({ title: 'Svuotare la mappa?', text: 'Segnalini, muri e traiettorie vengono tolti per tutti. Il disegno resta.', confirmLabel: 'Svuota', danger: true })) state.session.resetGrid();
   });
-  GridUI.setReRenderCallback(() => _rerenderGridFromSnapshot());
+  GridUI.setReRenderCallback(() => rerenderGridFromSnapshot());
   const _btnGridReset = document.getElementById('btn-grid-reset');
   if (_btnGridReset) _btnGridReset.style.display = isMaster ? '' : 'none';
   _initGridMasterControls(isMaster);
@@ -1216,7 +820,7 @@ function _initGridMasterControls(isMaster) {
     if (turningOff) _applyGridDims();   // commit eventuali dimensioni in sospeso
     else { state.templatePlacingShape = null; state.templateOrigin = null; state.drawMode = false; } // mutuamente esclusivo col piazzamento template e col disegno
     _syncGridModeUI();
-    _rerenderGridFromSnapshot();
+    rerenderGridFromSnapshot();
   });
 
   // Le dimensioni si applicano al blur / Enter (change), senza tasto dedicato
@@ -1256,13 +860,6 @@ function _applyGridEditUI() {
   // Il testo di #grid-hint è gestito da GridUI.renderGrid (contestuale a modifica/selezione)
 }
 
-function _rerenderGridFromSnapshot() {
-  if (!state.snapshot) return;
-  const data   = state.snapshot;
-  const sorted = state.tracker.sortedCombatants(data.combatants);
-  renderGrid(data.grid || {}, data.combatants || {}, data.currentTurnId ?? null, sorted, data.gridConfig || null, data.walls || {});
-}
-
 // Tiene sincronizzati i tre pannelli mutuamente esclusivi della toolbar griglia
 // (modifica muri / template / disegno) ad ogni cambio di modalità.
 function _syncGridModeUI() {
@@ -1279,7 +876,7 @@ function _syncGridModeUI() {
   if (tool !== state.ui.tool) state.ui.tool = tool;
   // Il primo punto della traiettoria vale solo mentre si usa lo strumento (anche se la modalità
   // cambia da un'altra via, es. "Muri e dimensioni" dal menu)
-  if (state.ui.tool !== 'traj' && state.trajectoryFrom) { state.trajectoryFrom = null; _rerenderGridFromSnapshot(); }
+  if (state.ui.tool !== 'traj' && state.trajectoryFrom) { state.trajectoryFrom = null; rerenderGridFromSnapshot(); }
   CombatChrome.apply();
 }
 
@@ -1293,7 +890,7 @@ function _applyTrajControlsUI() {
   show('btn-traj-clear-all', clear.all);
 }
 document.getElementById('btn-traj-cancel')?.addEventListener('click', () => {
-  state.trajectoryFrom = null; _syncGridModeUI(); _rerenderGridFromSnapshot();
+  state.trajectoryFrom = null; _syncGridModeUI(); rerenderGridFromSnapshot();
 });
 document.getElementById('btn-traj-clear')?.addEventListener('click', () => state.session.clearTrajectories(trajectoryKeysOf(state.snapshot?.trajectories, state.myUid)));
 document.getElementById('btn-traj-clear-all')?.addEventListener('click', () => state.session.clearAllTrajectories());
@@ -1315,7 +912,7 @@ function _selectTool(next) {
     state.gridEditMode = false;
   }
   _syncGridModeUI();
-  _rerenderGridFromSnapshot();
+  rerenderGridFromSnapshot();
 }
 document.getElementById('grid-tools')?.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-tool]');
@@ -1392,7 +989,7 @@ document.getElementById('btn-area-cancel')?.addEventListener('click', () => {
   state.templatePreset = null;       // anche l'incantesimo della barra che aspettava l'area
   state.pendingAreaAction = null;
   _syncGridModeUI();
-  _rerenderGridFromSnapshot();
+  rerenderGridFromSnapshot();
 });
 
 document.getElementById('grid-template-controls')?.addEventListener('click', (e) => {
@@ -1592,7 +1189,7 @@ function _renderActionBar() {
   const data = state.snapshot;
   const id = state.myCombatantId;
   const myRaw = id ? data?.combatants?.[id] : null;
-  const live = !!el && !!myRaw && !state.session?.isMaster && readActionBarPref() === 'on'
+  const live = !!el && !!myRaw && readActionBarPref() === 'on'
     && UI.isLinkedAction(id) && num(myRaw.hpCurrent) > 0;
   if (live !== state.ui.barLive) CombatChrome.set({ barLive: live });
   if (!live) { if (el?.firstChild) ActionBarUI.clear(el); return; }
@@ -1613,7 +1210,7 @@ function _renderActionBar() {
     tab: state.ui.barTab,
     onTab: (tab) => { CombatChrome.set({ barTab: tab }); _renderActionBar(); },
     combatant: { ...myRaw, id },
-    progressionData: { mode: data.progressionMode ?? 'xp', xp: data.xp ?? {}, levelUpGranted: data.levelUpGranted ?? {} },
+    progressionData: progressionOf(data),
     slots: sheet.spellSlots,
     onSlot: (level, delta) => state.sheet?.useSpellSlot(level, delta)
       .catch(err => UI.showError('Slot non salvato: ' + err.message)),
@@ -1653,9 +1250,8 @@ document.addEventListener('dnd:action-icons-loaded', () => {
   if (state.snapshot) state.effects = listEffects(state.snapshot.effects, actionIconExists);
   _renderMyDock();
   _renderCombatLists();
-  _rerenderGridFromSnapshot();
+  rerenderGridFromSnapshot();
 });
-document.addEventListener('dnd:spells-loaded', () => { sessionGate.reset(); _renderMyDock(); });
 document.getElementById('btn-toggle-action-bar')?.addEventListener('click', () => {
   saveActionBarPref(readActionBarPref() === 'on' ? 'off' : 'on');
   CombatChrome.apply();
@@ -1669,11 +1265,7 @@ function _renderMyDock() {
   _renderActionBar();
   if (state.session.isMaster) { _refreshMasterDock(); return; }
   if (!state.myCombatantId) { UI.renderPlayerDock(null, false); return; }
-  const progressionData = {
-    mode:           data.progressionMode ?? 'xp',
-    xp:             data.xp ?? {},
-    levelUpGranted: data.levelUpGranted ?? {},
-  };
+  const progressionData = progressionOf(data);
   const myRaw = data.combatants?.[state.myCombatantId];
   const myC   = myRaw ? { ...myRaw, id: state.myCombatantId } : null;
   UI.renderPlayerDock(myC, state.myCombatantId === data.currentTurnId, progressionData, state.sheetData?.deathSaves ?? null);
@@ -1682,7 +1274,7 @@ function _renderMyDock() {
 document.addEventListener('dnd:sheet-changed', () => {
   if (!state.snapshot) return;
   _renderMyDock();
-  _rerenderGridFromSnapshot();
+  rerenderGridFromSnapshot();
 });
 
 function _renderCombatLists() {
@@ -1695,11 +1287,7 @@ function _renderCombatLists() {
   const creatures = sorted.filter(c => c.type === 'creature');
   const players   = sorted.filter(c => c.type === 'player' || c.type === 'pet');
   const callbacks = makeCallbacks();
-  const progressionData = {
-    mode:           data.progressionMode ?? 'xp',
-    xp:             data.xp ?? {},
-    levelUpGranted: data.levelUpGranted ?? {},
-  };
+  const progressionData = progressionOf(data);
   UI.renderCombatantList(creatures, data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, null,                               progressionData, 'creature-list', 'empty-creatures-msg', sorted, state.selectedDockId);
   UI.renderCombatantList(players,   data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, state.sheetData?.deathSaves ?? null, progressionData, 'player-list',   'empty-players-msg', sorted, state.selectedDockId);
 }
@@ -1849,7 +1437,7 @@ function _onSessionData(data) {
   if (shipToggle) shipToggle.checked = shipOn;
   state.shipData = data.ship ?? null;
   if (!shipOn && state.shipPanelOpen) _setShipPanelOpen(false);
-  else if (state.shipPanelOpen) _renderShipPanel();
+  else if (state.shipPanelOpen) shipView.loaded()?.renderShipPanel();
 
   _renderSessionNotes();
   CombatChrome.apply();
@@ -1872,8 +1460,9 @@ async function _rejoinSession(code, savedCombatantId, role, savedCharId = null) 
     const uid = await state.session.restore(code);
     if (!uid) {
       UI.showError('La sessione non è più disponibile.');
-      await remove(ref(db, `userSessions/${uid}/${code}`));
-      await loadUserSessions(state.myUid || auth.currentUser?.uid);
+      const owner = state.myUid || auth.currentUser?.uid;   // uid vuoto: mai userSessions/null/…
+      if (owner) await remove(ref(db, `userSessions/${owner}/${code}`));
+      await loadUserSessions(owner);
       return;
     }
     const isMaster = role === 'master';

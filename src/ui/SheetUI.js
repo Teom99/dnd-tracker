@@ -2,7 +2,7 @@ import { findFeature, findItem } from '../logic/actionCatalog.js';
 import { validBar, featureCost } from '../logic/actionBar.js';
 import { skillPipLabel } from '../logic/sheetView.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
-import { num, safeImageUrl } from '../utils/sanitize.js';
+import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 import { icon } from './icons.js';
 import { spellKeyLookup, preloadSpellData } from '../utils/spellData.js';
 import { attackNumbers } from '../logic/actionLink.js';
@@ -232,16 +232,16 @@ export function renderAttacks(attacks, data, onRemove) {
   }
   container.innerHTML = entries.map(([id, atk]) => {
     const nums = attackNumbers(atk, data);
-    const atkBonus = escapeHtml(nums.hit || '—');
-    const dmgStr   = escapeHtml(nums.dmg || '—');
+    const atkBonus = attr(nums.hit || '—');
+    const dmgStr   = attr(nums.dmg || '—');
     const meta = [
       atk.damageType,
       atk.ability === 'manual' ? 'manuale' : ABILITY_LABELS[atk.ability],
       atk.proficient ? 'competenza' : null,
-    ].filter(Boolean).map(escapeHtml).join(' · ');
+    ].filter(Boolean).map(attr).join(' · ');
     return `
       <div class="atk-row" data-id="${id}">
-        <div><b>${escapeHtml(atk.name)}</b>${meta ? `<br><span class="t-mono">${meta}</span>` : ''}${atk.notes ? `<br><small class="atk-notes">${escapeHtml(atk.notes)}</small>` : ''}</div>
+        <div><b>${attr(atk.name)}</b>${meta ? `<br><span class="t-mono">${meta}</span>` : ''}${atk.notes ? `<br><small class="atk-notes">${attr(atk.notes)}</small>` : ''}</div>
         <span class="atk-pill">${atkBonus} colpire</span>
         <span class="atk-pill">${dmgStr}</span>
         <button class="btn btn--ghost btn--sm btn--icon" data-action="remove-attack" data-id="${id}" aria-label="Rimuovi">${icon('close', { size: 16 })}</button>
@@ -307,8 +307,8 @@ export function renderSpellSlots(slots, onSetUsed, onSetMax) {
 // (anche finché il JSON non è caricato: spellKeyLookup risponde null).
 function spellNameHtml(name, key) {
   return key
-    ? `<button type="button" class="spell-link" data-spell-key="${escapeHtml(key)}">${escapeHtml(name)}</button>`
-    : escapeHtml(name);
+    ? `<button type="button" class="spell-link" data-spell-key="${attr(key)}">${attr(name)}</button>`
+    : attr(name);
 }
 function openSpellFrom(e) {
   const link = e.target.closest('[data-spell-key]');
@@ -400,7 +400,7 @@ export function renderSpellsByLevel(spells, onRemove, onTogglePrepared, onAddSpe
 function barControl(action, id, name, known, bar) {
   if (known) return `<span class="bar-mark" title="Nella barra azioni" aria-label="Nella barra azioni">${icon('check', { size: 14 })}</span>`;
   const on = !!validBar(bar);
-  return `<button class="btn btn--ghost btn--sm btn--icon bar-btn" data-action="${action}" data-id="${id}" aria-pressed="${on}" aria-label="Nella barra azioni: ${escapeHtml(name)}" title="Nella barra azioni">${icon('star', { size: 16 })}</button>`;
+  return `<button class="btn btn--ghost btn--sm btn--icon bar-btn" data-action="${action}" data-id="${id}" aria-pressed="${on}" aria-label="Nella barra azioni: ${attr(name)}" title="Nella barra azioni">${icon('star', { size: 16 })}</button>`;
 }
 
 // ─── Inventory ───────────────────────────────────────────────────────────────
@@ -420,8 +420,8 @@ export function renderInventory(inventory, editingId, callbacks = {}) {
       return `
         <div class="inv-row inventory-entry editing" data-id="${id}">
           <div class="edit-fields">
-            <input class="input edit-name" type="text" value="${escapeHtml(item.name)}" placeholder="Nome">
-            <input class="input edit-notes" type="text" value="${escapeHtml(item.notes || '')}" placeholder="Note (opz.)">
+            <input class="input edit-name" type="text" value="${attr(item.name)}" placeholder="Nome">
+            <input class="input edit-notes" type="text" value="${attr(item.notes || '')}" placeholder="Note (opz.)">
           </div>
           <input class="input edit-qty" type="number" value="${item.quantity ?? 1}" min="1">
           <span class="inv-actions">
@@ -434,8 +434,8 @@ export function renderInventory(inventory, editingId, callbacks = {}) {
     return `
       <div class="inv-row inventory-entry" data-id="${id}">
         <div>
-          <span class="item-name">${escapeHtml(item.name)}</span>
-          ${item.notes ? `<small>${escapeHtml(item.notes)}</small>` : ''}
+          <span class="item-name">${attr(item.name)}</span>
+          ${item.notes ? `<small>${attr(item.notes)}</small>` : ''}
         </div>
         <span class="qty" data-action="edit-qty" data-id="${id}" title="Modifica quantità">${item.quantity ?? 1}</span>
         <span class="inv-actions">
@@ -503,7 +503,7 @@ export function renderClassFeatures(classFeatures, classStats, onRemoveFeature, 
   if (statEntries.length > 0) {
     html += `<div class="class-stats-row">${
       statEntries.map(([id, s]) =>
-        `<span class="class-stat-chip">${escapeHtml(s.label)}: <strong>${escapeHtml(s.value)}</strong>
+        `<span class="class-stat-chip">${attr(s.label)}: <strong>${attr(s.value)}</strong>
          <button class="btn-chip-remove" data-action="remove-stat" data-id="${id}" aria-label="Rimuovi">${icon('close', { size: 12 })}</button></span>`
       ).join('')
     }</div>`;
@@ -516,7 +516,7 @@ export function renderClassFeatures(classFeatures, classStats, onRemoveFeature, 
   const card = ([id, f]) => `
     <details class="class-feature-card" data-id="${id}">
       <summary class="class-feature-summary">
-        <span class="class-feature-name">${escapeHtml(f.name)}</span>
+        <span class="class-feature-name">${attr(f.name)}</span>
         ${f.level ? `<span class="class-feature-level-badge">Lv.${f.level}</span>` : ''}
         <div class="class-feature-actions">
           ${barControl('bar-feature', id, f.name, !!findFeature(f.name), f.bar)}
@@ -524,8 +524,8 @@ export function renderClassFeatures(classFeatures, classStats, onRemoveFeature, 
         </div>
       </summary>
       <div class="class-feature-body">
-        <input class="input cf-name-input" type="text" data-id="${id}" value="${escapeHtml(f.name)}" placeholder="Nome">
-        <textarea class="input cf-desc-input" data-id="${id}" rows="4" placeholder="Descrizione">${escapeHtml(f.description ?? '')}</textarea>
+        <input class="input cf-name-input" type="text" data-id="${id}" value="${attr(f.name)}" placeholder="Nome">
+        <textarea class="input cf-desc-input" data-id="${id}" rows="4" placeholder="Descrizione">${attr(f.description ?? '')}</textarea>
         <button class="btn btn--sm cf-save-btn" data-id="${id}">Salva</button>
       </div>
     </details>`;
@@ -568,12 +568,6 @@ function _fillFeatures(container, html, { onRemoveFeature, onRemoveStat, onEditF
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
 
 function getNestedValue(obj, path) {
   return path.split('/').reduce((acc, key) => acc?.[key], obj);

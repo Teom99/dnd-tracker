@@ -695,10 +695,6 @@ function templateShapeMarkup(shape, originCol, originRow, size, angleDeg, color,
   return '';
 }
 
-function esc(s) {
-  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
 // ─── Re-render callback (resize) ─────────────────────────────────────────────
 
 let _reRenderCallback = null;
@@ -980,7 +976,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     const ly = o.y - 54 - slot * 24;
     areaLabels += `<circle cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="4.5" fill="${TEMPLATE_COLOR}" pointer-events="none"/>`;
     areaLabels += `<g pointer-events="none"><rect x="${(o.x - lw / 2).toFixed(1)}" y="${ly.toFixed(1)}" width="${lw.toFixed(1)}" height="19" rx="3" fill="var(--c-paper-hi)" stroke="${TEMPLATE_COLOR}"/>`
-           + `<text x="${o.x.toFixed(1)}" y="${(ly + 13).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--c-text)">${esc(labelText)}</text></g>`;
+           + `<text x="${o.x.toFixed(1)}" y="${(ly + 13).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--c-text)">${attr(labelText)}</text></g>`;
   }
 
   // 2) Token (un rect per footprint)
@@ -1008,7 +1004,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     if (isDead) { fill = 'var(--c-track)'; ring = 'var(--c-dead)'; }
 
     const inset  = 3;
-    const letter = esc((occ.name || '?').trim().charAt(0).toUpperCase());
+    const letter = attr((occ.name || '?').trim().charAt(0).toUpperCase());
     const fsz    = Math.max(13, Math.min(24, 11 + n * 4));
 
     // Token rotondo: alone attivo/selezionato + un unico bordo che è anche la barra HP
@@ -1054,12 +1050,12 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
       }
     }
     inner += effectBadges(cx, cy, rOuter, n, effectsOn(effects || [], id, liveIds), concentrationOf(effects || [], id));
-    inner += `<text x="${cx}" y="${(y + w + 9).toFixed(1)}" text-anchor="middle" class="sq-nm" pointer-events="none">${esc((occ.name || '').trim().slice(0, 12).toUpperCase())}</text>`;
+    inner += `<text x="${cx}" y="${(y + w + 9).toFixed(1)}" text-anchor="middle" class="sq-nm" pointer-events="none">${attr((occ.name || '').trim().slice(0, 12).toUpperCase())}</text>`;
 
     // Distanza dal token selezionato (etichetta sopra il token)
     if (selPos && !isSelected) {
       const d = squareDistance(selPos.col, selPos.row, selSide, p.col, p.row, n);
-      inner += `<text x="${cx}" y="${(y - 3).toFixed(1)}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${esc(fmtM(d))}</text>`;
+      inner += `<text x="${cx}" y="${(y - 3).toFixed(1)}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${attr(fmtM(d))}</text>`;
     }
   });
 
@@ -1109,7 +1105,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
            + `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${lx2.toFixed(1)}" y2="${(lx2 === hx ? hy : y2).toFixed(1)}" stroke="${tc}" stroke-width="2.5" stroke-dasharray="7 5"/>`
            + `<polygon points="${head}" fill="${tc}"/>`
            + `<rect x="${(mx - lw / 2).toFixed(1)}" y="${(my - 9).toFixed(1)}" width="${lw}" height="18" rx="3" fill="var(--c-paper-hi)" stroke="${tc}" stroke-width="1.5"/>`
-           + `<text x="${mx.toFixed(1)}" y="${(my + 4.5).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--c-text)">${esc(label)}</text></g>`;
+           + `<text x="${mx.toFixed(1)}" y="${(my + 4.5).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--c-text)">${attr(label)}</text></g>`;
   }
 
   // 3) Hit layer trasparente (intercetta i click su ogni cella)
@@ -1302,7 +1298,7 @@ function _updateTemplateGhost(c, r) {
   const size = presetM ?? (distM < 0.5 ? TEMPLATE_MIN_M[placingShape] : distM);
   if (!_templateGhost) _templateGhost = _newGhostGroup();
   const { x: lx, y: ly } = cellCenterOf(c, r);
-  const label = `<text x="${lx.toFixed(1)}" y="${(ly - 10).toFixed(1)}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${esc(fmtM(size))}</text>`;
+  const label = `<text x="${lx.toFixed(1)}" y="${(ly - 10).toFixed(1)}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${attr(fmtM(size))}</text>`;
   _templateGhost.innerHTML = templateShapeMarkup(placingShape, origin.col, origin.row, size, angleDeg, TEMPLATE_COLOR, 0.18, 0.9, true) + label;
 }
 
@@ -1498,8 +1494,8 @@ export function renderInitiativeList(container, sortedCombatants, gridPos, myCom
     const initNum = `<span class="init-num">${num(c.initiative)}</span>`;
 
     const thumb = safeImageUrl(c.avatarThumb);
-    const letter = esc((c.name || '?').trim().charAt(0).toUpperCase());
-    const avatar = `<span class="init-av ${INIT_TYPE_CLASS(c)}">${ko ? icon('skull', { size: 15 }) : (thumb ? `<img src="${esc(thumb)}" alt="">` : letter)}</span>`;
+    const letter = attr((c.name || '?').trim().charAt(0).toUpperCase());
+    const avatar = `<span class="init-av ${INIT_TYPE_CLASS(c)}">${ko ? icon('skull', { size: 15 }) : (thumb ? `<img src="${attr(thumb)}" alt="">` : letter)}</span>`;
 
     // Vita: barra e valore solo se l'utente può vederli; altrimenti l'accenno del master, se c'è
     const hpPct = c.hpMax > 0 ? Math.min(100, Math.max(0, (c.hpCurrent / c.hpMax) * 100)) : 0;
@@ -1520,7 +1516,7 @@ export function renderInitiativeList(container, sortedCombatants, gridPos, myCom
       parts.push(v.acVisible && v.ac !== null ? `<span>CA <b>${num(v.ac)}</b></span>` : (v.isCreature ? '<span>CA nascosta</span>' : ''));
       if (v.showFullHp && num(c.tempHp) > 0) parts.push(`<span>HP temp. <b class="init-temp">+${num(c.tempHp)}</b></span>`);
       if (v.isOwnCard && ko && myDeathSaves) parts.push(`<span>TS morte: <b>${myDeathSaves.successes ?? 0}\u2713 ${myDeathSaves.failures ?? 0}\u2717</b></span>`);
-      for (const cond of Object.keys(c.conditions || {})) parts.push(`<span class="chip">${esc(cond)}</span>`);
+      for (const cond of Object.keys(c.conditions || {})) parts.push(`<span class="chip">${attr(cond)}</span>`);
       const insp = (c.type === 'player' || c.type === 'pet')
         ? `<button type="button" class="init-insp${c.inspiration ? ' on' : ''}" data-id="${cid}" data-insp-toggle ${v.canEdit ? '' : 'disabled'} title="${c.inspiration ? 'Ispirazione' : 'Nessuna ispirazione'}" aria-label="Ispirazione" aria-pressed="${c.inspiration ? 'true' : 'false'}">${icon('star', { size: 16 })}</button>`
         : '';
@@ -1534,7 +1530,7 @@ export function renderInitiativeList(container, sortedCombatants, gridPos, myCom
     html += `
       <li class="${cls}" data-id="${cid}">
         ${initNum}${avatar}
-        <span class="init-who"><span class="grid-initiative-name">${esc(c.name)}</span>${bar}</span>
+        <span class="init-who"><span class="grid-initiative-name">${attr(c.name)}</span>${bar}</span>
         <span class="grid-initiative-meta">${val}${distText}</span>
         ${whisper}
         ${extra}

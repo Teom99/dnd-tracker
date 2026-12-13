@@ -83,6 +83,21 @@ Commit d6995e6 più le rifiniture di questa serie (cancelli del listener, mappa 
 
 Soglie: telefono mediana <= 25 ms: rispettata (peggiore 15,9); desktop <= 8 ms: rispettata (peggiore 5,4). Caricamento (stesso computer, stessa sessione di misura): telefono `load` 9 894 ms (9 859-9 881 prima, nel rumore), LCP 2 004 ms, 98 richieste, 529 KB; desktop `load` 152 ms, LCP 92 ms: nessuna regressione. Dati in `docs/perf/tappa4-dopo.json`.
 
+## Dopo la tappa 5
+
+2026-12-13, Chrome 158, `node scripts/perf.mjs --cache --out docs/perf/tappa5.json`; prima = "Dopo la tappa 4". `app.js` da 1990 a 1579 righe; 70 moduli nel grafo statico, 98 richieste (come prima).
+
+| Misura | Tappa 4 | Tappa 5 |
+|---|---|---|
+| Caricamento desktop `load` / LCP | 152 / 92 ms | 142,5 / 92 ms |
+| Caricamento telefono `load` / LCP | 9 894 / 2 004 ms | 10 040 / 2 000 ms |
+| Ridisegno master desktop: vita / segnalino / diario / identico / misto | 5,3 / 2,6 / 3,6 / 1,1 / 4,6 | 5,1 / 2,7 / 3,6 / 1,0 / 4,5 |
+| Ridisegno giocatore desktop | 5,0 / 3,3 / 2,1 / 1,0 / 5,4 | 4,3 / 3,2 / 1,8 / 0,8 / 5,3 |
+| Ridisegno master telefono | 15,9 / 7,9 / 5,8 / 1,1 / 15,8 | 15,8 / 7,2 / 5,8 / 1,3 / 15,6 |
+| Ridisegno giocatore telefono | 13,4 / 7,4 / 6,0 / 1,3 / 14,3 | 16,3 / 10,7 / 5,8 / 1,2 / 18,0 |
+
+Lettura: nessuna regressione nel caricamento (telefono +1,5%, nel rumore; la soglia assoluta di 9,6 s era già superata su questa macchina, vedi "Dopo la tappa 3"). Il ridisegno del giocatore da telefono è più lento di tappa 4 (`move` 10,7 contro 7,4 ms), ma un controllo a parte lo dava già ~11 ms prima di questa serie: variazione della macchina, non effetto della tappa 5; le soglie di tappa 4 (telefono <= 25 ms, desktop <= 8 ms) restano rispettate. Il vantaggio della tappa 5 è nella struttura (`app.js` più piccolo, finestre rare fuori dal percorso di avvio), non nei millisecondi.
+
 ## Soglie di successo
 
 Decise dal controllore, da confrontare con `node scripts/perf.mjs --cache` (stesso computer, stesse impostazioni):

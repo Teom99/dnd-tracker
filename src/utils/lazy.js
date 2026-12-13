@@ -1,4 +1,5 @@
-// Moduli usati solo da azioni esplicite (libro, bestiario, trame, Excel, level-up, nave, icone):
+// Moduli usati solo da azioni esplicite (libro, bestiario, trame, Excel, level-up, nave, icone,
+// ingresso in sessione, creature, caricamento scena, XP):
 // si caricano con import() al primo uso, così all'avvio partono meno richieste.
 // x() → Promise del modulo (sempre la stessa istanza: stesso URL); x.loaded() → il modulo se già arrivato, altrimenti null
 // (per close/refresh: un modulo mai caricato non ha niente di aperto da chiudere né da ridisegnare).
@@ -27,7 +28,11 @@ export const spellBookUI     = lazy(() => import('../ui/SpellBookUI.js'));
 export const bestiaryUI      = lazy(() => import('../ui/BestiaryUI.js'));
 export const plotGraphUI     = lazy(() => import('../ui/PlotGraphUI.js'));
 export const sheetImportView = lazy(() => import('../views/sheetImport.js'));
-export const shipUI          = lazy(() => import('../ui/ShipUI.js'));
+export const shipView        = lazy(() => import('../views/ship.js'));
+export const joinView        = lazy(() => import('../views/join.js'));
+export const creaturesView   = lazy(() => import('../views/creatures.js'));
+export const sceneUploadView = lazy(() => import('../views/sceneUpload.js'));
+export const xpAwardView     = lazy(() => import('../views/xpAward.js'));
 export const iconPicker      = lazy(() => import('../ui/IconPicker.js'));
 export const levelUpUI       = lazy(() => import('../ui/LevelUpUI.js').then((m) => {
   m.LevelUpUI.bindConfirm(); m.LevelUpUI.bindCancel();   // bottoni del modal: prima erano legati all'avvio

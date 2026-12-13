@@ -241,7 +241,7 @@ export function renderSessionNotes(notesObj, canEdit, expandedIds, noteLocks = {
       }
       if (tagEl.dataset.who !== lock.name) {   // confronto sul nome, non sull'HTML serializzato
         tagEl.dataset.who = lock.name;
-        tagEl.innerHTML = `${icon('edit', { size: 12 })} ${escapeHtml(lock.name)}`;
+        tagEl.innerHTML = `${icon('edit', { size: 12 })} ${attr(lock.name)}`;
       }
     } else if (tagEl) {
       tagEl.remove();
@@ -389,9 +389,9 @@ export function renderLogs(logsObj) {
     const parts = cond ? splitOnCondition(log.message, cond.name, log.actor) : null;
     if (cond && parts) {
       const off = / ha tolto $/.test(parts[0]) ? ' log-cond--off' : '';
-      entry.innerHTML = `<time>${ts}</time><div style="--c:${cond.color};"><span class="log-ico">${icon(kind.icon, { size: 14 })}</span>${escapeHtml(parts[0])}<span class="chip log-cond${off}" style="--c:${cond.color};"><i></i>${escapeHtml(parts[1])}</span>${escapeHtml(parts[2])}</div>`;
+      entry.innerHTML = `<time>${ts}</time><div style="--c:${cond.color};"><span class="log-ico">${icon(kind.icon, { size: 14 })}</span>${attr(parts[0])}<span class="chip log-cond${off}" style="--c:${cond.color};"><i></i>${attr(parts[1])}</span>${attr(parts[2])}</div>`;
     } else {
-      entry.innerHTML = `<time>${ts}</time><div><span class="log-ico">${icon(kind.icon, { size: 14 })}</span>${escapeHtml(log.message)}</div>`;
+      entry.innerHTML = `<time>${ts}</time><div><span class="log-ico">${icon(kind.icon, { size: 14 })}</span>${attr(log.message)}</div>`;
     }
     logContainer.appendChild(entry);
     if (isNew) setTimeout(() => entry.classList.remove('anim-in'), 450);   // come la card: niente replay se il diario era nascosto
@@ -585,11 +585,11 @@ export function effectsHtml(effects, c, fullList, myUid, isMaster) {
   const rows = on.map(e => {
     const caster = nameOf(e.casterId) || e.casterName;
     // "da X" solo senza conteggio: "9 turni di Lyra" dice già chi
-    const meta = [e.note, caster && e.turnsLeft == null ? `da ${caster}` : '', durationLabel(e, caster)].filter(Boolean).map(escapeHtml).join(' · ');
-    return `<li class="fx-row">${ico(e)}<span class="fx-txt"><b>${escapeHtml(e.name)}</b><small>${meta}</small></span>${x(e, 'remove-effect-target', `Togli ${e.name} da ${c.name || 'questo combattente'}`)}</li>`;
+    const meta = [e.note, caster && e.turnsLeft == null ? `da ${caster}` : '', durationLabel(e, caster)].filter(Boolean).map(attr).join(' · ');
+    return `<li class="fx-row">${ico(e)}<span class="fx-txt"><b>${attr(e.name)}</b><small>${meta}</small></span>${x(e, 'remove-effect-target', `Togli ${e.name} da ${c.name || 'questo combattente'}`)}</li>`;
   });
   if (conc) {
-    rows.push(`<li class="fx-row fx-conc">${`<span class="fx-ico" style="--fx:var(--c-heading);">${icon('concentration', { size: 16 })}</span>`}<span class="fx-txt"><b>Concentrazione: ${escapeHtml(conc.name)}</b><small>${escapeHtml(durationLabel(conc, c.name))}</small></span>${x(conc, 'remove-effect', `Termina ${conc.name}`)}</li>`);
+    rows.push(`<li class="fx-row fx-conc">${`<span class="fx-ico" style="--fx:var(--c-heading);">${icon('concentration', { size: 16 })}</span>`}<span class="fx-txt"><b>Concentrazione: ${attr(conc.name)}</b><small>${attr(durationLabel(conc, c.name))}</small></span>${x(conc, 'remove-effect', `Termina ${conc.name}`)}</li>`);
   }
   return `<div class="fx"><span class="fx-head">Effetti</span><ul class="fx-list">${rows.join('')}</ul></div>`;
 }
@@ -660,7 +660,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
         .filter(x => x.id !== c.id && (x.hpCurrent > 0 || x.type === 'player' || x.type === 'pet'))
         .map(x => {
           const dotCls = x.type === 'creature' ? (x.faction === 'good' ? 'ally' : 'foe') : 'pc';
-          return `<button class="target-chip${isSel(x.id) ? ' selected' : ''}" data-action="toggle-target" data-target-id="${x.id}"><i class="chip-dot ${dotCls}"></i>${escapeHtml(x.name)}</button>`;
+          return `<button class="target-chip${isSel(x.id) ? ' selected' : ''}" data-action="toggle-target" data-target-id="${x.id}"><i class="chip-dot ${dotCls}"></i>${attr(x.name)}</button>`;
         })
     ].join('');
 
@@ -727,11 +727,11 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
         : null,
     ].filter(Boolean).join(' · ');
 
-    const portraitIcon     = isCreature ? icon('monster', { size: 20 }) : isPet ? icon('paw', { size: 20 }) : escapeHtml((c.name || '?').trim().charAt(0).toUpperCase());
+    const portraitIcon     = isCreature ? icon('monster', { size: 20 }) : isPet ? icon('paw', { size: 20 }) : attr((c.name || '?').trim().charAt(0).toUpperCase());
     const canUploadAvatar  = canEdit && (c.charId || c.type === 'creature');
     const rawThumb         = c.avatarThumb;
     const avatarSrc        = safeImageUrl(rawThumb);
-    const portraitContent  = avatarSrc ? `<img src="${escapeHtml(avatarSrc)}" class="fc-avatar" alt="">` : portraitIcon;
+    const portraitContent  = avatarSrc ? `<img src="${attr(avatarSrc)}" class="fc-avatar" alt="">` : portraitIcon;
     const uploadAttrs      = canUploadAvatar ? ` data-action="upload-avatar" data-id="${attr(c.id)}" data-char-id="${attr(c.charId || '')}" data-owner-uid="${attr(c.ownerUid || '')}"` : '';
     const uploadClass      = canUploadAvatar ? ' fc-portrait--upload' : '';
 
@@ -745,7 +745,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
       <div class="fc-top">
         ${portraitHtml}
         <div class="fc-name">
-          <b>${escapeHtml(c.name)}</b>
+          <b>${attr(c.name)}</b>
           <span>${subtitleParts}</span>
         </div>
         <div class="fc-init">
@@ -784,7 +784,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
         <div class="fc-conds">
           ${conditions.map(cond => {
             const meta = CONDITIONS.find(x => x.name === cond);
-            return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${escapeHtml(cond)}</span>`;
+            return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${attr(cond)}</span>`;
           }).join('')}
         </div>
       ` : ''}
@@ -797,7 +797,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
         <div class="ap-wrap">
           <input type="text" class="action-input input input--sm" data-id="${c.id}"
             placeholder="Arma o incantesimo (es. Ascia da guerra)"
-            value="${escapeHtml(c.currentAction || '')}"
+            value="${attr(c.currentAction || '')}"
             autocomplete="off" style="width:100%;">
           ${isLinkedAction(c.id) ? `<button type="button" class="ap-toggle" tabindex="-1" aria-label="Scegli dalla scheda" title="Scegli dalla scheda" aria-expanded="false"></button>` : ''}
         </div>
@@ -811,7 +811,7 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
         </div>
         ` : ''}
       ` : c.currentAction ? `
-        <p class="fc-action-note">${icon('sword', { size: 13 })} ${escapeHtml(c.currentAction)}</p>
+        <p class="fc-action-note">${icon('sword', { size: 13 })} ${attr(c.currentAction)}</p>
       ` : ''}
 
       ${isOwnCard && isKO ? `
@@ -1110,20 +1110,6 @@ export function renderConditionModal(combatantId, activeConditions, onToggle) {
   modal.classList.remove('hidden');
 }
 
-function hpBarColor(percent) {
-  if (percent > 50) return 'var(--c-pc)';
-  if (percent > 25) return 'var(--c-gold)';
-  return 'var(--c-foe)';
-}
-
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
 // Progressione del ritratto del dock (anello XP): condivisa con la barra azioni
 export function dockXp(c, progressionData = {}) {
   const { mode = 'xp', xp = {}, levelUpGranted = {} } = progressionData;
@@ -1152,8 +1138,8 @@ export function dockFrame(c, { levelUpReady, xpPct, xpText }) {
   const dockRawThumb = c.avatarThumb;
   const dockAvatar   = safeImageUrl(dockRawThumb);
   const dockPortrait = dockAvatar
-    ? `<img src="${escapeHtml(dockAvatar)}" class="fc-avatar" alt="">`
-    : (c.type === 'pet' ? icon('paw', { size: 20 }) : c.type === 'creature' ? icon('monster', { size: 22 }) : escapeHtml((c.name || '?').trim().charAt(0).toUpperCase()));
+    ? `<img src="${attr(dockAvatar)}" class="fc-avatar" alt="">`
+    : (c.type === 'pet' ? icon('paw', { size: 20 }) : c.type === 'creature' ? icon('monster', { size: 22 }) : attr((c.name || '?').trim().charAt(0).toUpperCase()));
   return `<div class="fc-pframe dock-pframe${levelUpReady ? ' lvlup' : ''}" style="--xp:${(levelUpReady ? 1 : xpPct).toFixed(3)};"${xpText ? ` title="${xpText}"` : ''}>
       <div class="dock-portrait">${dockPortrait}</div>
     </div>`;
@@ -1170,7 +1156,7 @@ export function renderPlayerDock(combatant, isActive, progressionData = {}, deat
   const conditions = c.conditions ? Object.keys(c.conditions) : [];
   const condChips  = conditions.map(cond => {
     const meta = CONDITIONS.find(x => x.name === cond);
-    return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${escapeHtml(cond)}</span>`;
+    return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${attr(cond)}</span>`;
   }).join('');
 
   const { mode, level, levelUpReady, xpPct, xpText } = dockXp(c, progressionData);
@@ -1183,7 +1169,7 @@ export function renderPlayerDock(combatant, isActive, progressionData = {}, deat
   dock.innerHTML = `
     ${dockFrame(c, { levelUpReady, xpPct, xpText })}
     <div class="dock-id">
-      <b>${escapeHtml(c.name)}</b>
+      <b>${attr(c.name)}</b>
       <span>${level ? `Livello ${num(level, 1)}` : (c.type === 'pet' ? 'Compagno' : '')}</span>
     </div>
     <div class="dock-vitals">
@@ -1229,22 +1215,22 @@ export function renderMasterDock(combatant) {
   const conditions = c.conditions ? Object.keys(c.conditions) : [];
   const condChips  = conditions.map(cond => {
     const meta = CONDITIONS.find(x => x.name === cond);
-    return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${escapeHtml(cond)}</span>`;
+    return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${attr(cond)}</span>`;
   }).join('');
 
-  const portraitFallback = c.type === 'pet' ? icon('paw', { size: 20 }) : c.type === 'creature' ? icon('monster', { size: 22 }) : escapeHtml((c.name || '?').trim().charAt(0).toUpperCase());
+  const portraitFallback = c.type === 'pet' ? icon('paw', { size: 20 }) : c.type === 'creature' ? icon('monster', { size: 22 }) : attr((c.name || '?').trim().charAt(0).toUpperCase());
   const kind = c.type === 'creature' ? 'Creatura' : c.type === 'pet' ? 'Famiglio' : 'PG';
   const subtitle = [kind, c.type === 'creature' && c.faction === 'good' ? 'alleato' : (c.type === 'creature' ? 'nemico' : null)].filter(Boolean).join(' · ');
   const masterRawThumb = c.avatarThumb;
   const masterAvatar   = safeImageUrl(masterRawThumb);
   const masterPortrait = masterAvatar
-    ? `<img src="${escapeHtml(masterAvatar)}" class="fc-avatar" alt="">`
+    ? `<img src="${attr(masterAvatar)}" class="fc-avatar" alt="">`
     : portraitFallback;
 
   dock.innerHTML = `
     <div class="dock-portrait${isKO ? ' is-down' : ''}">${isKO ? icon('skull', { size: 22 }) : masterPortrait}</div>
     <div class="dock-id">
-      <b>${escapeHtml(c.name)}</b>
+      <b>${attr(c.name)}</b>
       <span>${subtitle}</span>
     </div>
     <div class="dock-vitals">
@@ -1321,7 +1307,7 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
   const fx = preset?.effect;
   _setDockMode(mode);
   if (isBuff) document.getElementById('dock-action-title').innerHTML =
-    `${actionIconSvg(fx?.icon, { size: 20 }) || icon('scroll')} Lancia ${escapeHtml(fx?.name ?? preset?.text ?? '')}`;
+    `${actionIconSvg(fx?.icon, { size: 20 }) || icon('scroll')} Lancia ${attr(fx?.name ?? preset?.text ?? '')}`;
   document.getElementById('dock-action-mode').classList.toggle('hidden', !preset?.switchable);
   document.getElementById('dock-action-amount').style.display = isBuff ? 'none' : '';
   confirmBtn.textContent = isBuff ? 'Lancia' : 'Conferma';
@@ -1333,7 +1319,7 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
   const dot = (x) => `<i class="chip-dot ${x.type === 'creature' ? (x.faction === 'good' ? 'ally' : 'foe') : 'pc'}"></i>`;
   const chips = [chip(myId, `${me ? dot(me) : ''}Sé stesso`)];
   valid.filter(x => x.id !== myId).forEach(x => {
-    chips.push(chip(x.id, `${dot(x)}${escapeHtml(x.name)}`));
+    chips.push(chip(x.id, `${dot(x)}${attr(x.name)}`));
   });
   document.getElementById('dock-action-targets').innerHTML = chips.join('');
   for (const t of preset?.targets ?? []) toggleDockTarget(t);
@@ -1429,8 +1415,8 @@ export function renderSpellsPopover(sheetData) {
   preloadSpellData();
   const keyOf = spellKeyLookup(sheetData);
   const nameHtml = (name, key) => (key
-    ? `<button type="button" class="spell-link" data-spell-key="${escapeHtml(key)}">${escapeHtml(name)}</button>`
-    : escapeHtml(name));
+    ? `<button type="button" class="spell-link" data-spell-key="${attr(key)}">${attr(name)}</button>`
+    : attr(name));
   const cantrips = Object.entries(sheetData.cantrips || {}).filter(([, n]) => typeof n === 'string' && n);
   const spellsByLvl = ROMAN_LV.map((_, i) => i + 1).map(lvl => ({
     lvl, items: Object.entries(sheetData.spells?.[lvl] || {}).filter(([, sp]) => sp?.prepared && sp.name),
