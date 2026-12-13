@@ -1,4 +1,5 @@
-// Moduli usati solo da azioni esplicite (libro, bestiario, trame, Excel, level-up, nave, icone):
+// Moduli usati solo da azioni esplicite (libro, bestiario, trame, Excel, level-up, nave, icone,
+// ingresso in sessione, creature, caricamento scena, XP):
 // si caricano con import() al primo uso, così all'avvio partono meno richieste.
 // x() → Promise del modulo (sempre la stessa istanza: stesso URL); x.loaded() → il modulo se già arrivato, altrimenti null
 // (per close/refresh: un modulo mai caricato non ha niente di aperto da chiudere né da ridisegnare).
