@@ -27,7 +27,7 @@ export const spellBookUI     = lazy(() => import('../ui/SpellBookUI.js'));
 export const bestiaryUI      = lazy(() => import('../ui/BestiaryUI.js'));
 export const plotGraphUI     = lazy(() => import('../ui/PlotGraphUI.js'));
 export const sheetImportView = lazy(() => import('../views/sheetImport.js'));
-export const shipUI          = lazy(() => import('../ui/ShipUI.js'));
+export const shipView        = lazy(() => import('../views/ship.js'));
 export const joinView        = lazy(() => import('../views/join.js'));
 export const creaturesView   = lazy(() => import('../views/creatures.js'));
 export const sceneUploadView = lazy(() => import('../views/sceneUpload.js'));

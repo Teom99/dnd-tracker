@@ -13,7 +13,6 @@ import { renderGrid, rerenderGridFromSnapshot, toggleTemplatePlacement, toggleDr
 import { initSheet, makeCallbacks, refreshSpellLinks } from './src/views/sheet.js';
 import { LevelUp }   from './src/logic/LevelUp.js';
 import { Ship }    from './src/data/Ship.js';
-import { captureFocusState, restoreFocusState } from './src/utils/domPreserve.js';
 import { playerColor } from './src/utils/presence.js';
 import { initTheme, toggleTheme } from './src/utils/theme.js';
 import { icon } from './src/ui/icons.js';
@@ -25,7 +24,7 @@ import { initVeilFocus } from './src/ui/veilFocus.js';
 import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
-import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipUI, joinView, creaturesView, sceneUploadView, xpAwardView, whenStill } from './src/utils/lazy.js';
+import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipView, joinView, creaturesView, sceneUploadView, xpAwardView, whenStill } from './src/utils/lazy.js';
 import { pickFile } from './src/utils/pickFile.js';
 import { preloadMonsterData, monsterByKey, monsterKeys } from './src/utils/monsterData.js';
 import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
@@ -559,7 +558,7 @@ function _setShipPanelOpen(open) {
   state.shipPanelOpen = open;
   document.querySelector('.combat-shell').classList.toggle('hidden', open);
   document.getElementById('ship-panel').classList.toggle('hidden', !open);
-  if (open) shipUI().then(whenStill(() => state.shipPanelOpen && _renderShipPanel()));   // il primo disegno aspetta il modulo
+  if (open) shipView().then(whenStill((m) => { m.bindShipEvents(); state.shipPanelOpen && m.renderShipPanel(); }));   // il primo disegno aspetta il modulo
 }
 
 document.getElementById('btn-toggle-ship').addEventListener('click', () => {
@@ -779,78 +778,6 @@ document.addEventListener('dnd:rejoin', (e) => {
 
 // ─── Core orchestration ───────────────────────────────────────────────────────
 
-function _renderShipPanel() {
-  const el = document.getElementById('ship-panel');
-  const ShipUI = shipUI.loaded();
-  if (!el || !state.shipPanelOpen || !ShipUI) return;   // modulo non ancora arrivato: lo disegna _setShipPanelOpen
-  const combatants = Object.entries(state.snapshot?.combatants ?? {})
-    .map(([id, c]) => ({ id, ...c }));
-  const focusSnap = captureFocusState(el);
-  el.innerHTML = ShipUI.renderShipPanel(
-    state.shipData,
-    combatants,
-    state.myUid,
-    state.session.isMaster,
-    state._selectedShipToken
-  );
-  restoreFocusState(el, focusSnap);
-}
-
-function _bindShipEvents() {
-  const el = document.getElementById('ship-panel');
-  if (!el || el._shipBound) return;
-  el._shipBound = true;
-
-  el.addEventListener('click', async (e) => {
-    const target = e.target.closest('[data-action]');
-    if (!target) return;
-    const action = target.dataset.action;
-
-    if (action === 'ship-hp') {
-      if (!state.session.isMaster) return;
-      await state.ship.updateHp(parseInt(target.dataset.delta) || 0);
-      return;
-    }
-    if (action === 'toggle-crew') {
-      const cId = target.dataset.combatant;
-      const c   = state.snapshot?.combatants?.[cId];
-      if (!c) return;
-      if (!state.session.isMaster && c.ownerUid !== state.myUid) return;
-      await state.ship.toggleCrewMember(target.dataset.weapon, cId);
-      _renderShipPanel();
-      return;
-    }
-    if (action === 'select-token') {
-      const cId = target.closest('[data-combatant]')?.dataset.combatant;
-      if (!cId) return;
-      const c = state.snapshot?.combatants?.[cId];
-      if (!c) return;
-      if (!state.session.isMaster && c.ownerUid !== state.myUid) return;
-      state._selectedShipToken = state._selectedShipToken === cId ? null : cId;
-      _renderShipPanel();
-      return;
-    }
-    if (action === 'place-token') {
-      if (!state._selectedShipToken || !target.dataset.deck) return;
-      await state.ship.setTokenPosition(
-        state._selectedShipToken,
-        target.dataset.deck,
-        parseInt(target.dataset.col),
-        parseInt(target.dataset.row)
-      );
-      state._selectedShipToken = null;
-      _renderShipPanel();
-      return;
-    }
-  });
-
-  el.addEventListener('change', async (e) => {
-    const target = e.target.closest('[data-action]');
-    if (!target || target.dataset.action !== 'weapon-state') return;
-    await state.ship.setWeaponState(target.dataset.weapon, target.value);
-  });
-}
-
 function _enterCombatView(code, isMaster) {
   UI.renderSessionCode(code);
   UI.renderMasterPanel(isMaster);
@@ -865,7 +792,6 @@ function _enterCombatView(code, isMaster) {
   // Un solo bottone pieno per schermata: per i giocatori lo è "Fine turno" del dock
   document.getElementById('btn-next-turn')?.classList.toggle('btn--primary', isMaster);
   _startListening();
-  _bindShipEvents();
   GridUI.initGridControls(async () => {
     if (await askConfirm({ title: 'Svuotare la mappa?', text: 'Segnalini, muri e traiettorie vengono tolti per tutti. Il disegno resta.', confirmLabel: 'Svuota', danger: true })) state.session.resetGrid();
   });
@@ -1510,7 +1436,7 @@ function _onSessionData(data) {
   if (shipToggle) shipToggle.checked = shipOn;
   state.shipData = data.ship ?? null;
   if (!shipOn && state.shipPanelOpen) _setShipPanelOpen(false);
-  else if (state.shipPanelOpen) _renderShipPanel();
+  else if (state.shipPanelOpen) shipView.loaded()?.renderShipPanel();
 
   _renderSessionNotes();
   CombatChrome.apply();

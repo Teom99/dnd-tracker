@@ -31,7 +31,8 @@ const SCENARIOS = {
     'c:#grid-initiative-list > *', 'w:300',
     'c:#btn-zoom-in', 'c:#btn-zoom-out', 'c:#btn-zoom-reset',
     'c:#turn-pill', 'c:#turn-pill', 'c:#turn-pill', ...RENDER,
-    ...MENU('#btn-upload-scene', 'w:400', 'c:#btn-scene-cancel')] },
+    ...MENU('#btn-upload-scene', 'w:400', 'c:#btn-scene-cancel'),
+    ...MENU('#btn-toggle-ship', 'w:400'), ...MENU('#btn-toggle-ship', 'w:200')] },
   player: { url: 'index.html?perf=player', perf: true, steps: [
     'w:300', 'c:.ab-tab:nth-child(2)', 'c:.ab-tab:nth-child(1)', 'h:#action-bar .ab-ic', 'w:200', 'h:#action-bar .ab-gl',
     'c:[data-action="dock-more"]', 'c:[data-action="dock-more"]', 'c:[data-action="dock-spells"]', 'c:[data-action="dock-spells"]',
