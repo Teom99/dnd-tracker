@@ -1,0 +1,143 @@
+// Finestre "Aggiungi creatura" (master, con la ricerca nel bestiario 2024) e "Aggiungi compagno" (giocatore):
+// caricate al primo uso (lazy.js). I gestori delle due finestre si legano alla prima apertura (_bind).
+import { state } from '../utils/state.js';
+import { bestiaryUI, whenStill } from '../utils/lazy.js';
+import { loadMonsterData, allMonsters } from '../utils/monsterData.js';
+import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet } from '../logic/bestiary.js';
+
+// ─── COMBAT: Aggiungi creatura (solo master) ──────────────────────────────────
+
+export function openAddCreature() {
+  _bind();
+  document.getElementById('add-creature-modal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('input-monster-search')?.focus(), 50);
+}
+
+function _closeAddCreatureModal() {
+  document.getElementById('add-creature-modal').classList.add('hidden');
+}
+
+// ─── COMBAT: Aggiungi compagno (player only) ──────────────────────────────────
+
+const _addPetModal = () => document.getElementById('add-pet-modal');
+function _closeAddPetModal() { _addPetModal().classList.add('hidden'); }
+export function openAddPet() {
+  _bind();
+  _addPetModal().classList.remove('hidden');
+  setTimeout(() => document.getElementById('input-pet-name')?.focus(), 50);
+}
+
+let _bound = false;
+function _bind() {
+  if (_bound) return;
+  _bound = true;
+
+  document.getElementById('btn-add-creature-cancel').addEventListener('click', _closeAddCreatureModal);
+  document.getElementById('add-creature-modal').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('add-creature-modal')) _closeAddCreatureModal();
+  });
+
+  document.getElementById('form-add-creature').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const name       = document.getElementById('input-creature-name').value.trim();
+    const hp         = document.getElementById('input-creature-hp').value;
+    const initiative = document.getElementById('input-creature-initiative').value || '0';
+    const ac       = document.getElementById('input-creature-ac').value || null;
+    const monsterKey = document.getElementById('input-creature-monster-key').value || null;
+    const size     = document.getElementById('input-creature-size').value || 'medium';
+
+    if (!name || !hp) return;
+
+    const charId = state.selectedCreatureCharId ?? null;
+    // con un mostro scelto, la velocità è la sua più alta (come "Aggiungi allo scontro")
+    let speed = null;
+    if (monsterKey) {
+      const picked = await loadMonsterData().then(() => allMonsters().find((m) => m.key === monsterKey)).catch(() => null);
+      if (picked) speed = feetToMeters(maxSpeedFeet(picked.speed));
+    }
+    const avatar = state.selectedCreatureAvatar ?? null;
+    const newKey = await state.combatantManager.add(name, initiative, hp, 'creature', state.myUid, charId, ac, monsterKey, size, speed);
+    if (avatar && newKey) await state.combatantManager.setAvatarThumb(newKey, avatar);
+    document.getElementById('input-creature-monster-key').value = '';
+    state.selectedCreatureCharId = null;
+    state.selectedCreatureAvatar = null;
+    document.querySelectorAll('#creature-library-list .char-pick-btn').forEach(b => b.classList.remove('selected'));
+    e.target.reset();
+    _closeAddCreatureModal();
+  });
+
+  document.getElementById('btn-add-pet-cancel').addEventListener('click', _closeAddPetModal);
+  _addPetModal().addEventListener('click', (e) => { if (e.target === _addPetModal()) _closeAddPetModal(); });
+
+  document.getElementById('form-add-pet').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const name       = document.getElementById('input-pet-name').value.trim();
+    const hp         = document.getElementById('input-pet-hp').value;
+    const initiative = document.getElementById('input-pet-initiative').value || '0';
+    const ac         = document.getElementById('input-pet-ac').value || null;
+
+    if (!name || !hp) return;
+
+    await state.combatantManager.add(name, initiative, hp, 'pet', state.myUid, null, ac, null);
+    e.target.reset();
+    _closeAddPetModal();
+  });
+
+  // ─── Aggiungi creatura: ricerca nel bestiario 2024 ────────────────────────────
+
+  document.getElementById('btn-creature-browse').addEventListener('click', () => {
+    _closeAddCreatureModal();
+    bestiaryUI().then(whenStill((m) => m.open()));
+  });
+
+  {
+    const searchInput   = document.getElementById('input-monster-search');
+    const suggestionBox = document.getElementById('monster-suggestions');
+    const keyInput      = document.getElementById('input-creature-monster-key');
+    const SIZE_OPTION   = { tiny: 'small' };   // il modulo non ha "Minuscola"
+
+    searchInput.addEventListener('focus', () => loadMonsterData().catch(() => {}));
+
+    function pick(m) {
+      document.getElementById('input-creature-name').value = m.name;
+      document.getElementById('input-creature-hp').value = m.hp;
+      document.getElementById('input-creature-ac').value = m.ac;
+      document.getElementById('input-creature-initiative').value = rollInitiative(m.initBonus || 0);
+      document.getElementById('input-creature-size').value = SIZE_OPTION[m.size] || m.size;
+      keyInput.value = m.key;
+    }
+
+    searchInput.addEventListener('input', async () => {
+      const q = searchInput.value.trim().toLowerCase();
+      suggestionBox.replaceChildren();
+      if (!q) keyInput.value = '';   // svuotare la ricerca scollega il mostro
+      if (q.length < 2) { suggestionBox.classList.add('hidden'); return; }
+
+      await loadMonsterData().catch(() => {});
+      if (searchInput.value.trim().toLowerCase() !== q) return;   // risposta vecchia
+      const matches = allMonsters().filter(m => m.name.toLowerCase().includes(q))
+        .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 8);
+      if (!matches.length) { suggestionBox.classList.add('hidden'); return; }
+
+      matches.forEach(m => {
+        const li       = document.createElement('li');
+        li.className   = 'api-suggestion-item';
+        li.textContent = `${m.name} · GS ${crLabel(m.cr)} · ${SIZE_LABELS[m.size] || m.size}`;
+        li.addEventListener('mousedown', (ev) => {
+          ev.preventDefault();
+          suggestionBox.classList.add('hidden');
+          searchInput.value = m.name;
+          pick(m);
+        });
+        suggestionBox.appendChild(li);
+      });
+      suggestionBox.classList.remove('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#monster-api-search')) suggestionBox.classList.add('hidden');
+    });
+  }
+}
