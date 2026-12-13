@@ -2,7 +2,7 @@ import { initializeApp }      from 'https://www.gstatic.com/firebasejs/10.12.0/f
 import { getDatabase, ref, get, remove } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
-import { FIREBASE_CONFIG, DISCORD_WEBHOOK_URL } from './config.js';
+import { FIREBASE_CONFIG } from './config.js';
 import { getSpellList, getConditionDescriptions } from './src/utils/DndApi.js';
 import { Session }           from './src/data/Session.js';
 import * as UI               from './src/ui/UI.js';
@@ -25,7 +25,7 @@ import { initVeilFocus } from './src/ui/veilFocus.js';
 import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
-import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipUI, joinView, creaturesView, whenStill } from './src/utils/lazy.js';
+import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipUI, joinView, creaturesView, sceneUploadView, whenStill } from './src/utils/lazy.js';
 import { pickFile } from './src/utils/pickFile.js';
 import { preloadMonsterData, monsterByKey, monsterKeys } from './src/utils/monsterData.js';
 import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
@@ -570,19 +570,6 @@ document.getElementById('toggle-ship-enabled').addEventListener('change', (e) =>
   if (state.session) state.session.setShipEnabled(e.target.checked);
 });
 
-// ─── SCENA: Upload immagine via Discord Webhook ───────────────────────────────
-
-async function _uploadToDiscord(file) {
-  if (!DISCORD_WEBHOOK_URL) throw new Error('DISCORD_WEBHOOK_URL non configurato in config.js');
-  const formData = new FormData();
-  formData.append('file', file, file.name);
-  const res = await fetch(DISCORD_WEBHOOK_URL + '?wait=true', { method: 'POST', body: formData });
-  if (!res.ok) throw new Error(`Discord upload error: ${res.status}`);
-  const data = await res.json();
-  if (!data.attachments?.length) throw new Error('Nessun allegato nella risposta Discord');
-  return data.attachments[0].url;
-}
-
 const _expandedNoteIds    = new Set();
 const _noteDebounceTimers = {};
 let   _noteLocks          = {};
@@ -597,40 +584,18 @@ function _renderSessionNotes() {
   );
 }
 
+// ─── SCENA: Upload immagine via Discord Webhook ───────────────────────────────
+
+// Finestra di caricamento della scena: al primo uso (src/views/sceneUpload.js). Qui restano i gestori che leggono
+// il file durante l'evento (scelta, trascina, incolla): il browser lo concede solo lì.
 const _inputSceneImage   = document.getElementById('input-scene-image');
-const _btnUploadScene    = document.getElementById('btn-upload-scene');
-const _btnChangeScene    = document.getElementById('btn-change-scene');
 const _sceneUploadModal  = document.getElementById('scene-upload-modal');
 const _sceneDropZone     = document.getElementById('scene-drop-zone');
-const _sceneDropText     = document.getElementById('scene-drop-text');
+const _openSceneUpload = () => sceneUploadView().then(whenStill((m) => m.openSceneUpload()));
+const _handleSceneFile = (file, name) => sceneUploadView().then((m) => m.handleSceneFile(file, name));
 
-function _openSceneModal()  { _sceneUploadModal.classList.remove('hidden'); }
-function _closeSceneModal() { _sceneUploadModal.classList.add('hidden'); }
-
-_btnUploadScene.addEventListener('click', _openSceneModal);
-_btnChangeScene.addEventListener('click', _openSceneModal);
-document.getElementById('btn-scene-cancel').addEventListener('click', _closeSceneModal);
-_sceneUploadModal.addEventListener('click', (e) => { if (e.target === _sceneUploadModal) _closeSceneModal(); });
-
-async function _handleSceneFile(file, name) {
-  if (!state.session) return;
-  _sceneDropZone.classList.add('uploading');
-  _sceneDropText.textContent = 'Caricamento…';
-  try {
-    const url = await _uploadToDiscord(file);
-    await state.session.setSceneImage(url, name ?? file.name);
-    _closeSceneModal();
-  } catch (err) {
-    console.error(err);
-    const banner = document.getElementById('error-message-combat');
-    banner.textContent = `Errore upload: ${err.message}`;
-    banner.classList.remove('hidden');
-    setTimeout(() => banner.classList.add('hidden'), 5000);
-  } finally {
-    _sceneDropZone.classList.remove('uploading');
-    _sceneDropText.textContent = 'Trascina un\'immagine qui';
-  }
-}
+document.getElementById('btn-upload-scene').addEventListener('click', _openSceneUpload);
+document.getElementById('btn-change-scene').addEventListener('click', _openSceneUpload);
 
 // File picker
 document.getElementById('btn-scene-pick-file').addEventListener('click', () => _inputSceneImage.click());
@@ -660,11 +625,7 @@ document.addEventListener('paste', async (e) => {
 });
 
 // Scena in finestra: chiunque può caricarla, cambiarla ed eliminarla; chiudere vale solo per chi chiude.
-document.getElementById('btn-clear-scene').addEventListener('click', async () => {
-  if (!state.session) return;
-  if (!await askConfirm({ title: 'Eliminare la scena?', text: 'La scena sparirà per tutta la compagnia.', confirmLabel: 'Elimina', danger: true })) return;
-  await state.session.clearSceneImage();
-});
+document.getElementById('btn-clear-scene').addEventListener('click', () => sceneUploadView().then(whenStill((m) => m.deleteScene())));
 document.getElementById('btn-close-scene').addEventListener('click', UI.closeSceneLocally);
 // Libro degli incantesimi: si apre dal menu e da qualunque punto con dnd:open-spell
 document.getElementById('btn-open-bestiary')?.addEventListener('click', () => bestiaryUI().then(whenStill((m) => m.open())));
@@ -679,7 +640,7 @@ document.getElementById('scene-modal').addEventListener('click', (e) => { if (e.
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || state.ui.plotOpen) return;   // sopra c'è l'editor delle Trame: l'Esc è suo
   const upload = document.getElementById('scene-upload-modal');
-  if (!upload.classList.contains('hidden')) { _closeSceneModal(); return; }   // prima il caricamento, poi la scena
+  if (!upload.classList.contains('hidden')) { upload.classList.add('hidden'); return; }   // prima il caricamento, poi la scena
   UI.closeSceneLocally();
 });
 

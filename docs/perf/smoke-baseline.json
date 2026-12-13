@@ -2485,6 +2485,191 @@
     "perf": "object",
     "modal": false,
     "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-upload-scene",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "scene-upload-modal"
+     ],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": true,
+    "focus": "btn-scene-pick-file"
+   },
+   {
+    "label": "w:400",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": true,
+    "focus": "btn-scene-pick-file"
+   },
+   {
+    "label": "c:#btn-scene-cancel",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "scene-upload-modal"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
    }
   ],
   "desktop/player": [
@@ -5860,6 +6045,191 @@
     "ids": {
      "add": [],
      "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-upload-scene",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "scene-upload-modal"
+     ],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": true,
+    "focus": "btn-scene-pick-file"
+   },
+   {
+    "label": "w:400",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": true,
+    "focus": "btn-scene-pick-file"
+   },
+   {
+    "label": "c:#btn-scene-cancel",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "scene-upload-modal"
+     ]
     },
     "text": {
      "creature-list": 5877,

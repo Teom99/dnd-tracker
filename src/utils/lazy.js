@@ -30,6 +30,7 @@ export const sheetImportView = lazy(() => import('../views/sheetImport.js'));
 export const shipUI          = lazy(() => import('../ui/ShipUI.js'));
 export const joinView        = lazy(() => import('../views/join.js'));
 export const creaturesView   = lazy(() => import('../views/creatures.js'));
+export const sceneUploadView = lazy(() => import('../views/sceneUpload.js'));
 export const iconPicker      = lazy(() => import('../ui/IconPicker.js'));
 export const levelUpUI       = lazy(() => import('../ui/LevelUpUI.js').then((m) => {
   m.LevelUpUI.bindConfirm(); m.LevelUpUI.bindCancel();   // bottoni del modal: prima erano legati all'avvio
