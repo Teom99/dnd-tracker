@@ -1,9 +1,6 @@
 import { LevelUp } from '../logic/LevelUp.js';
 import { icon } from './icons.js';
-
-function esc(str) {
-  return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+import { attr as esc } from '../utils/sanitize.js';
 
 function dieAvg(hitDie) {
   const sides = parseInt(hitDie.replace('d', '')) || 8;

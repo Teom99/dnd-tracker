@@ -10,6 +10,7 @@ import {
 import { askConfirm } from './dialogs.js';
 import { loadSpellData, allSpells } from '../utils/spellData.js';
 import * as SpellFormUI from './SpellFormUI.js';
+import { attr as esc } from '../utils/sanitize.js';
 
 const PREFS_KEY = 'dnd-spellbook';
 const MOBILE = '(max-width: 720px)';
@@ -80,7 +81,6 @@ const T = {
   },
 };
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let _all = [];          // incantesimi SRD + personali
 let _built = false;

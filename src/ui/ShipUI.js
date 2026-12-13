@@ -1,4 +1,4 @@
-import { num } from '../utils/sanitize.js';
+import { num, attr } from '../utils/sanitize.js';
 
 const DAMSELFLY_CONFIG = {
   top: {
@@ -44,10 +44,6 @@ const WEAPON_STATES = {
   destroyed: 'Distrutta',
 };
 
-function esc(str) {
-  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
 function findRoom(deckKey, col, row) {
   const cfg = DAMSELFLY_CONFIG[deckKey];
   if (!cfg) return null;
@@ -68,7 +64,7 @@ export function renderShipPanel(shipData, combatants, myUid, isMaster, selectedT
     if (c.id === selectedTokenId) cls.push('sel');
     if (c.faction !== 'good')     cls.push('is-enemy');
     if (!canMove(c))              cls.push('is-locked');
-    return `<span class="${cls.join(' ')}" data-action="select-token" data-combatant="${esc(c.id)}" title="${esc(c.name)}">${esc((c.name || '?').trim().slice(0, 2))}</span>`;
+    return `<span class="${cls.join(' ')}" data-action="select-token" data-combatant="${attr(c.id)}" title="${attr(c.name)}">${attr((c.name || '?').trim().slice(0, 2))}</span>`;
   };
 
   // assegna ogni token alla stanza che contiene la sua cella; fuori stanza → "non a bordo"
@@ -94,13 +90,13 @@ export function renderShipPanel(shipData, combatants, myUid, isMaster, selectedT
                    data-action="place-token" data-deck="${deckKey}"
                    data-col="${room.x + Math.floor(room.w / 2)}" data-row="${room.y + Math.floor(room.h / 2)}"
                    style="--rc:var(--c-${room.tone}); grid-column:${room.x + 1} / span ${room.w}; grid-row:${room.y + 1} / span ${room.h};">
-        <span class="rl">${esc(label)}</span>
+        <span class="rl">${attr(label)}</span>
         <div class="crew">${crew}</div>
       </div>`;
     }).join('');
     const widthPct = Math.round((cfg.cols / 12) * 100);
     return `<div class="deck">
-      <h4 class="rule-head">${esc(cfg.label)}${cfg.invertedGravity ? ' · gravità invertita' : ''}</h4>
+      <h4 class="rule-head">${attr(cfg.label)}${cfg.invertedGravity ? ' · gravità invertita' : ''}</h4>
       <div class="deck-map" style="grid-template-columns:repeat(${cfg.cols},1fr); grid-auto-rows:24px; max-width:${widthPct}%;">${roomsHtml}</div>
     </div>`;
   }).join('');
@@ -109,7 +105,7 @@ export function renderShipPanel(shipData, combatants, myUid, isMaster, selectedT
     ? (combatants.find(c => c.id === selectedTokenId)?.name ?? '')
     : null;
   const hint = selectedName
-    ? `<b>${esc(selectedName)}</b> selezionato — tocca la stanza di destinazione.`
+    ? `<b>${attr(selectedName)}</b> selezionato — tocca la stanza di destinazione.`
     : `Tocca un membro dell'equipaggio, poi la stanza di destinazione.`;
 
   const reserveHtml = `<div class="deck">
@@ -123,24 +119,24 @@ export function renderShipPanel(shipData, combatants, myUid, isMaster, selectedT
     const crewIds = wData.crewIds ?? {};
 
     const stateOptions = Object.entries(WEAPON_STATES).map(([val, lbl]) =>
-      `<option value="${val}"${wState === val ? ' selected' : ''}>${esc(lbl)}</option>`
+      `<option value="${val}"${wState === val ? ' selected' : ''}>${attr(lbl)}</option>`
     ).join('');
 
     const crewChips = combatants.map(c => {
       const inCrew    = !!crewIds[c.id];
       const canToggle = isMaster || c.ownerUid === myUid;
       return `<button class="chip ${inCrew ? 'chip--accent' : 'chip--iron'} w-chip" aria-pressed="${inCrew}"
-                      data-action="toggle-crew" data-weapon="${esc(wId)}" data-combatant="${esc(c.id)}"${canToggle ? '' : ' disabled'}>
-                <i></i>${esc(c.name)}
+                      data-action="toggle-crew" data-weapon="${attr(wId)}" data-combatant="${attr(c.id)}"${canToggle ? '' : ' disabled'}>
+                <i></i>${attr(c.name)}
               </button>`;
     }).join('');
 
-    return `<div class="weapon-card" data-state="${esc(wState)}">
+    return `<div class="weapon-card" data-state="${attr(wState)}">
       <div class="wh">
-        <b>${esc(w.label)}</b>
-        <select class="select w-state" data-action="weapon-state" data-weapon="${esc(wId)}">${stateOptions}</select>
+        <b>${attr(w.label)}</b>
+        <select class="select w-state" data-action="weapon-state" data-weapon="${attr(wId)}">${stateOptions}</select>
       </div>
-      <span class="stats">${esc(w.stats)}</span>
+      <span class="stats">${attr(w.stats)}</span>
       <div class="w-crew">${crewChips || '<span class="ship-note">Nessun personaggio in sessione.</span>'}</div>
     </div>`;
   }).join('');

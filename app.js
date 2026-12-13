@@ -1846,8 +1846,9 @@ async function _rejoinSession(code, savedCombatantId, role, savedCharId = null) 
     const uid = await state.session.restore(code);
     if (!uid) {
       UI.showError('La sessione non è più disponibile.');
-      await remove(ref(db, `userSessions/${uid}/${code}`));
-      await loadUserSessions(state.myUid || auth.currentUser?.uid);
+      const owner = state.myUid || auth.currentUser?.uid;   // uid vuoto: mai userSessions/null/…
+      if (owner) await remove(ref(db, `userSessions/${owner}/${code}`));
+      await loadUserSessions(owner);
       return;
     }
     const isMaster = role === 'master';
