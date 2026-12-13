@@ -42,6 +42,7 @@ const EXPECT = {
 const LAZY_FILES = ['ui/SpellBookUI.js', 'ui/SpellFormUI.js', 'data/SpellBookStore.js', 'ui/BestiaryUI.js', 'ui/PlotGraphUI.js', 'ui/PlotNodePanel.js',
   'views/sheetImport.js', 'utils/xlsx.js', 'utils/xlsxWrite.js', 'logic/sheetExport.js', 'ui/ShipUI.js', 'ui/IconPicker.js', 'ui/LevelUpUI.js'];
 // Grafo statico completo da app.js (solo import/export … from: gli import() dinamici non contano)
+const EDGES = new Map();   // modulo → moduli che importa (per cercare i cicli)
 async function staticGraph(entry) {
   const seen = new Set();
   let wave = [new URL(entry, location.href).href];
@@ -50,8 +51,10 @@ async function staticGraph(entry) {
     const srcs = await Promise.all(wave.map(async (u) => [u, await (await fetch(u)).text()]));
     const next = new Set();
     for (const [u, src] of srcs) {
+      EDGES.set(u, []);
       for (const [, spec] of src.matchAll(/^\s*(?:import|export)\s[^;]*?from\s+['"]([^'"]+)['"]/gms)) {
         const h = new URL(spec, u).href;
+        if (!spec.startsWith('http')) EDGES.get(u).push(h);
         if (!spec.startsWith('http') && !seen.has(h)) next.add(h);
       }
     }
@@ -72,6 +75,19 @@ try {
   check(`grafo statico di app.js letto (${graph.length} moduli)`, graph.length > 40);
   const bad = graph.filter((u) => LAZY_FILES.some((l) => u.endsWith('/src/' + l)));
   check(`nessun modulo al primo uso nel grafo statico${bad.length ? ' (' + bad.map((u) => u.split('/src/')[1]).join(', ') + ')' : ''}`, !bad.length);
+  // Cicli: ricerca in profondità, un modulo "in corso" raggiunto di nuovo chiude un ciclo
+  const cycles = [], state = new Map();
+  const visit = (u, path) => {
+    state.set(u, 1);
+    for (const h of EDGES.get(u) ?? []) {
+      if (state.get(h) === 1) cycles.push([...path.slice(path.indexOf(h)), h].map((x) => x.split('/src/')[1] ?? x.split('/').pop()).join(' → '));
+      else if (!state.has(h)) visit(h, [...path, h]);
+    }
+    state.set(u, 2);
+  };
+  const root = new URL('../app.js', location.href).href;
+  visit(root, [root]);
+  check(`nessun ciclo nel grafo statico${cycles.length ? ' (' + cycles.join(' | ') + ')' : ''}`, !cycles.length);
 } catch (err) {
   check('eccezione: ' + err.message, false);
 }

@@ -1,0 +1,6777 @@
+{
+ "scenarios": {
+  "desktop/home": [
+   {
+    "label": "carica",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": [
+     "auth-panel",
+     "btn-anon-signin",
+     "btn-google-signin",
+     "btn-theme-toggle-auth"
+    ],
+    "text": {
+     "creature-list": 0,
+     "player-list": 0,
+     "my-dock": 0,
+     "action-bar": 0,
+     "grid-initiative-list": 0
+    },
+    "nodes": 0,
+    "all": 1231,
+    "perf": "undefined",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "w:300",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 0,
+     "player-list": 0,
+     "my-dock": 0,
+     "action-bar": 0,
+     "grid-initiative-list": 0
+    },
+    "nodes": 0,
+    "all": 1231,
+    "perf": "undefined",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-theme-toggle-home",
+    "r": "click",
+    "theme": "light",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 0,
+     "player-list": 0,
+     "my-dock": 0,
+     "action-bar": 0,
+     "grid-initiative-list": 0
+    },
+    "nodes": 0,
+    "all": 1231,
+    "perf": "undefined",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-theme-toggle-home",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 0,
+     "player-list": 0,
+     "my-dock": 0,
+     "action-bar": 0,
+     "grid-initiative-list": 0
+    },
+    "nodes": 0,
+    "all": 1231,
+    "perf": "undefined",
+    "modal": false,
+    "focus": ""
+   }
+  ],
+  "desktop/master": [
+   {
+    "label": "carica",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": [
+     "btn-dice",
+     "btn-menu",
+     "btn-next-turn",
+     "btn-prev-turn",
+     "btn-zoom-in",
+     "btn-zoom-out",
+     "btn-zoom-reset",
+     "grid-container",
+     "grid-hint",
+     "grid-initiative-list",
+     "grid-initiative-list-container",
+     "grid-master-controls",
+     "grid-options",
+     "grid-token-bar",
+     "grid-tools",
+     "init-density",
+     "my-dock",
+     "panel-grid",
+     "panel-init",
+     "round-display",
+     "select-token-size",
+     "session-code-display",
+     "tool-area",
+     "tool-draw",
+     "tool-move",
+     "tool-traj",
+     "turn-banner"
+    ],
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#tool-area",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "area"
+    },
+    "ids": {
+     "add": [
+      "area-hit",
+      "area-list",
+      "area-steps",
+      "btn-area-clear-all",
+      "btn-template-circle",
+      "btn-template-cone",
+      "btn-template-line",
+      "grid-template-controls"
+     ],
+     "del": [
+      "grid-master-controls",
+      "grid-token-bar",
+      "select-token-size"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-template-circle",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "area"
+    },
+    "ids": {
+     "add": [
+      "btn-area-cancel"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-template-cone",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "area"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-template-line",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "area"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-area-cancel",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "area"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "btn-area-cancel"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#tool-traj",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "traj"
+    },
+    "ids": {
+     "add": [
+      "btn-traj-clear-all",
+      "traj-controls",
+      "traj-steps"
+     ],
+     "del": [
+      "area-hit",
+      "area-list",
+      "area-steps",
+      "btn-area-clear-all",
+      "btn-template-circle",
+      "btn-template-cone",
+      "btn-template-line",
+      "grid-template-controls"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-traj-cancel",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "traj"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#tool-draw",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [
+      "btn-draw-bucket",
+      "btn-draw-eraser",
+      "btn-draw-redo",
+      "btn-draw-shape-round",
+      "btn-draw-shape-square",
+      "btn-draw-tool-circle",
+      "btn-draw-tool-rect",
+      "btn-draw-tool-square",
+      "btn-draw-undo",
+      "btn-paint-clear",
+      "bucket-color-dot",
+      "grid-draw-palette",
+      "input-draw-custom",
+      "select-draw-size",
+      "tool-brush"
+     ],
+     "del": [
+      "btn-traj-clear-all",
+      "traj-controls",
+      "traj-steps"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-eraser",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#tool-brush",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-bucket",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "btn-draw-shape-round",
+      "btn-draw-shape-square",
+      "select-draw-size"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-tool-rect",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [
+      "btn-draw-fill",
+      "select-draw-size"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-fill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "select-draw-size"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-tool-square",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-tool-circle",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#tool-brush",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [
+      "btn-draw-shape-round",
+      "btn-draw-shape-square",
+      "select-draw-size"
+     ],
+     "del": [
+      "btn-draw-fill"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "js:(() => { const s = document.getElementById('select-draw-size'); s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })); })()",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-shape-round",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-shape-square",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#tool-move",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "grid-master-controls",
+      "grid-token-bar",
+      "select-token-size"
+     ],
+     "del": [
+      "btn-draw-bucket",
+      "btn-draw-eraser",
+      "btn-draw-redo",
+      "btn-draw-shape-round",
+      "btn-draw-shape-square",
+      "btn-draw-tool-circle",
+      "btn-draw-tool-rect",
+      "btn-draw-tool-square",
+      "btn-draw-undo",
+      "btn-paint-clear",
+      "bucket-color-dot",
+      "grid-draw-palette",
+      "input-draw-custom",
+      "select-draw-size",
+      "tool-brush"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-dice",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "open",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "dice-mod",
+      "dice-pop"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-dice",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "dice-mod",
+      "dice-pop"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-open-log",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-clear-log",
+      "btn-drawer-close",
+      "drawer-title",
+      "event-log",
+      "panel-side"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-open-log",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-open-add-creature",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "add-creature-modal"
+     ],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": true,
+    "focus": "input-monster-search"
+   },
+   {
+    "label": "w:200",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": true,
+    "focus": "input-monster-search"
+   },
+   {
+    "label": "c:#btn-add-creature-cancel",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "add-creature-modal"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-open-bestiary",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "bestiary-modal"
+     ],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 9281,
+    "perf": "object",
+    "modal": true,
+    "focus": "bx-q"
+   },
+   {
+    "label": "w:900",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 9281,
+    "perf": "object",
+    "modal": true,
+    "focus": "bx-q"
+   },
+   {
+    "label": "k:Escape",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 9281,
+    "perf": "object",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 9281,
+    "perf": "object",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-open-spellbook",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "spellbook-modal"
+     ],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": true,
+    "focus": "sb-q"
+   },
+   {
+    "label": "w:900",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": true,
+    "focus": "sb-q"
+   },
+   {
+    "label": "k:Escape",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-view-scene",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "w:200",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "k:Escape",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "bestiary-modal",
+      "spellbook-modal"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#xp-award-section",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "xp-award-modal"
+     ],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14559,
+    "perf": "object",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "w:400",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14559,
+    "perf": "object",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "c:#xp-award-modal",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "xp-award-modal"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14559,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#grid-initiative-list > *",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "cards-scroll",
+      "creature-list",
+      "player-list"
+     ],
+     "del": [
+      "btn-clear-log",
+      "event-log"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "w:300",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-zoom-in",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-zoom-out",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-zoom-reset",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#turn-pill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#turn-pill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#turn-pill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
+    "r": "number",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
+    "r": "number",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   }
+  ],
+  "desktop/player": [
+   {
+    "label": "carica",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": [
+     "action-bar",
+     "btn-ab-dice",
+     "btn-ab-notes",
+     "btn-dice",
+     "btn-menu",
+     "btn-next-turn",
+     "btn-prev-turn",
+     "btn-zoom-in",
+     "btn-zoom-out",
+     "btn-zoom-reset",
+     "grid-container",
+     "grid-hint",
+     "grid-initiative-list",
+     "grid-initiative-list-container",
+     "grid-options",
+     "grid-token-bar",
+     "grid-tools",
+     "init-density",
+     "panel-grid",
+     "panel-init",
+     "round-display",
+     "session-code-display",
+     "tool-area",
+     "tool-draw",
+     "tool-move",
+     "tool-traj",
+     "turn-banner"
+    ],
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5039,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "w:300",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5039,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:.ab-tab:nth-child(2)",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5039,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:.ab-tab:nth-child(1)",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5039,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "h:#action-bar .ab-ic",
+    "r": "hover",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5045,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "w:200",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5045,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "h:#action-bar .ab-gl",
+    "r": "hover",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5045,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:[data-action=\"dock-more\"]",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "open",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5045,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:[data-action=\"dock-more\"]",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5045,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:[data-action=\"dock-spells\"]",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "open",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-spells-book",
+      "btn-spells-close",
+      "btn-spells-sheet",
+      "spells-pop"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:[data-action=\"dock-spells\"]",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "btn-spells-book",
+      "btn-spells-close",
+      "btn-spells-sheet",
+      "spells-pop"
+     ]
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-open-add-pet",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-spellbook",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "topbar-more"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-open-add-pet",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "add-pet-modal"
+     ],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-open-add-pet",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-spellbook",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "topbar-more"
+     ]
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": true,
+    "focus": "input-pet-name"
+   },
+   {
+    "label": "w:200",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": true,
+    "focus": "input-pet-name"
+   },
+   {
+    "label": "c:#btn-add-pet-cancel",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "add-pet-modal"
+     ]
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#turn-pill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#turn-pill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#turn-pill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
+    "r": "number",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
+    "r": "number",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   }
+  ],
+  "desktop/componenti": [
+   {
+    "label": "carica",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on"
+    },
+    "ids": [
+     "ab-sample",
+     "btn-ab-dice",
+     "btn-ab-notes"
+    ],
+    "text": {
+     "creature-list": -1,
+     "player-list": -1,
+     "my-dock": -1,
+     "action-bar": -1,
+     "grid-initiative-list": -1
+    },
+    "nodes": 0,
+    "all": 656,
+    "perf": "undefined",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "w:300",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": -1,
+     "player-list": -1,
+     "my-dock": -1,
+     "action-bar": -1,
+     "grid-initiative-list": -1
+    },
+    "nodes": 0,
+    "all": 656,
+    "perf": "undefined",
+    "modal": true,
+    "focus": ""
+   }
+  ],
+  "desktop/bar": [
+   {
+    "label": "carica",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on"
+    },
+    "ids": [
+     "ab-sample",
+     "btn-ab-dice",
+     "btn-ab-notes"
+    ],
+    "text": {
+     "creature-list": -1,
+     "player-list": -1,
+     "my-dock": -1,
+     "action-bar": -1,
+     "grid-initiative-list": -1
+    },
+    "nodes": 0,
+    "all": 656,
+    "perf": "undefined",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "w:300",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": -1,
+     "player-list": -1,
+     "my-dock": -1,
+     "action-bar": -1,
+     "grid-initiative-list": -1
+    },
+    "nodes": 0,
+    "all": 656,
+    "perf": "undefined",
+    "modal": true,
+    "focus": ""
+   }
+  ],
+  "desktop/barPhone": [
+   {
+    "label": "carica",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on"
+    },
+    "ids": [
+     "ab-sample",
+     "btn-ab-dice",
+     "btn-ab-notes"
+    ],
+    "text": {
+     "creature-list": -1,
+     "player-list": -1,
+     "my-dock": -1,
+     "action-bar": -1,
+     "grid-initiative-list": -1
+    },
+    "nodes": 0,
+    "all": 656,
+    "perf": "undefined",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "w:300",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": -1,
+     "player-list": -1,
+     "my-dock": -1,
+     "action-bar": -1,
+     "grid-initiative-list": -1
+    },
+    "nodes": 0,
+    "all": 656,
+    "perf": "undefined",
+    "modal": true,
+    "focus": ""
+   }
+  ],
+  "phone/home": [
+   {
+    "label": "carica",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": [
+     "auth-panel",
+     "btn-anon-signin",
+     "btn-google-signin",
+     "btn-theme-toggle-auth"
+    ],
+    "text": {
+     "creature-list": 0,
+     "player-list": 0,
+     "my-dock": 0,
+     "action-bar": 0,
+     "grid-initiative-list": 0
+    },
+    "nodes": 0,
+    "all": 1231,
+    "perf": "undefined",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "w:300",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 0,
+     "player-list": 0,
+     "my-dock": 0,
+     "action-bar": 0,
+     "grid-initiative-list": 0
+    },
+    "nodes": 0,
+    "all": 1231,
+    "perf": "undefined",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-theme-toggle-home",
+    "r": "click",
+    "theme": "light",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 0,
+     "player-list": 0,
+     "my-dock": 0,
+     "action-bar": 0,
+     "grid-initiative-list": 0
+    },
+    "nodes": 0,
+    "all": 1231,
+    "perf": "undefined",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-theme-toggle-home",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 0,
+     "player-list": 0,
+     "my-dock": 0,
+     "action-bar": 0,
+     "grid-initiative-list": 0
+    },
+    "nodes": 0,
+    "all": 1231,
+    "perf": "undefined",
+    "modal": false,
+    "focus": ""
+   }
+  ],
+  "phone/master": [
+   {
+    "label": "carica",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": [
+     "btn-dice",
+     "btn-init-close",
+     "btn-menu",
+     "btn-next-turn",
+     "btn-prev-turn",
+     "btn-zoom-in",
+     "btn-zoom-out",
+     "btn-zoom-reset",
+     "grid-container",
+     "grid-initiative-list",
+     "grid-initiative-list-container",
+     "grid-master-controls",
+     "grid-options",
+     "grid-token-bar",
+     "grid-tools",
+     "init-density",
+     "my-dock",
+     "panel-grid",
+     "panel-init",
+     "select-token-size",
+     "session-code-display",
+     "tool-area",
+     "tool-draw",
+     "tool-move",
+     "tool-traj",
+     "turn-pill",
+     "turn-pill-av",
+     "turn-pill-name",
+     "turn-pill-next"
+    ],
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#tool-area",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "area"
+    },
+    "ids": {
+     "add": [
+      "area-hit",
+      "area-list",
+      "area-steps",
+      "btn-area-clear-all",
+      "btn-template-circle",
+      "btn-template-cone",
+      "btn-template-line",
+      "grid-template-controls"
+     ],
+     "del": [
+      "grid-master-controls",
+      "grid-token-bar",
+      "select-token-size"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-template-circle",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "area"
+    },
+    "ids": {
+     "add": [
+      "btn-area-cancel"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-template-cone",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "area"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-template-line",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "area"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-area-cancel",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "area"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "btn-area-cancel"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#tool-traj",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "traj"
+    },
+    "ids": {
+     "add": [
+      "btn-traj-clear-all",
+      "traj-controls",
+      "traj-steps"
+     ],
+     "del": [
+      "area-hit",
+      "area-list",
+      "area-steps",
+      "btn-area-clear-all",
+      "btn-template-circle",
+      "btn-template-cone",
+      "btn-template-line",
+      "grid-template-controls"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-traj-cancel",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "traj"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#tool-draw",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [
+      "btn-draw-bucket",
+      "btn-draw-eraser",
+      "btn-draw-redo",
+      "btn-draw-shape-round",
+      "btn-draw-shape-square",
+      "btn-draw-tool-circle",
+      "btn-draw-tool-rect",
+      "btn-draw-tool-square",
+      "btn-draw-undo",
+      "btn-paint-clear",
+      "bucket-color-dot",
+      "grid-draw-palette",
+      "input-draw-custom",
+      "select-draw-size",
+      "tool-brush"
+     ],
+     "del": [
+      "btn-traj-clear-all",
+      "traj-controls",
+      "traj-steps"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-eraser",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#tool-brush",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-bucket",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "btn-draw-shape-round",
+      "btn-draw-shape-square",
+      "select-draw-size"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-tool-rect",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [
+      "btn-draw-fill",
+      "select-draw-size"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-fill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "select-draw-size"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-tool-square",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-tool-circle",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#tool-brush",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [
+      "btn-draw-shape-round",
+      "btn-draw-shape-square",
+      "select-draw-size"
+     ],
+     "del": [
+      "btn-draw-fill"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "js:(() => { const s = document.getElementById('select-draw-size'); s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })); })()",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-shape-round",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-draw-shape-square",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "draw"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#tool-move",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "grid-master-controls",
+      "grid-token-bar",
+      "select-token-size"
+     ],
+     "del": [
+      "btn-draw-bucket",
+      "btn-draw-eraser",
+      "btn-draw-redo",
+      "btn-draw-shape-round",
+      "btn-draw-shape-square",
+      "btn-draw-tool-circle",
+      "btn-draw-tool-rect",
+      "btn-draw-tool-square",
+      "btn-draw-undo",
+      "btn-paint-clear",
+      "bucket-color-dot",
+      "grid-draw-palette",
+      "input-draw-custom",
+      "select-draw-size",
+      "tool-brush"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-dice",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "open",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "dice-mod",
+      "dice-pop"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-dice",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "dice-mod",
+      "dice-pop"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-open-log",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-clear-log",
+      "btn-drawer-close",
+      "drawer-title",
+      "event-log",
+      "panel-side"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-open-log",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-open-add-creature",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "add-creature-modal"
+     ],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": true,
+    "focus": "input-monster-search"
+   },
+   {
+    "label": "w:200",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": true,
+    "focus": "input-monster-search"
+   },
+   {
+    "label": "c:#btn-add-creature-cancel",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "add-creature-modal"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 5043,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-open-bestiary",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "bestiary-modal"
+     ],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 9281,
+    "perf": "object",
+    "modal": true,
+    "focus": "bx-close"
+   },
+   {
+    "label": "w:900",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 9281,
+    "perf": "object",
+    "modal": true,
+    "focus": "bx-close"
+   },
+   {
+    "label": "k:Escape",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "bestiary-modal"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 9281,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 9281,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-open-spellbook",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "spellbook-modal"
+     ],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": true,
+    "focus": "sb-close"
+   },
+   {
+    "label": "w:900",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": true,
+    "focus": "sb-close"
+   },
+   {
+    "label": "k:Escape",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "spellbook-modal"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-view-scene",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "w:200",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "log",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "k:Escape",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "btn-clear-log",
+      "btn-drawer-close",
+      "drawer-title",
+      "event-log",
+      "panel-side"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14529,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#xp-award-section",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "xp-award-modal"
+     ],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-grid-edit",
+      "btn-grid-reset",
+      "btn-open-add-creature",
+      "btn-open-bestiary",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-plots",
+      "btn-open-spellbook",
+      "btn-reset",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "master-controls",
+      "select-progression-mode-live",
+      "toggle-ship-enabled",
+      "topbar-more",
+      "xp-award-section"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14559,
+    "perf": "object",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "w:400",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14559,
+    "perf": "object",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "c:#xp-award-modal",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "xp-award-modal"
+     ]
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 43,
+     "action-bar": 0,
+     "grid-initiative-list": 1202
+    },
+    "nodes": 2193,
+    "all": 14559,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#grid-initiative-list > *",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-drawer-close",
+      "cards-scroll",
+      "creature-list",
+      "drawer-title",
+      "panel-side",
+      "player-list"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "w:300",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-zoom-in",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-zoom-out",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-zoom-reset",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#turn-pill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#turn-pill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#turn-pill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
+    "r": "number",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
+    "r": "number",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "detail",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 5877,
+     "player-list": 2939,
+     "my-dock": 211,
+     "action-bar": 0,
+     "grid-initiative-list": 1243
+    },
+    "nodes": 2193,
+    "all": 14600,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   }
+  ],
+  "phone/player": [
+   {
+    "label": "carica",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": [
+     "action-bar",
+     "btn-ab-dice",
+     "btn-dice",
+     "btn-init-close",
+     "btn-menu",
+     "btn-next-turn",
+     "btn-prev-turn",
+     "btn-zoom-in",
+     "btn-zoom-out",
+     "btn-zoom-reset",
+     "grid-container",
+     "grid-initiative-list",
+     "grid-initiative-list-container",
+     "grid-options",
+     "grid-token-bar",
+     "grid-tools",
+     "init-density",
+     "panel-grid",
+     "panel-init",
+     "session-code-display",
+     "tool-area",
+     "tool-draw",
+     "tool-move",
+     "tool-traj",
+     "turn-pill",
+     "turn-pill-av",
+     "turn-pill-name",
+     "turn-pill-next"
+    ],
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5039,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "w:300",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5039,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:.ab-tab:nth-child(2)",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5039,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:.ab-tab:nth-child(1)",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5039,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "h:#action-bar .ab-ic",
+    "r": "hover",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5045,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "w:200",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5045,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "h:#action-bar .ab-gl",
+    "r": "hover",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5045,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:[data-action=\"dock-more\"]",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "open",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "dock-more"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5045,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:[data-action=\"dock-more\"]",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "dock-more"
+     ]
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5045,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:[data-action=\"dock-spells\"]",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "open",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-spells-book",
+      "btn-spells-close",
+      "btn-spells-sheet",
+      "spells-pop"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:[data-action=\"dock-spells\"]",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "btn-spells-book",
+      "btn-spells-close",
+      "btn-spells-sheet",
+      "spells-pop"
+     ]
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-menu",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "open",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-open-add-pet",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-spellbook",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "topbar-more"
+     ],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-open-add-pet",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [
+      "add-pet-modal"
+     ],
+     "del": [
+      "btn-copy-code",
+      "btn-exit-session",
+      "btn-open-add-pet",
+      "btn-open-log",
+      "btn-open-notes",
+      "btn-open-spellbook",
+      "btn-rest-long",
+      "btn-rest-short",
+      "btn-theme-toggle-combat",
+      "btn-toggle-action-bar",
+      "btn-upload-scene",
+      "btn-whisper",
+      "topbar-more"
+     ]
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": true,
+    "focus": "input-pet-name"
+   },
+   {
+    "label": "w:200",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": true,
+    "focus": "input-pet-name"
+   },
+   {
+    "label": "c:#btn-add-pet-cancel",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": [
+      "add-pet-modal"
+     ]
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#turn-pill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#turn-pill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#turn-pill",
+    "r": "click",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
+    "r": "number",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
+    "r": "number",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "half",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 2947,
+     "player-list": 3218,
+     "my-dock": 318,
+     "action-bar": 224,
+     "grid-initiative-list": 1193
+    },
+    "nodes": 2193,
+    "all": 5095,
+    "perf": "object",
+    "modal": false,
+    "focus": ""
+   }
+  ],
+  "phone/componenti": [
+   {
+    "label": "carica",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on"
+    },
+    "ids": [
+     "ab-sample",
+     "btn-ab-dice"
+    ],
+    "text": {
+     "creature-list": -1,
+     "player-list": -1,
+     "my-dock": -1,
+     "action-bar": -1,
+     "grid-initiative-list": -1
+    },
+    "nodes": 0,
+    "all": 656,
+    "perf": "undefined",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "w:300",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": -1,
+     "player-list": -1,
+     "my-dock": -1,
+     "action-bar": -1,
+     "grid-initiative-list": -1
+    },
+    "nodes": 0,
+    "all": 656,
+    "perf": "undefined",
+    "modal": true,
+    "focus": ""
+   }
+  ],
+  "phone/bar": [
+   {
+    "label": "carica",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on"
+    },
+    "ids": [
+     "ab-sample",
+     "btn-ab-dice"
+    ],
+    "text": {
+     "creature-list": -1,
+     "player-list": -1,
+     "my-dock": -1,
+     "action-bar": -1,
+     "grid-initiative-list": -1
+    },
+    "nodes": 0,
+    "all": 656,
+    "perf": "undefined",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "w:300",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": -1,
+     "player-list": -1,
+     "my-dock": -1,
+     "action-bar": -1,
+     "grid-initiative-list": -1
+    },
+    "nodes": 0,
+    "all": 656,
+    "perf": "undefined",
+    "modal": true,
+    "focus": ""
+   }
+  ],
+  "phone/barPhone": [
+   {
+    "label": "carica",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on"
+    },
+    "ids": [
+     "ab-sample",
+     "btn-ab-dice"
+    ],
+    "text": {
+     "creature-list": -1,
+     "player-list": -1,
+     "my-dock": -1,
+     "action-bar": -1,
+     "grid-initiative-list": -1
+    },
+    "nodes": 0,
+    "all": 656,
+    "perf": "undefined",
+    "modal": true,
+    "focus": ""
+   },
+   {
+    "label": "w:300",
+    "theme": "night",
+    "data": {
+     "data-action-bar": "on"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": -1,
+     "player-list": -1,
+     "my-dock": -1,
+     "action-bar": -1,
+     "grid-initiative-list": -1
+    },
+    "nodes": 0,
+    "all": 656,
+    "perf": "undefined",
+    "modal": true,
+    "focus": ""
+   }
+  ]
+ },
+ "errors": [
+  "desktop/componenti: log Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:8765/favicon.ico",
+  "phone/componenti: log Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:8765/favicon.ico"
+ ]
+}

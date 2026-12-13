@@ -1,68 +1,20 @@
 // Misura di partenza: node scripts/perf.mjs [--runs N] [--cache] [--base https://…/] [--out file.json]
 // --base: il caricamento a freddo si misura su quell'indirizzo (es. il sito pubblicato, HTTP/2); il ridisegno resta in locale
 // Solo moduli integrati di Node (fetch e WebSocket inclusi). Chrome headless via CDP.
-import { spawn } from 'node:child_process';
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import { extname, normalize } from 'node:path';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { gzipSync } from 'node:zlib';
-import { join } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { startServer, launch, evalJs, sleep, BASE } from './cdp.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
 const RUNS = Number(opt('--runs', 5)), OUT = opt('--out', null), RENDERS = 20, CACHE = args.includes('--cache');   // --cache: cache attiva ma svuotata a ogni caricamento (con la cache disattivata il modulepreload non si abbina e scarica due volte)
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const PORT = 8765, BASE = `http://localhost:${PORT}/`, COLD_BASE = opt('--base', BASE);
+const COLD_BASE = opt('--base', BASE);
 const PROFILES = {
   desktop: { w: 1280, h: 800, cpu: 1, net: null },
   phone: { w: 390, h: 844, cpu: 4, net: { offline: false, latency: 562, downloadThroughput: 180 * 1024, uploadThroughput: 84 * 1024 } },
 };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 const p90 = a => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.ceil(s.length * 0.9) - 1)]; };
 const round = n => Math.round(n * 10) / 10;
-
-// Server statico proprio (python3 http.server perde connessioni sotto la raffica dei moduli ES)
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-function startServer() {
-  const root = fileURLToPath(new URL('..', import.meta.url));
-  const srv = createServer(async (req, res) => {
-    try {
-      let p = normalize(decodeURIComponent(new URL(req.url, BASE).pathname));
-      if (p.endsWith('/')) p += 'index.html';
-      const body = await readFile(join(root, p));
-      const type = TYPES[extname(p)] ?? 'application/octet-stream';
-      // come GitHub Pages: testo compresso con gzip se il browser lo accetta
-      if (/gzip/.test(req.headers['accept-encoding'] ?? '') && /^(text\/|application\/(json|manifest)|image\/svg)/.test(type)) res.writeHead(200, { 'content-type': type, 'content-encoding': 'gzip' }).end(gzipSync(body));
-      else res.writeHead(200, { 'content-type': type }).end(body);
-    } catch { res.writeHead(404).end(); }
-  });
-  return new Promise(r => srv.listen(PORT, () => r(srv)));
-}
-
-async function launch() {
-  const dir = mkdtempSync(join(tmpdir(), 'perf-'));
-  const proc = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=9333', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' });
-  let targets;
-  for (let i = 0; i < 50; i++) { await sleep(200); try { targets = await (await fetch('http://localhost:9333/json')).json(); break; } catch {} }
-  if (!targets) throw new Error('Chrome non parte');
-  const version = (await (await fetch('http://localhost:9333/json/version')).json()).Browser;
-  const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
-  await new Promise(r => ws.addEventListener('open', r));
-  let id = 0; const pending = new Map(), listeners = [];
-  ws.addEventListener('message', e => {
-    const m = JSON.parse(e.data);
-    if (m.method === 'Runtime.exceptionThrown') console.error('eccezione in pagina:', m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
-    if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); }
-    else listeners.forEach(l => l(m));
-  });
-  const send = (method, params = {}) => new Promise((res, rej) => { pending.set(++id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
-  const close = async () => { try { ws.close(); proc.kill(); } catch {} await sleep(500); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} };
-  return { send, on: l => listeners.push(l), version, close };
-}
 
 async function setup(c, prof) {
   const P = PROFILES[prof];
@@ -73,12 +25,6 @@ async function setup(c, prof) {
   await c.send('Emulation.setCPUThrottlingRate', { rate: P.cpu });
   await c.send('Network.emulateNetworkConditions', P.net ?? { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 }
-
-const evalJs = async (c, expression) => {
-  const r = await c.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? 'errore in pagina');
-  return r.result.value;
-};
 
 async function coldLoad(c, prof) {
   let requests = 0, bytes = 0, data = new Set();
