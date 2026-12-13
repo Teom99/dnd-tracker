@@ -15,8 +15,8 @@
   #view-combat[data-action-bar="on"] .spells-pop:not(.dice-pop) { bottom: calc(var(--dock-h, 0px) + 8px); }
 }
 
-.ab { display: flex; align-items: stretch; min-width: 0; max-width: 100%; }
-.ab > * + * { border-left: 1px solid var(--c-rule); }
+:where(.action-bar) .ab { display: flex; align-items: stretch; min-width: 0; max-width: 100%; }
+:where(.action-bar) .ab > * + * { border-left: 1px solid var(--c-rule); }
 
 /* ritratto, vita e anello XP (gli stessi del dock) */
 .ab-portrait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 74px; padding-right: 10px; flex: none; }
@@ -103,12 +103,12 @@
    in fondo una sola fila di linguette a sinistra e i comandi a destra (Condizioni, Scheda e Note in "Altro") */
 @media (max-width: 760px) {
   #view-combat[data-action-bar="on"] .action-bar { padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 6px); }
-  .ab {
+  :where(.action-bar) .ab {
     display: grid; width: 100%; row-gap: 6px;
     grid-template-columns: auto auto minmax(0, 1fr) auto;
     grid-template-areas: "portrait res res end" "groups groups groups groups" "tabs tabs svc svc";
   }
-  .ab > * + * { border-left: 0; }
+  :where(.action-bar) .ab > * + * { border-left: 0; }
   .ab-portrait { grid-area: portrait; width: auto; gap: 2px; padding-right: 6px; }
   .ab-portrait .dock-pframe { width: 36px; height: 36px; }
   .ab-portrait .dock-portrait { font-size: 16px; }
@@ -130,12 +130,12 @@
   .ab-tab:focus-visible { outline: 2px solid var(--c-gold); outline-offset: 1px; }
   .ab-groups { grid-area: groups; contain: inline-size; border-top: 1px solid var(--c-rule); border-bottom: 1px solid var(--c-rule); padding: 6px 0; }
   .ab-group { padding: 0 6px; }
-  .ab[data-tab="base"] .ab-group:not([data-tabid="base"]),
-  .ab[data-tab="weapons"] .ab-group:not([data-tabid="weapons"]),
-  .ab[data-tab="spells"] .ab-group:not([data-tabid="spells"]),
-  .ab[data-tab="items"] .ab-group:not([data-tabid="items"]),
-  .ab[data-tab="attacks"] .ab-group:not([data-tabid="attacks"]),
-  .ab[data-tab="reactions"] .ab-group:not([data-tabid="reactions"]) { display: none; }
+  :where(.action-bar) .ab[data-tab="base"] .ab-group:not([data-tabid="base"]),
+  :where(.action-bar) .ab[data-tab="weapons"] .ab-group:not([data-tabid="weapons"]),
+  :where(.action-bar) .ab[data-tab="spells"] .ab-group:not([data-tabid="spells"]),
+  :where(.action-bar) .ab[data-tab="items"] .ab-group:not([data-tabid="items"]),
+  :where(.action-bar) .ab[data-tab="attacks"] .ab-group:not([data-tabid="attacks"]),
+  :where(.action-bar) .ab[data-tab="reactions"] .ab-group:not([data-tabid="reactions"]) { display: none; }
 }
 
 /* Finestra Attacca/Cura aperta dalla barra azioni: niente velo, sopra la barra, mappa cliccabile
