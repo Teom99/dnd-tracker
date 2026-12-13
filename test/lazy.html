@@ -37,10 +37,12 @@ const EXPECT = {
   shipUI: ['renderShipPanel'],
   iconPicker: ['pickIcon'],
   levelUpUI: ['LevelUpUI'],
+  joinView: ['joinAsCharacter'],
 };
 // Moduli (e le loro dipendenze esclusive) che non devono stare nel grafo statico di avvio
 const LAZY_FILES = ['ui/SpellBookUI.js', 'ui/SpellFormUI.js', 'data/SpellBookStore.js', 'ui/BestiaryUI.js', 'ui/PlotGraphUI.js', 'ui/PlotNodePanel.js',
-  'views/sheetImport.js', 'utils/xlsx.js', 'utils/xlsxWrite.js', 'logic/sheetExport.js', 'ui/ShipUI.js', 'ui/IconPicker.js', 'ui/LevelUpUI.js'];
+  'views/sheetImport.js', 'utils/xlsx.js', 'utils/xlsxWrite.js', 'logic/sheetExport.js', 'ui/ShipUI.js', 'ui/IconPicker.js', 'ui/LevelUpUI.js',
+  'views/join.js'];
 // Grafo statico completo da app.js (solo import/export … from: gli import() dinamici non contano)
 const EDGES = new Map();   // modulo → moduli che importa (per cercare i cicli)
 async function staticGraph(entry) {

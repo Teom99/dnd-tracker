@@ -5,7 +5,6 @@ import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/
 import { FIREBASE_CONFIG, DISCORD_WEBHOOK_URL } from './config.js';
 import { getSpellList, getConditionDescriptions } from './src/utils/DndApi.js';
 import { Session }           from './src/data/Session.js';
-import { CharacterLibrary }  from './src/data/CharacterLibrary.js';
 import * as UI               from './src/ui/UI.js';
 import * as GridUI           from './src/ui/GridUI.js';
 import { state }             from './src/utils/state.js';
@@ -19,14 +18,14 @@ import { playerColor } from './src/utils/presence.js';
 import { initTheme, toggleTheme } from './src/utils/theme.js';
 import { icon } from './src/ui/icons.js';
 import { num, attr } from './src/utils/sanitize.js';
-import { askConfirm, askText, askChoice } from './src/ui/dialogs.js';
+import { askConfirm, askText } from './src/ui/dialogs.js';
 import * as CombatChrome from './src/ui/CombatChrome.js';
 import { initKbdModality } from './src/ui/kbdModality.js';
 import { initVeilFocus } from './src/ui/veilFocus.js';
 import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
-import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipUI, whenStill } from './src/utils/lazy.js';
+import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipUI, joinView, whenStill } from './src/utils/lazy.js';
 import { pickFile } from './src/utils/pickFile.js';
 import { loadMonsterData, preloadMonsterData, allMonsters, monsterByKey, monsterKeys } from './src/utils/monsterData.js';
 import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
@@ -221,107 +220,6 @@ document.getElementById('btn-create-session').addEventListener('click', async ()
 
 // ─── HOME: Entra nella sessione (giocatore) ───────────────────────────────────
 
-// Logica condivisa di ingresso in sessione: usata sia dal form "Entra nella
-// sessione" (con eventuale personaggio scelto dal picker) sia dal tasto
-// "Entra" diretto sotto ogni personaggio in libreria (dnd:join-with-character).
-//
-// _joinInProgress blocca chiamate concorrenti (es. doppio click su un tasto
-// senza feedback immediato): due chiamate sovrapposte possono entrambe trovare
-// lo stesso combattente esistente, aprire ciascuna il proprio confirm() (che
-// blocca l'intero thread JS, quindi i due dialoghi si accodano invece di
-// escludersi a vicenda), e finire per scrivere risultati incoerenti tra loro
-// sullo stesso record — causa concreta di un personaggio corrotto in sessione.
-let _joinInProgress = false;
-
-async function _joinSessionAsCharacter(code, name, charId, initiative = '0') {
-  if (_joinInProgress) return;
-  _joinInProgress = true;
-  try {
-    await _doJoinSessionAsCharacter(code, name, charId, initiative);
-  } finally {
-    _joinInProgress = false;
-  }
-}
-
-async function _doJoinSessionAsCharacter(code, name, charId, initiative = '0') {
-  // join() sovrascrive il rientro automatico: se l'ingresso viene annullato si rimette com'era
-  const prev = { code: localStorage.getItem('dnd_session_code'), combatant: localStorage.getItem('dnd_combatant_id') };
-  state.myUid = await state.session.join(code);
-  initCombatManagers(code);
-
-  let createdCharId = null;   // scheda nuova creata da questa chiamata: se si annulla l'ingresso, si toglie
-  if (!state.library && auth.currentUser) state.library = new CharacterLibrary(db, auth.currentUser.uid);
-  if (!charId && state.library) {
-    // Nessun personaggio scelto: se in libreria ce n'è uno con lo stesso nome si usa quello (con la sua scheda),
-    // invece di crearne uno vuoto che lascerebbe il giocatore senza incantesimi e senza HP max
-    try {
-      const all = (await state.library.getAll()) || {};
-      const key = String(name).trim().toLowerCase();
-      const match = Object.entries(all).find(([, c]) => c?.type !== 'creature' && String(c?.name ?? '').trim().toLowerCase() === key);
-      if (match) charId = match[0];
-    } catch { /* libreria illeggibile: si crea una scheda nuova */ }
-  }
-  const chosenCharId = charId;   // scelto dall'utente (o trovato per nome): da preferire a quello salvato sul combattente
-  if (!charId && state.library) charId = createdCharId = await state.library.create(name, 'player');
-
-  const existing = await state.combatantManager.findByOwner(state.myUid);
-  let savedCharName = name;
-  if (existing) {
-    const existingName = existing.name || 'il tuo personaggio';
-    const choice = await askChoice({
-      title: 'Sei già in questa sessione',
-      text: `Sei già presente con il personaggio "${existingName}".`,
-      primaryLabel: `Rientra con "${existingName}"`,
-      secondaryLabel: `Sostituisci con "${name}"`,
-    });
-    if (choice === null) {
-      if (createdCharId) { try { await state.library.delete(createdCharId); } catch { /* resta una scheda in più */ } }
-      for (const [key, v] of [['dnd_session_code', prev.code], ['dnd_combatant_id', prev.combatant]]) {
-        if (v == null) localStorage.removeItem(key); else localStorage.setItem(key, v);
-      }
-      state.session.code = null;
-      const cancelled = new Error('Ingresso annullato.');
-      cancelled.cancelled = true;
-      throw cancelled;
-    }
-    if (choice === 'primary') {
-      state.myCombatantId = existing.id;
-      if (createdCharId && existing.charId && existing.charId !== createdCharId) {
-        // la scheda appena creata per questo ingresso resterebbe orfana in libreria
-        try { await state.library.delete(createdCharId); } catch { /* resta una scheda in più */ }
-      }
-      savedCharName = existing.name || name;
-      if (!existing.name) await state.combatantManager.setName(existing.id, name);
-      if (chosenCharId && existing.charId !== chosenCharId) {
-        // Si rientra col personaggio scelto: il combattente (che poteva non avere scheda, o averne una vuota) viene ricollegato
-        await state.combatantManager.setCharId(existing.id, chosenCharId);
-        charId = chosenCharId;
-      } else {
-        charId = existing.charId ?? charId;
-      }
-    } else {
-      await state.combatantManager.remove(existing.id);
-      state.myCombatantId = await state.combatantManager.add(name, initiative, null, 'player', state.myUid, charId);
-    }
-  } else {
-    state.myCombatantId = await state.combatantManager.add(name, initiative, null, 'player', state.myUid, charId);
-  }
-
-  // Avviato solo ora che myCombatantId e charId sono definitivi: la primissima
-  // sincronizzazione HP max/avatar/nome dalla scheda (dentro setupSheetListener,
-  // condizionata su state.myCombatantId) deve trovarlo già valorizzato, altrimenti
-  // viene scartata silenziosamente e il combattente resta bloccato ai placeholder
-  // (hpMax 1, nessun avatar) finché la scheda non cambia di nuovo per altri motivi.
-  initSheet(state.myUid, charId);
-
-  state.selectedJoinCharId = null;
-  localStorage.setItem('dnd_combatant_id', state.myCombatantId);
-  await saveUserSession(state.myUid, code, state.myCombatantId, savedCharName, 'player', charId);
-  state.lastKnownHp = null;
-  state.seenLogIds  = null;
-  _enterCombatView(code, false);
-}
-
 document.getElementById('form-join').addEventListener('submit', async (e) => {
   e.preventDefault();
 
@@ -337,7 +235,7 @@ document.getElementById('form-join').addEventListener('submit', async (e) => {
   setJoinBusy(true);
 
   try {
-    await _joinSessionAsCharacter(code, name, state.selectedJoinCharId ?? null, initiative);
+    await joinView().then((m) => m.joinAsCharacter(code, name, state.selectedJoinCharId ?? null, initiative, { enterCombatView: _enterCombatView }));
   } catch (err) {
     if (!err.cancelled) UI.showError(err.message);
     setJoinBusy(false);
@@ -350,7 +248,7 @@ document.addEventListener('dnd:join-with-character', async (e) => {
   const { code, charId, name } = e.detail;
   if (!code || !charId) return;
   try {
-    await _joinSessionAsCharacter(code, name, charId);
+    await joinView().then((m) => m.joinAsCharacter(code, name, charId, undefined, { enterCombatView: _enterCombatView }));
   } catch (err) {
     if (!err.cancelled) UI.showError(err.message);
     // riattiva campo e tasto della carta SENZA ricaricare la libreria: il codice digitato resta lì
