@@ -8,7 +8,7 @@ import { Session }           from './src/data/Session.js';
 import * as UI               from './src/ui/UI.js';
 import * as GridUI           from './src/ui/GridUI.js';
 import { state }             from './src/utils/state.js';
-import { initCombatManagers, exitToHome, esc, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction, advanceTurn, previousTurn, takeMyTurn, refreshMyTurnButton } from './src/views/core.js';
+import { initCombatManagers, exitToHome, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction, advanceTurn, previousTurn, takeMyTurn, refreshMyTurnButton } from './src/views/core.js';
 import { renderGrid, rerenderGridFromSnapshot, toggleTemplatePlacement, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint } from './src/logic/grid.js';
 import { initSheet, makeCallbacks, refreshSpellLinks } from './src/views/sheet.js';
 import { LevelUp }   from './src/logic/LevelUp.js';
@@ -17,7 +17,7 @@ import { captureFocusState, restoreFocusState } from './src/utils/domPreserve.js
 import { playerColor } from './src/utils/presence.js';
 import { initTheme, toggleTheme } from './src/utils/theme.js';
 import { icon } from './src/ui/icons.js';
-import { num, attr } from './src/utils/sanitize.js';
+import { num } from './src/utils/sanitize.js';
 import { askConfirm, askText } from './src/ui/dialogs.js';
 import * as CombatChrome from './src/ui/CombatChrome.js';
 import { initKbdModality } from './src/ui/kbdModality.js';
@@ -25,7 +25,7 @@ import { initVeilFocus } from './src/ui/veilFocus.js';
 import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
-import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipUI, joinView, creaturesView, sceneUploadView, whenStill } from './src/utils/lazy.js';
+import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipUI, joinView, creaturesView, sceneUploadView, xpAwardView, whenStill } from './src/utils/lazy.js';
 import { pickFile } from './src/utils/pickFile.js';
 import { preloadMonsterData, monsterByKey, monsterKeys } from './src/utils/monsterData.js';
 import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
@@ -739,59 +739,7 @@ document.getElementById('select-progression-mode-live').addEventListener('change
   if (state.session) state.session.setProgressionMode(e.target.value);
 });
 
-function _renderXpAwardNote() {
-  const amount = parseInt(document.getElementById('input-xp-amount')?.value) || 0;
-  const count  = document.querySelectorAll('#xp-award-targets .xp-target.sel').length;
-  const note   = document.getElementById('xp-award-note');
-  if (!note) return;
-  if (!amount || !count) { note.textContent = ''; return; }
-  note.textContent = `${amount.toLocaleString('it')} xp a ciascuno · ${count} selezionat${count === 1 ? 'o' : 'i'} · modalità: XP`;
-}
-
-function _openXpAwardModal() {
-  const snap = state.snapshot;
-  if (!snap) return;
-  const players = Object.entries(snap.combatants ?? {})
-    .map(([id, c]) => ({ id, ...c }))
-    .filter(c => c.type === 'player');
-  const targetsEl = document.getElementById('xp-award-targets');
-  targetsEl.innerHTML = players.map(c => {
-    const xp  = num(snap.xp?.[c.id]);
-    const lvl = num(c.level, 1);
-    return `<div class="xp-target sel" data-id="${attr(c.id)}">
-      <span class="box"></span>
-      <span class="grow">${esc(c.name)} <span class="t-mono" style="color:var(--c-mute);font-size:11px;">Lv.${lvl}</span></span>
-      <span class="t-mono">${xp.toLocaleString('it')} xp</span>
-    </div>`;
-  }).join('');
-  document.getElementById('input-xp-amount').value = '';
-  _renderXpAwardNote();
-  document.getElementById('xp-award-modal').classList.remove('hidden');
-}
-
-document.getElementById('xp-award-section').addEventListener('click', _openXpAwardModal);
-
-document.getElementById('xp-award-targets').addEventListener('click', (e) => {
-  const row = e.target.closest('.xp-target');
-  if (!row) return;
-  row.classList.toggle('sel');
-  _renderXpAwardNote();
-});
-
-document.getElementById('input-xp-amount').addEventListener('input', _renderXpAwardNote);
-
-document.getElementById('xp-award-modal').addEventListener('click', (e) => {
-  if (e.target === document.getElementById('xp-award-modal'))
-    document.getElementById('xp-award-modal').classList.add('hidden');
-});
-
-document.getElementById('btn-award-xp').addEventListener('click', async () => {
-  const amount = parseInt(document.getElementById('input-xp-amount')?.value) || 0;
-  if (!amount || !state.session) return;
-  const selected = [...document.querySelectorAll('#xp-award-targets .xp-target.sel')];
-  for (const row of selected) await state.session.addXp(row.dataset.id, amount);
-  document.getElementById('xp-award-modal').classList.add('hidden');
-});
+document.getElementById('xp-award-section').addEventListener('click', () => xpAwardView().then(whenStill((m) => m.openXpAward())));
 
 // ─── SCHEDA: Torna indietro ───────────────────────────────────────────────────
 
