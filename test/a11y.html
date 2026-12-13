@@ -54,6 +54,13 @@ const unlinked = [...doc.querySelectorAll('label')].filter(l => !l.control && !l
 check('ogni etichetta accanto a un campo lo collega (for o dentro)', unlinked.length === 0, unlinked.map(e => e.outerHTML.slice(0, 60)).join(' | '));
 check('#error-message è un avviso', doc.getElementById('error-message')?.getAttribute('role') === 'alert');
 
+// .ab è sia la barra azioni sia la casella delle caratteristiche della scheda: le regole della barra
+// devono essere limitate a .action-bar, altrimenti su telefono la scheda diventa larga il doppio dello schermo
+const abCss = await (await fetch('../styles/actionbar.css')).text();
+const loose = abCss.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map(r => r.split('{')[0]).flatMap(s => s.split(','))
+  .map(s => s.trim()).filter(s => /^\.ab(?![-\w])/.test(s));
+check('regole .ab di actionbar.css limitate alla barra', loose.length === 0, loose.join(' | '));
+
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
 document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
