@@ -15,6 +15,7 @@ import { pickFile } from '../utils/pickFile.js';
 import { ROMAN } from '../logic/actionLink.js';
 import { LevelUp }   from '../logic/LevelUp.js';
 import { readSheetTab, saveSheetTab, SHEET_TABS, xpSyncAction, sheetMatchesCombatant, tempHpSource } from '../logic/sheetView.js';
+import { progressionOf } from '../logic/combatChrome.js';
 
 let editingInventoryId = null;
 const inventoryCallbacks = {
@@ -366,11 +367,7 @@ function _renderCombatantLists() {
   const creatures2 = sorted2.filter(c => c.type === 'creature');
   const players2   = sorted2.filter(c => c.type === 'player');
   const cb = _makeCallbacks();
-  const pd = {
-    mode:           state.snapshot?.progressionMode ?? 'xp',
-    xp:             state.snapshot?.xp ?? {},
-    levelUpGranted: state.snapshot?.levelUpGranted ?? {},
-  };
+  const pd = progressionOf(state.snapshot);
   UI.renderCombatantList(creatures2, state.snapshot.currentTurnId ?? null, state.myUid, state.session.masterUid, cb, state.acMap, null,                               pd, 'creature-list', 'empty-creatures-msg', sorted2);
   UI.renderCombatantList(players2,   state.snapshot.currentTurnId ?? null, state.myUid, state.session.masterUid, cb, state.acMap, state.sheetData?.deathSaves ?? null, pd, 'player-list',   'empty-players-msg', sorted2);
 }

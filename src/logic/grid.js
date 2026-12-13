@@ -59,18 +59,20 @@ export async function redoPaint() {
   updateUndoRedoButtons();
 }
 
+// Ridisegna la mappa dall'ultimo snapshot (fuori dal listener di sessione)
+export function rerenderGridFromSnapshot() {
+  const data = state.snapshot;
+  if (!data) return;
+  renderGrid(data.grid || {}, data.combatants || {}, data.currentTurnId ?? null, state.tracker.sortedCombatants(data.combatants), data.gridConfig || null, data.walls || {});
+}
+
 export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants, gridConfig, walls) {
   sessionGate.forget('grid');   // disegno fuori dal listener: il prossimo snapshot non si salta
   const container = document.getElementById('grid-container');
   if (!container) return;
 
   // Registra il callback usato da zoom e ResizeObserver
-  GridUI.setReRenderCallback(() => {
-    if (state.snapshot) {
-      const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-      renderGrid(state.snapshot.grid || {}, state.snapshot.combatants || {}, state.snapshot.currentTurnId ?? null, sorted, state.snapshot.gridConfig || null, state.snapshot.walls || {});
-    }
-  });
+  GridUI.setReRenderCallback(rerenderGridFromSnapshot);
 
   const comb = combatants || {};
   const myOwnedIds = new Set(
@@ -80,10 +82,7 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
   );
 
   const reRender = () => {
-    if (state.snapshot) {
-      const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-      renderGrid(state.snapshot.grid || {}, state.snapshot.combatants || {}, state.snapshot.currentTurnId ?? null, sorted, state.snapshot.gridConfig || null, state.snapshot.walls || {});
-    }
+    rerenderGridFromSnapshot();
   };
 
   const selectToken = (id) => {
@@ -225,10 +224,7 @@ export function commitArea(shape, originCol, originRow, size, angleDeg) {
   }
   // La forma resta selezionata: si può piazzare subito un'altra area (Annulla o un'altra forma per cambiare)
   state.templateOrigin = null;
-  if (state.snapshot) {
-    const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-    renderGrid(state.snapshot.grid || {}, state.snapshot.combatants || {}, state.snapshot.currentTurnId ?? null, sorted, state.snapshot.gridConfig || null, state.snapshot.walls || {});
-  }
+  rerenderGridFromSnapshot();
   // La guida a passi e i bottoni dell'area si riallineano subito (il listener di sessione
   // scatta prima che queste righe azzerino lo stato)
   document.dispatchEvent(new CustomEvent('dnd:grid-mode-changed'));
@@ -241,10 +237,7 @@ export function toggleTemplatePlacement(shape) {
   state.templateOrigin       = null;
   state.gridEditMode         = false; // mutuamente esclusivo con modifica muri e disegno
   state.drawMode             = false;
-  if (state.snapshot) {
-    const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-    renderGrid(state.snapshot.grid || {}, state.snapshot.combatants || {}, state.snapshot.currentTurnId ?? null, sorted, state.snapshot.gridConfig || null, state.snapshot.walls || {});
-  }
+  rerenderGridFromSnapshot();
 }
 
 // Attiva/disattiva la modalità "disegna sulla mappa" (chiunque). Mutuamente
@@ -256,18 +249,12 @@ export function toggleDrawMode() {
     state.templatePlacingShape = null;
     state.templateOrigin       = null;
   }
-  if (state.snapshot) {
-    const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-    renderGrid(state.snapshot.grid || {}, state.snapshot.combatants || {}, state.snapshot.currentTurnId ?? null, sorted, state.snapshot.gridConfig || null, state.snapshot.walls || {});
-  }
+  rerenderGridFromSnapshot();
 }
 
 export function setDrawColor(color) {
   state.drawColor = color; // null = gomma
-  if (state.snapshot) {
-    const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-    renderGrid(state.snapshot.grid || {}, state.snapshot.combatants || {}, state.snapshot.currentTurnId ?? null, sorted, state.snapshot.gridConfig || null, state.snapshot.walls || {});
-  }
+  rerenderGridFromSnapshot();
 }
 
 export function clearPaint() {
@@ -282,39 +269,27 @@ export function clearPaint() {
 // disegno già attiva; non tocca drawMode/gridEditMode/template.
 export function setDrawTool(tool) {
   state.drawTool = state.drawTool === tool ? 'brush' : tool;
-  if (state.snapshot) {
-    const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-    renderGrid(state.snapshot.grid || {}, state.snapshot.combatants || {}, state.snapshot.currentTurnId ?? null, sorted, state.snapshot.gridConfig || null, state.snapshot.walls || {});
-  }
+  rerenderGridFromSnapshot();
 }
 
 // Alterna contorno/pieno per le forme. Il contorno usa drawSize come spessore.
 export function toggleDrawFill() {
   state.drawFill = state.drawFill === 'filled' ? 'outline' : 'filled';
-  if (state.snapshot) {
-    const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-    renderGrid(state.snapshot.grid || {}, state.snapshot.combatants || {}, state.snapshot.currentTurnId ?? null, sorted, state.snapshot.gridConfig || null, state.snapshot.walls || {});
-  }
+  rerenderGridFromSnapshot();
 }
 
 // Imposta il lato (1-4) del blocco N×N di pennello/gomma. Ignorato dal secchiello
 // (il flood fill non ha una "dimensione").
 export function setDrawSize(size) {
   state.drawSize = Math.max(1, Math.min(4, parseInt(size, 10) || 1));
-  if (state.snapshot) {
-    const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-    renderGrid(state.snapshot.grid || {}, state.snapshot.combatants || {}, state.snapshot.currentTurnId ?? null, sorted, state.snapshot.gridConfig || null, state.snapshot.walls || {});
-  }
+  rerenderGridFromSnapshot();
 }
 
 // Imposta la forma (quadrato/rotondo) del blocco pennello/gomma. Ignorata dal
 // secchiello.
 export function setDrawShape(shape) {
   state.drawShape = shape === 'round' ? 'round' : 'square';
-  if (state.snapshot) {
-    const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-    renderGrid(state.snapshot.grid || {}, state.snapshot.combatants || {}, state.snapshot.currentTurnId ?? null, sorted, state.snapshot.gridConfig || null, state.snapshot.walls || {});
-  }
+  rerenderGridFromSnapshot();
 }
 
 // Riflette la taglia del token selezionato sul controllo del master.
@@ -372,9 +347,6 @@ export function renderTokenBar(gridPos, combatants) {
       return;
     }
     state.selectedGridTokenId = state.selectedGridTokenId === id ? null : id;
-    if (state.snapshot) {
-      const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-      renderGrid(state.snapshot.grid || {}, state.snapshot.combatants || {}, state.snapshot.currentTurnId ?? null, sorted, state.snapshot.gridConfig || null, state.snapshot.walls || {});
-    }
+    rerenderGridFromSnapshot();
   };
 }
