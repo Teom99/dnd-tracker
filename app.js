@@ -558,7 +558,8 @@ function _setShipPanelOpen(open) {
   state.shipPanelOpen = open;
   document.querySelector('.combat-shell').classList.toggle('hidden', open);
   document.getElementById('ship-panel').classList.toggle('hidden', !open);
-  if (open) shipView().then(whenStill((m) => { m.bindShipEvents(); state.shipPanelOpen && m.renderShipPanel(); }));   // il primo disegno aspetta il modulo
+  if (open) { const still = whenStill((m) => state.shipPanelOpen && m.renderShipPanel());
+    shipView().then((m) => { m.bindShipEvents(); still(m); }); }   // gestori sempre (idempotenti): il listener può disegnare il pannello dopo
 }
 
 document.getElementById('btn-toggle-ship').addEventListener('click', () => {
