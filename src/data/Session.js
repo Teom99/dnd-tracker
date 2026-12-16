@@ -358,6 +358,7 @@ export class Session {
       amount: Number.isFinite(meta.amount) ? meta.amount : null,
       roll: meta.roll ?? null,
       condition: typeof meta.condition === 'string' ? meta.condition : null,   // solo type 'condition'
+      rest: meta.rest === 'long' || meta.rest === 'short' ? meta.rest : null,   // riposo: ognuno ripristina i propri slot (vedi restoreMySpellSlots)
       createdByUid: this.currentUid,
       timestamp: serverTimestamp(),
       clientTimestamp: Date.now()

@@ -5,6 +5,7 @@ import { resizeToBase64 } from '../utils/imageUtils.js';
 import { buildImportUpdate } from '../logic/sheetImport.js';
 import { applySlotUse } from '../logic/actionLink.js';
 import { applyItemUse, applyStatUse } from '../logic/actionBar.js';
+import { applyLongRestSlots } from '../logic/sheetView.js';
 
 export class CharacterSheet {
   constructor(db, uid, charId) {
@@ -55,6 +56,11 @@ export class CharacterSheet {
       const max  = node.max ?? 0;
       return { ...node, used: Math.max(0, Math.min(max, count)) };
     });
+  }
+
+  // Riposo lungo: tutti gli slot liberi (transazione sull'intero nodo, il massimo resta)
+  async restoreSpellSlots() {
+    await runTransaction(this._ref('spellSlots'), applyLongRestSlots, { applyLocally: false });
   }
 
   // Usa (+1) o restituisce (−1) uno slot in modo relativo; annulla se il livello non esiste. true = scritto

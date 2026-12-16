@@ -17,6 +17,18 @@ import { LevelUp }   from '../logic/LevelUp.js';
 import { readSheetTab, saveSheetTab, SHEET_TABS, xpSyncAction, sheetMatchesCombatant, tempHpSource } from '../logic/sheetView.js';
 import { progressionOf } from '../logic/combatChrome.js';
 
+// Riposo lungo: gli slot stanno nella scheda privata di ciascuno (characters/{uid}, scrive solo il proprietario),
+// quindi chi preme il bottone non può ripristinarli agli altri: ogni client ripristina i propri personaggi in sessione.
+// Scrive solo fuori da sessions/ (nessuna transazione di sessione invalidata). Chi è offline al momento del riposo non li recupera.
+export function restoreMySpellSlots(combatants) {
+  const uid = state.session.currentUid;
+  if (!uid) return;
+  for (const c of Object.values(combatants || {})) {
+    if (c?.type !== 'player' || c.ownerUid !== uid || !c.charId) continue;
+    new CharacterSheet(state.db, uid, c.charId).restoreSpellSlots().catch((err) => console.warn('slot non ripristinati', err));
+  }
+}
+
 let editingInventoryId = null;
 const inventoryCallbacks = {
   onRemove: async (id) => { if (await askConfirm({ title: 'Rimuovere l\'oggetto?', confirmLabel: 'Rimuovi', danger: true })) state.sheet.removeInventoryItem(id); },
