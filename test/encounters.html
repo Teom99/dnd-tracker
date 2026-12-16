@@ -90,7 +90,8 @@ try {
   group('riepilogo');
   check('singolare', encounterSummary({ creatures: [{}] }), '1 creatura');
   check('con mappa', encounterSummary({ creatures: [{}, {}, {}], map: {} }), '3 creature · con mappa');
-  check('limiti', ENCOUNTER_LIMITS.creatures, 40);
+  check('limiti', ENCOUNTER_LIMITS, { encounters: 50, creatures: 40, title: 80, name: 60, gridMax: 60 });
+  check('gridConfig nullo = 20x20', captureEncounter({ combatants: { a: { type: 'creature' } }, gridConfig: { cols: null } }, 'x', 1).encounter.map.cols, 20);
 
   group('caricamento');
   const mk = () => { let n = 0; return () => 'k' + (++n); };
@@ -121,6 +122,10 @@ try {
   check('senza replaceMap', ['gridConfig', 'walls', 'paint', 'combatants/x', 'grid/x'].some(k => k in r.updates), false);
   r = run([cr({ col: 1, row: 1 })], empty, { replaceMap: true }, { cols: 5, rows: 5, walls: { '1_1': true }, paint: {} });
   check('muri della mappa nuova', r.placed, 0);
+  r = run([cr({ col: 7, row: 7 })], empty, { replaceMap: true }, { cols: 5, rows: 5, walls: {}, paint: {} });
+  check('fuori dalla mappa nuova', r.placed, 0);
+  r = run([cr({ col: 3, row: 3 })], { combatants: { x: { size: 'medium' } }, grid: { x: { col: 3, row: 3 } } }, { replaceMap: true }, { cols: 5, rows: 5, walls: {}, paint: {} });
+  check('segnalino che resta blocca', [r.placed, 'grid/x' in r.updates], [0, false]);
   finish();
 } catch (e) {
   document.getElementById('summary').textContent = '✗ eccezione: ' + e.message;
