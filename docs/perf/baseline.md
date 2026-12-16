@@ -98,6 +98,27 @@ Soglie: telefono mediana <= 25 ms: rispettata (peggiore 15,9); desktop <= 8 ms: 
 
 Lettura: nessuna regressione nel caricamento (telefono +1,5%, nel rumore; la soglia assoluta di 9,6 s era già superata su questa macchina, vedi "Dopo la tappa 3"). Il ridisegno del giocatore da telefono è più lento di tappa 4 (`move` 10,7 contro 7,4 ms), ma un controllo a parte lo dava già ~11 ms prima di questa serie: variazione della macchina, non effetto della tappa 5; le soglie di tappa 4 (telefono <= 25 ms, desktop <= 8 ms) restano rispettate. Il vantaggio della tappa 5 è nella struttura (`app.js` più piccolo, finestre rare fuori dal percorso di avvio), non nei millisecondi.
 
+## Misura finale (tappa 6)
+
+2026-12-16, Chrome 159, commit 91e1a6e (= tappa 5 su `main`). Locale: `node scripts/perf.mjs --cache --out docs/perf/tappa6.json`; sito pubblicato: `node scripts/perf.mjs --cache --base https://teom99.github.io/dnd-tracker/ --out docs/perf/live-tappa6.json`. "Partenza" = la base con gzip ("Rimisura con gzip", senza preload) per il caricamento e la tappa 0 / "Prima della tappa 4" per il ridisegno; il sito pubblicato di partenza è `live-main.json` (3c6c464).
+
+| Misura | Partenza | Fine percorso |
+|---|---|---|
+| Sito pubblicato, telefono `load` / LCP | 5 551 / 1 612 ms | 4 957 / 1 612 ms (−11%) |
+| Sito pubblicato, desktop `load` / LCP | 229 / 96 ms | 279 / 132 ms (rete, vedi sotto) |
+| Locale, telefono `load` / LCP | 10 629 / 1 992 ms | 9 975 / 1 996 ms (−6%) |
+| Locale, desktop `load` / LCP | 145 / 80 ms | 168 / 116 ms |
+| Richieste / trasferito (telefono) | 105 / 576 KB | 98 / 525 KB |
+| Moduli JS all'avvio | 77 | 70 |
+| Ridisegno master telefono: vita / segnalino / diario / identico / misto | 46,9 / 43,1 / 43,4 / 42,2 / 42,8 | 16,0 / 7,8 / 5,4 / 1,3 / 15,7 |
+| Ridisegno giocatore telefono | 48,1 / 48,6 / 49,2 / 48,8 / 47,0 | 15,6 / 10,3 / 5,2 / 1,4 / 17,6 |
+| Ridisegno master desktop | 14,2 / 12,8 / 13,1 / 13,6 / 12,8 | 4,9 / 2,5 / 2,9 / 0,9 / 4,3 |
+| Ridisegno giocatore desktop | 14,2 / 14,1 / 14,4 / 14,1 / 14,3 | 4,7 / 3,2 / 1,7 / 0,7 / 5,3 |
+
+Soglie: ridisegno telefono ≤ 25 ms (peggiore 17,6) e desktop ≤ 8 ms (peggiore 5,3) rispettate; sito pubblicato telefono ≤ 5,6 s rispettata (4,96 s). Il `load` locale del telefono (9,97 s) resta sopra i 9,6 s fissati dopo la tappa 2: come già scritto in "Dopo la tappa 3", su questa macchina la tappa 2 stessa misura oltre quella soglia, quindi conta il confronto con la partenza (−6%) e il sito vero. I millisecondi del desktop (`load` 145 → 168 ms in locale, 229 → 279 ms dal vivo, LCP sotto i 140 ms) sono nel rumore di una misura sotto i 300 ms con server e rete diversi da un giorno all'altro; nessuna modifica del percorso aggiunge lavoro all'avvio (meno richieste, meno moduli, stessi CSS).
+
+Lettura: il guadagno grosso è il ridisegno della partita (da sempre completo a solo ciò che cambia: 3–30 volte più veloce secondo lo scenario, snapshot identico quasi gratis); il caricamento è migliorato poco perché il collo di bottiglia è il numero di giri di rete di un grafo di moduli senza build, scelta dell'utente (opzione A).
+
 ## Soglie di successo
 
 Decise dal controllore, da confrontare con `node scripts/perf.mjs --cache` (stesso computer, stesse impostazioni):

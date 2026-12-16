@@ -1,0 +1,153 @@
+{
+  "cold": {
+    "home": {
+      "desktop": {
+        "loadMs": 278.5,
+        "domContentLoadedMs": 273.6,
+        "requests": 98,
+        "transferKB": 593,
+        "lcpMs": 132,
+        "runs": 5,
+        "dataFiles": []
+      },
+      "phone": {
+        "loadMs": 4957,
+        "domContentLoadedMs": 4936.7,
+        "requests": 98,
+        "transferKB": 528.4,
+        "lcpMs": 1612,
+        "runs": 5,
+        "dataFiles": []
+      }
+    }
+  },
+  "render": {
+    "desktop": {
+      "medianMs": 4.7,
+      "p90Ms": 6.5,
+      "runs": 20,
+      "roles": {
+        "master": {
+          "hp": {
+            "medianMs": 4.8,
+            "p90Ms": 5.8,
+            "runs": 20
+          },
+          "move": {
+            "medianMs": 2.2,
+            "p90Ms": 2.5,
+            "runs": 20
+          },
+          "log": {
+            "medianMs": 3,
+            "p90Ms": 3.6,
+            "runs": 20
+          },
+          "identical": {
+            "medianMs": 1.7,
+            "p90Ms": 2,
+            "runs": 20
+          },
+          "mixed": {
+            "medianMs": 4.7,
+            "p90Ms": 6.5,
+            "runs": 20
+          }
+        },
+        "player": {
+          "hp": {
+            "medianMs": 4.9,
+            "p90Ms": 5.6,
+            "runs": 20
+          },
+          "move": {
+            "medianMs": 3.3,
+            "p90Ms": 3.4,
+            "runs": 20
+          },
+          "log": {
+            "medianMs": 2.4,
+            "p90Ms": 2.7,
+            "runs": 20
+          },
+          "identical": {
+            "medianMs": 0.9,
+            "p90Ms": 1.2,
+            "runs": 20
+          },
+          "mixed": {
+            "medianMs": 5.3,
+            "p90Ms": 7.4,
+            "runs": 20
+          }
+        }
+      }
+    },
+    "phone": {
+      "medianMs": 15.9,
+      "p90Ms": 16.7,
+      "runs": 20,
+      "roles": {
+        "master": {
+          "hp": {
+            "medianMs": 15.9,
+            "p90Ms": 22.7,
+            "runs": 20
+          },
+          "move": {
+            "medianMs": 7.5,
+            "p90Ms": 8.5,
+            "runs": 20
+          },
+          "log": {
+            "medianMs": 5.4,
+            "p90Ms": 6,
+            "runs": 20
+          },
+          "identical": {
+            "medianMs": 1.4,
+            "p90Ms": 1.9,
+            "runs": 20
+          },
+          "mixed": {
+            "medianMs": 15.9,
+            "p90Ms": 16.7,
+            "runs": 20
+          }
+        },
+        "player": {
+          "hp": {
+            "medianMs": 16.2,
+            "p90Ms": 20.7,
+            "runs": 20
+          },
+          "move": {
+            "medianMs": 10.4,
+            "p90Ms": 11.6,
+            "runs": 20
+          },
+          "log": {
+            "medianMs": 5.9,
+            "p90Ms": 6.5,
+            "runs": 20
+          },
+          "identical": {
+            "medianMs": 1.6,
+            "p90Ms": 2,
+            "runs": 20
+          },
+          "mixed": {
+            "medianMs": 17.9,
+            "p90Ms": 19.3,
+            "runs": 20
+          }
+        }
+      }
+    }
+  },
+  "meta": {
+    "chrome": "Chrome/159.0.8154.107",
+    "date": "2026-12-16T21:38:15.513Z",
+    "coldBase": "https://teom99.github.io/dnd-tracker/"
+  }
+}
