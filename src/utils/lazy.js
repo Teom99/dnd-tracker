@@ -1,5 +1,5 @@
 // Moduli usati solo da azioni esplicite (libro, bestiario, trame, Excel, level-up, nave, icone,
-// ingresso in sessione, creature, caricamento scena, XP):
+// ingresso in sessione, creature, caricamento scena, XP, incontri preparati):
 // si caricano con import() al primo uso, così all'avvio partono meno richieste.
 // x() → Promise del modulo (sempre la stessa istanza: stesso URL); x.loaded() → il modulo se già arrivato, altrimenti null
 // (per close/refresh: un modulo mai caricato non ha niente di aperto da chiudere né da ridisegnare).
@@ -32,6 +32,7 @@ export const shipView        = lazy(() => import('../views/ship.js'));
 export const joinView        = lazy(() => import('../views/join.js'));
 export const creaturesView   = lazy(() => import('../views/creatures.js'));
 export const sceneUploadView = lazy(() => import('../views/sceneUpload.js'));
+export const encountersView = lazy(() => import('../views/encounters.js'));
 export const xpAwardView     = lazy(() => import('../views/xpAward.js'));
 export const iconPicker      = lazy(() => import('../ui/IconPicker.js'));
 export const levelUpUI       = lazy(() => import('../ui/LevelUpUI.js').then((m) => {
