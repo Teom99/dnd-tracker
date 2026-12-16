@@ -84,3 +84,11 @@ export function tempHpSource({ inSession = false, combatantCharId, sheetCharId }
 export function skillPipLabel(name, level) {
   return `${name}: ${level >= 2 ? 'expertise' : level === 1 ? 'competente' : 'nessuna competenza'}`;
 }
+
+// Riposo lungo (updater della transazione su spellSlots): ogni livello torna con used 0, il massimo resta.
+// Firebase può dare un array (chiavi 1..9): la forma si conserva; i livelli senza used restano com'erano.
+export function applyLongRestSlots(slots) {
+  if (!slots || typeof slots !== 'object') return slots ?? null;
+  const fix = (v) => (v && typeof v === 'object' && v.used ? { ...v, used: 0 } : v);
+  return Array.isArray(slots) ? slots.map(fix) : Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, fix(v)]));
+}

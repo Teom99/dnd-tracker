@@ -10,7 +10,7 @@ import * as GridUI           from './src/ui/GridUI.js';
 import { state }             from './src/utils/state.js';
 import { initCombatManagers, exitToHome, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction, advanceTurn, previousTurn, takeMyTurn, refreshMyTurnButton } from './src/views/core.js';
 import { renderGrid, rerenderGridFromSnapshot, toggleTemplatePlacement, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint } from './src/logic/grid.js';
-import { initSheet, makeCallbacks, refreshSpellLinks } from './src/views/sheet.js';
+import { initSheet, makeCallbacks, refreshSpellLinks, restoreMySpellSlots } from './src/views/sheet.js';
 import { LevelUp }   from './src/logic/LevelUp.js';
 import { Ship }    from './src/data/Ship.js';
 import { playerColor } from './src/utils/presence.js';
@@ -523,7 +523,8 @@ async function _rest(kind, { title, text, log }) {
   if (!await askConfirm({ title, text, confirmLabel: title })) return;
   await state.combatantManager.restParty(kind);
   try { await state.session.restEffects(kind); } catch (err) { console.warn('effetti non aggiornati dal riposo', err); }
-  await state.session.addLogEvent(log, 'heal');
+  await state.session.addLogEvent(log, 'heal', { rest: kind });
+  if (kind === 'long') restoreMySpellSlots(state.snapshot?.combatants);   // gli altri lo fanno quando vedono la voce del diario
 }
 document.getElementById('btn-rest-short').addEventListener('click', () => _rest('short', {
   title: 'Riposo breve', text: 'Tutti i giocatori (e i famigli) recuperano metà della loro vita massima.',
@@ -1378,6 +1379,8 @@ function _onSessionData(data) {
         UI.showNotification(entry.message, 'info', 'undo');
         continue;
       }
+      // Riposo lungo di un altro: ripristino dei propri slot (unica scrittura dal listener, fuori da sessions/)
+      if (entry.rest === 'long' && entry.createdByUid !== state.myUid) restoreMySpellSlots(data.combatants);
       if ((entry.type === 'damage' || entry.type === 'heal') && entry.actor && entry.target) {
         UI.showNotification(entry.message, entry.type, entry.type === 'damage' ? 'sword' : 'heal');
       }
