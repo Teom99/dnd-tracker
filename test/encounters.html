@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — incontri preparati</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2; margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 20px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; text-transform:uppercase; }
+  .t { padding:2px 0 2px 40px; position:relative; }
+  .t::before { position:absolute; left:0; font-size:9px; top:4px; }
+  .ok::before { content:"PASS"; color:#7cc78a; }
+  .ko::before { content:"FAIL"; color:#e0685c; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:40px; white-space:pre-wrap; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>encounters.js — incontri preparati</h1>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { ENCOUNTER_LIMITS, captureEncounter, sanitizeEncounter, sanitizeEncounterList, encounterSummary, loadUpdates } from "../src/logic/encounters.js";
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+const finish = () => {
+  document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+  document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+};
+
+try {
+  group('cattura');
+  const snap = {
+    combatants: {
+      a: { type: 'creature', name: 'Orco', initiative: 5, hpMax: 15, hpCurrent: 3, size: 'medium' },
+      b: { type: 'creature', name: 'Goblin', initiative: 12, hpMax: 7, hpCurrent: 7, armorClass: 13, faction: 'good' },
+      p: { type: 'player', name: 'Lyra', initiative: 20, hpMax: 9 },
+      t: { type: 'pet', name: 'Gufo', initiative: 1, hpMax: 2 },
+    },
+    grid: { b: { col: 2, row: 3 } }, walls: { '1_1': true, '1_2': true }, paint: { '0_0': '#AABBCC' },
+  };
+  const cap = captureEncounter(snap, 'Imboscata', 100);
+  check('2 creature', cap.encounter.creatures.length, 2);
+  check('ordine per iniziativa', cap.encounter.creatures.map(c => c.name), ['Goblin', 'Orco']);
+  check('posizione', [cap.encounter.creatures[0].col, cap.encounter.creatures[0].row], [2, 3]);
+  check('mappa 20x20', [cap.encounter.map.cols, cap.encounter.map.rows], [20, 20]);
+  check('muri e colori', [cap.encounter.map.walls, cap.encounter.map.paint], [{ '1_1': true, '1_2': true }, { '0_0': '#aabbcc' }]);
+  check('hpCurrent non salvato', 'hpCurrent' in cap.encounter.creatures[1], false);
+  check('non troncato', cap.truncated, false);
+  check('vuoto', captureEncounter({ combatants: { p: { type: 'player' } } }, 'x', 1), null);
+  const many = {}; for (let i = 0; i < 45; i++) many['c' + i] = { type: 'creature', name: 'C' + i, initiative: i, hpMax: 1 };
+  const big = captureEncounter({ combatants: many }, 'x', 1);
+  check('40 creature', big.encounter.creatures.length, 40);
+  check('troncato', big.truncated, true);
+
+  group('sanificazione');
+  const s = sanitizeEncounter({ title: 'X', creatures: { a: { name: 'Orco', hpMax: '15', avatarThumb: 'javascript:1' } }, map: { cols: 5, rows: 5, walls: { '9_9': true, 'x_y': true, '1_1': true }, paint: { '0_0': 'red', '2_2': '#AABBCC' } } });
+  check('hpMax numerico', s.creatures[0].hpMax, 15);
+  check('niente avatar', 'avatarThumb' in s.creatures[0], false);
+  check('muri', s.map.walls, { '1_1': true });
+  check('colori', s.map.paint, { '2_2': '#aabbcc' });
+  check('non oggetto', sanitizeEncounter('x'), null);
+  check('titolo accorciato', sanitizeEncounter({ title: 'x'.repeat(200) }).title.length, 80);
+  check('senza titolo', sanitizeEncounter({ creatures: [] }), null);
+  check('creatura senza nome scartata', sanitizeEncounter({ title: 'X', creatures: [{ hpMax: 3 }, { name: 'A', size: 'boh', faction: 'good' }] }).creatures,
+    [{ name: 'A', hpMax: 1, size: 'medium', initiative: 0, faction: 'good' }]);
+  check('avatar data:image ok', sanitizeEncounter({ title: 'X', creatures: [{ name: 'A', avatarThumb: 'data:image/png;base64,AA' }] }).creatures[0].avatarThumb, 'data:image/png;base64,AA');
+
+  group('elenco');
+  const list = sanitizeEncounterList({ e1: { title: 'A', updatedAt: 1 }, e2: 'rotto', e3: { title: 'B', updatedAt: 9 } });
+  check('2 voci ordinate', list.map(e => e.id), ['e3', 'e1']);
+
+  group('riepilogo');
+  check('singolare', encounterSummary({ creatures: [{}] }), '1 creatura');
+  check('con mappa', encounterSummary({ creatures: [{}, {}, {}], map: {} }), '3 creature · con mappa');
+  check('limiti', ENCOUNTER_LIMITS.creatures, 40);
+
+  group('caricamento');
+  const mk = () => { let n = 0; return () => 'k' + (++n); };
+  const cr = (o) => ({ name: 'C', hpMax: 10, size: 'medium', initiative: 4, faction: 'evil', ...o });
+  const run = (creatures, data, opts = {}, map) => loadUpdates({ title: 't', creatures, ...(map ? { map } : {}) }, data, { newKey: mk(), ownerUid: 'm', monsterByKey: () => null, rnd: () => 0, ...opts });
+  const empty = { combatants: {}, grid: {} };
+  let r = run([cr({ col: 1, row: 1 })], empty);
+  check('chiavi e piazzamento', [r.placed, r.total, r.updates['grid/k1']], [1, 1, { col: 1, row: 1 }]);
+  check('hpCurrent = hpMax', [r.updates['combatants/k1'].hpCurrent, r.updates['combatants/k1'].type, r.updates['combatants/k1'].charId], [10, 'creature', null]);
+  r = run([cr({ monsterKey: 'orc' })], empty, { monsterByKey: () => ({ initBonus: 2 }) });
+  check('iniziativa dal bestiario', r.updates['combatants/k1'].initiative, 3);
+  r = run([cr({ monsterKey: 'orc' })], empty);
+  check('bestiario assente: salvata', r.updates['combatants/k1'].initiative, 4);
+  r = run([cr({ col: 1, row: 1 })], { ...empty, walls: { '1_1': true } });
+  check('su muro', [r.placed, r.total], [0, 1]);
+  r = run([cr({ col: 3, row: 3 })], { combatants: { x: { size: 'medium' } }, grid: { x: { col: 3, row: 3 } } });
+  check('su segnalino', r.placed, 0);
+  r = run([cr({ col: 2, row: 2 }), cr({ col: 2, row: 2 })], empty);
+  check('stessa casella: solo la prima', [r.placed, 'grid/k1' in r.updates, 'grid/k2' in r.updates], [1, true, false]);
+  r = run([cr({ col: 19, row: 0, size: 'large' })], empty);
+  check('large sul bordo', r.placed, 0);
+  const ex = { combatants: { x: { size: 'medium' } }, grid: { x: { col: 15, row: 15 } } };
+  r = run([], ex, { replaceMap: true }, { cols: 10, rows: 10, walls: {}, paint: {} });
+  check('segnalino fuori bordi', r.updates['grid/x'], null);
+  check('gridConfig', r.updates.gridConfig, { cols: 10, rows: 10 });
+  check('muri/colori vuoti = null', [r.updates.walls, r.updates.paint], [null, null]);
+  r = run([cr({})], ex);
+  check('senza replaceMap', ['gridConfig', 'walls', 'paint', 'combatants/x', 'grid/x'].some(k => k in r.updates), false);
+  r = run([cr({ col: 1, row: 1 })], empty, { replaceMap: true }, { cols: 5, rows: 5, walls: { '1_1': true }, paint: {} });
+  check('muri della mappa nuova', r.placed, 0);
+  finish();
+} catch (e) {
+  document.getElementById('summary').textContent = '✗ eccezione: ' + e.message;
+}
+</script>
+</body>
+</html>

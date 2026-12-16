@@ -1,0 +1,144 @@
+// Incontri preparati (pura): cattura dal combattimento, lettura sicura, caricamento in sessione.
+import { footprintOf } from './gridMath.js';
+import { rollInitiative } from './bestiary.js';
+
+export const ENCOUNTER_LIMITS = { encounters: 50, creatures: 40, title: 80, name: 60, text: 120, avatar: 60000, grid: 60 };
+
+const SIZES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'];
+const CELL_RE = /^\d+_\d+$/;
+const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+const int = (v, def, min = -Infinity, max = Infinity) => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
+};
+const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const cellOk = (k, cols, rows) => {
+  if (!CELL_RE.test(k)) return false;
+  const [c, r] = k.split('_').map(Number);
+  return c < cols && r < rows;
+};
+
+export function captureEncounter(data, title, now) {
+  const comb = data?.combatants || {};
+  const all = Object.entries(comb)
+    .filter(([, c]) => c && c.type === 'creature')
+    .sort((a, b) => (Number(b[1].initiative) || 0) - (Number(a[1].initiative) || 0));
+  const truncated = all.length > ENCOUNTER_LIMITS.creatures;
+  const creatures = all.slice(0, ENCOUNTER_LIMITS.creatures).map(([id, c]) => {
+    const e = {
+      name: c.name, hpMax: c.hpMax, size: c.size || 'medium', initiative: c.initiative ?? 0,
+      faction: c.faction === 'good' ? 'good' : 'evil',
+    };
+    for (const k of ['armorClass', 'speed', 'monsterKey', 'charId', 'avatarThumb']) if (c[k] != null) e[k] = c[k];
+    const g = data.grid?.[id];
+    if (g && Number.isInteger(g.col) && Number.isInteger(g.row)) { e.col = g.col; e.row = g.row; }
+    return e;
+  });
+  const walls = {};
+  for (const k of Object.keys(data?.walls || {})) if (data.walls[k]) walls[k] = true;
+  const paint = {};
+  for (const [k, v] of Object.entries(data?.paint || {})) if (HEX_RE.test(v)) paint[k] = v.toLowerCase();
+  if (!creatures.length && !Object.keys(walls).length && !Object.keys(paint).length) return null;
+  const { cols = 20, rows = 20 } = data?.gridConfig || {};
+  return { encounter: { title, createdAt: now, updatedAt: now, creatures, map: { cols, rows, walls, paint } }, truncated };
+}
+
+function sanitizeCreature(raw) {
+  if (!isObj(raw)) return null;
+  const name = str(raw.name, ENCOUNTER_LIMITS.name);
+  if (!name) return null;
+  const c = {
+    name, hpMax: int(raw.hpMax, 1, 1, 9999), size: SIZES.includes(raw.size) ? raw.size : 'medium',
+    initiative: int(raw.initiative, 0, -99, 99), faction: raw.faction === 'good' ? 'good' : 'evil',
+  };
+  if (raw.armorClass != null) c.armorClass = int(raw.armorClass, 10, 0, 99);
+  if (raw.speed != null && Number.isFinite(Number(raw.speed))) c.speed = Math.max(0, Number(raw.speed));
+  const mk = str(raw.monsterKey, ENCOUNTER_LIMITS.text);
+  if (mk) c.monsterKey = mk;
+  const ch = str(raw.charId, ENCOUNTER_LIMITS.text);
+  if (ch) c.charId = ch;
+  if (typeof raw.avatarThumb === 'string' && raw.avatarThumb.startsWith('data:image/') && raw.avatarThumb.length <= ENCOUNTER_LIMITS.avatar) c.avatarThumb = raw.avatarThumb;
+  if (Number.isInteger(raw.col) && Number.isInteger(raw.row) && raw.col >= 0 && raw.row >= 0) { c.col = raw.col; c.row = raw.row; }
+  return c;
+}
+
+export function sanitizeEncounter(raw) {
+  if (!isObj(raw)) return null;
+  const title = str(raw.title, ENCOUNTER_LIMITS.title);
+  if (!title) return null;
+  const list = Array.isArray(raw.creatures) ? raw.creatures : isObj(raw.creatures) ? Object.values(raw.creatures) : [];
+  const enc = {
+    title, createdAt: int(raw.createdAt, 0), updatedAt: int(raw.updatedAt, 0),
+    creatures: list.map(sanitizeCreature).filter(Boolean).slice(0, ENCOUNTER_LIMITS.creatures),
+  };
+  if (isObj(raw.map)) {
+    const cols = int(raw.map.cols, 0, 0, ENCOUNTER_LIMITS.grid), rows = int(raw.map.rows, 0, 0, ENCOUNTER_LIMITS.grid);
+    if (cols >= 1 && rows >= 1) {
+      const walls = {}, paint = {};
+      for (const [k, v] of Object.entries(isObj(raw.map.walls) ? raw.map.walls : {})) if (v && cellOk(k, cols, rows)) walls[k] = true;
+      for (const [k, v] of Object.entries(isObj(raw.map.paint) ? raw.map.paint : {})) if (cellOk(k, cols, rows) && typeof v === 'string' && HEX_RE.test(v)) paint[k] = v.toLowerCase();
+      enc.map = { cols, rows, walls, paint };
+    }
+  }
+  return enc;
+}
+
+export function sanitizeEncounterList(raw) {
+  if (!isObj(raw)) return [];
+  return Object.entries(raw)
+    .map(([id, v]) => { const e = sanitizeEncounter(v); return e && { id, ...e }; })
+    .filter(Boolean)
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export function encounterSummary(enc) {
+  const n = enc.creatures.length;
+  return `${n} ${n === 1 ? 'creatura' : 'creature'}${enc.map ? ' · con mappa' : ''}`;
+}
+
+const cellsOf = (col, row, size) => {
+  const n = footprintOf(size), out = [];
+  for (let c = col; c < col + n; c++) for (let r = row; r < row + n; r++) out.push(`${c}_${r}`);
+  return out;
+};
+
+export function loadUpdates(enc, data, { replaceMap, newKey, ownerUid, monsterByKey, rnd }) {
+  const updates = {};
+  const useMap = !!(replaceMap && enc.map);
+  const cfg = useMap ? enc.map : (data?.gridConfig || { cols: 20, rows: 20 });
+  const cols = cfg.cols ?? 20, rows = cfg.rows ?? 20;
+  const walls = useMap ? enc.map.walls : (data?.walls || {});
+  if (useMap) {
+    updates.gridConfig = { cols, rows };
+    updates.walls = Object.keys(enc.map.walls).length ? { ...enc.map.walls } : null;
+    updates.paint = Object.keys(enc.map.paint).length ? { ...enc.map.paint } : null;
+  }
+  const occupied = new Set();
+  for (const [id, g] of Object.entries(data?.grid || {})) {
+    const c = data.combatants?.[id];
+    if (!c || !g) continue;
+    const cells = cellsOf(g.col, g.row, c.size);
+    if (useMap && cells.some((k) => !cellOk(k, cols, rows))) { updates[`grid/${id}`] = null; continue; }
+    cells.forEach((k) => occupied.add(k));
+  }
+  let placed = 0;
+  for (const c of enc.creatures) {
+    const k = newKey();
+    const m = c.monsterKey ? monsterByKey(c.monsterKey) : null;
+    const e = {
+      name: c.name, initiative: m ? rollInitiative(m.initBonus || 0, rnd) : c.initiative,
+      hpMax: c.hpMax, hpCurrent: c.hpMax, type: 'creature', conditions: {}, ownerUid,
+      faction: c.faction, charId: c.charId ?? null, size: c.size,
+    };
+    for (const f of ['armorClass', 'speed', 'monsterKey', 'avatarThumb']) if (c[f] != null) e[f] = c[f];
+    updates[`combatants/${k}`] = e;
+    if (c.col == null) continue;
+    const cells = cellsOf(c.col, c.row, c.size);
+    if (cells.some((q) => !cellOk(q, cols, rows) || walls[q] || occupied.has(q))) continue;
+    cells.forEach((q) => occupied.add(q));
+    updates[`grid/${k}`] = { col: c.col, row: c.row };
+    placed++;
+  }
+  return { updates, placed, total: enc.creatures.length };
+}
