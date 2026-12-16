@@ -24,7 +24,7 @@ import { initVeilFocus } from './src/ui/veilFocus.js';
 import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
-import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipView, joinView, creaturesView, sceneUploadView, xpAwardView, whenStill } from './src/utils/lazy.js';
+import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipView, joinView, creaturesView, sceneUploadView, xpAwardView, encountersView, whenStill } from './src/utils/lazy.js';
 import { pickFile } from './src/utils/pickFile.js';
 import { preloadMonsterData, monsterByKey, monsterKeys } from './src/utils/monsterData.js';
 import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
@@ -630,6 +630,8 @@ document.getElementById('btn-close-scene').addEventListener('click', UI.closeSce
 // Libro degli incantesimi: si apre dal menu e da qualunque punto con dnd:open-spell
 document.getElementById('btn-open-bestiary')?.addEventListener('click', () => bestiaryUI().then(whenStill((m) => m.open())));
 document.getElementById('btn-open-plots')?.addEventListener('click', () => { if (state.session?.isMaster) openPlotPicker(); });
+document.getElementById('btn-save-encounter')?.addEventListener('click', () => { if (state.session?.isMaster) encountersView().then(whenStill((m) => m.saveCurrentEncounter())); });
+document.getElementById('btn-open-encounters')?.addEventListener('click', () => { if (state.session?.isMaster) encountersView().then(whenStill((m) => m.openEncounterPicker())); });
 document.getElementById('btn-open-spellbook').addEventListener('click', () => spellBookUI().then(whenStill((m) => m.open({ from: 'combat' }))));
 document.getElementById('btn-sheet-spellbook')?.addEventListener('click', () => spellBookUI().then(whenStill((m) => m.open({ from: 'sheet' }))));
 document.addEventListener('dnd:open-spell', (e) => { const { key, from } = e.detail || {}; if (key) spellBookUI().then(whenStill((m) => m.open({ spellKey: key, from }))); });
