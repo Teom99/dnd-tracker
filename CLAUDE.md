@@ -335,6 +335,8 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 
 - Ottimizzazione, tappa 5: finestre di ingresso, creature, scena, XP e pannello nave in moduli caricati al primo uso (`join.js`, `creatures.js`, `sceneUpload.js`, `xpAward.js`, `ship.js`), `app.js` da 1990 a 1579 righe; prova a fumo `scripts/smoke.mjs`; via codice morto e duplicati (`TOOLS`, `GOOGLE_BTN_HTML`, `hpBarColor`, `emptyPool`, `withPreservedFocus`, gli `escapeHtml` locali → `attr` di `sanitize.js`); `InitSheet` usa `holdInert`. Il ridisegno della mappa da snapshot passa da `rerenderGridFromSnapshot()` (`logic/grid.js`). Due correzioni di comportamento: `_rejoinSession` non scrive più `userSessions/null` (niente secondo errore) e il bottone "Accedi con Google" torna dopo il clic com'era al caricamento (logo in tinta unita)
 
+- Ottimizzazione, tappa 6 (misura finale, percorso chiuso): ridisegno della partita da ~47 a ≤ 18 ms su telefono e da ~14 a ≤ 5,3 ms su desktop, sito pubblicato da telefono `load` 5,55 → 4,96 s, 105 → 98 richieste; tabella in `docs/perf/baseline.md` ("Misura finale")
+
 - Messaggi effimeri: messaggi privati con riquadri per mittente a sinistra, dal menu o dall'iniziativa (regola `whispers` da aggiungere in Console)
 
 ### Bug noti non ancora risolti
