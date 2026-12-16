@@ -91,7 +91,8 @@ try {
   check('singolare', encounterSummary({ creatures: [{}] }), '1 creatura');
   check('con mappa', encounterSummary({ creatures: [{}, {}, {}], map: {} }), '3 creature · con mappa');
   check('limiti', ENCOUNTER_LIMITS, { encounters: 50, creatures: 40, title: 80, name: 60, gridMax: 60 });
-  check('gridConfig nullo = 20x20', captureEncounter({ combatants: { a: { type: 'creature' } }, gridConfig: { cols: null } }, 'x', 1).encounter.map.cols, 20);
+  check('solo creature su 20x20: niente mappa', 'map' in captureEncounter({ combatants: { a: { type: 'creature', name: 'A' } } }, 'x', 1).encounter, false);
+  check('gridConfig nullo = 20x20', captureEncounter({ combatants: { a: { type: 'creature', name: 'A' } }, walls: { '1_1': true }, gridConfig: { cols: null } }, 'x', 1).encounter.map.cols, 20);
 
   group('caricamento');
   const mk = () => { let n = 0; return () => 'k' + (++n); };

@@ -673,7 +673,7 @@ Nessuno al momento.
 
 ### Incontri preparati
 
-**Cosa fa:** solo master. "Salva incontro" (menu) cattura le creature (non i giocatori) con posizione e la mappa (dimensioni, muri, colori) e chiede un titolo; "Incontri preparati" elenca gli incontri con Carica / Rinomina / Elimina. Caricando, se l'incontro ha una mappa si sceglie se sostituire quella attuale; le creature si aggiungono con iniziativa ritirata (mostri del bestiario) e vita piena; quelle che non entrano in mappa restano fuori mappa (notifica).
+**Cosa fa:** solo master. "Salva incontro" (menu) cattura le creature (non i giocatori) con posizione e la mappa (dimensioni, muri, colori; salvata solo se ha muri o colori o non è 20×20) e chiede un titolo; "Incontri preparati" elenca gli incontri con Carica / Rinomina / Elimina. Caricando, se l'incontro ha una mappa si sceglie se sostituire quella attuale; le creature si aggiungono con iniziativa ritirata (mostri del bestiario) e vita piena; quelle che non entrano in mappa restano fuori mappa (notifica).
 
 **File:** `src/logic/encounters.js` (`test/encounters.html`), `src/data/EncounterStore.js`, `src/views/encounters.js`.
 

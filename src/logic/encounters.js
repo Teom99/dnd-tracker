@@ -34,15 +34,18 @@ export function captureEncounter(data, title, now) {
     for (const k of ['armorClass', 'speed', 'monsterKey', 'charId', 'avatarThumb']) if (c[k] != null) e[k] = c[k];
     const g = data.grid?.[id];
     if (g && Number.isInteger(g.col) && Number.isInteger(g.row)) { e.col = g.col; e.row = g.row; }
-    return e;
-  });
+    return sanitizeCreature(e);   // salvato come verrà riletto: niente che la lettura scarterebbe
+  }).filter(Boolean);
   const walls = {};
   for (const k of Object.keys(data?.walls || {})) if (data.walls[k]) walls[k] = true;
   const paint = {};
   for (const [k, v] of Object.entries(data?.paint || {})) if (HEX_RE.test(v)) paint[k] = v.toLowerCase();
   if (!creatures.length && !Object.keys(walls).length && !Object.keys(paint).length) return null;
   const cols = int(data?.gridConfig?.cols, 20, 1, ENCOUNTER_LIMITS.gridMax), rows = int(data?.gridConfig?.rows, 20, 1, ENCOUNTER_LIMITS.gridMax);
-  return { encounter: { title, createdAt: now, updatedAt: now, creatures, map: { cols, rows, walls, paint } }, truncated };
+  const encounter = { title, createdAt: now, updatedAt: now, creatures };
+  // la mappa solo se dice qualcosa: altrimenti al caricamento non si chiede se sostituirla
+  if (Object.keys(walls).length || Object.keys(paint).length || cols !== 20 || rows !== 20) encounter.map = { cols, rows, walls, paint };
+  return { encounter, truncated };
 }
 
 function sanitizeCreature(raw) {
