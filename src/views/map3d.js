@@ -38,6 +38,13 @@ function _fail(err) {
   showError('La vista 3D non è disponibile su questo dispositivo: resta la mappa.');
 }
 
+// Contesto perso e non ridato: non è colpa del dispositivo, la scelta resta
+function _interrupted() {
+  console.warn('vista 3D', 'contesto WebGL perso');
+  close();
+  showError('La vista 3D si è interrotta: resta la mappa.');
+}
+
 function _svgOpacity(value) {
   const svg = _container()?.querySelector(':scope > svg.sq-svg');
   if (svg) svg.style.opacity = value;
@@ -82,7 +89,7 @@ export async function open() {
   const mine = ++_try;
   const container = _container();
   try {
-    const mounted = await Map3D.mount(container, () => _fail('contesto WebGL perso'));
+    const mounted = await Map3D.mount(container, _interrupted);
     if (mine !== _try || !mounted) return;
   } catch (err) { if (mine === _try) _fail(err); return; }
   GridUI.endStroke();

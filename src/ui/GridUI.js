@@ -1123,26 +1123,29 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   _ctx = { cols, rows, wall, occCell, isMaster, editMode: !!editMode, onSetWall, paint: cellPaint, drawMode: !!drawMode, drawColor: drawColor ?? null, onSetPaint, drawTool: drawTool || 'brush', onPaintCells, drawSize: drawSize || 1, drawShape: drawShape || 'square', onStrokeEnd, drawFill: drawFill || 'outline', container };
   _bindCellPaint(container);
   _rendering = true;
-  _scene = { cols, rows, wall, paint: scenePaint, reach, areaCells: templateCells, areas: areaHits, tokens, arrows,
-    wallEdit: !!(editMode && isMaster), drawing: !!(editMode && isMaster) || !!drawMode };   // il trascinamento disegna
-  if (_shapeDrag && !(drawMode && !(editMode && isMaster) && isShapeTool(drawTool))) _shapeDrag = null; // strumento cambiato a metà drag
-  _updateShape(); // ridisegna l'anteprima della forma in corso
+  try {
+    _scene = { cols, rows, wall, paint: scenePaint, reach, areaCells: templateCells, areas: areaHits, tokens, arrows,
+      wallEdit: !!(editMode && isMaster), drawing: !!(editMode && isMaster) || !!drawMode };   // il trascinamento disegna
+    if (_shapeDrag && !(drawMode && !(editMode && isMaster) && isShapeTool(drawTool))) _shapeDrag = null; // strumento cambiato a metà drag
+    _updateShape(); // ridisegna l'anteprima della forma in corso
 
-  // Contesto letto dai gestori della mappa (legati una volta sola al contenitore): sempre i dati di questo disegno
-  _view = {
-    cols, rows, pos, comb, wall, occCell, isMaster, myCombatantId, myOwnedIds, selectedId, editMode, drawMode,
-    drawTool, drawSize, drawShape, drawColor, placingShape, templateOrigin, presetM, presetCircle, trajTool,
-    selSide, selOff, selTone, colorDrawMode: drawMode && !(editMode && isMaster),
-    onSelect, onMove, onSetTemplateOrigin, onCommitTemplate, onTrajectoryPick, onCursorMove,
-  };
-  // Come faceva la ricostruzione: le anteprime sotto il mouse spariscono e le ridisegna il prossimo movimento
-  _clearHover();
-  // Se il puntatore è ancora su una cella, evidenziazione e anteprima restano coerenti col nuovo disegno
-  if (_hoverCell && _lastPointerType === 'mouse' && _hoverCell.col < cols && _hoverCell.row < rows) {
-    _markCell(_hoverCell);
-    _applyHover(_hoverCell);
+    // Contesto letto dai gestori della mappa (legati una volta sola al contenitore): sempre i dati di questo disegno
+    _view = {
+      cols, rows, pos, comb, wall, occCell, isMaster, myCombatantId, myOwnedIds, selectedId, editMode, drawMode,
+      drawTool, drawSize, drawShape, drawColor, placingShape, templateOrigin, presetM, presetCircle, trajTool,
+      selSide, selOff, selTone, colorDrawMode: drawMode && !(editMode && isMaster),
+      onSelect, onMove, onSetTemplateOrigin, onCommitTemplate, onTrajectoryPick, onCursorMove,
+    };
+    // Come faceva la ricostruzione: le anteprime sotto il mouse spariscono e le ridisegna il prossimo movimento
+    _clearHover();
+    // Se il puntatore è ancora su una cella, evidenziazione e anteprima restano coerenti col nuovo disegno
+    if (_hoverCell && _lastPointerType === 'mouse' && _hoverCell.col < cols && _hoverCell.row < rows) {
+      _markCell(_hoverCell);
+      _applyHover(_hoverCell);
+    }
+  } finally {
+    _rendering = false;
   }
-  _rendering = false;
   _emitScene();
 }
 

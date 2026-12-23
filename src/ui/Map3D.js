@@ -234,8 +234,15 @@ export async function mount(container, onLost) {
 
   // dispose() perde il contesto apposta e l'evento arriva dopo: una vista già smontata si ignora
   const view = _s;
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (_s === view) view.lost = setTimeout(onLost, RESTORE_MS); });
-  canvas.addEventListener('webglcontextrestored', () => { clearTimeout(view.lost); invalidate(); });
+  // L'attesa corre solo in primo piano: il telefono toglie il contesto in secondo piano e lo ridà al ritorno
+  let gone = false;
+  const wait = () => {
+    clearTimeout(view.lost);
+    if (gone && _s === view && document.visibilityState === 'visible') view.lost = setTimeout(onLost, RESTORE_MS);
+  };
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gone = true; wait(); });
+  canvas.addEventListener('webglcontextrestored', () => { gone = false; wait(); invalidate(); });
+  document.addEventListener('visibilitychange', wait, { signal: _s.listeners.signal });
   _s.resize = new ResizeObserver(invalidate);
   _s.resize.observe(container);
   _s.theme = new MutationObserver(() => { _readTheme(); _paintFloor(); _paintGround(); _syncTokens(); invalidate(); });
@@ -496,7 +503,8 @@ export function dispose() {
   _dropMap();
   disposeTokens(_s.tokens);
   _s.labels.remove();
-  for (const x of [_s.material, _s.stone, _s.ink, _s.stones]) x.dispose();
+  // geometria e texture della piastrella restano in cache (i dati in CPU valgono ancora): si libera solo la GPU
+  for (const x of [_s.geometry, _s.material.map, _s.material, _s.stone, _s.ink, _s.stones]) x.dispose();
   _s.renderer.dispose();
   _s.renderer.forceContextLoss();   // il browser concede pochi contesti: non si aspetta il garbage collector
   _s.canvas.remove();

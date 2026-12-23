@@ -149,6 +149,17 @@ container.append(canvas);
 render({ cfg: { cols: 9, rows: 8 } });
 check('SVG ricreato senza togliere gli altri figli', canvas.isConnected && container.querySelectorAll('svg').length === 1);
 
+// Un errore a metà disegno non lascia gli avvisi spenti
+render();
+ev('pointerdown'); at(2, 2); ev('mousemove');
+const map = container.querySelector('svg');
+map.querySelectorAll = () => { throw new Error('boom'); };
+let threw = false;
+try { render(); } catch { threw = true; }
+delete map.querySelectorAll;
+changes = 0; at(5, 5); ev('mousemove');
+check('errore dentro renderGrid: gli avvisi tornano', threw && changes === 1);
+
 off(); changes = 0;
 GridUI.setSurface(null);
 GridUI.setView({ zoom: 1, panX: 0, panY: 0 });

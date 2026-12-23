@@ -138,6 +138,43 @@ try {
     && doc.body.textContent.includes('La vista 3D non è disponibile') && localStorage.getItem('dnd-map-view') === '2d');
   win.HTMLCanvasElement.prototype.getContext = get;
 
+  // Contesto WebGL perso: il telefono lo toglie anche in secondo piano
+  await boot('3d');
+  await until(() => view() === '3d');
+  const lostMap = await mod('ui/Map3D.js');
+  const real3s = win.setTimeout.bind(win);
+  win.setTimeout = (fn, ms, ...a) => real3s(fn, ms === 3000 ? 200 : ms, ...a);   // i 3 s di attesa, accorciati
+  let visibility = 'visible';
+  Object.defineProperty(doc, 'visibilityState', { configurable: true, get: () => visibility });
+  const show = (v) => { visibility = v; doc.dispatchEvent(new win.Event('visibilitychange')); };
+  const { floor, ground } = lostMap.debug();
+  const cached = [floor.geometry, floor.material.map];
+  check('da aperta il renderer ascolta geometria e texture', cached.every((x) => x._listeners?.dispose?.length > 0));
+  const gl = lostMap.debug().renderer.getContext().getExtension('WEBGL_lose_context');
+  show('hidden');
+  gl.loseContext();
+  await sleep(600);
+  check('contesto perso in secondo piano: l’attesa non corre', view() === '3d');
+  show('visible');
+  await sleep(50);
+  show('hidden');
+  await sleep(600);
+  check('tornando in secondo piano l’attesa si ferma', view() === '3d');
+  show('visible');
+  await until(() => !view(), 2000);
+  check('non ripristinato: la 3D si chiude', !view() && !$('canvas.map3d'));
+  check('avviso di interruzione, non di dispositivo', doc.body.textContent.includes('La vista 3D si è interrotta')
+    && !doc.body.textContent.includes('non è disponibile'));
+  check('la preferenza resta 3D', localStorage.getItem('dnd-map-view') === '3d');
+  check('chiusa: la geometria e la texture in cache non trattengono il renderer',
+    cached.every((x) => !x._listeners?.dispose?.length));
+  show('hidden');
+  show('visible');
+  await sleep(400);
+  check('dopo la chiusura il ritorno in primo piano non fa niente', errors.length === 0 && !view());
+  delete doc.visibilityState;
+  win.setTimeout = real3s;
+
   // Chiusa mentre carica: l'errore arrivato tardi non si mostra
   await boot(null);
   const View = await mod('views/map3d.js');
