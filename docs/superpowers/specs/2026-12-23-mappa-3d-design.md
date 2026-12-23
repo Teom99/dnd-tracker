@@ -77,14 +77,26 @@ Pedina predefinita → modello pronto CC0 con colore → modello personale: il g
 
 Il sito scrive la richiesta da incollare in una chat; il master incolla la risposta (mappa in testo/JSON). Il sito la valida (dimensioni, stanze raggiungibili, porte tra muri, nemici dal bestiario su pavimento), mostra l'anteprima e solo dopo scrive.
 
+## Tappa 2, decisioni (2026-12-23, dopo la prova dei terreni)
+
+Sostituiscono quanto sopra dove differiscono.
+
+- Stile dei terreni approvato dall'utente sulla prova: suolo dipinto come immagine unica, bordi irregolari, rive d'acqua. La stessa immagine fa da sfondo in 2D.
+- Terreni: pietra, legno, terra, strada, prato, sottobosco, sabbia, neve, acqua, lava. L'acqua è solo aspetto: niente terreno difficile.
+- Oggetti: barile, cassa, baule, tavolo, colonna, torcia, pino, quercia, cespuglio, roccia, tronco. Uno per casella, ruotabili, mai in grado di bloccare la vista; bloccano il passaggio tranne torcia e cespuglio.
+- Oggetti, alberi e muri sono forme generate dal codice, non modelli scaricati (scelta mia: stesso stile della prova, nessun file in più).
+- Temi pronti (cripta, taverna…): rimandati; si scelgono terreno e materiale direttamente.
+- Torce (scelta mia): automatiche nelle stanze chiuse, con un interruttore per spegnerle; quelle messe a mano sono oggetti. Non si spostano le automatiche.
+- Porte: le apre e chiude chiunque toccandole; niente serrature (proposta, da confermare).
+- "Resetta incontro" non tocca la mappa, come oggi per i muri.
+
 ## Limiti accettati
 
 - La nebbia nasconde solo a schermo: `sessions/{code}` è leggibile da chiunque abbia il codice, quindi un giocatore esperto può leggere mappa e nemici dagli strumenti del browser.
 - La lista dell'iniziativa continua a mostrare le creature anche se nella nebbia (scelta mia).
 
-## Da decidere prima delle tappe 2 e 3
+## Da decidere prima della tappa 3
 
-- Le porte le apre chiunque, o il master può chiuderle a chiave?
 - Con la nebbia, le creature mai viste vanno nascoste anche dalla lista dell'iniziativa?
 
 ## Non verificato
