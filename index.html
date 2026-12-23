@@ -448,7 +448,27 @@
             </span>
           </div>
 
-          <div class="opt opt-walls">
+          <div class="opt opt-walls" data-brush="wall">
+            <span id="build-brushes" class="grp" role="group" aria-label="Cosa costruire">
+              <button type="button" class="btn btn--sm active" data-brush="wall" aria-pressed="true">Muro</button>
+              <button type="button" class="btn btn--sm" data-brush="door" aria-pressed="false">Porta</button>
+              <button type="button" class="btn btn--sm" data-brush="floor" aria-pressed="false">Terreno</button>
+              <button type="button" class="btn btn--sm" data-brush="prop" aria-pressed="false">Oggetto</button>
+              <button type="button" class="btn btn--sm" data-brush="erase" aria-pressed="false" data-icon="eraser"><span class="lbl">Gomma</span></button>
+            </span>
+            <select id="select-wall-mat" class="select for-wall" data-build="wallMat" aria-label="Materiale del muro"></select>
+            <select id="select-floor" class="select for-floor" data-build="floor" aria-label="Terreno"></select>
+            <select id="select-prop" class="select for-prop" data-build="prop" aria-label="Oggetto"></select>
+            <span class="grp for-floor for-erase">
+              <label class="opt-lbl" for="select-build-size">Dimensione</label>
+              <select id="select-build-size" class="select" data-build="size">
+                <option value="1">1×1</option>
+                <option value="2">2×2</option>
+                <option value="3">3×3</option>
+                <option value="4">4×4</option>
+              </select>
+            </span>
+            <label class="grp opt-check" for="toggle-auto-torches"><input type="checkbox" id="toggle-auto-torches" checked> Torce automatiche</label>
             <span id="grid-edit-controls" class="grp">
               <label class="opt-lbl" for="input-grid-cols">Larghezza</label>
               <input type="number" id="input-grid-cols" min="1" max="60" class="input input--sm input--num" title="Larghezza (caselle)">
@@ -457,7 +477,6 @@
               <input type="number" id="input-grid-rows" min="1" max="60" class="input input--sm input--num" title="Altezza (caselle)">
             </span>
             <button type="button" id="btn-grid-fit" class="btn btn--sm" title="Cambia il numero di colonne in modo che la mappa riempia lo spazio disponibile, tenendo le righe" data-icon="zoom-reset"><span class="lbl">Adatta allo spazio</span></button>
-            <span class="hint">Tocca o trascina sulle caselle vuote per i muri</span>
             <button type="button" id="btn-walls-done" class="btn btn--sm" data-icon="check"><span class="lbl">Fine modifica</span></button>
           </div>
         </div>

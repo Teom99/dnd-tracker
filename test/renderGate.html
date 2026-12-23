@@ -57,7 +57,7 @@ const snap = () => ({
 const local = () => ({
   myUid: 'u', myCombatantId: 'a', myCurrentCharId: 'c', selectedDockId: null, selectedGridTokenId: null,
   acMap: { a: 14 }, session: { isMaster: false, masterUid: 'm' }, ui: { tool: 'move', barTab: 'all' },
-  gridEditMode: false, drawMode: false, drawColor: '#ff0000', drawTool: 'brush', drawSize: 1, drawShape: 'square', drawFill: 'outline',
+  gridEditMode: false, build: { type: 'wall', size: 1 }, drawMode: false, drawColor: '#ff0000', drawTool: 'brush', drawSize: 1, drawShape: 'square', drawFill: 'outline',
   templatePlacingShape: null, templateOrigin: null, templatePreset: null, trajectoryFrom: null,
   sheetData: { name: 'Lyra' }, sheet: {},
 });
@@ -138,6 +138,14 @@ group('Dock: solo il proprio combattente e il soggetto del master');
   check('master: segnalini del soggetto → disegna', ran(g2, 'dock', e, m), true);
   m.selectedDockId = 'a';
   check('master: soggetto cambiato → disegna', ran(g2, 'dock', e, m), true);
+}
+
+group('Costruisci');
+{
+  const g = makeGate(), st = local();
+  ran(g, 'grid', snap(), st);
+  st.build.type = 'door';
+  check('pennello cambiato: grid si ridisegna', ran(g, 'grid', snap(), st), true);
 }
 
 group('Azzeramenti');

@@ -62,6 +62,11 @@ export function cellUpdates(key, { type, value }, current) {
   return {};
 }
 
+// Scelte locali dello strumento Costruisci → pennellata di cellUpdates; la dimensione vale per terreno e gomma
+export function brushFrom({ type, wallMat, floor, prop, size }) {
+  return { type, value: { wall: wallMat, floor, prop }[type], size: type === 'floor' || type === 'erase' ? size : 1 };
+}
+
 // Cancellazioni delle caselle rimaste fuori da una griglia cols × rows
 export function outsideKeys(data, cols, rows) {
   const updates = {};

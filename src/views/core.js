@@ -51,6 +51,7 @@ export function exitToHome(errorMessage) {
   document.dispatchEvent(new CustomEvent('dnd:reset-draw-history'));   // la pila undo vive in logic/grid.js (niente import circolare)
   state.gridEditMode = false;
   state.drawMode     = false;
+  state.build        = { type: 'wall', wallMat: 'stone', floor: 'grass', prop: 'barrel', size: 1 };
   state.shipPanelOpen = false;
   document.querySelector('.combat-shell')?.classList.remove('hidden');
   document.getElementById('ship-panel')?.classList.add('hidden');

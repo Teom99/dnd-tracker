@@ -150,7 +150,7 @@ try {
   const draw = (extra = {}) => {
     o = { ...o, ...extra };
     GridUI.renderGrid(box, o.pos ?? at4, big, 'a', new Set(['a']), true, o.sel ?? null, null, { cols: 12, rows: 12 }, o.walls ?? {}, !!o.edit,
-      spy('select'), spy('move'), spy('wall'), o.areas ?? [], o.shape ?? null, o.origin ?? null, spy('origin'), spy('area'), o.paint ?? {}, !!o.drawMode, o.color ?? null,
+      spy('select'), spy('move'), { brush: o.brush ?? { type: 'wall', value: 'stone', size: 1 }, build: spy('build') }, o.areas ?? [], o.shape ?? null, o.origin ?? null, spy('origin'), spy('area'), o.paint ?? {}, !!o.drawMode, o.color ?? null,
       spy('paint'), spy('cursor'), o.tool ?? 'brush', spy('cells'), 1, 'square', spy('stroke'), 'outline', o.traj ?? {}, null, false, spy('pick'), null, []);
     Map3D.update(GridUI.getScene());
     Map3D.stats();
@@ -185,14 +185,16 @@ try {
   check('muro basso: si tocca sulla cima', is(cellAt(3.5, 4.5, 0.27), 3, 4));
   const press = (type, p, extra = {}) => box.querySelector('canvas').dispatchEvent(new PointerEvent(type,
     { bubbles: true, pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1, clientX: p.x, clientY: p.y, ...extra }));
+  draw({ brush: { type: 'erase', size: 1 } });
   log.length = 0;
   const wp = point(3.5, 4.5, 0.27);
   press('pointerdown', wp); press('pointerup', wp);
-  check('tocco su un muro basso: lo toglie', log.some((c) => c[0] === 'wall' && c[1] === '3_4' && c[2] === false));
+  check('tocco su un muro basso: lo toglie', log.some((c) => c[0] === 'build' && c[1]['walls/3_4'] === null));
+  draw({ brush: null });
   log.length = 0;
   const ep = point(2.5, 8.5);
   press('pointerdown', ep); press('pointerup', ep);
-  check('tocco sul pavimento: aggiunge un muro', log.some((c) => c[0] === 'wall' && c[1] === '2_8' && c[2] === true));
+  check('tocco sul pavimento: aggiunge un muro', log.some((c) => c[0] === 'build' && c[1]['walls/2_8'] === true));
 
   // Disegnando, il sinistro dipinge e non ruota; il destro ruota
   draw({ edit: false, walls: {}, drawMode: true, color: '#ff0000' });

@@ -28,7 +28,7 @@ export const LOCAL_DEPS = {
           'session.isMaster', 'session.masterUid'],
   grid:  ['selectedGridTokenId', 'selectedDockId', 'myCombatantId', 'myUid', 'acMap',
           'session.isMaster', 'session.masterUid', 'ui.tool',
-          'gridEditMode', 'drawMode', 'drawColor', 'drawTool', 'drawSize', 'drawShape', 'drawFill',
+          'gridEditMode', 'build', 'drawMode', 'drawColor', 'drawTool', 'drawSize', 'drawShape', 'drawFill',
           'templatePlacingShape', 'templateOrigin', 'templatePreset', 'trajectoryFrom'],
   dock:  ['selectedDockId', 'myCombatantId', 'myCurrentCharId', 'myUid', 'session.isMaster', 'session.masterUid', 'ui.barTab'],
 };

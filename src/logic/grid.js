@@ -11,7 +11,7 @@ import * as CombatChrome from '../ui/CombatChrome.js';
 import * as UI from '../ui/UI.js';
 import { readDensity, tokenTapMode } from './combatChrome.js';
 import { sessionGate } from './renderGate.js';
-import { readBuild } from './mapBuild.js';
+import { readBuild, brushFrom } from './mapBuild.js';
 
 // ─── Undo/redo del disegno sulla mappa (locale a questo client, non condiviso
 // e non persistito — si perde al reload, come il resto dello stato locale
@@ -131,6 +131,9 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
     }
   );
 
+  const torches = document.getElementById('toggle-auto-torches');   // qui: segue anche chi lo cambia da un altro dispositivo
+  if (torches) torches.checked = state.snapshot?.autoTorches !== false;
+
   GridUI.renderGrid(
     container,
     gridPos,
@@ -145,7 +148,11 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
     state.gridEditMode,
     tapToken,
     (id, col, row) => state.session.setGridPosition(id, col, row),
-    (cellKey, value) => state.session.setWall(cellKey, value),
+    {
+      brush: brushFrom(state.build),
+      build: (updates) => state.session.buildCells(updates),
+      setDoor: state.ui.tool === 'move' ? (key, value) => state.session.setDoor(key, value) : null,
+    },
     listAreas(state.snapshot),
     state.templatePlacingShape,
     state.templateOrigin,

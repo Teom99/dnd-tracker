@@ -2,7 +2,7 @@ import { icon, iconPath } from './icons.js';
 import { footprintOf, squareDistance, fmtM, validTemplate, CELL, PAD } from '../logic/gridMath.js';
 import { areaLabel, areaAuthor } from '../logic/areas.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
-import { readBuild, solidCells, WALL_TINTS, PROP_COLORS } from '../logic/mapBuild.js';
+import { readBuild, solidCells, cellUpdates, PASSABLE_PROPS, WALL_TINTS, PROP_COLORS } from '../logic/mapBuild.js';
 import { areaCells, areaOutline, areaGeometryTo, idsInCells, reachSpeedOf, reachCells, tokenViews, trajectoryArrows, doorVertical } from '../logic/mapScene.js';
 import { combatantView, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
@@ -189,8 +189,7 @@ function _consumeGestureClick() {
 let _ctx               = null;
 let _paintBound        = false;
 let _painting          = false;
-let _paintMode         = null;  // 'wall' | 'color', deciso al pointerdown
-let _paintValue        = false; // usato da _paintMode === 'wall'
+let _paintMode         = null;  // 'build' | 'color', deciso al pointerdown
 let _paintColorValue   = null;  // usato da _paintMode === 'color' (hex o null = gomma)
 let _paintedThisStroke = null;
 let _colorStrokeChanges = null; // { [cellKey]: { before, after } } — solo modalità colore, per l'undo/redo
@@ -227,38 +226,29 @@ function _isInRoundMask(dc, dr, size) {
 
 function _paintAt(col, row) {
   if (!_ctx) return;
-  if (_paintMode === 'wall') {
-    const key = `${col}_${row}`;
-    if (_paintedThisStroke.has(key)) return;
-    _paintedThisStroke.add(key);
-    if (_ctx.occCell[key]) return;                       // niente muri sotto i token
-    if (Boolean(_ctx.wall[key]) === _paintValue) return; // già nello stato voluto
-    _ctx.onSetWall(key, _paintValue);
+  if (_paintMode === 'build') {
+    const brush = _ctx.tools?.brush;
+    if (!brush) return;
+    const updates = {};
+    for (const key of _blockKeys(col, row, brush.size, false)) {
+      if (_paintedThisStroke.has(key)) continue;
+      _paintedThisStroke.add(key);
+      Object.assign(updates, _buildCell(key, brush));
+    }
+    if (Object.keys(updates).length) _ctx.tools.build(updates);   // una sola update() per tocco
     return;
   }
   if (_paintMode === 'color') {
-    // Pennello/gomma a blocco N×N centrato sulla cella sotto il cursore (stesso
-    // offset floor((n-1)/2) già usato per il centro del footprint dei token),
-    // con maschera rotonda opzionale (state.drawShape).
-    const size   = Math.max(1, Math.min(4, _ctx.drawSize || 1));
-    const offset = Math.floor((size - 1) / 2);
-    const round  = _ctx.drawShape === 'round';
+    // Pennello/gomma a blocco N×N, con maschera rotonda opzionale (state.drawShape)
     const newKeys = [];
-    for (let dc = 0; dc < size; dc++) {
-      for (let dr = 0; dr < size; dr++) {
-        if (round && !_isInRoundMask(dc, dr, size)) continue;
-        const c = col - offset + dc;
-        const r = row - offset + dr;
-        if (c < 0 || r < 0 || c >= _ctx.cols || r >= _ctx.rows) continue;
-        const key = `${c}_${r}`;
-        if (_paintedThisStroke.has(key)) continue;
-        _paintedThisStroke.add(key);
-        const current = _ctx.paint?.[key] ?? null;
-        if (current === _paintColorValue) continue; // già nello stato voluto
-        newKeys.push(key);
-        if (_colorStrokeChanges && !(key in _colorStrokeChanges)) {
-          _colorStrokeChanges[key] = { before: current, after: _paintColorValue };
-        }
+    for (const key of _blockKeys(col, row, _ctx.drawSize, _ctx.drawShape === 'round')) {
+      if (_paintedThisStroke.has(key)) continue;
+      _paintedThisStroke.add(key);
+      const current = _ctx.paint?.[key] ?? null;
+      if (current === _paintColorValue) continue; // già nello stato voluto
+      newKeys.push(key);
+      if (_colorStrokeChanges && !(key in _colorStrokeChanges)) {
+        _colorStrokeChanges[key] = { before: current, after: _paintColorValue };
       }
     }
     if (newKeys.length === 1) _ctx.onSetPaint(newKeys[0], _paintColorValue);
@@ -266,12 +256,42 @@ function _paintAt(col, row) {
   }
 }
 
+// Caselle (dentro la griglia) del blocco N×N centrato su col/row: stesso offset
+// floor((n-1)/2) del centro del footprint dei token
+function _blockKeys(col, row, drawSize, round) {
+  const size   = Math.max(1, Math.min(4, drawSize || 1));
+  const offset = Math.floor((size - 1) / 2);
+  const keys   = [];
+  for (let dc = 0; dc < size; dc++) {
+    for (let dr = 0; dr < size; dr++) {
+      if (round && !_isInRoundMask(dc, dr, size)) continue;
+      const c = col - offset + dc;
+      const r = row - offset + dr;
+      if (c >= 0 && r >= 0 && c < _ctx.cols && r < _ctx.rows) keys.push(`${c}_${r}`);
+    }
+  }
+  return keys;
+}
+
+// Scritture di una pennellata su una casella (vuoto = niente da cambiare)
+function _buildCell(key, brush) {
+  const { wall, build, occCell } = _ctx;
+  const solid = brush.type === 'wall' || brush.type === 'door' || (brush.type === 'prop' && !PASSABLE_PROPS.has(brush.value));
+  if (solid && occCell[key]) return {};   // niente di solido sotto i token
+  const updates = cellUpdates(key, brush, { ...build, walls: wall });
+  const now = { walls: wall, ...build };
+  return Object.entries(updates).some(([path, v]) => {
+    const [node, k] = path.split('/');
+    return (now[node][k] ?? null) !== v;   // un oggetto è sempre nuovo: ripassarlo lo ruota
+  }) ? updates : {};
+}
+
 // Secchiello: BFS a 4 direzioni dalla cella cliccata, attraverso celle dello
 // stesso colore di partenza (null incluso = nessun colore). Si ferma su muri,
 // celle di colore diverso e bordo griglia — i token non bloccano (il colore è
 // puramente cosmetico, stessa logica già usata dal pennello).
 function _floodFillKeys(startCol, startRow) {
-  const { cols, rows, wall, doors, paint } = _ctx;
+  const { cols, rows, wall, build: { doors }, paint } = _ctx;
   const stops = (k) => wall[k] || doors[k] === 'closed';
   const startKey = `${startCol}_${startRow}`;
   if (stops(startKey)) return [];
@@ -400,8 +420,7 @@ function _commitShape() {
 // Col mouse parte subito al pointerdown; col touch dopo l'attesa del primo dito.
 function _startToolAt(cell, e) {
   if (!_ctx) return;
-  const key = `${cell.col}_${cell.row}`;
-  const wallMode   = _ctx.isMaster && _ctx.editMode;
+  const wallMode   = _ctx.isMaster && _ctx.editMode;   // strumento Costruisci
   const colorMode  = !wallMode && _ctx.drawMode;
   const bucketMode = colorMode && _ctx.drawTool === 'bucket';
   if (!wallMode && !colorMode) return;
@@ -427,15 +446,14 @@ function _startToolAt(cell, e) {
   }
 
   if (wallMode) {
-    if (_ctx.occCell[key]) return;
-    _paintMode  = 'wall';
-    _paintValue = !_ctx.wall[key];   // cella vuota → disegna; muro → cancella
+    _paintMode = 'build';
   } else {
     _paintMode          = 'color';
     _paintColorValue    = _ctx.drawColor; // null = gomma
     _colorStrokeChanges = {};
   }
-  _painting          = true;
+  // porta e oggetto: un tocco, una casella (il trascinamento non ripete)
+  _painting          = !(wallMode && ['door', 'prop'].includes(_ctx.tools?.brush?.type));
   _paintedThisStroke = new Set();
   _paintAt(cell.col, cell.row);
   e?.preventDefault();
@@ -813,7 +831,7 @@ export function combatantsInArea(area, gridPos, combatants, cols, rows) {
 /**
  * Ridisegna la griglia quadrata, adattata al contenitore.
  * @param editMode boolean       — modalità modifica del master (disegno muri)
- * @param onSetWall (cellKey, value) => void   — imposta/rimuove un muro
+ * @param tools { brush: {type, value, size}, build(updates), setDoor(key, 'open'|'closed')|null }
  * @param drawMode boolean       — modalità "disegna sulla mappa" (chiunque)
  * @param onSetPaint (cellKey, color) => void  — imposta/rimuove il colore di una cella
  * @param onCursorMove (col, row) => void      — broadcast della propria posizione mouse (null,null = uscito dalla griglia)
@@ -854,7 +872,7 @@ export function effectBadges(cx, cy, rOuter, n, on, conc) {
   return out;
 }
 
-export function renderGrid(container, gridPos, combatants, myCombatantId, myOwnedIds, isMaster, selectedId, currentTurnId, gridConfig, walls, editMode, onSelect, onMove, onSetWall, areas, placingShape, templateOrigin, onSetTemplateOrigin, onCommitTemplate, paint, drawMode, drawColor, onSetPaint, onCursorMove, drawTool, onPaintCells, drawSize, drawShape, onStrokeEnd, drawFill, trajectories, trajectoryFrom, trajTool, onTrajectoryPick, templatePreset, effects, build = readBuild(null)) {
+export function renderGrid(container, gridPos, combatants, myCombatantId, myOwnedIds, isMaster, selectedId, currentTurnId, gridConfig, walls, editMode, onSelect, onMove, tools, areas, placingShape, templateOrigin, onSetTemplateOrigin, onCommitTemplate, paint, drawMode, drawColor, onSetPaint, onCursorMove, drawTool, onPaintCells, drawSize, drawShape, onStrokeEnd, drawFill, trajectories, trajectoryFrom, trajTool, onTrajectoryPick, templatePreset, effects, build = readBuild(null)) {
   const pos   = gridPos    || {};
   const comb  = combatants || {};
   const wall  = walls      || {};
@@ -1104,7 +1122,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     } else if (trajTool) {
       hintEl.textContent = trajectoryFrom ? 'Tocca il bersaglio: un segnalino o una casella' : 'Tocca il segnalino di chi attacca';
     } else if (editMode && isMaster) {
-      hintEl.textContent = 'Imposta le dimensioni e clicca le caselle vuote per i muri';
+      hintEl.textContent = 'Scegli il pennello e tocca le caselle';
     } else if (showReach) {
       hintEl.textContent = `${selComb.name} — raggio di movimento ${fmtM(reachSpeed)} · tocca la destinazione`;
     } else if (selectedId && selComb) {
@@ -1125,7 +1143,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   }
 
   // Aggiorna il contesto usato dal disegno (muri/colore) con drag e assicura il binding.
-  _ctx = { cols, rows, wall, doors: build.doors, occCell, isMaster, editMode: !!editMode, onSetWall, paint: cellPaint, drawMode: !!drawMode, drawColor: drawColor ?? null, onSetPaint, drawTool: drawTool || 'brush', onPaintCells, drawSize: drawSize || 1, drawShape: drawShape || 'square', onStrokeEnd, drawFill: drawFill || 'outline', container };
+  _ctx = { cols, rows, wall, occCell, isMaster, editMode: !!editMode, tools, build, paint: cellPaint, drawMode: !!drawMode, drawColor: drawColor ?? null, onSetPaint, drawTool: drawTool || 'brush', onPaintCells, drawSize: drawSize || 1, drawShape: drawShape || 'square', onStrokeEnd, drawFill: drawFill || 'outline', container };
   _bindCellPaint(container);
   _rendering = true;
   try {
@@ -1139,7 +1157,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
       cols, rows, pos, comb, solid, occCell, isMaster, myCombatantId, myOwnedIds, selectedId, editMode, drawMode,
       drawTool, drawSize, drawShape, drawColor, placingShape, templateOrigin, presetM, presetCircle, trajTool,
       selSide, selOff, selTone, colorDrawMode: drawMode && !(editMode && isMaster),
-      onSelect, onMove, onSetTemplateOrigin, onCommitTemplate, onTrajectoryPick, onCursorMove,
+      doors: build.doors, onDoor: tools?.setDoor, onSelect, onMove, onSetTemplateOrigin, onCommitTemplate, onTrajectoryPick, onCursorMove,
     };
     // Come faceva la ricostruzione: le anteprime sotto il mouse spariscono e le ridisegna il prossimo movimento
     _clearHover();
@@ -1463,6 +1481,13 @@ function _bindPointerMap(container) {
     if (occupantId) {
       // Click su token → seleziona/deseleziona
       v.onSelect(occupantId === v.selectedId ? null : occupantId, occupantId);
+      return;
+    }
+
+    // Porte (strumento Muovi): chiusa si apre; aperta si chiude, ma con un segnalino scelto ci si passa
+    const door = v.doors[`${col}_${row}`];
+    if (v.onDoor && (door === 'closed' || (door === 'open' && !v.selectedId))) {
+      v.onDoor(`${col}_${row}`, door === 'closed' ? 'open' : 'closed');
       return;
     }
 

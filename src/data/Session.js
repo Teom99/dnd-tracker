@@ -246,14 +246,6 @@ export class Session {
     await set(ref(this._db, `sessions/${this.code}/autoTorches`), on ? null : false);   // assente = accese
   }
 
-  async setWall(cellKey, on) {
-    await set(ref(this._db, `sessions/${this.code}/walls/${cellKey}`), on ? true : null);
-  }
-
-  async clearWalls() {
-    await set(ref(this._db, `sessions/${this.code}/walls`), null);
-  }
-
   async setPaintCell(cellKey, color) {
     const value = (color && /^#[0-9a-fA-F]{6}$/.test(color)) ? color.toLowerCase() : null;
     await set(ref(this._db, `sessions/${this.code}/paint/${cellKey}`), value);

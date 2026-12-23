@@ -19,7 +19,7 @@ import { icon } from './src/ui/icons.js';
 import { num } from './src/utils/sanitize.js';
 import { askConfirm, askText } from './src/ui/dialogs.js';
 import * as CombatChrome from './src/ui/CombatChrome.js';
-import { outsideKeys } from './src/logic/mapBuild.js';
+import { outsideKeys, TERRAINS, WALL_MATS, PROP_KINDS } from './src/logic/mapBuild.js';
 import { initKbdModality } from './src/ui/kbdModality.js';
 import { initVeilFocus } from './src/ui/veilFocus.js';
 import * as InitSheet from './src/ui/InitSheet.js';
@@ -851,6 +851,18 @@ function _initGridMasterControls(isMaster) {
     rerenderGridFromSnapshot();
   });
 
+  for (const [id, table] of [['select-wall-mat', WALL_MATS], ['select-floor', TERRAINS], ['select-prop', PROP_KINDS]]) {
+    document.getElementById(id)?.replaceChildren(...Object.entries(table).map(([key, label]) => new Option(label, key)));
+  }
+  document.getElementById('build-brushes')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-brush]');
+    if (btn) _setBuild('type', btn.dataset.brush);
+  });
+  document.querySelectorAll('.opt-walls [data-build]').forEach((el) => el.addEventListener('change', () => {
+    _setBuild(el.dataset.build, el.dataset.build === 'size' ? Number(el.value) : el.value);
+  }));
+  document.getElementById('toggle-auto-torches')?.addEventListener('change', (e) => state.session.setAutoTorches(e.target.checked));
+
   // Le dimensioni si applicano al blur / Enter (change), senza tasto dedicato
   ['input-grid-cols', 'input-grid-rows'].forEach((id) => {
     const el = document.getElementById(id);
@@ -869,6 +881,24 @@ function _initGridMasterControls(isMaster) {
   _applyGridEditUI();
 }
 
+function _setBuild(key, value) {
+  state.build[key] = value;
+  _applyBuildUI();
+  rerenderGridFromSnapshot();
+}
+
+function _applyBuildUI() {
+  const row = document.querySelector('.opt-walls');
+  if (!row) return;
+  row.dataset.brush = state.build.type;
+  row.querySelectorAll('[data-brush]').forEach((btn) => {
+    const on = btn.dataset.brush === state.build.type;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  });
+  row.querySelectorAll('[data-build]').forEach((el) => { el.value = state.build[el.dataset.build]; });
+}
+
 function _applyGridDims() {
   const cols = document.getElementById('input-grid-cols')?.value;
   const rows = document.getElementById('input-grid-rows')?.value;
@@ -878,6 +908,7 @@ function _applyGridDims() {
 }
 
 function _applyGridEditUI() {
+  _applyBuildUI();
   const on       = state.gridEditMode;
   const editBtn  = document.getElementById('btn-grid-edit');
   if (editBtn) {

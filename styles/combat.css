@@ -856,6 +856,11 @@ body.is-master .fight-card { cursor: pointer; }
 .opt .select, .opt .input { min-height: 32px; width: auto; padding: 3px 28px 3px 8px; font-size: 14px; }
 .opt .input--num { width: 62px; padding: 3px 6px; }
 .opt .hint { color: var(--c-mute); font-style: italic; }
+/* Costruisci: si vede solo la scelta del pennello attivo */
+.opt-walls .for-wall, .opt-walls .for-floor, .opt-walls .for-prop, .opt-walls .for-erase { display: none; }
+.opt-walls[data-brush="wall"] .for-wall, .opt-walls[data-brush="floor"] .for-floor,
+.opt-walls[data-brush="prop"] .for-prop, .opt-walls[data-brush="erase"] .for-erase { display: inline-flex; }
+.opt .opt-check { cursor: pointer; min-height: 32px; }
 /* gruppi di opzioni che valgono solo per certi strumenti di disegno */
 .draw-palette .grp-fill  { display: none; }
 .draw-palette[data-shape="1"] .grp-fill { display: inline-flex; }
@@ -972,7 +977,7 @@ body.is-master .fight-card { cursor: pointer; }
   .grid-toolbar .tools { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
   .grid-toolbar .tools .btn { flex: none; }
   .grid-options { padding: 0 8px 6px; }
-  .opt .btn { min-height: 36px; }
+  .opt .btn, .opt .opt-check { min-height: 36px; }
 
   /* iniziativa: foglio dal basso a tre altezze (chiuso: solo la maniglia; metà; pieno sotto la topbar).
      Sta sopra il dock del giocatore (--dock-h, misurata da InitSheet.js) e non ridimensiona la mappa. */

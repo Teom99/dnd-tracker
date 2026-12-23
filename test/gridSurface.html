@@ -48,11 +48,11 @@ function render(o = {}) {
   const d = {
     pos: { a: { col: 1, row: 1 }, b: { col: 4, row: 4 } },
     comb: { a: { name: 'Orco', type: 'creature', hpCurrent: 10, hpMax: 10 }, b: { name: 'Lyra', type: 'player', hpCurrent: 8, hpMax: 8 } },
-    cfg: { cols: 8, rows: 8 }, selectedId: null, drawMode: false, drawTool: 'brush', placing: null, origin: null, walls: {}, build: undefined, ...o,
+    cfg: { cols: 8, rows: 8 }, selectedId: null, drawMode: false, drawTool: 'brush', placing: null, origin: null, walls: {}, build: undefined, master: true, edit: false, brush: null, noDoor: false, ...o,
   };
   const cb = (name) => (...args) => calls.push({ name, args });
-  GridUI.renderGrid(container, d.pos, d.comb, null, new Set(), true, d.selectedId, null, d.cfg, d.walls, false,
-    cb('select'), cb('move'), cb('wall'), [], d.placing, d.origin, cb('origin'), cb('commit'), {}, d.drawMode, '#ff0000', cb('paint'),
+  GridUI.renderGrid(container, d.pos, d.comb, null, new Set(), d.master, d.selectedId, null, d.cfg, d.walls, d.edit,
+    cb('select'), cb('move'), { brush: d.brush, build: cb('build'), setDoor: d.noDoor ? null : cb('door') }, [], d.placing, d.origin, cb('origin'), cb('commit'), {}, d.drawMode, '#ff0000', cb('paint'),
     cb('cursor'), d.drawTool, cb('cells'), 1, 'square', cb('stroke'), 'outline', {}, null, false, cb('traj'), null, [], d.build);
   calls = [];
 }
@@ -205,6 +205,60 @@ for (const [door, n] of [['closed', 3], ['open', 8]]) {
   at(0, 0); ev('pointerdown'); ev('pointerup');
   check(`secchiello con porta ${door}: ${n} caselle`, calls.find(x => x.name === 'cells')?.args[0].length === n);
 }
+
+// Porte con lo strumento Muovi
+const shut = readBuild({ doors: { '3_3': 'closed' } }), open = readBuild({ doors: { '3_3': 'open' } });
+const door = () => calls.find(x => x.name === 'door')?.args.join();
+render({ build: shut }); click(3, 3);
+check('porta chiusa: il tocco la apre', names() === 'door' && door() === '3_3,open');
+render({ build: shut, selectedId: 'a' }); click(3, 3);
+check('porta chiusa con segnalino selezionato: la apre, la selezione resta', names() === 'door' && door() === '3_3,open');
+render({ build: shut, master: false }); click(3, 3);
+check('anche un giocatore apre (e non piazza il segnalino)', names() === 'door');
+render({ build: open }); click(3, 3);
+check('porta aperta senza selezione: la chiude', names() === 'door' && door() === '3_3,closed');
+render({ build: open, pos: { a: { col: 3, row: 3 } } }); click(3, 3);
+check('porta occupata: non si chiude, si seleziona', names() === 'select');
+render({ build: open, selectedId: 'a' }); click(3, 3);
+check('con segnalino selezionato il tocco su porta aperta muove', names() === 'move,select' && calls[0].args.join() === 'a,3,3');
+render({ build: shut, noDoor: true }); click(3, 3);
+check('strumento diverso da Muovi: la porta non si tocca', !names().includes('door'));
+
+// Costruisci (solo master)
+const stroke = (cells, o) => {
+  render({ edit: true, ...o }); calls = [];
+  at(...cells[0]); ev('pointerdown');
+  for (const c of cells.slice(1)) { at(...c); ev('pointermove'); }
+  ev('pointerup'); ev('click');
+  return calls.filter(x => x.name === 'build').map(x => x.args[0]);
+};
+let w = stroke([[2, 2], [3, 2], [3, 2], [2, 2]], { brush: { type: 'wall', value: 'brick', size: 1 } });
+check('muro: trascinando, una update per casella nuova, solo quella casella', w.length === 2 && w[0]['walls/2_2'] === true && w[0]['wallMat/2_2'] === 'brick'
+  && Object.keys(w[0]).every(k => k.endsWith('/2_2')) && Object.keys(w[1]).every(k => k.endsWith('/3_2')));
+check('muro già così: nessuna scrittura', stroke([[2, 2]], { brush: { type: 'wall', value: 'stone', size: 1 }, walls: { '2_2': true } }).length === 0);
+w = stroke([[2, 2]], { brush: { type: 'floor', value: 'sand', size: 3 } });
+check('terreno 3×3: una sola update con nove caselle', w.length === 1 && Object.keys(w[0]).length === 9 && w[0]['floors/1_1'] === 'sand');
+check('terreno sotto i segnalini: sì', stroke([[1, 1]], { brush: { type: 'floor', value: 'sand', size: 1 } })[0]?.['floors/1_1'] === 'sand');
+for (const [type, value] of [['wall', 'stone'], ['door'], ['prop', 'barrel']]) {
+  check(`${type} sotto un segnalino: no`, stroke([[1, 1]], { brush: { type, value, size: 1 } }).length === 0);
+}
+check('torcia sotto un segnalino: sì (si attraversa)', stroke([[1, 1]], { brush: { type: 'prop', value: 'torch', size: 1 } }).length === 1);
+for (const [type, value] of [['door'], ['prop', 'barrel']]) {
+  check(`${type}: un tocco per casella, il trascinamento non ripete`, stroke([[2, 2], [3, 2]], { brush: { type, value, size: 1 } }).length === 1);
+}
+w = stroke([[2, 2], [3, 2]], { brush: { type: 'erase', size: 1 }, walls: { '2_2': true }, build: readBuild({ floors: { '2_2': 'grass', '3_2': 'grass' } }) });
+check('gomma: trascina, toglie lo strato in cima', w.length === 2 && w[0]['walls/2_2'] === null && !('floors/2_2' in w[0]) && w[1]['floors/3_2'] === null);
+check('giocatore: non costruisce', stroke([[2, 2]], { master: false, brush: { type: 'wall', value: 'stone', size: 1 } }).length === 0);
+render({ edit: true, brush: { type: 'door', size: 1 }, build: shut }); click(3, 3);
+check('in modifica il clic non apre le porte', !names().includes('door'));
+
+// Touch: il primo dito aspetta; un secondo dito (pizzico) non lascia segni
+render({ edit: true, brush: { type: 'floor', value: 'sand', size: 1 } }); calls = [];
+at(2, 2); ev('pointerdown', { pointerType: 'touch', pointerId: 7, isPrimary: true });
+check('touch: niente subito', calls.length === 0);
+await new Promise(r => setTimeout(r, 160));
+check('touch: dopo l\'attesa dipinge', names() === 'build');
+ev('pointerup', { pointerType: 'touch', pointerId: 7 });
 
 off(); changes = 0;
 GridUI.setSurface(null);
