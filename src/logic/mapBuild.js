@@ -1,4 +1,6 @@
 // Mappa costruita dal master (pura): terreni, materiali dei muri, porte, oggetti.
+import { footprintOf } from './gridMath.js';
+
 export const TERRAINS = { stone: 'Pietra', wood: 'Legno', dirt: 'Terra', road: 'Strada', grass: 'Erba', forest: 'Bosco', sand: 'Sabbia', snow: 'Neve', water: 'Acqua', lava: 'Lava' };
 export const WALL_MATS = { stone: 'Pietra', brick: 'Mattoni', wood: 'Legno', cave: 'Roccia' };
 export const PROP_KINDS = { barrel: 'Barile', crate: 'Cassa', chest: 'Forziere', table: 'Tavolo', pillar: 'Colonna', torch: 'Torcia', pine: 'Pino', oak: 'Quercia', bush: 'Cespuglio', rock: 'Masso', log: 'Tronco' };
@@ -125,6 +127,14 @@ export function cellUpdates(key, { type, value }, current) {
 // Scelte locali dello strumento Costruisci → pennellata di cellUpdates; la dimensione vale per terreno e gomma
 export function brushFrom({ type, wallMat, floor, prop, size }) {
   return { type, value: { wall: wallMat, floor, prop }[type], size: type === 'floor' || type === 'erase' ? size : 1 };
+}
+
+// Segnalini il cui ingombro non sta più in una griglia cols × rows
+export function droppedTokens(data, cols, rows) {
+  return Object.entries(data?.grid || {}).filter(([id, p]) => {
+    const n = footprintOf(data.combatants?.[id]?.size);
+    return p == null || p.col == null || p.col < 0 || p.row < 0 || p.col + n > cols || p.row + n > rows;
+  }).map(([id]) => id);
 }
 
 // Cancellazioni delle caselle rimaste fuori da una griglia cols × rows

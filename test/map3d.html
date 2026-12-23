@@ -290,7 +290,7 @@ try {
   document.documentElement.dataset.theme = 'night';
   await sleep(100);
   const tint = ter().material.color.clone().convertLinearToSRGB();
-  check('notte: tinta di luna', white === 'ffffff' && Math.abs(tint.r - .46) < .01 && Math.abs(tint.b - .8) < .01);
+  check('notte: tinta di luna', white === 'ffffff' && Math.abs(tint.r - .7) < .01 && Math.abs(tint.b - .86) < .01);
   check('notte: nessuna ridipintura né ricarica della tela', GridUI.getScene().ground.version === painted && ter().material.map.version === uploaded);
   const glow = (col, row) => {
     const map = ter().material.emissiveMap.image, px = map.width / 12;
@@ -409,6 +409,15 @@ try {
   check('tocco sul barile: la sua casella', cellIs(hitAt(1.5, top('barrel'), 8.5), 1, 8));
   check('tocco sull’anta: la casella della porta', cellIs(hitAt(3.5, 0.6, 5.55), 3, 5));
   check('gli alberi non superano 1,4 caselle', top('pine') <= 1.4);
+  // Disegnando, porte e oggetti non nascondono le caselle dietro; la loro casella si tocca dal pavimento
+  const built = { ...doors, props: { '9_9': { kind: 'pine' }, '1_8': { kind: 'barrel' } } };
+  const tip = () => hitAt(9.5, top('pine') - 0.03, 9.5);
+  Map3D.update({ cols: 12, rows: 12, tokens: [], wall: built.wall, build: readBuild(built), drawing: true });
+  check('disegnando, la cima del pino non copre la casella dietro', !cellIs(tip(), 9, 9) && tip()?.row < 9);
+  const jamb = () => hitAt(3.08, 0.82, 5.4);
+  check('disegnando, lo stipite della porta non copre la casella dietro', !cellIs(jamb(), 3, 5) && jamb()?.row < 5);
+  check('disegnando, la casella di oggetto e porta si tocca dal pavimento', cellIs(hitAt(9.5, 0.025, 9.5), 9, 9) && cellIs(hitAt(3.5, 0.025, 5.5), 3, 5));
+  scene(built);
   Map3D.setProgress(0.5);
   Map3D.stats();
   check('transizione: porte e oggetti salgono coi muri', Map3D.debug().props.meshes().every((m) => m.scale.y < 1 && m.scale.y === Map3D.debug().walls[0].body.scale.y));

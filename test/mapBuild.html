@@ -22,7 +22,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { TERRAINS, WALL_MATS, PROP_KINDS, PASSABLE_PROPS, readBuild, solidCells, cellUpdates, outsideKeys, autoTorches, spreadTorches } from "../src/logic/mapBuild.js";
+import { TERRAINS, WALL_MATS, PROP_KINDS, PASSABLE_PROPS, readBuild, solidCells, cellUpdates, outsideKeys, droppedTokens, autoTorches, spreadTorches } from "../src/logic/mapBuild.js";
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
 const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
@@ -101,6 +101,10 @@ try {
     walls: { '4_4': true, '5_0': true }, wallMat: { '5_0': 'brick' }, floors: { '0_5': 'sand', '0_0': 'sand' }, doors: { '9_9': 'open' }, props: { '1_1': { kind: 'log' }, '7_1': { kind: 'log' } }, paint: { '9_9': '#000000' },
   }, 5, 5), { 'walls/5_0': null, 'wallMat/5_0': null, 'floors/0_5': null, 'doors/9_9': null, 'props/7_1': null });
   check('senza dati', outsideKeys(null, 5, 5), {});
+  check('segnalini che non ci stanno (conta l’ingombro)', droppedTokens({
+    grid: { a: { col: 4, row: 4 }, b: { col: 4, row: 0 }, c: { col: 5, row: 0 } }, combatants: { b: { size: 'large' } },
+  }, 5, 5), ['b', 'c']);
+  check('segnalini: senza dati', droppedTokens(null, 5, 5), []);
   group('torce automatiche');
   // stanza con interno w×h a partire da (x, y), muri tutto attorno
   const room = (x, y, w, h) => {

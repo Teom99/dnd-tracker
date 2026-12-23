@@ -2,7 +2,7 @@ import { applyNextTurn, applyPrevTurn, applyJumpTurn } from '../logic/combatantR
 import { applyDiceColorClaim } from '../logic/dice.js';
 import * as fx from '../logic/effects.js';
 import { LEGACY_AREA_KEY } from '../logic/areas.js';
-import { outsideKeys } from '../logic/mapBuild.js';
+import { outsideKeys, droppedTokens } from '../logic/mapBuild.js';
 import { ref, set, get, update, remove, onValue, onDisconnect, runTransaction, push, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import {
   signInAnonymously, signInWithPopup, linkWithPopup, signInWithCredential, GoogleAuthProvider
@@ -214,17 +214,7 @@ export class Session {
     // Drop tokens whose footprint no longer fits, and out-of-bounds map cells.
     const snap = await get(ref(this._db, `sessions/${this.code}`));
     const data = snap.val() || {};
-    const sizeFootprint = { tiny: 1, small: 1, medium: 1, large: 2, huge: 3, gargantuan: 4 };
-
-    const grid = data.grid || {};
-    const combatants = data.combatants || {};
-    for (const [id, p] of Object.entries(grid)) {
-      const n = sizeFootprint[combatants[id]?.size] || 1;
-      if (p == null || p.col == null || p.col < 0 || p.row < 0 ||
-          p.col + n > c || p.row + n > r) {
-        await set(ref(this._db, `sessions/${this.code}/grid/${id}`), null);
-      }
-    }
+    for (const id of droppedTokens(data, c, r)) await set(ref(this._db, `sessions/${this.code}/grid/${id}`), null);
 
     await this.buildCells(outsideKeys(data, c, r));
   }

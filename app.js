@@ -19,7 +19,7 @@ import { icon } from './src/ui/icons.js';
 import { num } from './src/utils/sanitize.js';
 import { askConfirm, askText } from './src/ui/dialogs.js';
 import * as CombatChrome from './src/ui/CombatChrome.js';
-import { outsideKeys, TERRAINS, WALL_MATS, PROP_KINDS } from './src/logic/mapBuild.js';
+import { outsideKeys, droppedTokens, TERRAINS, WALL_MATS, PROP_KINDS } from './src/logic/mapBuild.js';
 import { initKbdModality } from './src/ui/kbdModality.js';
 import { initVeilFocus } from './src/ui/veilFocus.js';
 import * as InitSheet from './src/ui/InitSheet.js';
@@ -899,12 +899,29 @@ function _applyBuildUI() {
   row.querySelectorAll('[data-build]').forEach((el) => { el.value = state.build[el.dataset.build]; });
 }
 
-function _applyGridDims() {
-  const cols = document.getElementById('input-grid-cols')?.value;
-  const rows = document.getElementById('input-grid-rows')?.value;
-  if (cols != null && cols !== '' && rows != null && rows !== '') {
-    state.session.setGridConfig(cols, rows);
-  }
+// Restringere la mappa toglie segnalini e caselle costruite che non ci stanno più, per tutti: si chiede prima
+async function _confirmShrink(cols, rows) {
+  const cur = { cols: 20, rows: 20, ...state.snapshot?.gridConfig };
+  if (cols >= cur.cols && rows >= cur.rows) return true;
+  if (!droppedTokens(state.snapshot, cols, rows).length && !Object.keys(outsideKeys(state.snapshot, cols, rows)).length) return true;
+  return askConfirm({ title: 'Restringere la mappa?', text: `La mappa passa da ${cur.cols}×${cur.rows} a ${cols}×${rows} caselle: i segnalini, i muri e tutto ciò che è costruito fuori dai nuovi bordi verranno tolti, per tutti.`, confirmLabel: 'Restringi', danger: true });
+}
+
+// Il foglio aperto toglie il fuoco al campo, che rilancia il change (e anche cambiare strumento passa di qui): una domanda sola
+let _askingDims = false;
+async function _applyGridDims() {
+  const colsInput = document.getElementById('input-grid-cols');
+  const rowsInput = document.getElementById('input-grid-rows');
+  if (_askingDims || !colsInput?.value || !rowsInput?.value) return;
+  const current = () => ({ cols: 20, rows: 20, ...state.snapshot?.gridConfig });
+  const clamp = (v) => Math.max(1, Math.min(60, parseInt(v) || 20));
+  const cols = clamp(colsInput.value), rows = clamp(rowsInput.value);
+  if (cols === current().cols && rows === current().rows) return;
+  _askingDims = true;
+  try {
+    if (await _confirmShrink(cols, rows)) state.session.setGridConfig(cols, rows);
+    else { colsInput.value = current().cols; rowsInput.value = current().rows; }
+  } finally { _askingDims = false; }
 }
 
 function _applyGridEditUI() {
@@ -989,10 +1006,7 @@ document.getElementById('btn-grid-fit')?.addEventListener('click', async () => {
   if (!box || !box.width || !box.height) return;
   const rows = Math.max(1, Math.min(60, state.snapshot?.gridConfig?.rows ?? 20));
   const cols = Math.max(1, Math.min(60, Math.round(rows * box.width / box.height)));
-  // Restringere la mappa toglie segnalini e caselle costruite che non ci stanno più, per tutti: si chiede prima
-  const cur = state.snapshot?.gridConfig?.cols ?? 20;
-  const wouldDrop = cols < cur && (Object.keys(state.snapshot?.grid ?? {}).length > 0 || Object.keys(outsideKeys(state.snapshot, cols, rows)).length > 0);
-  if (wouldDrop && !await askConfirm({ title: 'Restringere la mappa?', text: `La mappa passa da ${cur} a ${cols} colonne: i segnalini, i muri e tutto ciò che è costruito fuori dai nuovi bordi verranno tolti, per tutti.`, confirmLabel: 'Restringi', danger: true })) return;
+  if (!await _confirmShrink(cols, rows)) return;
   state.session.setGridConfig(cols, rows);
 });
 document.getElementById('btn-walls-done')?.addEventListener('click', () => document.getElementById('btn-grid-edit')?.click());

@@ -23,7 +23,7 @@ const EDGE = 0.035;                 // spessore del contorno
 const PAINT_ALPHA = 0.45;           // come sulla mappa 2D
 const FLOOR_TOP = 0.025;            // spessore della lastra: i segnalini ci poggiano sopra
 const TORCH_COLOR = 0xff9a3d, TORCH_POWER = 3 * Math.PI, TORCH_REACH = 7;
-const MOON = [0.46, 0.56, 0.8], GLOW = 0x8a8a8a;   // suolo di notte: tinta (sRGB) e forza della lava
+const MOON = [0.7, 0.75, 0.86], GLOW = 0x8a8a8a;   // suolo di notte: tinta (sRGB, chiara: neve e sabbia devono restare tali) e forza della lava
 
 let _s = null;       // vista montata
 let _gen = 0;        // dispose() la alza: un mount ancora in attesa si ritira
@@ -469,8 +469,8 @@ function _ground(x, y) {
   return p ? { col: p.x, row: p.z } : null;
 }
 
-// Il primo tra pedine, muri, porte e oggetti colpiti, altrimenti il pavimento. Disegnando si punta solo il suolo: le pedine
-// non devono nascondere le caselle.
+// Il primo tra pedine, muri, porte e oggetti colpiti, altrimenti il pavimento. Disegnando restano solo muri e pavimento:
+// pedine, porte e oggetti non devono nascondere le caselle.
 function _cellAt(x, y) {
   const r = _s?.canvas.getBoundingClientRect();
   if (!r || x < r.left || x >= r.right || y < r.top || y >= r.bottom) return null;
@@ -480,8 +480,11 @@ function _cellAt(x, y) {
   const inside = (c) => c && c.col >= 0 && c.col < cols && c.row >= 0 && c.row < rows ? c : null;
   const cell = floor && { col: Math.floor(floor.col), row: Math.floor(floor.row) };
   _s.scene.updateMatrixWorld();
-  const targets = [..._s.walls.map((w) => w.body), ..._s.props.meshes().filter((m) => m.material !== _s.ink)];
-  if (!data?.drawing) for (const t of _s.tokens.children) targets.push(...[t.userData.pawn, t.userData.disc].filter((m) => m.visible));
+  const targets = _s.walls.map((w) => w.body);
+  if (!data?.drawing) {
+    targets.push(..._s.props.meshes().filter((m) => m.material !== _s.ink));
+    for (const t of _s.tokens.children) targets.push(...[t.userData.pawn, t.userData.disc].filter((m) => m.visible));
+  }
   const hit = _caster.intersectObjects(targets, false)[0];
   if (!hit) return inside(cell);
   if (hit.instanceId != null) {
