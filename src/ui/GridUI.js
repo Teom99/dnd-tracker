@@ -1097,7 +1097,6 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   });
   container.classList.toggle('grid-edit-active', !!editMode);
   container.classList.toggle('grid-draw-active', !!drawMode);
-  if (svgIsNew) _dropGround();   // primo disegno, uscita dalla sessione o misure cambiate
 
   // Elenco dei combattenti dentro l'area, sotto le opzioni dell'area
   const hitEl = document.getElementById('area-hit');
@@ -1190,6 +1189,13 @@ let _ground = null;
 let _groundVersion = 0;     // cresce a ogni ridipintura, anche tra tele diverse
 let _shownVersion = 0;      // versione dell'ultima immagine messa nell'SVG
 let _encoding = false;
+let _painterAsked = false;  // un solo tentativo di caricare il pittore (e un solo avviso) per vista della mappa
+
+// All'uscita dalla sessione e a ogni SVG nuovo: via tela, immagini e URL
+export function resetGround() {
+  _painterAsked = false;
+  _dropGround();
+}
 
 function _dropGround() {
   _ground = null;
@@ -1207,6 +1213,8 @@ function _syncGround() {
   if (!Object.keys(build.floors).length) { _dropGround(); return; }
   const painter = terrainPainter.loaded();
   if (!painter) {
+    if (_painterAsked) return;
+    _painterAsked = true;
     // arrivato il modulo si dipinge ciò che c'è allora (mai dati vecchi); SVG tolto = sessione lasciata
     terrainPainter().then(() => {
       if (!_svg?.isConnected) return;
@@ -1228,8 +1236,10 @@ function _encodeGround() {
   _encoding = true;
   ground.canvas.toBlob((blob) => {
     _encoding = false;
+    // SVG tolto (uscita): si lascia tutto, senza ricodificare
+    if (!_svg?.isConnected) { _dropGround(); return; }
     if (!blob) return;
-    if (ground === _ground && _svg?.isConnected) {   // altrimenti: sessione, misure o terreni cambiati
+    if (ground === _ground) {   // altrimenti: misure o terreni cambiati
       _shownVersion = version;
       _placeGround(blob);
     }
@@ -1302,6 +1312,7 @@ function _applyLayers(container, cols, rows, html) {
   const vb = _viewBoxAttr();
   const isNew = !(_svg?.isConnected && container.contains(_svg)) || _svgSize !== size;
   if (isNew) {
+    resetGround();   // prima di togliere il vecchio SVG: le sue immagini hanno URL da revocare
     // solo l'SVG: gli altri figli del contenitore (la vista 3D) restano
     container.querySelector(':scope > svg.sq-svg')?.remove();
     container.insertAdjacentHTML('afterbegin',

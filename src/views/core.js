@@ -88,6 +88,7 @@ export function exitToHome(errorMessage) {
   const gridContainer = document.getElementById('grid-container');
   if (gridContainer) gridContainer.replaceChildren();
   GridUI.clearCursors();
+  GridUI.resetGround();
   WhisperUI.clear();
   DiceUI.stop();   // il palco sta su <body>: un tiro in volo non deve finire sulla home
   DiceUI.setColors({}, null);

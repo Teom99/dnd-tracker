@@ -75,6 +75,40 @@ try {
   render({}, {}, 9);
   check('dopo l\'uscita il suolo vecchio non torna', !image().length);
 
+  // ── uscita dalla sessione e memoria ──
+  const live = new Set(), { createObjectURL, revokeObjectURL } = URL;
+  URL.createObjectURL = (b) => { const u = createObjectURL(b); live.add(u); return u; };
+  URL.revokeObjectURL = (u) => { live.delete(u); revokeObjectURL(u); };
+  const toBlob = HTMLCanvasElement.prototype.toBlob;
+  let encodes = 0;
+  HTMLCanvasElement.prototype.toBlob = function (...a) { encodes++; return toBlob.apply(this, a); };
+  const pause = () => new Promise((r) => setTimeout(r, 500));
+
+  render({ '1_1': 'grass' }); await pause();
+  render({ '1_1': 'sand' }, {}, 9); await pause();
+  check(`misure cambiate: resta un solo URL vivo (${live.size})`, live.size === 1 && image().length === 1);
+  encodes = 0;
+  render({ '1_1': 'water' }, {}, 9); container.replaceChildren();   // codifica in corso, nessun altro disegno
+  await pause();
+  check(`uscita con la codifica in corso: nessun ciclo (${encodes} codifiche)`, encodes === 1);
+  render({ '1_1': 'grass' }); await pause();
+  container.replaceChildren(); GridUI.resetGround?.();   // ciò che fa exitToHome
+  check(`uscita: URL revocati (${live.size} vivi) e ground null`, live.size === 0 && GridUI.getScene().ground === null);
+  Object.assign(URL, { createObjectURL, revokeObjectURL });
+  HTMLCanvasElement.prototype.toBlob = toBlob;
+
+  // ── passaggio del mouse sul terreno ──
+  render({ '1_1': 'grass' });
+  const cell = sq(1, 1);
+  cell.style.transition = 'none';
+  for (const [label, cls] of [['semplice', ''], ['nel raggio', 'sq-reach'], ['nell\'area', 'sq-template']]) {
+    cell.setAttribute('class', `sq sq-ground ${cls}`);
+    const before = getComputedStyle(cell).fill;
+    cell.classList.add('sq-hover');
+    check(`hover su casella con terreno ${label}: si vede`, getComputedStyle(cell).fill !== before);
+  }
+  render({});
+
   // ── pittore ──
   const { createGround, lavaGlow } = await terrainPainter();
   const kinds = Object.keys(TERRAINS);
