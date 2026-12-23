@@ -6,7 +6,7 @@ import { areaCells, areaOutline, areaGeometryTo, idsInCells, reachSpeedOf, reach
 import { combatantView, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { inkFor } from '../logic/dice.js';
-import { pinchView, touchIntent, TOUCH_HOLD_MS, scrollThumb, panFromThumb, zoomAround, wheelZoomFactor } from '../logic/touchGestures.js';
+import { pinchView, clampView, touchIntent, TOUCH_HOLD_MS, scrollThumb, panFromThumb, zoomAround, wheelZoomFactor } from '../logic/touchGestures.js';
 import { effectColor } from '../logic/effects.js';
 import { actionIconSvg } from '../utils/actionIcons.js';
 // Griglia quadrata. 1 cella = 1 m. Dimensioni guidate da gridConfig.
@@ -33,6 +33,51 @@ const _touch = new Map();      // pointerId → { x, y } (client px) dei soli pu
 let _gesture = null;           // { startView, dist0, anchor, mid0, svgPerPx, raf } durante un pizzico/due dita
 let _gestureClickUntil = 0;    // il click che segue un gesto, entro questo istante, va ignorato
 let _pendingTool = null;       // { id, cell, x, y, t0, timer } primo dito in attesa (strumenti che lasciano segni)
+
+// ─── Superficie e scena ───────────────────────────────────────────────────────
+// La superficie è chi disegna la mappa sotto il puntatore: null = l'SVG. La 3D dà la sua:
+// { cellFromPoint(x,y): {col,row,tokenId?}|null, gridFromPoint(x,y): {col,row}|null, pointFromGrid(col,row): {x,y} }
+// con x,y in coordinate client. Zoom, spostamento e gesti della sua vista sono affar suo (vedi getView/setView).
+let _surface = null;
+let _scene = null;                  // dati dell'ultimo renderGrid
+const NO_HOVER = { cell: null, move: null, template: null, draw: null };
+let _hover = { ...NO_HOVER, shape: null };
+let _hoverKey = JSON.stringify(_hover);
+let _rendering = false;             // dentro renderGrid: un solo avviso, alla fine
+const _sceneListeners = new Set();
+
+export function setSurface(s) {
+  _surface = s || null;
+  _renderCursorOverlay();
+  _updateScrollbars();
+}
+export function getScene() { return _scene && { ..._scene, hover: _hover }; }
+export function onSceneChange(fn) { _sceneListeners.add(fn); return () => _sceneListeners.delete(fn); }
+export function getView() { return { zoom: _zoom, panX: _panX, panY: _panY }; }
+export function setView(v) {
+  ({ zoom: _zoom, panX: _panX, panY: _panY } = clampView(v, _totalW, _totalH));
+  _applyViewBox();
+}
+// Chiude pennellata/forma in corso e toglie le anteprime (es. prima di cambiare vista)
+export function endStroke() {
+  _clearPendingTool();
+  _stopPaint();
+  _hoverCell = null;
+  _markCell(null);
+  _clearHover();
+}
+
+const _emitScene = () => _sceneListeners.forEach(fn => fn());
+
+function _setHover(patch) {
+  _hover = { ..._hover, ...patch };
+  _drawHover();
+  const key = JSON.stringify(_hover);
+  if (key === _hoverKey) return;
+  _hoverKey = key;
+  if (!_rendering) _emitScene();
+}
+const _clearHover = () => _setHover(NO_HOVER);
 
 function _viewBoxAttr() {
   return `${_panX.toFixed(2)} ${_panY.toFixed(2)} ${(_totalW / _zoom).toFixed(2)} ${(_totalH / _zoom).toFixed(2)}`;
@@ -118,7 +163,7 @@ function _updateScrollbars() {
   const container = document.getElementById('grid-container');
   if (!container || !container.querySelector('svg')) return;
   const bars = _ensureScrollbars(container);
-  const on = _zoom > 1.001 && _totalW > 0 && _totalH > 0;
+  const on = !_surface && _zoom > 1.001 && _totalW > 0 && _totalH > 0;
   container.parentElement?.classList.toggle('grid-zoomed', on);
   bars.h.track.hidden = !on;
   bars.v.track.hidden = !on;
@@ -154,12 +199,13 @@ let _colorStrokeChanges = null; // { [cellKey]: { before, after } } — solo mod
 let _lastPointerType = 'mouse';   // touch/pen: niente evidenziazione sotto il dito (gli eventi mouse emulati non hanno mouseleave)
 let _hoverCell = null;   // ultima cella sotto il mouse (null se fuori dalla mappa)
 let _shapeDrag          = null; // { tool, sc, sr, ec, er } — forma (rect/square/circle) in corso di trascinamento
-let _shapeGhost         = null; // <g> SVG dell'anteprima forma, ricreato dopo ogni disegno, che lo toglie
+let _shapeGhost         = null; // <g> SVG dell'anteprima forma (sulla radice dell'SVG: il disegno a strati non lo tocca)
 
 const SHAPE_TOOLS = new Set(['rect', 'square', 'circle']);
 export function isShapeTool(tool) { return SHAPE_TOOLS.has(tool); }
 
 function _cellFromEvent(e) {
+  if (_surface) return _surface.cellFromPoint(e.clientX, e.clientY);
   // col touch il bersaglio resta il rettangolo del pointerdown (cattura implicita): conta il punto
   let hit = e.pointerType === 'touch' ? null : e.target?.closest?.('.sq-hit');
   if (!hit) hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.sq-hit');
@@ -312,17 +358,20 @@ function _shapeLabel(d) {
   return `${w}×${h}m`;
 }
 
-function _removeShapeGhost() { _shapeGhost?.remove(); _shapeGhost = null; }
-
 // Anteprima locale (nessuna scrittura Firebase) della forma in corso. Chiamata
-// a ogni pointermove e dopo ogni renderGrid (che toglie ciò che sta sulla radice dell'SVG).
-function _renderShapeGhost() {
-  const svg = _ctx?.container?.querySelector('svg');
-  if (!_shapeDrag || !svg) { _removeShapeGhost(); return; }
+// a ogni pointermove e dopo ogni renderGrid.
+function _updateShape() {
   const d = _shapeDrag;
-  const keys = shapeCellKeys(d.tool, d.sc, d.sr, d.ec, d.er, _ctx.drawFill === 'filled', _ctx.drawSize, _ctx.cols, _ctx.rows);
-  const isErase = !_ctx.drawColor;
-  const col_    = isErase ? 'var(--c-text)' : _ctx.drawColor;
+  _setHover({ shape: d && _ctx ? {
+    cells: shapeCellKeys(d.tool, d.sc, d.sr, d.ec, d.er, _ctx.drawFill === 'filled', _ctx.drawSize, _ctx.cols, _ctx.rows),
+    color: _ctx.drawColor, label: _shapeLabel(d), at: { col: d.ec, row: d.er },
+  } : null });
+}
+
+// Caselle di un'anteprima del disegno; senza colore è la gomma (solo contorno)
+function _previewRects(keys, color) {
+  const isErase = !color;
+  const col_    = isErase ? 'var(--c-text)' : color;
   let html = '';
   for (const key of keys) {
     const [c, r] = key.split('_').map(Number);
@@ -331,21 +380,13 @@ function _renderShapeGhost() {
       fill="${isErase ? 'none' : col_}" fill-opacity="${isErase ? 0 : 0.28}"
       stroke="${col_}" stroke-opacity=".8" stroke-width="1.5" ${isErase ? 'stroke-dasharray="4 3"' : ''}/>`;
   }
-  const { x: lx, y: ly } = cellXY(d.ec, d.er);
-  html += `<text x="${lx + CELL / 2}" y="${ly - 6}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${_shapeLabel(d)}</text>`;
-  if (!_shapeGhost || _shapeGhost.ownerSVGElement !== svg) {
-    _shapeGhost?.remove();
-    _shapeGhost = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    _shapeGhost.setAttribute('pointer-events', 'none');
-    svg.appendChild(_shapeGhost);
-  }
-  _shapeGhost.innerHTML = html;
+  return html;
 }
 
 function _commitShape() {
   const d = _shapeDrag;
   _shapeDrag = null;
-  _removeShapeGhost();
+  _updateShape();
   if (!_ctx || !d) return;
   const color = _ctx.drawColor ?? null;
   const keys = shapeCellKeys(d.tool, d.sc, d.sr, d.ec, d.er, _ctx.drawFill === 'filled', _ctx.drawSize, _ctx.cols, _ctx.rows)
@@ -381,7 +422,7 @@ function _startToolAt(cell, e) {
   if (colorMode && isShapeTool(_ctx.drawTool)) {
     // Forma: il drag aggiorna solo l'anteprima, la scrittura avviene al rilascio
     _shapeDrag = { tool: _ctx.drawTool, sc: cell.col, sr: cell.row, ec: cell.col, er: cell.row };
-    _renderShapeGhost();
+    _updateShape();
     e?.preventDefault();
     return;
   }
@@ -436,6 +477,13 @@ function _touchGeometry() {
 
 // (Ri)parte il gesto dalla vista corrente: al secondo dito, e se un dito si rialza e ne arriva un altro.
 function _beginGesture(container) {
+  if (_surface) {   // la vista la muove la superficie: qui il gesto blocca solo strumento e clic (niente cattura, è la sua)
+    _clearPendingTool();
+    _stopPaint();
+    _panStart = null;
+    _gesture = { raf: 0 };
+    return;
+  }
   const svg = container.querySelector('svg');
   const ctm = svg?.getScreenCTM();
   _clearPendingTool();
@@ -465,7 +513,7 @@ function _gestureFrame() {
 }
 
 function _scheduleGestureFrame() {
-  if (_gesture && !_gesture.raf) _gesture.raf = requestAnimationFrame(_gestureFrame);
+  if (_gesture && !_surface && !_gesture.raf) _gesture.raf = requestAnimationFrame(_gestureFrame);
 }
 
 function _endGesture() {
@@ -483,7 +531,7 @@ function _bindCellPaint(container) {
   // a due dita. Registrato PRIMA del resto, così gli altri handler vedono già lo stato giusto.
   container.addEventListener('pointerdown', (e) => {
     _lastPointerType = e.pointerType;
-    if (e.pointerType !== 'mouse') { _hoverCell = null; _removeHoverGhosts(); _svg?.querySelectorAll('.sq.sq-hover').forEach(h => h.classList.remove('sq-hover')); }
+    if (e.pointerType !== 'mouse') { _hoverCell = null; _clearHover(); _markCell(null); }
     _gestureClickUntil = 0;   // un tocco vero dopo un gesto non va scartato
     if (e.pointerType !== 'touch') return;
     if (e.isPrimary) {
@@ -558,7 +606,7 @@ function _bindCellPaint(container) {
       if (cell && (cell.col !== _shapeDrag.ec || cell.row !== _shapeDrag.er)) {
         _shapeDrag.ec = cell.col;
         _shapeDrag.er = cell.row;
-        _renderShapeGhost();
+        _updateShape();
       }
       return;
     }
@@ -571,6 +619,7 @@ function _bindCellPaint(container) {
   container.addEventListener('pointerup', stop);
   container.addEventListener('pointercancel', stop);
   window.addEventListener('pointerup', stop);
+  _bindPointerMap(container);
 }
 
 // ─── Coordinate / distanza ────────────────────────────────────────────────────
@@ -584,8 +633,9 @@ function cellXY(col, row) {
 // Si usa la matrice schermo↔SVG del browser: tiene conto da sola di viewBox (zoom e pan) e
 // dell'eventuale bordo vuoto che preserveAspectRatio="meet" lascia quando il contenitore ha un
 // rapporto diverso da quello della mappa (prima i cursori degli altri slittavano in quel caso).
-function _screenToGrid(clientX, clientY, svg) {
-  const ctm = svg.getScreenCTM();
+function _screenToGrid(clientX, clientY) {
+  if (_surface) return _surface.gridFromPoint(clientX, clientY) ?? { col: NaN, row: NaN };
+  const ctm = _svg.getScreenCTM();
   if (!ctm) return { col: NaN, row: NaN };
   const p = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
   return { col: (p.x - PAD) / CELL, row: (p.y - PAD) / CELL };
@@ -593,6 +643,7 @@ function _screenToGrid(clientX, clientY, svg) {
 
 // ctm e rect si leggono una volta per giro (più cursori = un solo layout, non uno ciascuno)
 function _gridToScreen(col, row, ctm, rect) {
+  if (_surface) { const p = _surface.pointFromGrid(col, row); return { x: p.x - rect.left, y: p.y - rect.top }; }
   if (!ctm) return { x: -9999, y: -9999 };
   const p = new DOMPoint(PAD + col * CELL, PAD + row * CELL).matrixTransform(ctm);
   return { x: p.x - rect.left, y: p.y - rect.top };
@@ -635,9 +686,8 @@ function cellCenterOf(col, row) {
   return { x: x + CELL / 2, y: y + CELL / 2 };
 }
 
-// Markup SVG della forma (usato sia per il template confermato sia per l'anteprima)
-function templateShapeMarkup(shape, originCol, originRow, size, angleDeg, color, fillOpacity, strokeOpacity, dashed) {
-  const outline = areaOutline({ shape, originCol, originRow, size, angleDeg });
+// Markup SVG del contorno di un'area (areaOutline), per quelle confermate e per l'anteprima
+function outlineMarkup(outline, color, strokeOpacity, dashed) {
   const px = (u) => (PAD + u * CELL).toFixed(1);
   const dash = dashed ? ' stroke-dasharray="6 4"' : '';
   // Riempimento a righe diagonali (pattern #tpl-hatch) e bordo marcato: si legge subito come "area d'effetto"
@@ -680,7 +730,7 @@ function _ensureCursorLayer(container) {
 function _renderCursorOverlay() {
   const container = document.getElementById('grid-container');
   const svg = container?.querySelector('svg');
-  if (!container || !svg) return;
+  if (!container || (!svg && !_surface)) return;
   const layer = _ensureCursorLayer(container);
   // Il layer è un fratello del contenitore: lo si allinea al suo rettangolo (sotto toolbar e riga
   // opzioni non sta più a 44px dal bordo del pannello)
@@ -689,7 +739,7 @@ function _renderCursorOverlay() {
   layer.style.width  = `${container.offsetWidth}px`;
   layer.style.height = `${container.offsetHeight}px`;
 
-  const ctm = svg.getScreenCTM();
+  const ctm = _surface ? null : svg.getScreenCTM();
   const rect = container.getBoundingClientRect();
   const seen = new Set();
   for (const [uid, c] of Object.entries(_cursors)) {
@@ -857,10 +907,10 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
 
   // I token grandi si ancorano (circa) al centro: la cella cliccata non è il top-left ma il centro del footprint
   const selOff  = Math.floor((selSide - 1) / 2);
-  const selRing = !selComb ? 'var(--c-dead)'
-    : (selComb.type === 'player' || selectedId === myCombatantId) ? 'var(--c-pc)'
-    : selComb.faction === 'good' ? 'var(--c-ally)'
-    : 'var(--c-foe)';
+  const selTone = !selComb ? 'dead'
+    : (selComb.type === 'player' || selectedId === myCombatantId) ? 'pc'
+    : selComb.faction === 'good' ? 'ally'
+    : 'foe';
 
   const vbW = (PAD * 2 + cols * CELL).toFixed(0);
   const vbH = (PAD * 2 + rows * CELL).toFixed(0);
@@ -870,6 +920,8 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   // Quattro strati: caselle, colore, segnalini (con aree e traiettorie), celle cliccabili. Il colore copre solo
   // la propria casella, quindi separarlo dalle caselle non cambia la resa.
   let board = '', paintHtml = '', tokDefs = '', inner = '', hitHtml = '';
+
+  const scenePaint = {};   // solo colori validi
 
   // 1) Celle di sfondo + muri + raggio di movimento
   for (let row = 0; row < rows; row++) {
@@ -883,6 +935,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
 
       const paintColor = cellPaint[key];
       if (paintColor && HEX_COLOR_RE.test(paintColor)) {
+        scenePaint[key] = paintColor;
         paintHtml += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="${paintColor}" fill-opacity="${PAINT_ALPHA}" pointer-events="none"/>`;
       }
     }
@@ -891,12 +944,14 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   // 1b) Contorno delle aree confermate (sopra le celle, sotto i token)
   const labelSlots = {};   // origine → quante etichette ci sono già: le sfalsa in verticale
   let areaLabels = '';     // etichette e punti d'origine disegnati DOPO forme e segnalini: né il tratteggio di un'altra area né un segnalino grande le coprono
-  for (const { area, names } of areaHits) {
-    inner += templateShapeMarkup(area.shape, area.originCol, area.originRow, area.size, area.angleDeg, TEMPLATE_COLOR, 0.12, 0.7, false);
+  for (const hitArea of areaHits) {
+    const { area } = hitArea;
+    hitArea.outline = areaOutline(area);
+    inner += outlineMarkup(hitArea.outline, TEMPLATE_COLOR, 0.7, false);
     // Punto d'origine ed etichetta "Forma misura · autore"
     const o = cellCenterOf(area.originCol, area.originRow);
     const author = areaAuthor(area.ownerUid, comb);
-    const labelText = `${areaLabel(area)}${author ? ' · ' + author : ''}`;
+    const labelText = hitArea.label = `${areaLabel(area)}${author ? ' · ' + author : ''}`;
     const lw = Math.max(64, labelText.length * 6.4 + 14);
     const slotKey = `${area.originCol}_${area.originRow}`;
     const slot = labelSlots[slotKey] || 0;
@@ -908,9 +963,9 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   }
 
   // 2) Token (un rect per footprint)
-  const RING = { pc: 'var(--c-pc)', ally: 'var(--c-ally)', foe: 'var(--c-foe)', dead: 'var(--c-dead)' };
-  tokenViews({ pos, comb, isMaster, myCombatantId, selectedId, currentTurnId, hitIds: templateHitIds,
-    trajectoryFrom: trajTool ? trajectoryFrom : null, effects }).forEach(t => {
+  const tokens = tokenViews({ pos, comb, isMaster, myCombatantId, selectedId, currentTurnId, hitIds: templateHitIds,
+    trajectoryFrom: trajTool ? trajectoryFrom : null, effects });
+  tokens.forEach(t => {
     const { id, n, hpPct, dead, thumb } = t;
     const { x, y } = cellXY(t.col, t.row);
     const w    = n * CELL;
@@ -918,7 +973,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     const cy   = y + w / 2;
 
     // Colore del bordo per tipo di token (giocatori verde, alleati azzurro, nemici rosso); sfondo opaco color carta
-    const ring = RING[t.tone];
+    const ring = RING_VARS[t.tone];
     const fill = dead ? 'var(--c-track)' : 'var(--c-paper-hi)';
 
     const inset  = 3;
@@ -976,7 +1031,8 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
 
   // 2b) Traiettorie: freccia tratteggiata da chi attacca al bersaglio, con la distanza in metri
   const px = (u) => Math.round((PAD + u * CELL) * 1e9) / 1e9;   // toglie il rumore in virgola mobile della conversione
-  for (const a of trajectoryArrows(trajectories, pos, comb)) {
+  const arrows = trajectoryArrows(trajectories, pos, comb);
+  for (const a of arrows) {
     const x1 = px(a.x1), y1 = px(a.y1), x2 = px(a.x2), y2 = px(a.y2), mx = px(a.lx), my = px(a.ly);
     const len = Math.hypot(x2 - x1, y2 - y1);
     const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
@@ -1066,24 +1122,27 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   // Aggiorna il contesto usato dal disegno (muri/colore) con drag e assicura il binding.
   _ctx = { cols, rows, wall, occCell, isMaster, editMode: !!editMode, onSetWall, paint: cellPaint, drawMode: !!drawMode, drawColor: drawColor ?? null, onSetPaint, drawTool: drawTool || 'brush', onPaintCells, drawSize: drawSize || 1, drawShape: drawShape || 'square', onStrokeEnd, drawFill: drawFill || 'outline', container };
   _bindCellPaint(container);
+  _rendering = true;
+  _scene = { cols, rows, wall, paint: scenePaint, reach, areaCells: templateCells, areas: areaHits, tokens, arrows };
   if (_shapeDrag && !(drawMode && !(editMode && isMaster) && isShapeTool(drawTool))) _shapeDrag = null; // strumento cambiato a metà drag
-  _renderShapeGhost(); // ridisegna l'anteprima della forma in corso
+  _updateShape(); // ridisegna l'anteprima della forma in corso
 
-  // Contesto letto dai gestori dell'SVG (legati una volta sola, quando l'SVG nasce): sempre i dati di questo disegno
+  // Contesto letto dai gestori della mappa (legati una volta sola al contenitore): sempre i dati di questo disegno
   _view = {
     cols, rows, pos, comb, wall, occCell, isMaster, myCombatantId, myOwnedIds, selectedId, editMode, drawMode,
     drawTool, drawSize, drawShape, drawColor, placingShape, templateOrigin, presetM, presetCircle, trajTool,
-    selSide, selOff, selRing, colorDrawMode: drawMode && !(editMode && isMaster),
+    selSide, selOff, selTone, colorDrawMode: drawMode && !(editMode && isMaster),
     onSelect, onMove, onSetTemplateOrigin, onCommitTemplate, onTrajectoryPick, onCursorMove,
   };
   // Come faceva la ricostruzione: le anteprime sotto il mouse spariscono e le ridisegna il prossimo movimento
-  _removeHoverGhosts();
-  if (svgIsNew) _bindSvg(_svg, container);
+  _clearHover();
   // Se il puntatore è ancora su una cella, evidenziazione e anteprima restano coerenti col nuovo disegno
-  if (_hoverCell && _lastPointerType === 'mouse' && _hoverCell.c < cols && _hoverCell.r < rows) {
-    _svg.querySelector(`.sq[data-c="${_hoverCell.c}"][data-r="${_hoverCell.r}"]`)?.classList.add('sq-hover');
-    _applyHover(_hoverCell.c, _hoverCell.r, _svg);
+  if (_hoverCell && _lastPointerType === 'mouse' && _hoverCell.col < cols && _hoverCell.row < rows) {
+    _markCell(_hoverCell);
+    _applyHover(_hoverCell);
   }
+  _rendering = false;
+  _emitScene();
 }
 
 // ─── SVG a strati ─────────────────────────────────────────────────────────────
@@ -1101,14 +1160,16 @@ function _applyLayers(container, cols, rows, html) {
   const vb = _viewBoxAttr();
   const isNew = !(_svg?.isConnected && container.contains(_svg)) || _svgSize !== size;
   if (isNew) {
-    container.innerHTML =
+    // solo l'SVG: gli altri figli del contenitore (la vista 3D) restano
+    container.querySelector(':scope > svg.sq-svg')?.remove();
+    container.insertAdjacentHTML('afterbegin',
       `<svg class="sq-svg" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" width="100%" height="100%"><defs>${HATCH_PATTERN}</defs>`
-      + LAYERS.map(k => `<g data-layer="${k}">${html[k]}</g>`).join('') + '</svg>';
-    _svg = container.querySelector('svg');
+      + LAYERS.map(k => `<g data-layer="${k}">${html[k]}</g>`).join('') + '</svg>');
+    _svg = container.querySelector(':scope > svg.sq-svg');
     _svgSize = size;
     _layerHtml = { ...html };
     _hoverCell = null;
-    _ghost = _templateGhost = _drawGhost = _nameTooltip = null;   // erano nell'SVG vecchio
+    _ghost = _templateGhost = _drawGhost = _nameTooltip = _shapeGhost = null;   // erano nell'SVG vecchio
   } else {
     for (const k of LAYERS) {
       if (_layerHtml[k] === html[k]) continue;
@@ -1151,144 +1212,181 @@ function _newGhostGroup() {
   _svg.appendChild(g);
   return g;
 }
-function _removeGhost()         { _ghost?.remove(); _ghost = null; }
-function _removeTemplateGhost() { _templateGhost?.remove(); _templateGhost = null; }
-function _removeDrawGhost()     { _drawGhost?.remove(); _drawGhost = null; }
-function _removeNameTooltip()   { _nameTooltip?.remove(); _nameTooltip = null; }
-function _removeHoverGhosts()   { _removeGhost(); _removeTemplateGhost(); _removeDrawGhost(); _removeNameTooltip(); }
+// Sincronizza le anteprime dell'SVG con _hover
+function _drawHover() {
+  if (!_svg?.isConnected || !_view) return;
+  const { cell, move, template, draw, shape } = _hover;
+  const group = (g, html) => {
+    if (html == null) { g?.remove(); return null; }
+    if (g?.ownerSVGElement !== _svg) { g?.remove(); g = _newGhostGroup(); }
+    g.innerHTML = html;
+    return g;
+  };
+  _ghost         = group(_ghost, move && _moveMarkup(move));
+  _templateGhost = group(_templateGhost, template && _templateMarkup(template, cell));
+  _drawGhost     = group(_drawGhost, draw && _previewRects(draw.cells, draw.color));
+  _shapeGhost    = group(_shapeGhost, shape && _previewRects(shape.cells, shape.color) + _shapeText(shape));
 
-// Preview di spostamento: ghost del footprint sotto il cursore, grigio se la destinazione non è valida
-function _updateGhost(c, r) {
-  const v = _view;
-  const canMoveSel = v.selectedId && !((v.editMode && v.isMaster)) && !v.drawMode && !v.trajTool && (v.isMaster || v.myOwnedIds.has(v.selectedId));
-  if (!canMoveSel || v.occCell[`${c}_${r}`]) { _removeGhost(); return; }   // sopra un token il click seleziona, niente preview
-  const ac = c - v.selOff;
-  const ar = r - v.selOff;
-  const ok = _canPlace(ac, ar, v.selSide, v.selectedId);
-  const { x: gx, y: gy } = cellXY(ac, ar);
-  const gw    = v.selSide * CELL;
-  const color = ok ? v.selRing : 'var(--c-dead)';
-  if (!_ghost) _ghost = _newGhostGroup();
-  _ghost.innerHTML =
-    `<rect x="${gx + 1.5}" y="${gy + 1.5}" width="${gw - 3}" height="${gw - 3}" fill="${color}" fill-opacity=".1"
+  // Tooltip nome al passaggio del mouse
+  const occId = cell && (cell.tokenId ?? _view.occCell[`${cell.col}_${cell.row}`]);
+  const occ   = occId ? _view.comb[occId] : null;
+  if (!occ) { _nameTooltip?.remove(); _nameTooltip = null; return; }
+  const { x, y } = cellXY(cell.col, cell.row);
+  if (_nameTooltip?.ownerSVGElement !== _svg) {
+    _nameTooltip = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    _nameTooltip.setAttribute('class', 'sq-tooltip-name');
+    _nameTooltip.setAttribute('text-anchor', 'middle');
+    _nameTooltip.setAttribute('font-size', '13');
+    _svg.appendChild(_nameTooltip);
+  }
+  _nameTooltip.setAttribute('x', x + CELL / 2);
+  _nameTooltip.setAttribute('y', y - 6);
+  _nameTooltip.textContent = occ.name;
+}
+
+function _shapeText({ at, label }) {
+  const { x, y } = cellXY(at.col, at.row);
+  return `<text x="${x + CELL / 2}" y="${y - 6}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${label}</text>`;
+}
+
+const RING_VARS = { pc: 'var(--c-pc)', ally: 'var(--c-ally)', foe: 'var(--c-foe)', dead: 'var(--c-dead)' };
+
+function _moveMarkup({ col, row, n, ok, tone }) {
+  const { x: gx, y: gy } = cellXY(col, row);
+  const gw    = n * CELL;
+  const color = RING_VARS[ok ? tone : 'dead'];
+  return `<rect x="${gx + 1.5}" y="${gy + 1.5}" width="${gw - 3}" height="${gw - 3}" fill="${color}" fill-opacity=".1"
            stroke="${color}" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="5 4"/>` +
     `<circle cx="${gx + gw / 2}" cy="${gy + gw / 2}" r="${gw / 2 - 4.75}" fill="none"
              stroke="${color}" stroke-opacity=".55" stroke-width="3.5"/>`;
 }
 
+function _templateMarkup({ outline, label }, cell) {
+  const { x: lx, y: ly } = cellCenterOf(cell.col, cell.row);
+  return outlineMarkup(outline, TEMPLATE_COLOR, 0.9, true)
+    + `<text x="${lx.toFixed(1)}" y="${(ly - 10).toFixed(1)}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${attr(label)}</text>`;
+}
+
+// Preview di spostamento: footprint sotto il cursore, grigio se la destinazione non è valida
+function _moveHover(c, r) {
+  const v = _view;
+  const canMoveSel = v.selectedId && !((v.editMode && v.isMaster)) && !v.drawMode && !v.trajTool && (v.isMaster || v.myOwnedIds.has(v.selectedId));
+  if (!canMoveSel || v.occCell[`${c}_${r}`]) return null;   // sopra un token il click seleziona, niente preview
+  const col = c - v.selOff;
+  const row = r - v.selOff;
+  return { col, row, n: v.selSide, ok: _canPlace(col, row, v.selSide, v.selectedId), tone: v.selTone };
+}
+
 // Anteprima del template in corso di piazzamento: segue il mouse una volta fissata l'origine
-function _updateTemplateGhost(c, r) {
+function _templateHover(c, r) {
   const { placingShape, templateOrigin, presetCircle, presetM } = _view;
   // Cerchio a misura fissa: l'anteprima segue il mouse già prima del clic (il clic lo piazza)
   const origin = templateOrigin || (presetCircle ? { col: c, row: r } : null);
-  if (!placingShape || !origin) { _removeTemplateGhost(); return; }
+  if (!origin) return null;
   const { distM, angleDeg } = areaGeometryTo(origin.col, origin.row, c, r);
   const size = presetM ?? (distM < 0.5 ? TEMPLATE_MIN_M[placingShape] : distM);
-  if (!_templateGhost) _templateGhost = _newGhostGroup();
-  const { x: lx, y: ly } = cellCenterOf(c, r);
-  const label = `<text x="${lx.toFixed(1)}" y="${(ly - 10).toFixed(1)}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${attr(fmtM(size))}</text>`;
-  _templateGhost.innerHTML = templateShapeMarkup(placingShape, origin.col, origin.row, size, angleDeg, TEMPLATE_COLOR, 0.18, 0.9, true) + label;
+  return { outline: areaOutline({ shape: placingShape, originCol: origin.col, originRow: origin.row, size, angleDeg }), label: fmtM(size) };
 }
 
 // Anteprima area pennello/gomma: le celle del blocco N×N (quadrato o maschera
 // rotonda, stessa logica di _paintAt/_isInRoundMask) che verrebbero toccate
 // cliccando qui. Non per il secchiello (area dipendente dal flood fill, non
 // da size/shape).
-function _updateDrawGhost(c, r) {
-  const { colorDrawMode, drawTool, drawSize, drawShape, drawColor, cols, rows } = _view;
-  if (!colorDrawMode || drawTool === 'bucket' || _shapeDrag) { _removeDrawGhost(); return; }
+function _brushHover(c, r) {
+  const { drawTool, drawSize, drawShape, drawColor, cols, rows } = _view;
+  if (drawTool === 'bucket' || _shapeDrag) return null;
   // Con una forma, prima del drag si evidenzia solo la cella di partenza
-  const shape   = isShapeTool(drawTool);
-  const size    = shape ? 1 : Math.max(1, Math.min(4, drawSize || 1));
-  const offset  = Math.floor((size - 1) / 2);
-  const round   = !shape && drawShape === 'round';
-  const isErase = !drawColor;
-  const col_    = isErase ? 'var(--c-text)' : drawColor;
-  let rects = '';
+  const shape  = isShapeTool(drawTool);
+  const size   = shape ? 1 : Math.max(1, Math.min(4, drawSize || 1));
+  const offset = Math.floor((size - 1) / 2);
+  const round  = !shape && drawShape === 'round';
+  const cells  = [];
   for (let dc = 0; dc < size; dc++) {
     for (let dr = 0; dr < size; dr++) {
       if (round && !_isInRoundMask(dc, dr, size)) continue;
       const cc = c - offset + dc;
       const rr = r - offset + dr;
-      if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
-      const { x, y } = cellXY(cc, rr);
-      rects += `<rect x="${x + 1}" y="${y + 1}" width="${CELL - 2}" height="${CELL - 2}" rx="3"
-        fill="${isErase ? 'none' : col_}" fill-opacity="${isErase ? 0 : 0.28}"
-        stroke="${col_}" stroke-opacity=".8" stroke-width="1.5" ${isErase ? 'stroke-dasharray="4 3"' : ''}/>`;
+      if (cc >= 0 && rr >= 0 && cc < cols && rr < rows) cells.push(`${cc}_${rr}`);
     }
   }
-  if (!_drawGhost) _drawGhost = _newGhostGroup();
-  _drawGhost.innerHTML = rects;
+  return { cells, color: drawColor ?? null };
 }
 
-// Anteprime sotto il mouse per la cella (c,r): le usa il mousemove e, dopo un disegno, la cella ancora sotto il puntatore
-function _applyHover(c, r, svg) {
+// Anteprime sotto il puntatore per la casella: le usa il mousemove e, dopo un disegno, la casella ancora sotto il puntatore
+function _applyHover(cell) {
   const v = _view;
-  if (v.placingShape) { _removeGhost(); _removeDrawGhost(); _updateTemplateGhost(c, r); }
-  else if (v.colorDrawMode) { _removeGhost(); _removeTemplateGhost(); _updateDrawGhost(c, r); }
-  else { _removeTemplateGhost(); _removeDrawGhost(); _updateGhost(c, r); }
-  // Tooltip nome al passaggio del mouse
-  const occId = v.occCell[`${c}_${r}`];
-  const occ   = occId ? v.comb[occId] : null;
-  if (occ) {
-    const { x, y } = cellXY(c, r);
-    if (!_nameTooltip) {
-      _nameTooltip = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      _nameTooltip.setAttribute('class', 'sq-tooltip-name');
-      _nameTooltip.setAttribute('text-anchor', 'middle');
-      _nameTooltip.setAttribute('font-size', '13');
-      svg.appendChild(_nameTooltip);
-    }
-    _nameTooltip.setAttribute('x', x + CELL / 2);
-    _nameTooltip.setAttribute('y', y - 6);
-    _nameTooltip.textContent = occ.name;
-  } else {
-    _removeNameTooltip();
-  }
+  const { col, row } = cell;
+  _setHover({
+    cell,
+    template: v.placingShape ? _templateHover(col, row) : null,
+    draw: !v.placingShape && v.colorDrawMode ? _brushHover(col, row) : null,
+    move: !v.placingShape && !v.colorDrawMode ? _moveHover(col, row) : null,
+  });
 }
 
-// Gestori dell'SVG: legati una volta per SVG, leggono _view (l'ultimo disegno) al momento dell'evento
-function _bindSvg(svg, container) {
-  svg.addEventListener('mousemove', (e) => {
+// .sq-hover dell'SVG: l'unica cosa che si muta dentro gli strati
+function _markCell(cell) {
+  _svg?.querySelectorAll('.sq.sq-hover').forEach(h => h.classList.remove('sq-hover'));
+  if (cell) _svg?.querySelector(`.sq[data-c="${cell.col}"][data-r="${cell.row}"]`)?.classList.add('sq-hover');
+}
+
+// Casella sotto il puntatore per l'hover: con l'SVG conta solo il bersaglio dell'evento (una cella cliccabile)
+function _hoverTarget(e) {
+  if (_surface) return _surface.cellFromPoint(e.clientX, e.clientY);
+  const hit = e.target.closest('.sq-hit');
+  return hit ? { col: parseInt(hit.dataset.c), row: parseInt(hit.dataset.r) } : null;
+}
+
+// Gestori di puntatore della mappa: legati una volta al contenitore (valgono per SVG e superficie),
+// leggono _view (l'ultimo disegno) al momento dell'evento
+function _bindPointerMap(container) {
+  const live = () => _view && (_surface || _svg?.isConnected);   // contenitore svuotato (uscita): niente
+
+  container.addEventListener('mousemove', (e) => {
+    if (!live()) return;
     const v = _view;
     if (v.onCursorMove) {
       const now = Date.now();
       if (now - _lastCursorSend >= CURSOR_THROTTLE_MS) {
         _lastCursorSend = now;
-        const { col, row } = _screenToGrid(e.clientX, e.clientY, svg, container);
-        v.onCursorMove(Math.max(0, Math.min(v.cols, col)), Math.max(0, Math.min(v.rows, row)));
+        const { col, row } = _screenToGrid(e.clientX, e.clientY);
+        if (Number.isFinite(col + row)) v.onCursorMove(Math.max(0, Math.min(v.cols, col)), Math.max(0, Math.min(v.rows, row)));
       }
     }
     if (_lastPointerType !== 'mouse') return;
-    const hit = e.target.closest('.sq-hit');
-    if (!hit) { _hoverCell = null; _removeHoverGhosts(); return; }
-    _hoverCell = { c: parseInt(hit.dataset.c), r: parseInt(hit.dataset.r) };
-    _applyHover(_hoverCell.c, _hoverCell.r, svg);
+    _hoverCell = _hoverTarget(e);
+    if (_hoverCell) _applyHover(_hoverCell); else _clearHover();
   });
 
-  svg.addEventListener('mouseover', (e) => {
-    if (_lastPointerType !== 'mouse') return;
-    const hit = e.target.closest('.sq-hit');
-    if (!hit) return;
-    svg.querySelectorAll('.sq.sq-hover').forEach(h => h.classList.remove('sq-hover'));
-    _hoverCell = { c: parseInt(hit.dataset.c), r: parseInt(hit.dataset.r) };
-    svg.querySelector(`.sq[data-c="${hit.dataset.c}"][data-r="${hit.dataset.r}"]`)?.classList.add('sq-hover');
+  // solo SVG (con la superficie non c'è .sq-hit): scatta anche a mouse fermo, se sotto cambia la cella
+  container.addEventListener('mouseover', (e) => {
+    if (_lastPointerType !== 'mouse' || _surface || !live()) return;
+    const cell = _hoverTarget(e);
+    if (!cell) return;
+    _hoverCell = cell;
+    _markCell(cell);
   });
-  svg.addEventListener('mouseleave', () => {
+
+  container.addEventListener('mouseleave', () => {
+    if (!live()) return;
     _hoverCell = null;
-    svg.querySelectorAll('.sq.sq-hover').forEach(h => h.classList.remove('sq-hover'));
-    _removeHoverGhosts();
+    _markCell(null);
+    _clearHover();
     _view.onCursorMove?.(null, null);
   });
 
-  svg.addEventListener('click', (e) => {
-    if (_panStart?.moved || _consumeGestureClick()) return;
-    const el = e.target.closest('[data-c]');
-    if (!el) return;
+  container.addEventListener('click', (e) => {
+    if (_panStart?.moved || _consumeGestureClick() || !live()) return;
+    let cell;
+    if (_surface) cell = _surface.cellFromPoint(e.clientX, e.clientY);
+    else {
+      const el = e.target.closest('[data-c]');
+      cell = el && { col: parseInt(el.dataset.c), row: parseInt(el.dataset.r) };
+    }
+    if (!cell) return;
     const v = _view;
-    const col = parseInt(el.dataset.c);
-    const row = parseInt(el.dataset.r);
-    const occupantId = v.occCell[`${col}_${row}`];
+    const { col, row } = cell;
+    const occupantId = cell.tokenId ?? v.occCell[`${col}_${row}`];
 
     // Piazzamento template: primo tocco fissa l'origine, il secondo conferma
     if (v.placingShape) {
@@ -1473,8 +1571,8 @@ export function initGridControls(onGridReset) {
 
   container.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    if (_zoom <= 1) return;
-    if ((_ctx?.editMode && _ctx?.isMaster) || _ctx?.drawMode) return;
+    // Con una superficie si segue solo lo spostamento (chi trascina per ruotare non ha cliccato): la vista è sua
+    if (!_surface && (_zoom <= 1 || (_ctx?.editMode && _ctx?.isMaster) || _ctx?.drawMode)) return;
     if (_panStart) return;   // un solo puntatore alla volta
     if (_gesture || _touch.size > 1) return;   // c'è un gesto a due dita
     _panStart = { id: e.pointerId, x: e.clientX, y: e.clientY, px: _panX, py: _panY, moved: false };
@@ -1485,7 +1583,7 @@ export function initGridControls(onGridReset) {
     const dx = e.clientX - _panStart.x;
     const dy = e.clientY - _panStart.y;
     if (Math.abs(dx) + Math.abs(dy) > 3) _panStart.moved = true;
-    if (_panStart.moved) {
+    if (_panStart.moved && !_surface) {
       const svg  = container.querySelector('svg');
       const rect = container.getBoundingClientRect();
       const scaleX = parseFloat(svg?.viewBox.baseVal.width  ?? 1) / (rect.width  || 1);
@@ -1500,7 +1598,7 @@ export function initGridControls(onGridReset) {
 
   const _stopPan = () => {
     // un solo ridisegno completo al rilascio, se c'è stato movimento (durante il drag il viewBox si aggiorna e basta)
-    if (_panStart?.moved && !_panStart.done) { _panStart.done = true; _reRenderCallback?.(); }
+    if (!_surface && _panStart?.moved && !_panStart.done) { _panStart.done = true; _reRenderCallback?.(); }
     setTimeout(() => { _panStart = null; }, 0);
   };
   container.addEventListener('pointerup',     _stopPan);
@@ -1531,7 +1629,7 @@ export function initGridControls(onGridReset) {
   };
 
   container.addEventListener('wheel', (e) => {
-    if (_gesture) return;   // c'è già un pizzico a due dita sul touch
+    if (_gesture || _surface) return;   // c'è già un pizzico a due dita sul touch, o la vista è della superficie
     if (e.ctrlKey) {
       e.preventDefault();
       zoomAt(_zoom * wheelZoomFactor(e.deltaY, e.deltaMode), e.clientX, e.clientY);
@@ -1555,7 +1653,7 @@ export function initGridControls(onGridReset) {
 
   // Safari (macOS): eventi di gesto proprietari, e.scale è relativo all'inizio del pizzico
   let safariStartZoom = null;
-  container.addEventListener('gesturestart', (e) => { e.preventDefault(); safariStartZoom = _zoom; });
+  container.addEventListener('gesturestart', (e) => { e.preventDefault(); if (!_surface) safariStartZoom = _zoom; });
   container.addEventListener('gesturechange', (e) => {
     if (safariStartZoom == null) return;
     e.preventDefault();

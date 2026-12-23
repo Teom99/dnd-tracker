@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — superficie intercambiabile</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>GridUI.js — superficie intercambiabile</h1>
+<p class="sub">Con una superficie (la futura vista 3D) i gestori sul contenitore fanno le stesse cose che sull'SVG; con null tutto torna all'SVG.</p>
+<div id="grid-container" style="width:400px;height:400px;position:relative"></div>
+<div id="out"></div>
+<div id="summary">esecuzione…</div>
+
+<script type="module">
+import * as GridUI from '../src/ui/GridUI.js';
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+function check(label, ok) {
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+}
+
+try {
+const container = document.getElementById('grid-container');
+let calls = [];
+const names = () => calls.map(c => c.name).join();
+function render(o = {}) {
+  const d = {
+    pos: { a: { col: 1, row: 1 }, b: { col: 4, row: 4 } },
+    comb: { a: { name: 'Orco', type: 'creature', hpCurrent: 10, hpMax: 10 }, b: { name: 'Lyra', type: 'player', hpCurrent: 8, hpMax: 8 } },
+    cfg: { cols: 8, rows: 8 }, selectedId: null, drawMode: false, drawTool: 'brush', placing: null, origin: null, ...o,
+  };
+  const cb = (name) => (...args) => calls.push({ name, args });
+  GridUI.renderGrid(container, d.pos, d.comb, null, new Set(), true, d.selectedId, null, d.cfg, {}, false,
+    cb('select'), cb('move'), cb('wall'), [], d.placing, d.origin, cb('origin'), cb('commit'), {}, d.drawMode, '#ff0000', cb('paint'),
+    cb('cursor'), d.drawTool, cb('cells'), 1, 'square', cb('stroke'), 'outline', {}, null, false, cb('traj'), null, []);
+  calls = [];
+}
+
+// Superficie finta: la casella (e il punto in griglia) li detta il test
+const fake = { cell: null,
+  cellFromPoint() { return this.cell; },
+  gridFromPoint() { return { col: 2.5, row: 99 }; },
+  pointFromGrid() { return { x: 0, y: 0 }; },
+};
+const ev = (type, init = {}) => container.dispatchEvent(new (type.startsWith('pointer') ? PointerEvent : MouseEvent)(type,
+  { bubbles: true, pointerType: 'mouse', pointerId: 1, button: 0, ...init }));
+const at = (col, row, extra) => { fake.cell = col == null ? null : { col, row, ...extra }; };
+const click = (col, row, extra) => { at(col, row, extra); ev('click'); };
+
+render();
+GridUI.initGridControls();
+GridUI.setSurface(fake);
+let changes = 0;
+const off = GridUI.onSceneChange(() => changes++);
+
+render();
+check('onSceneChange: una volta per disegno', changes === 1);
+const sc = GridUI.getScene();
+check('getScene: misure, segnalini, insiemi', sc.cols === 8 && sc.rows === 8 && sc.tokens.map(t => t.id).join() === 'a,b'
+  && sc.reach instanceof Set && sc.areaCells instanceof Set && Array.isArray(sc.areas) && Array.isArray(sc.arrows) && sc.hover.cell === null);
+
+click(1, 1);
+check('clic sul contenitore: seleziona il segnalino della casella', names() === 'select' && calls[0].args[0] === 'a');
+calls = [];
+click(6, 6, { tokenId: 'b' });
+check('tokenId della superficie vince sulla casella', names() === 'select' && calls[0].args[0] === 'b');
+render({ selectedId: 'b' });
+click(6, 6);
+check('selezionato + casella vuota: muove', names() === 'move,select' && calls[0].args.join() === 'b,6,6');
+calls = [];
+click(null);
+check('punto fuori mappa: niente', calls.length === 0);
+
+render({ selectedId: 'b' });
+ev('pointerdown');
+at(6, 6); changes = 0; ev('mousemove');
+const h = GridUI.getScene().hover;
+check('hover: casella e spostamento', h.cell.col === 6 && h.move.col === 6 && h.move.n === 1 && h.move.ok && h.move.tone === 'pc' && changes === 1);
+check('cursore trasmesso in coordinate griglia, dentro i bordi', names() === 'cursor' && calls[0].args.join() === '2.5,8');
+changes = 0; ev('mousemove');
+check('stesso hover: nessun avviso', changes === 0);
+calls = []; ev('mouseleave');
+check('uscita: hover vuoto e cursore tolto', GridUI.getScene().hover.move === null && GridUI.getScene().hover.cell === null && names() === 'cursor' && calls[0].args[0] === null);
+
+render({ placing: 'circle', origin: { col: 2, row: 2 } });
+ev('pointerdown'); at(5, 2); ev('mousemove');
+const t = GridUI.getScene().hover.template;
+check('hover.template dopo l\'origine', t?.outline.kind === 'circle' && t.outline.r === 3 && t.label === '3m');
+calls = []; click(5, 2);
+check('secondo clic: conferma l\'area', calls.find(c => c.name === 'commit')?.args.join() === 'circle,2,2,3,0');
+
+// Disegno
+render({ drawMode: true });
+at(2, 2); ev('pointerdown'); at(3, 2); ev('pointermove'); ev('pointerup');
+check('pennellata: due caselle, un solo passo di annulla', names() === 'paint,paint,stroke' && calls[2].args[0].length === 2);
+
+render({ drawMode: true });
+at(2, 2); ev('pointerdown'); GridUI.endStroke();
+at(3, 2); ev('pointermove'); ev('pointerup');
+check('endStroke a metà pennellata: un solo onStrokeEnd, poi più niente', names() === 'paint,stroke');
+
+render({ drawMode: true, drawTool: 'rect' });
+at(1, 1); ev('pointerdown'); at(3, 3); ev('pointermove');
+const sh = GridUI.getScene().hover.shape;
+check('hover.shape: celle, colore e misura', sh?.cells.length === 8 && sh.color === '#ff0000' && sh.label === '3×3m');
+check('...disegnata anche sull\'SVG', container.querySelector('svg').lastElementChild.querySelectorAll('rect').length === 8);
+GridUI.endStroke(); ev('pointerup');
+check('endStroke chiude la forma una volta', names() === 'cells,stroke' && GridUI.getScene().hover.shape === null);
+
+render({ drawMode: true });
+ev('pointerdown'); at(2, 2); ev('mousemove');
+check('hover.draw', GridUI.getScene().hover.draw?.cells.join() === '2_2' && GridUI.getScene().hover.draw.color === '#ff0000');
+
+// Vista
+GridUI.setView({ zoom: 9, panX: -50, panY: 1e6 });
+const v = GridUI.getView();
+check('setView passa da clampView', v.zoom === 4 && v.panX === 0 && v.panY > 0 && v.panY < 348);
+
+// Trascinare (ruotare la 3D) non è un clic e non sposta la vista 2D
+render({ selectedId: 'b' });
+at(6, 6); ev('pointerdown', { clientX: 10, clientY: 10 }); ev('pointermove', { clientX: 90, clientY: 10 }); ev('pointerup', { clientX: 90, clientY: 10 });
+ev('click');
+check('trascinamento: nessun clic, vista ferma', !names().includes('move') && GridUI.getView().panX === v.panX);
+await new Promise(r => setTimeout(r, 10));
+
+// Un canvas della 3D sopravvive al ridisegno, anche quando l'SVG va ricreato
+const canvas = document.createElement('canvas');
+container.append(canvas);
+render({ cfg: { cols: 9, rows: 8 } });
+check('SVG ricreato senza togliere gli altri figli', canvas.isConnected && container.querySelectorAll('svg').length === 1);
+
+off(); changes = 0;
+GridUI.setSurface(null);
+GridUI.setView({ zoom: 1, panX: 0, panY: 0 });
+render();
+check('disiscritto', changes === 0);
+click(6, 6);
+check('senza superficie: il clic sul contenitore fuori dalle celle non fa niente', calls.length === 0);
+container.querySelector('.sq-hit[data-c="1"][data-r="1"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+check('senza superficie: il clic sulla cella dell\'SVG seleziona', names() === 'select' && calls[0].args[0] === 'a');
+
+} catch (err) { check('eccezione: ' + (err?.message || err), false); }
+const s = document.getElementById('summary');
+s.textContent = fail ? `✗ ${fail} falliti, ${pass} passati` : `✓ ${pass} test passati`;
+</script>
+</body>
+</html>
