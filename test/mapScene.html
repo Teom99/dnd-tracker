@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — scena della mappa</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; margin:0; padding:24px 20px 60px; }
+  .ko { color:#c0392b; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#eee; color:#000; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>logic/mapScene.js</h1>
+<div id="out"></div>
+<div id="summary">esecuzione…</div>
+
+<script type="module">
+const out = document.getElementById('out');
+const s = document.getElementById('summary');
+let pass = 0, fail = 0;
+function eq(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = (ok ? 'PASS ' : 'FAIL ') + label + (ok ? '' : ` — ${JSON.stringify(got)} invece di ${JSON.stringify(want)}`);
+  out.append(d);
+}
+
+try {
+  const M = await import('../src/logic/mapScene.js');
+
+  eq('cerchio: contorno in caselle', M.areaOutline({ shape: 'circle', originCol: 2, originRow: 3, size: 3 }),
+    { kind: 'circle', cx: 2.5, cy: 3.5, r: 3 });
+  eq('linea di 4 m verso destra', [...M.areaCells({ shape: 'line', originCol: 0, originRow: 0, size: 4, angleDeg: 0 }, 8, 8)],
+    ['0_0', '1_0', '2_0', '3_0', '4_0']);
+
+  eq('raggio: muri e occupanti esclusi, sé stessi inclusi', [...M.reachCells({ selPos: { col: 0, row: 0 }, selSide: 1, speed: 2, cols: 3, rows: 2,
+    wall: { '1_0': true }, occCell: { '0_0': 'a', '0_1': 'b' }, selectedId: 'a' })], ['0_0', '2_0', '1_1', '2_1']);
+  eq('velocità assente → 9 m', [M.reachSpeedOf(undefined), M.reachSpeedOf(0), M.reachSpeedOf(6)], [9, 9, 6]);
+
+  const view = (hpCurrent, isMaster) => M.tokenViews({ pos: { a: { col: 1, row: 2 }, orfano: { col: 0, row: 0 } },
+    comb: { a: { name: ' orco ', type: 'creature', hpCurrent, hpMax: 10 } }, isMaster })[0];
+  eq('giocatore: vita della creatura nascosta', view(3, false).hpPct, 1);
+  eq('master: vita vera', view(3, true).hpPct, 0.3);
+  eq('morto', [view(0, true).tone, view(0, true).hpPct, view(0, true).dead], ['dead', 1, true]);
+  eq('lettera, nome, posto', (({ id, col, row, n, letter, label, distance, thumb }) => ({ id, col, row, n, letter, label, distance, thumb }))(view(3, true)),
+    { id: 'a', col: 1, row: 2, n: 1, letter: 'O', label: 'ORCO', distance: null, thumb: null });
+
+  const two = M.trajectoryArrows({ t1: { fromId: 'a', toId: 'b' }, t2: { fromId: 'b', toId: 'a' } },
+    { a: { col: 1, row: 3 }, b: { col: 6, row: 3 } }, { a: {}, b: {} });
+  eq('frecce opposte affiancate', [two.length, two[0].y1 !== two[1].y1, two[0].label], [2, true, '5m']);
+
+  s.textContent = fail ? `✗ ${fail} falliti, ${pass} passati` : `✓ ${pass} test passati`;
+} catch (err) { s.textContent = '✗ eccezione: ' + (err?.message || err); }
+</script>
+</body>
+</html>

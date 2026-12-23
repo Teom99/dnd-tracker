@@ -2,12 +2,12 @@ import { icon, iconPath } from './icons.js';
 import { footprintOf, squareDistance, fmtM, validTemplate } from '../logic/gridMath.js';
 import { areaLabel, areaAuthor } from '../logic/areas.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
-import { trajectoryEndpoints, trajectoryDistance } from '../logic/trajectory.js';
+import { areaCells, areaOutline, areaGeometryTo, idsInCells, reachSpeedOf, reachCells, tokenViews, trajectoryArrows } from '../logic/mapScene.js';
 import { combatantView, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { inkFor } from '../logic/dice.js';
 import { pinchView, touchIntent, TOUCH_HOLD_MS, scrollThumb, panFromThumb, zoomAround, wheelZoomFactor } from '../logic/touchGestures.js';
-import { effectsOn, concentrationOf, effectColor } from '../logic/effects.js';
+import { effectColor } from '../logic/effects.js';
 import { actionIconSvg } from '../utils/actionIcons.js';
 // Griglia quadrata. 1 cella = 1 m. Dimensioni guidate da gridConfig.
 // Zoom via viewBox: _zoom scala il viewBox, _panX/_panY traslano l'origine.
@@ -628,8 +628,6 @@ export function unblendPaint(picked, paints, backgrounds) {
 // ─── Template ad area (cerchio/cono/linea) ───────────────────────────────────
 const TEMPLATE_LABEL     = { circle: 'Cerchio', cone: 'Cono', line: 'Linea' };
 const TEMPLATE_COLOR     = 'var(--c-foe)'; // rosso inchiostro, come nel mockup delle aree
-const CONE_HALF_ANGLE    = 45;        // cono 5e: larghezza = distanza dall'origine (angolo totale 90°)
-const LINE_HALF_WIDTH_M  = 0.75;      // linea larga 1.5m
 const TEMPLATE_MIN_M     = { circle: 3, cone: 9, line: 9 }; // default se origine e conferma coincidono
 
 function cellCenterOf(col, row) {
@@ -637,60 +635,19 @@ function cellCenterOf(col, row) {
   return { x: x + CELL / 2, y: y + CELL / 2 };
 }
 
-// Distanza (in metri) e angolo (in gradi) dall'origine a una cella target
-function templateGeometryTo(originCol, originRow, col, row) {
-  const o = cellCenterOf(originCol, originRow);
-  const p = cellCenterOf(col, row);
-  const dx = p.x - o.x, dy = p.y - o.y;
-  const distM = Math.sqrt(dx * dx + dy * dy) / CELL;
-  const angleDeg = Math.atan2(dy, dx) * 180 / Math.PI;
-  return { distM, angleDeg };
-}
-
-function templateContainsCell(t, col, row) {
-  const { distM, angleDeg } = templateGeometryTo(t.originCol, t.originRow, col, row);
-  if (distM < 0.05) return true; // la cella di origine è sempre inclusa
-  if (t.shape === 'circle') return distM <= t.size;
-  let diff = Math.abs(angleDeg - t.angleDeg);
-  if (diff > 180) diff = 360 - diff;
-  if (t.shape === 'cone') return distM <= t.size && diff <= CONE_HALF_ANGLE;
-  if (t.shape === 'line') {
-    const rad  = diff * Math.PI / 180;
-    const along = distM * Math.cos(rad);
-    const perp  = Math.abs(distM * Math.sin(rad));
-    return along >= -0.05 && along <= t.size && perp <= LINE_HALF_WIDTH_M;
-  }
-  return false;
-}
-
 // Markup SVG della forma (usato sia per il template confermato sia per l'anteprima)
 function templateShapeMarkup(shape, originCol, originRow, size, angleDeg, color, fillOpacity, strokeOpacity, dashed) {
-  const o = cellCenterOf(originCol, originRow);
-  const r = size * CELL;
+  const outline = areaOutline({ shape, originCol, originRow, size, angleDeg });
+  const px = (u) => (PAD + u * CELL).toFixed(1);
   const dash = dashed ? ' stroke-dasharray="6 4"' : '';
   // Riempimento a righe diagonali (pattern #tpl-hatch) e bordo marcato: si legge subito come "area d'effetto"
   const common = `fill="url(#tpl-hatch)" stroke="${color}" stroke-opacity="${Math.max(strokeOpacity, 0.85)}" stroke-width="2.5" stroke-linejoin="round"${dash} pointer-events="none"`;
 
-  if (shape === 'circle') {
-    return `<circle cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="${r.toFixed(1)}" ${common}/>`;
+  if (outline?.kind === 'circle') {
+    return `<circle cx="${px(outline.cx)}" cy="${px(outline.cy)}" r="${(outline.r * CELL).toFixed(1)}" ${common}/>`;
   }
-  const rad = angleDeg * Math.PI / 180;
-  if (shape === 'cone') {
-    const a1 = rad - CONE_HALF_ANGLE * Math.PI / 180;
-    const a2 = rad + CONE_HALF_ANGLE * Math.PI / 180;
-    const p2 = { x: o.x + r * Math.cos(a1), y: o.y + r * Math.sin(a1) };
-    const p3 = { x: o.x + r * Math.cos(a2), y: o.y + r * Math.sin(a2) };
-    return `<polygon points="${o.x.toFixed(1)},${o.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${p3.x.toFixed(1)},${p3.y.toFixed(1)}" ${common}/>`;
-  }
-  if (shape === 'line') {
-    const dirX = Math.cos(rad), dirY = Math.sin(rad);
-    const perpX = -dirY, perpY = dirX;
-    const hw = LINE_HALF_WIDTH_M * CELL;
-    const p1 = { x: o.x + perpX * hw,         y: o.y + perpY * hw };
-    const p2 = { x: o.x - perpX * hw,         y: o.y - perpY * hw };
-    const p3 = { x: p2.x + dirX * r,          y: p2.y + dirY * r };
-    const p4 = { x: p1.x + dirX * r,          y: p1.y + dirY * r };
-    return `<polygon points="${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${p3.x.toFixed(1)},${p3.y.toFixed(1)} ${p4.x.toFixed(1)},${p4.y.toFixed(1)}" ${common}/>`;
+  if (outline?.kind === 'polygon') {
+    return `<polygon points="${outline.points.map(([x, y]) => `${px(x)},${px(y)}`).join(' ')}" ${common}/>`;
   }
   return '';
 }
@@ -793,39 +750,12 @@ export function setCursors(cursorsObj, myUid) {
 
 // ─── Render ──────────────────────────────────────────────────────────────────
 
-function _areaCells(area, cols, rows) {
-  const cells = new Set();
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      if (templateContainsCell(area, col, row)) cells.add(`${col}_${row}`);
-    }
-  }
-  return cells;
-}
-
-// Combattenti con almeno una casella del proprio footprint dentro le celle date
-function _idsInCells(cells, pos, comb) {
-  const ids = [];
-  for (const [id, p] of Object.entries(pos || {})) {
-    if (p == null || p.col == null || !comb?.[id]) continue;
-    const n = footprintOf(comb[id].size);
-    let hit = false;
-    for (let dc = 0; dc < n && !hit; dc++) {
-      for (let dr = 0; dr < n && !hit; dr++) {
-        if (cells.has(`${p.col + dc}_${p.row + dr}`)) hit = true;
-      }
-    }
-    if (hit) ids.push(id);
-  }
-  return ids;
-}
-
 // Id dei combattenti dentro un'area (stesso calcolo di #area-hit); misure della griglia come renderGrid
 export function combatantsInArea(area, gridPos, combatants, cols, rows) {
   if (!validTemplate(area)) return [];
   const c = Math.min(60, Math.max(1, Math.floor(num(cols, 20)) || 20));
   const r = Math.min(60, Math.max(1, Math.floor(num(rows, 20)) || 20));
-  return _idsInCells(_areaCells(area, c, r), gridPos, combatants);
+  return idsInCells(areaCells(area, c, r), gridPos, combatants);
 }
 
 /**
@@ -891,9 +821,9 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   const templateHitIds = new Set();
   const areaHits = [];   // una per area: nomi dei combattenti colpiti
   for (const { key, area } of areas) {
-    const cells = _areaCells(area, cols, rows);
+    const cells = areaCells(area, cols, rows);
     cells.forEach(k => templateCells.add(k));
-    const ids = _idsInCells(cells, pos, comb);
+    const ids = idsInCells(cells, pos, comb);
     ids.forEach(id => templateHitIds.add(id));
     areaHits.push({ key, area, names: ids.map(id => comb[id].name || '?') });
   }
@@ -902,7 +832,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   const occCell = {};
   Object.entries(pos).forEach(([id, p]) => {
     if (p == null || p.col == null) return;
-    // Stesso bail del loop di disegno dei token più sotto (`if (!occ) return`):
+    // Stesso bail di `tokenViews` (logic/mapScene.js):
     // una voce orfana in grid/ (combattente rimosso, o "Resetta incontro" che
     // svuotava combatants senza toccare grid) non viene disegnata, quindi non
     // deve nemmeno occupare celle — altrimenti resta una casella occupata
@@ -919,10 +849,11 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   const selPos  = selectedId ? pos[selectedId] : null;
   const selSide = selectedId ? footprintOf(comb[selectedId]?.size) : 1;
 
-  // Raggio di movimento del token selezionato (1 casella = 1 m; velocità dalla scheda, 9 m di default)
+  // Raggio di movimento del token selezionato
   const selComb    = selectedId ? comb[selectedId] : null;
-  const reachSpeed = selComb?.speed > 0 ? selComb.speed : 9;
+  const reachSpeed = reachSpeedOf(selComb?.speed);
   const showReach  = !!(selPos && selComb && selComb.hpCurrent > 0 && !editMode);
+  const reach      = showReach ? reachCells({ selPos, selSide, speed: reachSpeed, cols, rows, wall, occCell, selectedId }) : new Set();
 
   // I token grandi si ancorano (circa) al centro: la cella cliccata non è il top-left ma il centro del footprint
   const selOff  = Math.floor((selSide - 1) / 2);
@@ -946,10 +877,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
       const { x, y } = cellXY(col, row);
       const key  = `${col}_${row}`;
       let cls = wall[key] ? 'sq sq-wall' : 'sq';
-      if (showReach && !wall[key] && (!occCell[key] || occCell[key] === selectedId)
-          && squareDistance(selPos.col, selPos.row, selSide, col, row, 1) <= reachSpeed) {
-        cls += ' sq-reach';
-      }
+      if (reach.has(key)) cls += ' sq-reach';
       if (templateCells.has(key)) cls += ' sq-template';
       board += `<rect class="${cls}" x="${x}" y="${y}" width="${CELL}" height="${CELL}" data-c="${col}" data-r="${row}"/>`;
 
@@ -980,31 +908,21 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   }
 
   // 2) Token (un rect per footprint)
-  const liveIds = new Set(Object.keys(comb));
-  Object.entries(pos).forEach(([id, p]) => {
-    if (p == null || p.col == null) return;
-    const occ = comb[id];
-    if (!occ) return;
-    const n    = footprintOf(occ.size);
-    const { x, y } = cellXY(p.col, p.row);
+  const RING = { pc: 'var(--c-pc)', ally: 'var(--c-ally)', foe: 'var(--c-foe)', dead: 'var(--c-dead)' };
+  tokenViews({ pos, comb, isMaster, myCombatantId, selectedId, currentTurnId, hitIds: templateHitIds,
+    trajectoryFrom: trajTool ? trajectoryFrom : null, effects }).forEach(t => {
+    const { id, n, hpPct, dead, thumb } = t;
+    const { x, y } = cellXY(t.col, t.row);
     const w    = n * CELL;
     const cx   = x + w / 2;
     const cy   = y + w / 2;
-    const isSelected = id === selectedId;
-    const isActive   = id === currentTurnId;
-    const isMyToken  = id === myCombatantId;
-    const isPlayer   = occ.type === 'player';
-    const isDead     = occ.hpCurrent <= 0;
 
-    // Colore del bordo per tipo di token; sfondo opaco color carta
-    let fill = 'var(--c-paper-hi)', ring;
-    if (isPlayer || isMyToken)       ring = 'var(--c-pc)';     // giocatori: verde
-    else if (occ.faction === 'good') ring = 'var(--c-ally)';   // creature alleate: azzurro
-    else                             ring = 'var(--c-foe)';    // nemici: rosso
-    if (isDead) { fill = 'var(--c-track)'; ring = 'var(--c-dead)'; }
+    // Colore del bordo per tipo di token (giocatori verde, alleati azzurro, nemici rosso); sfondo opaco color carta
+    const ring = RING[t.tone];
+    const fill = dead ? 'var(--c-track)' : 'var(--c-paper-hi)';
 
     const inset  = 3;
-    const letter = attr((occ.name || '?').trim().charAt(0).toUpperCase());
+    const letter = attr(t.letter);
     const fsz    = Math.max(13, Math.min(24, 11 + n * 4));
 
     // Token rotondo: alone attivo/selezionato + un unico bordo che è anche la barra HP
@@ -1013,21 +931,18 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     const rRing  = rOuter - ringW / 2;
     const rBody  = rRing - ringW / 2;
 
-    if (trajTool && trajectoryFrom && id === trajectoryFrom) {
+    if (t.trajSource) {
       inner += `<circle cx="${cx}" cy="${cy}" r="${rOuter + 6}" fill="none" stroke="var(--c-ally)" stroke-width="2.5" stroke-dasharray="5 3" pointer-events="none"/>`;
     }
-    if (templateHitIds.has(id)) {
+    if (t.inArea) {
       inner += `<circle cx="${cx}" cy="${cy}" r="${rOuter + 6}" fill="none" stroke="${TEMPLATE_COLOR}" stroke-width="2" stroke-dasharray="3 3" pointer-events="none"/>`;
     }
-    if (isActive) {
+    if (t.active) {
       inner += `<circle cx="${cx}" cy="${cy}" r="${rOuter + 2}" fill="none" stroke="var(--c-heading)" stroke-width="1.5" pointer-events="none"/>`;
-    } else if (isSelected) {
+    } else if (t.selected) {
       inner += `<circle cx="${cx}" cy="${cy}" r="${rOuter + 2}" fill="none" stroke="var(--c-heading)" stroke-width="1.5" stroke-dasharray="4 4" pointer-events="none"/>`;
     }
 
-    // HP esatti: master vede tutto, i player solo PG/famigli — per le creature il bordo resta pieno
-    const hpVisible = occ.hpMax > 0 && (isMaster || occ.type !== 'creature');
-    const hpPct     = (isDead || !hpVisible) ? 1 : Math.max(0, Math.min(1, occ.hpCurrent / occ.hpMax));
     const circ      = 2 * Math.PI * rRing;
 
     inner += `<circle cx="${cx}" cy="${cy}" r="${rBody}" fill="${fill}" pointer-events="none"/>`;
@@ -1036,26 +951,23 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
                       stroke-dasharray="${(circ * hpPct).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})" pointer-events="none"/>`;
 
     // Avatar: <image> SVG con clipPath circolare; fallback lettera/teschio se assente o morto
-    const rawThumb = occ.avatarThumb;
-    const avatarSrc = safeImageUrl(rawThumb);
-    if (avatarSrc && !isDead) {
+    if (thumb && !dead) {
       const clipId = `tc_${id.replace(/[^a-zA-Z0-9]/g, '_')}`;
       tokDefs += `<clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${rBody.toFixed(1)}"/></clipPath>`;
-      inner += `<image href="${attr(avatarSrc)}" x="${(cx - rBody).toFixed(1)}" y="${(cy - rBody).toFixed(1)}" width="${(rBody * 2).toFixed(1)}" height="${(rBody * 2).toFixed(1)}" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid slice" pointer-events="none"/>`;
+      inner += `<image href="${attr(thumb)}" x="${(cx - rBody).toFixed(1)}" y="${(cy - rBody).toFixed(1)}" width="${(rBody * 2).toFixed(1)}" height="${(rBody * 2).toFixed(1)}" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid slice" pointer-events="none"/>`;
     } else {
-      inner += `<text x="${cx}" y="${(cy + fsz * 0.36).toFixed(1)}" text-anchor="middle" font-size="${fsz}" class="sq-name" pointer-events="none">${isDead ? '' : letter}</text>`;
-      if (isDead) {
+      inner += `<text x="${cx}" y="${(cy + fsz * 0.36).toFixed(1)}" text-anchor="middle" font-size="${fsz}" class="sq-name" pointer-events="none">${dead ? '' : letter}</text>`;
+      if (dead) {
         // teschio al posto della lettera: stesso tracciato dell'icona "skull"
         inner += `<g transform="translate(${(cx - fsz / 2).toFixed(1)} ${(cy - fsz / 2).toFixed(1)}) scale(${(fsz / 512).toFixed(4)})" fill="var(--c-dead)" pointer-events="none"><path d="${iconPath('skull')}"/></g>`;
       }
     }
-    inner += effectBadges(cx, cy, rOuter, n, effectsOn(effects || [], id, liveIds), concentrationOf(effects || [], id));
-    inner += `<text x="${cx}" y="${(y + w + 9).toFixed(1)}" text-anchor="middle" class="sq-nm" pointer-events="none">${attr((occ.name || '').trim().slice(0, 12).toUpperCase())}</text>`;
+    inner += effectBadges(cx, cy, rOuter, n, t.effects, t.concentration);
+    inner += `<text x="${cx}" y="${(y + w + 9).toFixed(1)}" text-anchor="middle" class="sq-nm" pointer-events="none">${attr(t.label)}</text>`;
 
     // Distanza dal token selezionato (etichetta sopra il token)
-    if (selPos && !isSelected) {
-      const d = squareDistance(selPos.col, selPos.row, selSide, p.col, p.row, n);
-      inner += `<text x="${cx}" y="${(y - 3).toFixed(1)}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${attr(fmtM(d))}</text>`;
+    if (t.distance != null) {
+      inner += `<text x="${cx}" y="${(y - 3).toFixed(1)}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${attr(t.distance)}</text>`;
     }
   });
 
@@ -1063,42 +975,18 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   inner += areaLabels;
 
   // 2b) Traiettorie: freccia tratteggiata da chi attacca al bersaglio, con la distanza in metri
-  // Frecce tra gli stessi due punti (anche in versi opposti: A→B e B→A) si affiancano invece di sovrapporsi
-  const _pairKey = (ep) => [`${ep.from.col},${ep.from.row}`, `${ep.to.col},${ep.to.row}`].sort().join('|');
-  const _pairTotal = new Map(), _pairSeen = new Map();
-  for (const traj of Object.values(trajectories || {})) {
-    const ep = trajectoryEndpoints(traj, pos, comb);
-    if (ep) _pairTotal.set(_pairKey(ep), (_pairTotal.get(_pairKey(ep)) || 0) + 1);
-  }
-  for (const traj of Object.values(trajectories || {})) {
-    const ep = trajectoryEndpoints(traj, pos, comb);
-    if (!ep) continue;   // attaccante/bersaglio rimosso o tolto dalla mappa: non si disegna
-    const pk = _pairKey(ep), idx = _pairSeen.get(pk) || 0;
-    _pairSeen.set(pk, idx + 1);
-    const shift = (idx - ((_pairTotal.get(pk) || 1) - 1) / 2) * 12;   // px lungo la perpendicolare, 0 se è sola
-    const a = cellXY(ep.from.col, ep.from.row), b = cellXY(ep.to.col, ep.to.row);
-    const ax = a.x + ep.from.n * CELL / 2, ay = a.y + ep.from.n * CELL / 2;
-    const bx = b.x + ep.to.n * CELL / 2,   by = b.y + ep.to.n * CELL / 2;
-    const len = Math.hypot(bx - ax, by - ay);
-    if (len < 1) continue;
-    const ux = (bx - ax) / len, uy = (by - ay) / len;
-    // la freccia parte dal bordo di chi attacca e si ferma al bordo del bersaglio (o a metà casella)
-    const r0 = ep.from.n * CELL / 2 - 2, r1 = (traj.toId != null) ? ep.to.n * CELL / 2 + 3 : 6;
-    if (len <= r0 + r1) continue;
-    // perpendicolare comune alla coppia (stesso asse qualunque sia il verso), per affiancare le frecce
-    const flip = `${ep.from.col},${ep.from.row}` === pk.split('|')[0] ? 1 : -1;
-    const ox = -uy * shift * flip, oy = ux * shift * flip;
-    const x1 = ax + ux * r0 + ox, y1 = ay + uy * r0 + oy, x2 = bx - ux * r1 + ox, y2 = by - uy * r1 + oy;
-    const label = fmtM(trajectoryDistance(ep));
-    // etichetta a metà; tra frecce affiancate si sfalsa anche lungo la linea (35% / 65%), così non si toccano
-    const lt = Math.min(0.75, Math.max(0.25, 0.5 + (idx - ((_pairTotal.get(pk) || 1) - 1) / 2) * 0.3 * flip));
-    const mx = x1 + (x2 - x1) * lt, my = y1 + (y2 - y1) * lt, lw = label.length * 7 + 12;
+  const px = (u) => Math.round((PAD + u * CELL) * 1e9) / 1e9;   // toglie il rumore in virgola mobile della conversione
+  for (const a of trajectoryArrows(trajectories, pos, comb)) {
+    const x1 = px(a.x1), y1 = px(a.y1), x2 = px(a.x2), y2 = px(a.y2), mx = px(a.lx), my = px(a.ly);
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+    const label = a.label, lw = label.length * 7 + 12;
     const tc = 'var(--c-ally)';   // un solo colore per tutte le traiettorie
     // punta piena disegnata a mano, in tinta con la linea
     const hl = 11, hw = 6.5;
     const hx = x2 - ux * hl, hy = y2 - uy * hl;   // base della punta; la linea si ferma lì
     const head = `${x2.toFixed(1)},${y2.toFixed(1)} ${(hx - uy * hw).toFixed(1)},${(hy + ux * hw).toFixed(1)} ${(hx + uy * hw).toFixed(1)},${(hy - ux * hw).toFixed(1)}`;
-    const lx2 = (len - r0 - r1 > hl) ? hx : x2;
+    const lx2 = (len > hl) ? hx : x2;
     inner += `<g pointer-events="none">`
            + `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${lx2.toFixed(1)}" y2="${(lx2 === hx ? hy : y2).toFixed(1)}" stroke="var(--c-paper-hi)" stroke-opacity=".6" stroke-width="5.5" stroke-linecap="round"/>`
            + `<polygon points="${head}" fill="var(--c-paper-hi)" fill-opacity=".6" stroke="var(--c-paper-hi)" stroke-opacity=".6" stroke-width="3" stroke-linejoin="round"/>`
@@ -1294,7 +1182,7 @@ function _updateTemplateGhost(c, r) {
   // Cerchio a misura fissa: l'anteprima segue il mouse già prima del clic (il clic lo piazza)
   const origin = templateOrigin || (presetCircle ? { col: c, row: r } : null);
   if (!placingShape || !origin) { _removeTemplateGhost(); return; }
-  const { distM, angleDeg } = templateGeometryTo(origin.col, origin.row, c, r);
+  const { distM, angleDeg } = areaGeometryTo(origin.col, origin.row, c, r);
   const size = presetM ?? (distM < 0.5 ? TEMPLATE_MIN_M[placingShape] : distM);
   if (!_templateGhost) _templateGhost = _newGhostGroup();
   const { x: lx, y: ly } = cellCenterOf(c, r);
@@ -1409,7 +1297,7 @@ function _bindSvg(svg, container) {
       } else if (!v.templateOrigin) {
         v.onSetTemplateOrigin(col, row);
       } else {
-        const { distM, angleDeg } = templateGeometryTo(v.templateOrigin.col, v.templateOrigin.row, col, row);
+        const { distM, angleDeg } = areaGeometryTo(v.templateOrigin.col, v.templateOrigin.row, col, row);
         const size = v.presetM ?? (distM < 0.5 ? TEMPLATE_MIN_M[v.placingShape] : distM);
         v.onCommitTemplate(v.placingShape, v.templateOrigin.col, v.templateOrigin.row, size, angleDeg);
       }
