@@ -305,7 +305,9 @@
   cursor: not-allowed;
 }
 #btn-draw-undo:disabled,
-#btn-draw-redo:disabled {
+#btn-draw-redo:disabled,
+#btn-build-undo:disabled,
+#btn-build-redo:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }

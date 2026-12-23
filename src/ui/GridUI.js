@@ -195,6 +195,7 @@ let _paintMode         = null;  // 'build' | 'color', deciso al pointerdown
 let _paintColorValue   = null;  // usato da _paintMode === 'color' (hex o null = gomma)
 let _paintedThisStroke = null;
 let _strokeBrush      = null;  // usato da _paintMode === 'build': il pennello della passata in corso
+let _buildStrokeChanges = null; // { [path]: { before, after } } — la pennellata di Costruisci, per l'annulla
 let _colorStrokeChanges = null; // { [cellKey]: { before, after } } — solo modalità colore, per l'undo/redo
 let _lastPointerType = 'mouse';   // touch/pen: niente evidenziazione sotto il dito (gli eventi mouse emulati non hanno mouseleave)
 let _hoverCell = null;   // ultima cella sotto il mouse (null se fuori dalla mappa)
@@ -238,7 +239,15 @@ function _paintAt(col, row) {
       _paintedThisStroke.add(key);
       Object.assign(updates, _buildCell(key, brush));
     }
-    if (Object.keys(updates).length) _ctx.tools.build(updates);   // una sola update() per tocco
+    if (!Object.keys(updates).length) return;
+    const now = { walls: _ctx.wall, ..._ctx.build };
+    for (const [path, after] of Object.entries(updates)) {
+      const [node, k] = path.split('/');
+      const before = now[node][k] ?? null;
+      if (before === after) continue;
+      (_buildStrokeChanges[path] ??= { before }).after = after;
+    }
+    _ctx.tools.build(updates);   // una sola update() per tocco
     return;
   }
   if (_paintMode === 'color') {
@@ -451,6 +460,7 @@ function _startToolAt(cell, e) {
 
   if (wallMode) {
     _paintMode   = 'build';
+    _buildStrokeChanges = {};
     _strokeBrush = _ctx.tools?.brush;
     // Partendo da un muro del materiale scelto, tutta la passata cancella i muri (solo quelli)
     const key = `${cell.col}_${cell.row}`;
@@ -489,6 +499,8 @@ function _stopPaint() {
     if (changes.length) _ctx?.onStrokeEnd?.(changes);
   }
   _colorStrokeChanges = null;
+  if (_buildStrokeChanges && Object.keys(_buildStrokeChanges).length) _ctx?.tools?.buildEnd?.(_buildStrokeChanges);
+  _buildStrokeChanges = null;
   _paintMode          = null;
 }
 

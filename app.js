@@ -9,7 +9,7 @@ import * as UI               from './src/ui/UI.js';
 import * as GridUI           from './src/ui/GridUI.js';
 import { state }             from './src/utils/state.js';
 import { initCombatManagers, exitToHome, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction, advanceTurn, previousTurn, takeMyTurn, refreshMyTurnButton } from './src/views/core.js';
-import { renderGrid, rerenderGridFromSnapshot, toggleTemplatePlacement, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint } from './src/logic/grid.js';
+import { renderGrid, rerenderGridFromSnapshot, toggleTemplatePlacement, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint, undoBuild, redoBuild } from './src/logic/grid.js';
 import { initSheet, makeCallbacks, refreshSpellLinks, restoreMySpellSlots } from './src/views/sheet.js';
 import { LevelUp }   from './src/logic/LevelUp.js';
 import { Ship }    from './src/data/Ship.js';
@@ -1201,6 +1201,14 @@ document.getElementById('grid-draw-palette')?.addEventListener('click', async (e
   }
   if (e.target.closest('#btn-draw-redo')) {
     redoPaint();
+    return;
+  }
+  if (e.target.closest('#btn-build-undo')) {
+    undoBuild();
+    return;
+  }
+  if (e.target.closest('#btn-build-redo')) {
+    redoBuild();
     return;
   }
 });

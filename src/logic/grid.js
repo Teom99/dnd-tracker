@@ -11,54 +11,60 @@ import * as CombatChrome from '../ui/CombatChrome.js';
 import * as UI from '../ui/UI.js';
 import { readDensity, tokenTapMode } from './combatChrome.js';
 import { sessionGate } from './renderGate.js';
-import { readBuild, brushFrom } from './mapBuild.js';
+import { readBuild, brushFrom, historyUpdates } from './mapBuild.js';
 
-// ─── Undo/redo del disegno sulla mappa (locale a questo client, non condiviso
+// ─── Undo/redo di disegno e costruzione (locale a questo client, non condiviso
 // e non persistito — si perde al reload, come il resto dello stato locale
-// della griglia). Ogni voce è l'elenco [{key, before, after}] di una singola
-// pennellata/secchiello/pulisci-tutto fatta DA QUESTO giocatore; undo/redo di
-// un'altra persona non è possibile e non invalida questa pila.
+// della griglia). Due pile separate, una per strumento; ogni voce è una
+// pennellata intera fatta DA QUESTO giocatore.
 const UNDO_LIMIT = 50;
-let _undoStack = [];
-let _redoStack = [];
 
-// All'uscita dalla sessione (evento di exitToHome): l'annulla di una sessione non deve scrivere nella paint della successiva
-document.addEventListener('dnd:reset-draw-history', () => { _undoStack = []; _redoStack = []; });
+function history(undoId, redoId, write) {
+  let done = [], undone = [];
+  const buttons = () => {
+    const u = document.getElementById(undoId), r = document.getElementById(redoId);
+    if (u) u.disabled = !done.length;
+    if (r) r.disabled = !undone.length;
+  };
+  const step = async (from, to, side) => {
+    const entry = from().pop();
+    if (!entry) return;
+    to().push(entry);
+    await write(entry, side);
+    buttons();
+  };
+  return {
+    refresh: buttons,
+    record(entry) {
+      done.push(entry);
+      if (done.length > UNDO_LIMIT) done.shift();
+      undone = []; // una nuova azione invalida i redo pendenti
+      buttons();
+    },
+    undo: () => step(() => done, () => undone, 'before'),
+    redo: () => step(() => undone, () => done, 'after'),
+    clear() { done = []; undone = []; buttons(); },
+  };
+}
+
+const paintHistory = history('btn-draw-undo', 'btn-draw-redo',
+  (entry, side) => state.session.setPaintMap(Object.fromEntries(entry.map((c) => [c.key, c[side]]))));
+const buildHistory = history('btn-build-undo', 'btn-build-redo', (entry, side) => {
+  const updates = historyUpdates(entry, side, state.snapshot);
+  if (Object.keys(updates).length) return state.session.buildCells(updates);
+});
+
+// All'uscita dalla sessione (evento di exitToHome): l'annulla di una sessione non deve scrivere nella successiva
+document.addEventListener('dnd:reset-draw-history', () => { paintHistory.clear(); buildHistory.clear(); });
 
 function recordPaintChange(changes) {
-  if (!changes || !changes.length) return;
-  _undoStack.push(changes);
-  if (_undoStack.length > UNDO_LIMIT) _undoStack.shift();
-  _redoStack = []; // una nuova azione invalida i redo pendenti
-  updateUndoRedoButtons();
+  if (changes?.length) paintHistory.record(changes);
 }
 
-function updateUndoRedoButtons() {
-  const undoBtn = document.getElementById('btn-draw-undo');
-  const redoBtn = document.getElementById('btn-draw-redo');
-  if (undoBtn) undoBtn.disabled = _undoStack.length === 0;
-  if (redoBtn) redoBtn.disabled = _redoStack.length === 0;
-}
-
-export async function undoPaint() {
-  const entry = _undoStack.pop();
-  if (!entry) return;
-  _redoStack.push(entry);
-  const map = {};
-  for (const { key, before } of entry) map[key] = before;
-  await state.session.setPaintMap(map);
-  updateUndoRedoButtons();
-}
-
-export async function redoPaint() {
-  const entry = _redoStack.pop();
-  if (!entry) return;
-  _undoStack.push(entry);
-  const map = {};
-  for (const { key, after } of entry) map[key] = after;
-  await state.session.setPaintMap(map);
-  updateUndoRedoButtons();
-}
+export const undoPaint = () => paintHistory.undo();
+export const redoPaint = () => paintHistory.redo();
+export const undoBuild = () => buildHistory.undo();
+export const redoBuild = () => buildHistory.redo();
 
 // Ridisegna la mappa dall'ultimo snapshot (fuori dal listener di sessione)
 export function rerenderGridFromSnapshot() {
@@ -151,6 +157,7 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
     {
       brush: brushFrom(state.build),
       build: (updates) => state.session.buildCells(updates),
+      buildEnd: (changes) => buildHistory.record(changes),
       setDoor: state.ui.tool === 'move' ? (key, value) => state.session.setDoor(key, value) : null,
     },
     listAreas(state.snapshot),
@@ -214,7 +221,8 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
   );
   renderTokenBar(gridPos, combatants);
   updateTokenSizeControl(combatants);
-  updateUndoRedoButtons();
+  paintHistory.refresh();
+  buildHistory.refresh();
 }
 
 // Conferma di un'area (clic sulla mappa, o emanazione di una creatura centrata sul suo segnalino).

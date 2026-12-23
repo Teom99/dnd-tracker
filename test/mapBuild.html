@@ -22,7 +22,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { TERRAINS, WALL_MATS, PROP_KINDS, PASSABLE_PROPS, readBuild, solidCells, cellUpdates, outsideKeys, droppedTokens, autoTorches, spreadTorches } from "../src/logic/mapBuild.js";
+import { TERRAINS, WALL_MATS, PROP_KINDS, PASSABLE_PROPS, readBuild, solidCells, cellUpdates, outsideKeys, droppedTokens, autoTorches, spreadTorches, historyUpdates } from "../src/logic/mapBuild.js";
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
 const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
@@ -132,6 +132,12 @@ try {
   check('luci: al massimo n, ai due capi', spreadTorches(line, 2).map((t) => t.col), [0, 19]);
   check('luci: sparse', spreadTorches(line, 4).map((t) => t.col).sort((a, b) => a - b), [0, 9, 14, 19]);
   check('luci: meno torce del limite', [spreadTorches(line.slice(0, 3), 8).length, spreadTorches([], 4)], [3, []]);
+  const ch = { 'walls/1_1': { before: true, after: null }, 'doors/2_2': { before: 'open', after: null },
+    'floors/1_1': { before: 'sand', after: 'grass' }, 'floors/30_0': { before: 'sand', after: 'grass' } };
+  const under = { grid: { a: { col: 1, row: 1 }, b: { col: 2, row: 2 } }, combatants: {} };
+  check('annulla: niente muro sotto un segnalino, porta aperta e terreno sì, fuori griglia no',
+    historyUpdates(ch, 'before', under), { 'doors/2_2': 'open', 'floors/1_1': 'sand' });
+  check('ripeti: i valori nuovi', historyUpdates(ch, 'after', under), { 'walls/1_1': null, 'doors/2_2': null, 'floors/1_1': 'grass' });
   finish();
 } catch (e) {
   document.getElementById('summary').textContent = '✗ eccezione: ' + e.message;

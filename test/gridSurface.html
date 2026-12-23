@@ -43,6 +43,7 @@ function check(label, ok) {
 try {
 const container = document.getElementById('grid-container');
 let calls = [];
+const ends = [];
 const names = () => calls.map(c => c.name).join();
 function render(o = {}) {
   const d = {
@@ -52,7 +53,7 @@ function render(o = {}) {
   };
   const cb = (name) => (...args) => calls.push({ name, args });
   GridUI.renderGrid(container, d.pos, d.comb, null, new Set(), d.master, d.selectedId, null, d.cfg, d.walls, d.edit,
-    cb('select'), cb('move'), { brush: d.brush, build: cb('build'), setDoor: d.noDoor ? null : cb('door') }, [], d.placing, d.origin, cb('origin'), cb('commit'), {}, d.drawMode, '#ff0000', cb('paint'),
+    cb('select'), cb('move'), { brush: d.brush, build: cb('build'), buildEnd: (c) => ends.push(c), setDoor: d.noDoor ? null : cb('door') }, [], d.placing, d.origin, cb('origin'), cb('commit'), {}, d.drawMode, '#ff0000', cb('paint'),
     cb('cursor'), d.drawTool, cb('cells'), 1, 'square', cb('stroke'), 'outline', {}, null, false, cb('traj'), null, [], d.build);
   calls = [];
 }
@@ -251,6 +252,8 @@ const stroke = (cells, o) => {
 let w = stroke([[2, 2], [3, 2], [3, 2], [2, 2]], { brush: { type: 'wall', value: 'brick', size: 1 } });
 check('muro: trascinando, una update per casella nuova, solo quella casella', w.length === 2 && w[0]['walls/2_2'] === true && w[0]['wallMat/2_2'] === 'brick'
   && Object.keys(w[0]).every(k => k.endsWith('/2_2')) && Object.keys(w[1]).every(k => k.endsWith('/3_2')));
+check('pennellata di costruzione: un solo passo di annulla, con prima e dopo', ends.length === 1
+  && ends[0]['walls/2_2']?.before === null && ends[0]['walls/2_2'].after === true && ends[0]['walls/3_2']?.after === true);
 // Partendo da un muro dello stesso materiale il trascinamento cancella solo muri
 w = stroke([[2, 2], [3, 2], [4, 2]], { brush: { type: 'wall', value: 'stone', size: 1 }, walls: { '2_2': true, '4_2': true },
   build: readBuild({ wallMat: { '4_2': 'wood' }, doors: { '3_2': 'closed' } }) });

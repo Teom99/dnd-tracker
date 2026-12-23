@@ -101,6 +101,28 @@ export function solidCells(wall, build) {
   return solid;
 }
 
+// Scritture per annullare (side 'before') o ripetere ('after') una pennellata: fuori griglia niente,
+// e niente di solido torna sotto un segnalino che nel frattempo è arrivato lì
+export function historyUpdates(changes, side, data) {
+  const cols = data?.gridConfig?.cols ?? 20, rows = data?.gridConfig?.rows ?? 20;
+  const taken = new Set();
+  for (const [id, p] of Object.entries(data?.grid || {})) {
+    const n = footprintOf(data.combatants?.[id]?.size);
+    for (let c = 0; c < n; c++) for (let r = 0; r < n; r++) taken.add(`${p.col + c}_${p.row + r}`);
+  }
+  const updates = {};
+  for (const [path, change] of Object.entries(changes)) {
+    const [node, k] = path.split('/');
+    const [col, row] = k.split('_').map(Number);
+    const v = change[side];
+    if (col >= cols || row >= rows) continue;
+    const solid = v != null && (node === 'walls' || v === 'closed' || (node === 'props' && !PASSABLE_PROPS.has(v.kind)));
+    if (solid && taken.has(k)) continue;
+    updates[path] = v;
+  }
+  return updates;
+}
+
 // Una pennellata su una casella: {path relativo alla sessione: valore}, per una sola update().
 // Una casella ha un terreno e al massimo uno tra muro, porta e oggetto.
 export function cellUpdates(key, { type, value }, current) {
