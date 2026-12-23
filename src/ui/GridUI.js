@@ -2,7 +2,7 @@ import { icon, iconPath } from './icons.js';
 import { footprintOf, squareDistance, fmtM, validTemplate, CELL, PAD } from '../logic/gridMath.js';
 import { areaLabel, areaAuthor } from '../logic/areas.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
-import { readBuild, solidCells, cellUpdates, PASSABLE_PROPS, WALL_TINTS, PROP_COLORS } from '../logic/mapBuild.js';
+import { readBuild, solidCells, cellUpdates, PASSABLE_PROPS, WALL_TINTS, PROP_COLORS, autoTorches } from '../logic/mapBuild.js';
 import { areaCells, areaOutline, areaGeometryTo, idsInCells, reachSpeedOf, reachCells, tokenViews, trajectoryArrows, doorVertical } from '../logic/mapScene.js';
 import { combatantView, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
@@ -974,6 +974,9 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     }
   }
 
+  const torches = build.autoTorches ? autoTorches(cols, rows, wall, build.doors).filter(t => !build.props[`${t.col}_${t.row}`]) : [];
+  buildHtml += torches.map(_torchMarkup).join('');
+
   // 1b) Contorno delle aree confermate (sopra le celle, sotto i token)
   const labelSlots = {};   // origine → quante etichette ci sono già: le sfalsa in verticale
   let areaLabels = '';     // etichette e punti d'origine disegnati DOPO forme e segnalini: né il tratteggio di un'altra area né un segnalino grande le coprono
@@ -1157,7 +1160,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   _bindCellPaint(container);
   _rendering = true;
   try {
-    _scene = { cols, rows, wall, build, paint: scenePaint, reach, areaCells: templateCells, areas: areaHits, tokens, arrows,
+    _scene = { cols, rows, wall, build, torches, paint: scenePaint, reach, areaCells: templateCells, areas: areaHits, tokens, arrows,
       wallEdit: !!(editMode && isMaster), drawing: !!(editMode && isMaster) || !!drawMode };   // il trascinamento disegna
     if (_shapeDrag && !(drawMode && !(editMode && isMaster) && isShapeTool(drawTool))) _shapeDrag = null; // strumento cambiato a metà drag
     _updateShape(); // ridisegna l'anteprima della forma in corso
@@ -1280,6 +1283,12 @@ const PROP_SYMBOLS = {
   rock:   (c) => _poly('7,25 11,12 23,7 33,16 31,30 17,34', c) + _line('M11 12L21 18L33 16M21 18L17 34'),
   log:    (c) => _box(5, 14, 30, 12, c) + _disc(34, 20, 6, c) + _disc(34, 20, 2.5, c),
 };
+
+// Torcia automatica: il simbolo della torcia in piccolo, contro il suo muro
+function _torchMarkup({ col, row, side }) {
+  const { x, y } = cellXY(col, row);
+  return `<g data-torch transform="translate(${x} ${y}) rotate(${side * 90} 20 20) translate(9 0) scale(.55)">${PROP_SYMBOLS.torch(PROP_COLORS.torch)}</g>`;
+}
 
 // Ciò che il master ha costruito sopra una casella: tinta del muro, porta (stipiti e anta), oggetto
 function _buildMarkup(col, row, key, wall, build) {

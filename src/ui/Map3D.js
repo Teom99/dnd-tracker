@@ -7,7 +7,7 @@ import { syncTokens, disposeTokens, liftToken } from './Map3DTokens.js';
 import { syncLabels, syncGroundLabels } from './Map3DLabels.js';
 import { drawGround, groundLabels } from './Map3DGround.js';
 import { createProps, masonry, paintWall } from './Map3DProps.js';
-import { readBuild } from '../logic/mapBuild.js';
+import { readBuild, spreadTorches } from '../logic/mapBuild.js';
 import { lavaGlow } from './terrainPainter.js';
 import { gestureIntent } from '../logic/map3dGestures.js';
 import { zoomAround, wheelZoomFactor, tapSlop, ZOOM_MIN, ZOOM_MAX } from '../logic/touchGestures.js';
@@ -22,6 +22,7 @@ const WALL_H = 0.85;                // altezza del muro in caselle
 const EDGE = 0.035;                 // spessore del contorno
 const PAINT_ALPHA = 0.45;           // come sulla mappa 2D
 const FLOOR_TOP = 0.025;            // spessore della lastra: i segnalini ci poggiano sopra
+const TORCH_COLOR = 0xff9a3d, TORCH_POWER = 3 * Math.PI, TORCH_REACH = 7;
 const MOON = [0.46, 0.56, 0.8], GLOW = 0x8a8a8a;   // suolo di notte: tinta (sRGB) e forza della lava
 
 let _s = null;       // vista montata
@@ -131,7 +132,7 @@ function _placeStructure() {
     _s.scene.add(body, hull);
     return { body, hull };
   });
-  _s.props.update(build, cols, rows, wall);
+  _s.props.update(build, cols, rows, wall, data?.torches);
   _tint();
 }
 
@@ -155,6 +156,24 @@ function _tint() {
     if (night) material.color.setRGB(...MOON, THREE.SRGBColorSpace);
     else material.color.set(0xffffff);
   }
+  _lightTorches(night);
+}
+
+// Luci vere solo di notte, dalla riserva creata al montaggio: il loro numero non cambia, three.js non ricompila.
+// Le torce automatiche e quelle messe a mano contano insieme; se sono troppe si accendono le più sparse.
+function _lightTorches(night) {
+  const { cols, rows, data, lights } = _s;
+  const manual = Object.entries(data?.build?.props || {}).filter(([, p]) => p.kind === 'torch')
+    .map(([key, p]) => { const [col, row] = key.split('_').map(Number); return { col, row, side: p.rot }; });
+  const all = night ? [...manual.filter((t) => t.col < cols && t.row < rows), ...(data?.torches || [])] : [];
+  const on = spreadTorches(all.sort((a, b) => a.row - b.row || a.col - b.col), lights.length);
+  lights.forEach((light, i) => {
+    const t = on[i];
+    light.intensity = t ? TORCH_POWER : 0;
+    if (!t) return;
+    const turn = t.side * Math.PI / 2;   // 0 = nord, in senso orario
+    light.position.set(t.col + 0.5 + 0.2 * Math.sin(turn), 1.1, t.row + 0.5 - 0.2 * Math.cos(turn));
+  });
 }
 
 function _dropWalls() {
@@ -224,9 +243,13 @@ function _syncTerrain() {
   if (lit && userData.glow !== ground.version) {
     userData.glow = ground.version;
     if (!material.emissiveMap) material.needsUpdate = true;   // lo shader va ricompilato una volta
-    material.emissiveMap?.dispose();
-    material.emissiveMap = new THREE.CanvasTexture(lavaGlow(ground.canvas));
-    material.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+    if (material.emissiveMap) {
+      lavaGlow(ground.canvas, material.emissiveMap.image);   // stessa tela e stessa texture, solo ricaricata
+      material.emissiveMap.needsUpdate = true;
+    } else {
+      material.emissiveMap = new THREE.CanvasTexture(lavaGlow(ground.canvas));
+      material.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+    }
   }
 }
 
@@ -271,6 +294,9 @@ export async function mount(container, onLost) {
   const tokens = new THREE.Group();
   tokens.position.y = FLOOR_TOP;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 0.65 * Math.PI), sun, tokens);
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const lights = Array.from({ length: coarse ? 4 : 8 }, () => new THREE.PointLight(TORCH_COLOR, 0, TORCH_REACH, 1.5));
+  scene.add(...lights);
   const line = { value: new THREE.Color() };
   const stones = new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 512, height: 256 }));
   stones.colorSpace = THREE.SRGBColorSpace;
@@ -283,7 +309,7 @@ export async function mount(container, onLost) {
     floor: null, walls: [], mats: new Map(), wallShape: _wallGeometry(WALL_H, 1),
     edgeShape: new THREE.BoxGeometry(1 + 2 * EDGE, WALL_H + EDGE, 1 + 2 * EDGE).translate(0, (WALL_H + EDGE) / 2, 0),
     body: new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }), flame: new THREE.MeshBasicMaterial({ vertexColors: true }), ramp, ground: null, terrain: null, groundKey: '', groundLabels: [], colors: null, paint: {}, paintKey: '', key: '', cols: 0, rows: 0, t: 0, raf: 0, lost: 0,
-    yaw: 0, pitch: PITCH, wallYaw: 0, frames: 0, last: 0, minGap: matchMedia('(pointer: coarse)').matches ? PHONE_GAP : 0, listeners: new AbortController() };
+    yaw: 0, pitch: PITCH, wallYaw: 0, frames: 0, last: 0, minGap: coarse ? PHONE_GAP : 0, lights, listeners: new AbortController() };
   _s.edgeShape.clearGroups();
   _s.props = createProps(scene, { body: _s.body, ink: _s.ink, flame: _s.flame });
   _readTheme();
@@ -334,7 +360,7 @@ export function update(data) {
     _s.paint = data.paint || {};
     _paintFloor();
   }
-  const key = JSON.stringify([data.wall || {}, data.build?.wallMat, data.build?.doors, data.build?.props]);
+  const key = JSON.stringify([data.wall || {}, data.build?.wallMat, data.build?.doors, data.build?.props, data.torches]);
   if (resized || key !== _s.key) {
     _s.key = key;
     _placeStructure();
@@ -584,7 +610,7 @@ export function stats() {
   return { calls: _s.renderer.info.render.calls, walls: _s.walls.map((w) => w.body.count), frames: _s.frames };
 }
 
-export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, camera: _s.camera, ground: _s.ground, terrain: _s.terrain, walls: _s.walls, props: _s.props, tokens: _s.tokens, t: _s.t, render: _render };   // per i test
+export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, camera: _s.camera, ground: _s.ground, terrain: _s.terrain, walls: _s.walls, props: _s.props, lights: _s.lights, tokens: _s.tokens, t: _s.t, render: _render };   // per i test
 
 // Punto del pavimento (in caselle) → coordinate client; fuori schermo finché non c'è niente da inquadrare
 function _screenPoint(col, row) {

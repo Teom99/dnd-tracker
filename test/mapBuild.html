@@ -22,7 +22,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { TERRAINS, WALL_MATS, PROP_KINDS, PASSABLE_PROPS, readBuild, solidCells, cellUpdates, outsideKeys } from "../src/logic/mapBuild.js";
+import { TERRAINS, WALL_MATS, PROP_KINDS, PASSABLE_PROPS, readBuild, solidCells, cellUpdates, outsideKeys, autoTorches, spreadTorches } from "../src/logic/mapBuild.js";
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
 const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
@@ -101,6 +101,32 @@ try {
     walls: { '4_4': true, '5_0': true }, wallMat: { '5_0': 'brick' }, floors: { '0_5': 'sand', '0_0': 'sand' }, doors: { '9_9': 'open' }, props: { '1_1': { kind: 'log' }, '7_1': { kind: 'log' } }, paint: { '9_9': '#000000' },
   }, 5, 5), { 'walls/5_0': null, 'wallMat/5_0': null, 'floors/0_5': null, 'doors/9_9': null, 'props/7_1': null });
   check('senza dati', outsideKeys(null, 5, 5), {});
+  group('torce automatiche');
+  // stanza con interno w×h a partire da (x, y), muri tutto attorno
+  const room = (x, y, w, h) => {
+    const wall = {};
+    for (let c = x - 1; c <= x + w; c++) wall[`${c}_${y - 1}`] = wall[`${c}_${y + h}`] = true;
+    for (let r = y; r < y + h; r++) wall[`${x - 1}_${r}`] = wall[`${x + w}_${r}`] = true;
+    return wall;
+  };
+  check('radura: nessuna', autoTorches(20, 20, {}, {}), []);
+  const t6 = autoTorches(20, 20, room(3, 3, 6, 6), {});
+  check('stanza 6×6: due', t6.length, 2);
+  const onWall = (t, wall) => { const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][t.side]; return !!wall[`${t.col + dx}_${t.row + dy}`]; };
+  check('dentro la stanza, contro un muro', t6.every((t) => t.col >= 3 && t.col <= 8 && t.row >= 3 && t.row <= 8 && onWall(t, room(3, 3, 6, 6))), true);
+  check('distanziate', Math.hypot(t6[0].col - t6[1].col, t6[0].row - t6[1].row) >= 5, true);
+  check('stesse torce a ogni giro', autoTorches(20, 20, room(3, 3, 6, 6), {}), t6);
+  const gap = room(3, 3, 6, 6);
+  delete gap['5_2'];
+  check('muro aperto: non è una stanza', autoTorches(20, 20, gap, {}), []);
+  check('porta aperta o chiusa: resta chiusa la stanza', ['open', 'closed'].map((s) => autoTorches(20, 20, gap, { '5_2': s }).length), [2, 2]);
+  check('niente torce sulla porta', autoTorches(20, 20, gap, { '5_2': 'open' }).some((t) => t.col === 5 && t.row === 3 && t.side === 0), false);
+  check('stanza sul bordo mappa: all’aperto', autoTorches(20, 20, { '4_0': true, '4_1': true, '0_2': true, '1_2': true, '2_2': true, '3_2': true, '4_2': true }, {}), []);
+  check('sgabuzzino: nessuna', autoTorches(20, 20, room(3, 3, 2, 2), {}), []);
+  const line = Array.from({ length: 20 }, (_, col) => ({ col, row: 0, side: 0 }));
+  check('luci: al massimo n, ai due capi', spreadTorches(line, 2).map((t) => t.col), [0, 19]);
+  check('luci: sparse', spreadTorches(line, 4).map((t) => t.col).sort((a, b) => a - b), [0, 9, 14, 19]);
+  check('luci: meno torce del limite', [spreadTorches(line.slice(0, 3), 8).length, spreadTorches([], 4)], [3, []]);
   finish();
 } catch (e) {
   document.getElementById('summary').textContent = '✗ eccezione: ' + e.message;

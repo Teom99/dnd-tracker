@@ -30,6 +30,56 @@ export function readBuild(data) {
   };
 }
 
+// Torce: `side` = lato della casella a cui sono appese, stessi versi di rot (0 nord, 1 est, 2 sud, 3 ovest)
+const SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const CELLS_PER_TORCH = 18;
+
+// n torce il più possibile lontane tra loro, sempre le stesse a parità di elenco
+export function spreadTorches(list, n) {
+  const at = (t) => [t.col + SIDES[t.side][0] * 0.4, t.row + SIDES[t.side][1] * 0.4];
+  const out = list.slice(0, Math.min(n, 1)), gap = list.map(() => Infinity);
+  while (out.length < Math.min(n, list.length)) {
+    const [x, y] = at(out.at(-1));
+    let best = 0;
+    list.forEach((t, i) => {
+      const [a, b] = at(t);
+      gap[i] = Math.min(gap[i], Math.hypot(a - x, b - y));
+      if (gap[i] > gap[best]) best = i;
+    });
+    out.push(list[best]);
+  }
+  return out;
+}
+
+// Stanze (zone chiuse da muri e porte che non toccano il bordo): circa una torcia ogni 18 caselle, contro i muri
+export function autoTorches(cols, rows, wall, doors) {
+  const seen = new Set();
+  const out = [];
+  const closed = (key) => !!(wall[key] || doors[key]);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      if (seen.has(`${col}_${row}`) || closed(`${col}_${row}`)) continue;
+      seen.add(`${col}_${row}`);
+      const room = [[col, row]];
+      let outdoor = false;
+      for (const [c, r] of room) {   // l'elenco cresce mentre lo si scorre
+        if (c === 0 || r === 0 || c === cols - 1 || r === rows - 1) outdoor = true;
+        for (const [dx, dy] of SIDES) {
+          const x = c + dx, y = r + dy, key = `${x}_${y}`;
+          if (x < 0 || y < 0 || x >= cols || y >= rows || seen.has(key) || closed(key)) continue;
+          seen.add(key);
+          room.push([x, y]);
+        }
+      }
+      if (outdoor) continue;
+      const spots = room.sort((a, b) => a[1] - b[1] || a[0] - b[0]).flatMap(([c, r]) =>
+        SIDES.flatMap(([dx, dy], side) => (wall[`${c + dx}_${r + dy}`] ? [{ col: c, row: r, side }] : [])));
+      out.push(...spreadTorches(spots, Math.round(room.length / CELLS_PER_TORCH)));
+    }
+  }
+  return out;
+}
+
 // Caselle che non si attraversano: muri, porte chiuse, oggetti ingombranti
 export function solidCells(wall, build) {
   const solid = {};

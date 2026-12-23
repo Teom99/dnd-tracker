@@ -164,9 +164,8 @@ export function createGround(cols, rows) {
 }
 
 // Tela nera con la sola lava del suolo: di notte fa luce da sé
-export function lavaGlow(canvas) {
+export function lavaGlow(canvas, out = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height })) {
   const kinds = _pixelKinds.get(canvas);
-  const out = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height });
   const img = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height), d = img.data;
   for (let i = 0; i < kinds.length; i++) {
     if (kinds[i] !== LAVA) d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 0;

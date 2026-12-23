@@ -42,7 +42,7 @@ const leaf = (w, d, x, z) => [
   ...[0.18, 0.56].map((y) => [box(w + 0.02, 0.07, d + 0.02, x, y, z), shade(WALL_TINTS.wood, 0.45)]),
 ];
 SHAPES['door-closed'] = () => [...jambs(), ...leaf(0.66, 0.12, 0, 0)];
-SHAPES['door-open'] = () => [...jambs(), ...leaf(0.12, 0.66, -0.28, 0.36)];
+SHAPES['door-open'] = () => [...jambs(), ...leaf(0.12, 0.58, -0.28, 0.17)];
 
 // Le parti di una forma fuse in una geometria sola, col colore nei vertici
 function merge(parts) {
@@ -85,7 +85,7 @@ export function createProps(scene, materials) {
     meshes = [];
   };
   return {
-    update(build, cols, rows, wall = {}) {
+    update(build, cols, rows, wall = {}, torches = []) {
       clear();
       const found = new Map();   // nome → [matrice, …]
       const up = new THREE.Vector3(0, 1, 0);
@@ -106,6 +106,7 @@ export function createProps(scene, materials) {
         add(kind, key, (col, row) => -rot * Math.PI / 2 + (natural ? (hash(row, col) - 0.5) * 0.6 : 0),
           natural ? (col, row) => 0.85 + hash(col, row) * 0.2 : undefined);
       }
+      for (const { col, row, side } of torches) add('torch', `${col}_${row}`, () => -side * Math.PI / 2);
       for (const [name, matrices] of found) {
         for (const [geometry, material] of geometriesOf(name)) {
           const mesh = new THREE.InstancedMesh(geometry, material, matrices.length);

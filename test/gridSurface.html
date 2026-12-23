@@ -199,6 +199,19 @@ render({ build: readBuild({ props: Object.fromEntries(Object.keys(PROP_KINDS).ma
 check('un simbolo per ogni tipo di oggetto', [...q('[data-prop]')].every(n => n.childElementCount > 0)
   && new Set([...q('[data-prop]')].map(n => n.innerHTML)).size === Object.keys(PROP_KINDS).length);
 
+// Torce automatiche: stanza 6×6 chiusa (muri attorno, interno 1..6)
+const hall = {};
+for (let i = 0; i < 8; i++) hall[`${i}_0`] = hall[`${i}_7`] = hall[`0_${i}`] = hall[`7_${i}`] = true;
+const torchMarks = () => q('[data-torch]');
+render({ walls: hall, pos: {} });
+check('stanza chiusa: due torce, in scena e sulla mappa', GridUI.getScene().torches.length === 2 && torchMarks().length === 2
+  && [...torchMarks()].every(n => n.closest('[pointer-events="none"]')));
+render({ walls: hall, pos: {}, build: readBuild({ autoTorches: false }) });
+check('interruttore spento: nessuna', GridUI.getScene().torches.length === 0 && torchMarks().length === 0);
+const [first] = (render({ walls: hall, pos: {} }), GridUI.getScene().torches);
+render({ walls: hall, pos: {}, build: readBuild({ props: { [`${first.col}_${first.row}`]: { kind: 'barrel' } } }) });
+check('niente torcia automatica su un oggetto', !GridUI.getScene().torches.some(t => t.col === first.col && t.row === first.row));
+
 // Secchiello: la fila 0..7 di una riga chiusa da una porta
 for (const [door, n] of [['closed', 3], ['open', 8]]) {
   render({ drawMode: true, drawTool: 'bucket', cfg: { cols: 8, rows: 1 }, pos: {}, build: readBuild({ doors: { '3_0': door } }) });
