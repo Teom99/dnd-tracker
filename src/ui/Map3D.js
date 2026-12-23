@@ -1,4 +1,4 @@
-// La mappa in 3D (three.js): telecamera, pavimento, muri, segnalini e gesti. Poche draw call: un InstancedMesh per tipo. Si disegna solo quando qualcosa cambia.
+// La mappa in 3D (three.js): telecamera, pavimento, muri, segnalini e gesti (porte e oggetti in Map3DProps.js). Poche draw call: un InstancedMesh per tipo. Si disegna solo quando qualcosa cambia.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getView, setView, refreshCursors } from './GridUI.js';
@@ -6,6 +6,8 @@ import { frameFromView, cameraPose, transitionParts } from '../logic/map3dCamera
 import { syncTokens, disposeTokens, liftToken } from './Map3DTokens.js';
 import { syncLabels, syncGroundLabels } from './Map3DLabels.js';
 import { drawGround, groundLabels } from './Map3DGround.js';
+import { createProps, masonry, paintWall } from './Map3DProps.js';
+import { readBuild } from '../logic/mapBuild.js';
 import { lavaGlow } from './terrainPainter.js';
 import { gestureIntent } from '../logic/map3dGestures.js';
 import { zoomAround, wheelZoomFactor, tapSlop, ZOOM_MIN, ZOOM_MAX } from '../logic/touchGestures.js';
@@ -71,26 +73,6 @@ function _wallGeometry(h, v) {
   return g;
 }
 
-function _masonry(canvas, mortar, side, top) {
-  const g = canvas.getContext('2d');
-  g.fillStyle = mortar;
-  g.fillRect(0, 0, 512, 256);
-  const half = (x0, shades, rows, cols) => {
-    const w = 256 / cols, h = 256 / rows;
-    g.save();
-    g.beginPath(); g.rect(x0, 0, 256, 256); g.clip();
-    for (let row = 0; row < rows; row++) {
-      for (let i = -1; i < cols; i++) {
-        g.fillStyle = shades[(row * 2 + i + 3) % shades.length];
-        g.beginPath(); g.roundRect(x0 + i * w + (row % 2) * w / 2 + 4, row * h + 4, w - 8, h - 8, 8); g.fill();
-      }
-    }
-    g.restore();
-  };
-  half(0, side, 4, 2);
-  half(256, top, 2, 2);
-}
-
 function _readTheme() {
   const css = getComputedStyle(document.documentElement);
   const color = (name) => new THREE.Color(css.getPropertyValue(name).trim() || '#808080');
@@ -101,7 +83,7 @@ function _readTheme() {
   _s.base.copy(map).lerp(color('--c-map-edge'), 0.4);
   _s.line.value.copy(wall);
   const stone = (t) => wall.clone().lerp(map, t).getStyle();
-  _masonry(_s.stones.image, darker(wall, map).getStyle(), [stone(0.3), stone(0.4), stone(0.22)], [stone(0.08), stone(0.18)]);
+  masonry(_s.stones.image, darker(wall, map).getStyle(), [stone(0.3), stone(0.4), stone(0.22)], [stone(0.08), stone(0.18)]);
   _s.stones.needsUpdate = true;
   _s.ink.color.copy(darker(color('--c-text'), color('--c-paper')));   // l'inchiostro è il più scuro dei due, in ogni tema
   const raw = (name) => css.getPropertyValue(name).trim();
@@ -123,36 +105,61 @@ function _paintFloor() {
   floor.instanceColor.needsUpdate = true;
 }
 
-function _placeWalls(wall) {
-  const { cols, rows, walls } = _s;
-  const inside = new Set();
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) if (wall[`${col}_${row}`]) inside.add(`${col}_${row}`);
-  }
-  const m = new THREE.Matrix4();
-  for (const w of walls) { w.body.count = w.hull.count = 0; }
-  for (const key of inside) {
+// Muri (un InstancedMesh per materiale usato, col suo contorno: guscio rovesciato appena più grande), porte e oggetti.
+function _placeStructure() {
+  const { cols, rows, data } = _s;
+  const wall = data?.wall || {}, build = data?.build || readBuild(null);
+  const byMat = new Map();
+  for (const key of Object.keys(wall)) {
     const [col, row] = key.split('_').map(Number);
-    const { body, hull } = walls[0];
-    m.makeTranslation(col + 0.5, 0, row + 0.5);
-    hull.setMatrixAt(hull.count++, m);
-    body.setMatrixAt(body.count++, m);
+    if (!wall[key] || !(col >= 0 && col < cols && row >= 0 && row < rows)) continue;
+    const mat = build.wallMat[key] || 'stone';
+    if (!byMat.has(mat)) byMat.set(mat, []);
+    byMat.get(mat).push([col, row]);
   }
-  for (const { body, hull } of walls) {
-    body.instanceMatrix.needsUpdate = hull.instanceMatrix.needsUpdate = true;
-    body.boundingSphere = null;   // il raggio del puntatore la ricalcola
+  _dropWalls();
+  const m = new THREE.Matrix4();
+  _s.walls = [...byMat].map(([mat, cells]) => {
+    const body = new THREE.InstancedMesh(_s.wallShape, _wallMaterial(mat), cells.length);
+    const hull = new THREE.InstancedMesh(_s.edgeShape, _s.ink, cells.length);
+    cells.forEach(([col, row], i) => {
+      m.makeTranslation(col + 0.5, 0, row + 0.5);
+      body.setMatrixAt(i, m);
+      hull.setMatrixAt(i, m);
+    });
+    body.frustumCulled = hull.frustumCulled = false;
+    _s.scene.add(body, hull);
+    return { body, hull };
+  });
+  _s.props.update(build, cols, rows, wall);
+  _tint();
+}
+
+// La pietra segue il tema (vedi _readTheme); gli altri materiali hanno un colore fisso, dipinto una volta sola
+function _wallMaterial(mat) {
+  if (mat === 'stone') return _s.stone;
+  if (!_s.mats.has(mat)) {
+    const map = new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 512, height: 256 }));
+    paintWall(map.image, mat);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = _s.stones.anisotropy;
+    _s.mats.set(mat, new THREE.MeshLambertMaterial({ map }));
+  }
+  return _s.mats.get(mat);
+}
+
+// Di notte i colori fissi (materiali, porte, oggetti) si tingono di luna come il suolo
+function _tint() {
+  const night = document.documentElement.dataset.theme === 'night';
+  for (const material of [_s.body, ..._s.mats.values()]) {
+    if (night) material.color.setRGB(...MOON, THREE.SRGBColorSpace);
+    else material.color.set(0xffffff);
   }
 }
 
-// I muri, tutti alti, col loro contorno (guscio rovesciato, appena più grande).
-function _makeWalls(n) {
-  const geometry = _wallGeometry(WALL_H, 1);
-  const edge = new THREE.BoxGeometry(1 + 2 * EDGE, WALL_H + EDGE, 1 + 2 * EDGE).translate(0, (WALL_H + EDGE) / 2, 0);
-  edge.clearGroups();
-  const body = new THREE.InstancedMesh(geometry, _s.stone, n), hull = new THREE.InstancedMesh(edge, _s.ink, n);
-  body.frustumCulled = hull.frustumCulled = false;   // le istanze cambiano: la sfera di ingombro resterebbe vecchia
-  _s.scene.add(body, hull);
-  return [{ body, hull }];
+function _dropWalls() {
+  for (const { body, hull } of _s.walls) for (const mesh of [body, hull]) { _s.scene.remove(mesh); mesh.dispose(); }
+  _s.walls = [];
 }
 
 // La tela a terra: una sola draw call, qualunque sia la mappa.
@@ -231,19 +238,14 @@ function _dropTerrain() {
   _s.terrain = null;
 }
 
-// La mappa (pavimento e muri) dipende dalle misure: si rifà solo quando cambiano.
+// Pavimento e tela a terra dipendono dalle misure: si rifanno solo quando cambiano.
 function _dropMap() {
   if (!_s.floor) return;
-  const meshes = [_s.floor, ..._s.walls.flatMap((w) => [w.body, w.hull])];
-  for (const mesh of meshes) {
-    _s.scene.remove(mesh);
-    mesh.dispose();
-    if (mesh !== _s.floor) mesh.geometry.dispose();   // quella del pavimento resta in cache
-  }
+  _s.scene.remove(_s.floor);
+  _s.floor.dispose();   // la geometria resta in cache
   _s.scene.remove(_s.ground);
   for (const x of [_s.ground.geometry, _s.ground.material.map, _s.ground.material]) x.dispose();
   _s.floor = _s.ground = null;
-  _s.walls = [];
 }
 
 // false se nel frattempo è arrivato dispose(); lancia se mancano WebGL o il modello.
@@ -273,11 +275,17 @@ export async function mount(container, onLost) {
   const stones = new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 512, height: 256 }));
   stones.colorSpace = THREE.SRGBColorSpace;
   stones.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const ramp = new THREE.DataTexture(new Uint8Array([150, 205, 255]), 3, 1, THREE.RedFormat);   // tre toni piatti
+  ramp.needsUpdate = true;
   _s = { container, renderer, canvas, labels, tokens, data: null, scene, camera: new THREE.PerspectiveCamera(8, 1, 1, 100),
     geometry: tile.geometry, material: _floorMaterial(tile.map, line), line, base: new THREE.Color(), stones,
     stone: new THREE.MeshLambertMaterial({ map: stones }), ink: new THREE.MeshBasicMaterial({ side: THREE.BackSide }),
-    floor: null, walls: [], ground: null, terrain: null, groundKey: '', groundLabels: [], colors: null, paint: {}, key: '', cols: 0, rows: 0, t: 0, raf: 0, lost: 0,
+    floor: null, walls: [], mats: new Map(), wallShape: _wallGeometry(WALL_H, 1),
+    edgeShape: new THREE.BoxGeometry(1 + 2 * EDGE, WALL_H + EDGE, 1 + 2 * EDGE).translate(0, (WALL_H + EDGE) / 2, 0),
+    body: new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }), flame: new THREE.MeshBasicMaterial({ vertexColors: true }), ramp, ground: null, terrain: null, groundKey: '', groundLabels: [], colors: null, paint: {}, paintKey: '', key: '', cols: 0, rows: 0, t: 0, raf: 0, lost: 0,
     yaw: 0, pitch: PITCH, wallYaw: 0, frames: 0, last: 0, minGap: matchMedia('(pointer: coarse)').matches ? PHONE_GAP : 0, listeners: new AbortController() };
+  _s.edgeShape.clearGroups();
+  _s.props = createProps(scene, { body: _s.body, ink: _s.ink, flame: _s.flame });
   _readTheme();
 
   // dispose() perde il contesto apposta e l'evento arriva dopo: una vista già smontata si ignora
@@ -293,7 +301,7 @@ export async function mount(container, onLost) {
   document.addEventListener('visibilitychange', wait, { signal: _s.listeners.signal });
   _s.resize = new ResizeObserver(invalidate);
   _s.resize.observe(container);
-  _s.theme = new MutationObserver(() => { _readTheme(); _paintFloor(); _paintGround(); _syncTerrain(); _syncTokens(); invalidate(); });
+  _s.theme = new MutationObserver(() => { _readTheme(); _tint(); _paintFloor(); _paintGround(); _syncTerrain(); _syncTokens(); invalidate(); });
   _s.theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   _bindGestures(canvas, _s.listeners.signal);
   // zoom e spostamento li azzera GridUI: qui torna l'angolo di partenza
@@ -316,17 +324,21 @@ export function update(data) {
       for (let col = 0; col < cols; col++) floor.setMatrixAt(row * cols + col, m.makeTranslation(col + 0.5, 0, row + 0.5));
     }
     _s.scene.add(floor);
-    Object.assign(_s, { floor, cols, rows, walls: _makeWalls(cols * rows), ground: _makeGround(cols, rows), groundKey: '' });
-  }
-  // la scena cambia anche solo muovendo il puntatore: muri e colori si ricalcolano solo se sono diversi
-  const key = JSON.stringify([data.wall || {}, data.paint || {}]);
-  if (resized || key !== _s.key) {
-    _s.key = key;
-    _s.paint = data.paint || {};
-    _paintFloor();
-    _placeWalls(data.wall || {});
+    Object.assign(_s, { floor, cols, rows, ground: _makeGround(cols, rows), groundKey: '' });
   }
   _s.data = data;
+  // la scena cambia anche solo muovendo il puntatore: colori, muri e oggetti si rifanno solo se sono diversi
+  const paintKey = JSON.stringify(data.paint || {});
+  if (resized || paintKey !== _s.paintKey) {
+    _s.paintKey = paintKey;
+    _s.paint = data.paint || {};
+    _paintFloor();
+  }
+  const key = JSON.stringify([data.wall || {}, data.build?.wallMat, data.build?.doors, data.build?.props]);
+  if (resized || key !== _s.key) {
+    _s.key = key;
+    _placeStructure();
+  }
   _paintGround();
   _syncTerrain();
   _syncTokens();
@@ -377,7 +389,9 @@ function _render() {
   if (size.x !== w || size.y !== h) renderer.setSize(w, h, false);
   // a ogni disegno: un ridisegno dal database a metà transizione rifà muri e segnalini interi
   const part = transitionParts(_s.t);
-  for (const { body, hull } of _s.walls) body.scale.y = hull.scale.y = Math.max(0.001, part.walls);
+  const rise = Math.max(0.001, part.walls);
+  for (const { body, hull } of _s.walls) body.scale.y = hull.scale.y = rise;
+  for (const mesh of _s.props.meshes()) { mesh.scale.y = rise; mesh.position.y = FLOOR_TOP; }
   for (const token of _s.tokens.children) liftToken(token, part.tokens);
   _s.labels.style.opacity = part.tokens;
   renderer.render(scene, camera);
@@ -409,7 +423,7 @@ function _ground(x, y) {
   return p ? { col: p.x, row: p.z } : null;
 }
 
-// Il primo tra pedine e muri colpiti, altrimenti il pavimento. Disegnando si punta solo il suolo: le pedine
+// Il primo tra pedine, muri, porte e oggetti colpiti, altrimenti il pavimento. Disegnando si punta solo il suolo: le pedine
 // non devono nascondere le caselle.
 function _cellAt(x, y) {
   const r = _s?.canvas.getBoundingClientRect();
@@ -420,7 +434,7 @@ function _cellAt(x, y) {
   const inside = (c) => c && c.col >= 0 && c.col < cols && c.row >= 0 && c.row < rows ? c : null;
   const cell = floor && { col: Math.floor(floor.col), row: Math.floor(floor.row) };
   _s.scene.updateMatrixWorld();
-  const targets = _s.walls.map((w) => w.body);
+  const targets = [..._s.walls.map((w) => w.body), ..._s.props.meshes().filter((m) => m.material !== _s.ink)];
   if (!data?.drawing) for (const t of _s.tokens.children) targets.push(...[t.userData.pawn, t.userData.disc].filter((m) => m.visible));
   const hit = _caster.intersectObjects(targets, false)[0];
   if (!hit) return inside(cell);
@@ -550,6 +564,9 @@ export function dispose() {
   _s.listeners.abort();
   _dropMap();
   _dropTerrain();
+  _dropWalls();
+  _s.props.dispose();
+  for (const x of [_s.wallShape, _s.edgeShape, _s.body, _s.flame, _s.ramp, ...[..._s.mats.values()].flatMap((m) => [m.map, m])]) x.dispose();
   disposeTokens(_s.tokens);
   _s.labels.remove();
   // geometria e texture della piastrella restano in cache (i dati in CPU valgono ancora): si libera solo la GPU
@@ -560,14 +577,14 @@ export function dispose() {
   _s = null;
 }
 
-// Draw call dell'ultimo disegno, muri [alti, bassi] e disegni fatti. Disegna solo se ce n'è uno in sospeso.
+// Draw call dell'ultimo disegno, muri per materiale e disegni fatti. Disegna solo se ce n'è uno in sospeso.
 export function stats() {
   if (!_s) return null;
   if (_s.raf || !_s.frames) _render();
   return { calls: _s.renderer.info.render.calls, walls: _s.walls.map((w) => w.body.count), frames: _s.frames };
 }
 
-export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, camera: _s.camera, ground: _s.ground, terrain: _s.terrain, walls: _s.walls, tokens: _s.tokens, t: _s.t, render: _render };   // per i test
+export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, camera: _s.camera, ground: _s.ground, terrain: _s.terrain, walls: _s.walls, props: _s.props, tokens: _s.tokens, t: _s.t, render: _render };   // per i test
 
 // Punto del pavimento (in caselle) → coordinate client; fuori schermo finché non c'è niente da inquadrare
 function _screenPoint(col, row) {
