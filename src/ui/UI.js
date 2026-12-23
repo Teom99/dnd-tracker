@@ -413,7 +413,8 @@ export function renderRound(round, currentCombatantName = null, nextName = null)
   const pillNext = document.getElementById('turn-pill-next');
   if (pillNext) pillNext.textContent = nextName ? `poi ${nextName}` : '';
   const pillAv = document.getElementById('turn-pill-av');
-  if (pillAv) pillAv.textContent = currentCombatantName ? currentCombatantName.trim().charAt(0).toUpperCase() : '';
+  // di una creatura mai vista (nameFor in fog.js) non si mostra l'iniziale dell'articolo
+  if (pillAv) pillAv.textContent = currentCombatantName === 'una creatura nascosta' ? '?' : currentCombatantName?.trim().charAt(0).toUpperCase() ?? '';
   const el = document.getElementById('round-display');
   if (el) el.textContent = `Round ${round}`;
   const banner = document.getElementById('turn-banner');

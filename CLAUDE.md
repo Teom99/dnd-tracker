@@ -36,6 +36,8 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/ui/Map3D.js` | Mappa in 3D (three.js): telecamera, pavimento, muri, gesti; `surface`, `stats`, `debug` — test in `test/map3dCamera.html`, `test/map3d.html` |
 | `src/ui/Map3DTokens.js`, `Map3DLabels.js`, `Map3DGround.js` | Pedine; scritte HTML sopra il canvas; ciò che sta a terra (raggio, aree, frecce, anteprime) su una tela stesa sul pavimento |
 | `src/logic/mapBuild.js` | Mappa costruita (pura): `TERRAINS`, `WALL_MATS`, `PROP_KINDS`, colori, `readBuild`, `cellUpdates` (una pennellata = una sola `update`), `solidCells`, `autoTorches`/`spreadTorches`, `outsideKeys` — test in `test/mapBuild.html` |
+| `src/logic/fog.js` | Nebbia di guerra (pura): `readFog`, `visibleCells`/`lineOfSight`, `fogView` (`visible`, `explored`, `hidden`, `offMap`), `revealUpdates`, `nameFor`/`shownName`/`castTargetName`/`addedLog`/`listable` — test in `test/fog.html` |
+| `src/views/fog.js` | `revealFog()` (scrive le novità dopo un'azione utente), `seesAll()` (master senza anteprima) |
 | `src/ui/terrainPainter.js` | Suolo dipinto a terreni, al primo uso (`terrainPainter`): `createGround(cols, rows)` → `{canvas, update(floors)}`, `lavaGlow` — test in `test/terrain.html` |
 | `src/ui/Map3DProps.js` | Porte, oggetti, torce (un `InstancedMesh` per tipo, più il contorno) e texture dei materiali dei muri nella 3D |
 | `src/logic/map3dCamera.js`, `map3dGestures.js` | Puri: inquadratura da zoom/pan, `transitionParts`; `gestureIntent` — test in `test/map3dCamera.html`, `test/map3dGestures.html` |
@@ -60,6 +62,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/logic/actionBar.js` | Barra azioni, logica pura: `buildBar(sheet, ctx)` (gruppi Azioni/Armi/Capacità/Reazioni/Incantesimi/Oggetti con `off`/`offReason`), `featureCost`, `validBar` (la config `bar` di capacità/oggetti, mai chiavi ereditate), `baseGroup`, `tip`, `activatePlan(item, myId)` (cosa apre un clic: damage/heal/area/confirm/declare/`effect` (`'buff'`) + preset, `preset.amount` per i mostri), `applyItemUse`/`applyStatUse` (updater delle transazioni) — test in `test/actionBar.html` |
 | `src/logic/effects.js` | Effetti attivi (puri): `effectDuration`, `EFFECT_NOTES`, `sanitizeEffect`/`listEffects`, `effectsOn`, `concentrationOf`, `effectColor`, `durationLabel`, `castLogText` e gli updater delle transazioni (`addEffect`, `tickEffects`, `removeEffect`, `removeEffectTarget`, `dropCombatant`, `restEffects`) — test in `test/effects.html` |
 | `test/effects.html` | Test della logica degli effetti attivi (durata, sanificazione, scadenza, rimozioni, riposi, etichette, colore) |
+| `test/fog.html` | Test della nebbia: linea d'occhio, muri e porte, chi vede, novità da scrivere, nomi nascosti |
 | `src/logic/turnUse.js` | Segnalini del turno (puri): `readTurn`, `spendTurn`, `undoTurn`, `toggleTurn`, `turnChanged` (Annulla restituisce solo ciò che è davvero cambiato) — test in `test/turnUse.html` |
 | `src/views/actionBar.js` | `activate(item, actorId)`: esegue il piano (finestra Attacca/Cura docked, strumento Area, conferma, dichiarazione); ascolta `dnd:area-placed` |
 | `src/ui/IconPicker.js` | Scelta dell'icona (griglia con ricerca) per capacità, oggetti e incantesimi aggiunti |
@@ -164,6 +167,8 @@ sessions/{code}/
   walls/{col_row}: true
   floors/{col_row}: terreno · wallMat/{col_row}: brick|wood|cave (assente = pietra) · doors/{col_row}: closed|open
   props/{col_row}/  kind, rot (0-3)        · autoTorches: false (assente = accese)   (mappa costruita dal master; sempre da `readBuild`)
+  fog/  on (bool), radius (2-30 caselle, default 8)   (nebbia di guerra, la scrive il master; sempre da `readFog`)
+  explored/{col_row}: true · seen/{combatantId}: true   (caselle già scoperte e creature già viste, comuni a tutto il gruppo; vedi "Nebbia di guerra")
   trajectories/{chiave}/  fromId, toId | toCol+toRow, ownerUid, createdAt   (chiave push; più per giocatore, max 6: oltre, si toglie la più vecchia; il proprietario si legge da ownerUid, le voci vecchie hanno per chiave l'uid; tutte dello stesso colore (`--c-ally`); frecce tra gli stessi due punti, anche in versi opposti, si affiancano con le etichette sfalsate (`GridUI.renderGrid`); freccia con distanza dal segnalino di chi attacca al bersaglio; durano un turno — le cancella CombatTracker.nextTurn/reset, "Svuota mappa" e chi la rimuove; mai dal listener)
   paint/{col_row}: "#rrggbb"               (colore libero sulla mappa, disegnabile da chiunque)
   templates/{chiave push}/  shape (circle|cone|line), originCol, originRow, size (metri), angleDeg, ownerUid, createdAt
@@ -361,6 +366,8 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 
 - Mappa 3D, tappa 2 (sul branch `mappa-3d`): strumento "Costruisci" con materiali dei muri, porte, terreni dipinti, oggetti, gomma e torce automatiche, in 2D e 3D. **Non ancora provata su un telefono vero** né con due client su Firebase
 
+- Nebbia di guerra, tappa 3 della mappa 3D (sul branch `mappa-3d`): i giocatori vedono in linea d'occhio, l'esplorato resta in penombra senza nemici, le creature mai viste non compaiono nemmeno nell'iniziativa; in 2D e 3D. **Non ancora provata con due client veri** su Firebase né su un telefono vero
+
 - Messaggi effimeri: messaggi privati con riquadri per mittente a sinistra, dal menu o dall'iniziativa (regola `whispers` da aggiungere in Console)
 
 ### Bug noti non ancora risolti
@@ -385,7 +392,7 @@ Nessuno al momento.
 ## Tema e variabili (rework "Manuale")
 
 - **Due temi, una identità**: chiaro (default) e notte, scelti da `<html data-theme="light|night">`. Lo imposta uno script inline in `<head>` di `index.html` prima del primo paint (niente lampo), che **duplica** `resolveTheme` di `src/utils/theme.js`: vanno tenuti allineati. Scelta salvata in `localStorage['dnd-theme']`; senza scelta si segue il sistema. I vecchi temi (viola, `theme-old`) e il pannello "Aspetto" (palette/decorazioni/font) non esistono più.
-- **Solo variabili nei componenti**: i colori stanno in `styles/base.css` come `--c-*` (carta `--c-paper*`, testo `--c-text`/`--c-mute`, filetti `--c-rule`, titoli `--c-heading`, azione principale `--c-accent`, oro `--c-gold`, significato `--c-pc`/`--c-foe`/`--c-ally`, mappa `--c-map*`/`--c-wall`/`--c-reach`, copertina del libro `--c-binding`/`--c-binding-edge`), i caratteri come `--f-display` (Alegreya SC) e `--f-body` (Alegreya). **Nessun colore letterale** in CSS o negli stili scritti dal JS: un letterale è leggibile in un tema solo. Negli attributi SVG generati dal JS `var(--c-…)` funziona (vedi i segnalini in `GridUI.renderGrid`).
+- **Solo variabili nei componenti**: i colori stanno in `styles/base.css` come `--c-*` (carta `--c-paper*`, testo `--c-text`/`--c-mute`, filetti `--c-rule`, titoli `--c-heading`, azione principale `--c-accent`, oro `--c-gold`, significato `--c-pc`/`--c-foe`/`--c-ally`, mappa `--c-map*`/`--c-wall`/`--c-reach`/`--c-fog`, copertina del libro `--c-binding`/`--c-binding-edge`), i caratteri come `--f-display` (Alegreya SC) e `--f-body` (Alegreya). **Nessun colore letterale** in CSS o negli stili scritti dal JS: un letterale è leggibile in un tema solo. Negli attributi SVG generati dal JS `var(--c-…)` funziona (vedi i segnalini in `GridUI.renderGrid`).
 - **Nessun alias**: i vocabolari vecchi (`--gold`, `--bone`, `--bg0`, `--line`…) non esistono più. Una variabile non definita vale "nessun valore" in silenzio: se ne aggiungi una nuova, definiscila in `:root` e nel tema notte di `base.css`.
 - **Un solo `.btn--primary` per schermata**; titoli di sezione con `.rule-head`, testate e dock con `.rule-double` / `.rule-double--top`. Campionario in `test/componenti.html`.
 - **Icone**: sempre `icon('nome')` da `src/ui/icons.js`, mai emoji. Nessuna emoji nel progetto (`grep` dei blocchi Unicode emoji = 0 fuori dai commenti). Ogni bottone solo-icona ha `aria-label` e `title`.
@@ -584,6 +591,24 @@ Nessuno al momento.
 - **Muri**: tutti alti (niente muri abbassati: con pavimento tutto attorno lo erano quasi sempre), un `InstancedMesh` per materiale; lo strumento "Costruisci" (solo master, `#tool-walls`) è la stessa modalità muri del menu
 - **Prestazioni** (il prototipo scaldava il telefono): si disegna **solo su richiesta** (`invalidate`, nessun ciclo continuo: da ferma zero fotogrammi), col dito (`pointer: coarse`) al massimo 30 fps, `pixelRatio` ≤ 2, nessuna ombra calcolata (se si aggiungono, solo quando cambia la geometria), un `InstancedMesh` per tipo di casella. `Map3D.stats()` dà draw call, muri e fotogrammi
 - **Test con WebGL**: la pagina dichiara `<meta name="run" content="tempo-reale">` e `test/run.sh` la apre con `test/realtime.mjs` (Chrome headless, WebGL via SwiftShader, tempo vero)
+
+---
+
+### Nebbia di guerra
+
+**Cosa fa:** interruttore del master nel menu (spenta di default), raggio "Vista", "Guarda come i giocatori", "Nascondi di nuovo tutto". Tre stati per casella: in vista; esplorata (velata, senza creature); mai vista (coperta). Spec in `docs/superpowers/specs/2026-12-23-mappa-3d-design.md` (tappa 3).
+
+**File:** `src/logic/fog.js`, `src/views/fog.js`, `Session.setFog/hideAll/reveal`, `app.js` (menu, `_applyFogUI`, titolo del turno), `GridUI.js` (`_fogMarkup`), `Map3D.js` (`_syncFog`, `_dimStructure`), `styles/grid.css` (`.fog-*`), `test/fog.html`.
+
+**Invarianti:**
+- **Chi calcola**: ogni client, dallo snapshot (`fogView`, memorizzata per oggetto snapshot: non modificare mai lo snapshot sul posto né gli insiemi ritornati; `null` = spenta). Vedono i segnalini `player` e `pet` con HP > 0 (vista comune); muri e porte chiuse bloccano, spigoli compresi; gli oggetti no
+- **Chi scrive**: il client che fa l'azione, con `revealFog()` subito dopo la scrittura (muovere, aprire porte, costruire e annulla, taglia, dimensioni, rimuovere o aggiungere combattenti, cure, riposi, annulla HP, comandi della nebbia), **mai dal listener di sessione**. Una nuova azione che cambia chi vede o cosa si vede deve chiamarla. `seen` è un nodo a parte, non un campo del combattente. `explored`/`seen` si azzerano con "Nascondi di nuovo tutto", "Svuota mappa" e un incontro caricato con mappa (`seen` anche con "Resetta incontro"); restringendo la griglia si tolgono le caselle di `explored` rimaste fuori
+- **A chi si filtra**: giocatori sempre, master solo con `state.fogPreview` (locale, azzerato in `exitToHome` e a nebbia spenta). Mappa: segnalini, frecce, bersagli delle aree e distanze saltano `offMap` (creature fuori vista); nessun cursore, raggio o anteprima riveli il mai visto, mentre `_canPlace` del movimento vero usa i dati interi. Elenchi (iniziativa, card, finestre dei bersagli, barra dei segnalini, nave) saltano `hidden` (mai viste) con `listable`. L'ordine dei turni resta intero: di una mascherata si tace il nome ("una creatura nascosta"). Con l'anteprima accesa dock, barra azioni e bersagli del master restano interi (le pastiglie della card no)
+- **Testi condivisi** (diario): il nome passa sempre da `nameFor`/`castTargetName`/`addedLog`, anche se scrive il master; per il turno di una nascosta niente `actor`
+- **2D**: strato `fog` sotto i segnalini, un rettangolo per tratto di riga; mai visto `--c-fog`, esplorato `--c-binding-edge` al 45%
+- **3D**: muri, porte, oggetti e torce solo su caselle esplorate, scuriti per istanza se fuori vista; il velo è un piano con un texel per casella sopra suolo e raggio e sotto la tela di `Map3DGround` (frecce e anteprime), che perciò toglie da sé il mai visto
+- **Il cancello del listener** conta anche `hidden` calcolato (`renderGate.js`, `lists`) e `fog`/`explored`/`seen` (`grid`)
+- **Limiti noti**: nasconde solo a schermo (`sessions/{code}` è leggibile da chi ha il codice); le voci di diario scritte quando la nebbia era spenta restano in chiaro; una casella occupata da una creatura nascosta rifiuta il movimento (la si può intuire); l'area di un giocatore non colpisce una creatura nascosta (la applica il master); chi era scollegato non conta finché qualcuno non agisce; un cambio di taglia arrivato dalla scheda scopre alla prossima azione; in 3D raggio, aree e colore sull'esplorato fuori vista non si scuriscono
 
 ---
 

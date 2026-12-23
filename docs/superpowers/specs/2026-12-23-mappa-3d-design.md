@@ -98,10 +98,10 @@ Sostituiscono quanto sopra dove differiscono.
 
 Deciso dall'utente (2026-12-23): con la nebbia, le creature mai viste non compaiono ai giocatori nemmeno nell'iniziativa.
 
-Proposte da approvare:
+Approvate col piano della tappa:
 - **Chi guarda**: tutti i personaggi dei giocatori sulla mappa, vista comune. Linea d'occhio da muri e porte chiuse (spigoli compresi), raggio scelto dal master (default 8 caselle).
 - **Tre stati**: in vista (tutto); già esplorato (in penombra, senza creature); mai visto (coperto).
-- **Creatura "vista"**: la prima volta che entra in vista resta nell'iniziativa anche se poi sparisce dalla mappa. Una creatura non ancora piazzata è "mai vista". Si salva `combatants/{id}/seen`.
+- **Creatura "vista"**: la prima volta che entra in vista resta nell'iniziativa anche se poi sparisce dalla mappa. Una creatura non ancora piazzata è "mai vista". Si salva in un nodo a parte, `sessions/{code}/seen/{combatantId}: true` (una scrittura sotto `combatants/` ricreerebbe a pezzi un combattente appena rimosso). Vede chi è `player` o `pet` con HP > 0; le creature alleate sono nascoste come le altre.
 - **Turno di una creatura mai vista**: i giocatori leggono "una creatura nascosta", anche nel diario e nell'annuncio.
 - **Master**: vede tutto; bottone per vedere come i giocatori; "Nascondi di nuovo tutto". Niente pennello per scoprire a mano in questa tappa.
 - **Chi scrive l'esplorato**: il client che muove il segnalino, apre la porta o cambia i muri, nella stessa azione; mai il listener.
