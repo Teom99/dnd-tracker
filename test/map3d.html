@@ -123,6 +123,134 @@ try {
   check('cambiando il contenitore le scritte seguono', at() !== tilted);
   Map3D.dispose();
   check('dispose: niente strato né canvas', !box.querySelector('canvas, .map3d-labels'));
+
+  // Anelli: turno, area e attacco insieme
+  const g2 = new THREE.Group();
+  syncTokens(g2, views({ currentTurnId: 'a', hitIds: new Set(['a']), trajectoryFrom: 'a' }));
+  const u0 = g2.children[0].userData;
+  check('di turno, nell’area e in attacco: tre anelli', u0.mark.visible && u0.traj.visible && u0.area.visible);
+  disposeTokens(g2);
+
+  // Strumenti: la mappa vera di GridUI con la superficie 3D
+  box.style.width = '600px';
+  box.style.height = '600px';
+  const GridUI = await import('../src/ui/GridUI.js');
+  const log = [];
+  const spy = (name) => (...args) => log.push([name, ...args]);
+  const big = {
+    a: { name: 'Lyra', type: 'player', hpCurrent: 20, hpMax: 20, speed: 9 },
+    h: { name: 'Drago', type: 'creature', size: 'gargantuan', hpCurrent: 50, hpMax: 50 },
+  };
+  const at4 = { a: { col: 1, row: 1 }, h: { col: 6, row: 6 } };
+  let o = {};
+  const draw = (extra = {}) => {
+    o = { ...o, ...extra };
+    GridUI.renderGrid(box, o.pos ?? at4, big, 'a', new Set(['a']), true, o.sel ?? null, null, { cols: 12, rows: 12 }, o.walls ?? {}, !!o.edit,
+      spy('select'), spy('move'), spy('wall'), o.areas ?? [], o.shape ?? null, o.origin ?? null, spy('origin'), spy('area'), o.paint ?? {}, !!o.drawMode, o.color ?? null,
+      spy('paint'), null, o.tool ?? 'brush', spy('cells'), 1, 'square', spy('stroke'), 'outline', o.traj ?? {}, null, false, spy('pick'), null, []);
+    Map3D.update(GridUI.getScene());
+    Map3D.stats();
+  };
+  draw();
+  await Map3D.mount(box, () => {});
+  GridUI.setSurface(Map3D.surface);
+  GridUI.initGridControls(() => {});
+  Map3D.setProgress(1);
+  draw();
+  const off = GridUI.onSceneChange(() => Map3D.update(GridUI.getScene()));
+  const point = (x, z, y = 0.025) => {
+    Map3D.debug().render();
+    const v = new THREE.Vector3(x, y, z).project(Map3D.debug().camera);
+    const r = box.querySelector('canvas').getBoundingClientRect();
+    return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+  };
+  const cellAt = (x, z, y) => { const p = point(x, z, y); return Map3D.surface.cellFromPoint(p.x, p.y); };
+  const is = (c, col, row, id) => c?.col === col && c?.row === row && c?.tokenId === id;
+  check('cellFromPoint: centro di (3,4)', is(cellAt(3.5, 4.5), 3, 4));
+  Map3D.orbit(2);
+  check('cellFromPoint: idem ruotata', is(cellAt(3.5, 4.5), 3, 4));
+  Map3D.orbit(-2);
+  const body = cellAt(8, 8, 0.6);
+  check('cellFromPoint: sul corpo di una pedina 4×4, il suo id', body?.tokenId === 'h' && body.col >= 6 && body.col <= 9 && body.row >= 6 && body.row <= 9);
+  check('cellFromPoint: fuori mappa → null', cellAt(-0.7, 6) === null && Map3D.surface.cellFromPoint(-50, -50) === null);
+  check('gridFromPoint: punto in caselle', Math.abs(Map3D.surface.gridFromPoint(...Object.values(point(2.25, 3.75))).col - 2.25) < 0.01);
+
+  // Muri: si aggiungono e si tolgono toccando, anche quelli abbassati
+  draw({ edit: true, walls: { '3_4': true, '5_5': true, '5_4': true } });
+  check('muro alto: si tocca sulla cima', is(cellAt(5.5, 5.5, 0.87), 5, 5));
+  check('muro basso: si tocca sulla cima', is(cellAt(3.5, 4.5, 0.27), 3, 4));
+  const press = (type, p, extra = {}) => box.querySelector('canvas').dispatchEvent(new PointerEvent(type,
+    { bubbles: true, pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1, clientX: p.x, clientY: p.y, ...extra }));
+  log.length = 0;
+  const wp = point(3.5, 4.5, 0.27);
+  press('pointerdown', wp); press('pointerup', wp);
+  check('tocco su un muro basso: lo toglie', log.some((c) => c[0] === 'wall' && c[1] === '3_4' && c[2] === false));
+  log.length = 0;
+  const ep = point(2.5, 8.5);
+  press('pointerdown', ep); press('pointerup', ep);
+  check('tocco sul pavimento: aggiunge un muro', log.some((c) => c[0] === 'wall' && c[1] === '2_8' && c[2] === true));
+
+  // Disegnando, il sinistro dipinge e non ruota; il destro ruota
+  draw({ edit: false, walls: {}, drawMode: true, color: '#ff0000' });
+  const cam = () => (Map3D.debug().render(), Map3D.debug().camera.position.toArray().join());
+  const still = cam();
+  log.length = 0;
+  const p1 = point(2.5, 2.5), p2 = point(4.5, 2.5);
+  press('pointerdown', p1); press('pointermove', p2); press('pointerup', p2);
+  check('pennello: dipinge trascinando, la telecamera resta', log.filter((c) => c[0] === 'paint').length === 2 && cam() === still);
+  press('pointerdown', p1, { button: 2 }); press('pointermove', p2, { button: -1, buttons: 2 }); press('pointerup', p2, { button: 2 });
+  check('destro: ruota', cam() !== still);
+  Map3D.orbit((p2.x - p1.x) * 0.01, -(p2.y - p1.y) * 0.006);
+  draw({ tool: 'bucket' });
+  log.length = 0;
+  press('pointerdown', p1); press('pointerup', p1);
+  check('secchiello: riempie con un tocco', log.some((c) => c[0] === 'cells' && c[1].length === 144));
+  draw({ tool: 'rect' });
+  log.length = 0;
+  press('pointerdown', p1); press('pointermove', p2);
+  check('forma: anteprima nella scena', GridUI.getScene().hover.shape?.cells.length === 3);
+  press('pointerup', p2);
+  check('forma: scritta al rilascio', log.some((c) => c[0] === 'cells' && c[1].length === 3));
+  draw({ tool: 'brush', drawMode: false, color: null, sel: 'a' });
+
+  // Un trascinamento ruota e il clic in coda non muove il segnalino; un tocco sì
+  const click = (p) => box.querySelector('canvas').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: p.x, clientY: p.y }));
+  log.length = 0;
+  const posed = cam();
+  const d1 = point(3.5, 2.5), d2 = { x: d1.x + 60, y: d1.y };
+  press('pointerdown', d1); press('pointermove', d2); press('pointerup', d2); click(d2);
+  check('trascinamento: ruota e non muove', cam() !== posed && !log.some((c) => c[0] === 'move'));
+  await sleep(10);
+  const dest = point(3.5, 2.5);
+  press('pointerdown', dest); press('pointerup', dest); click(dest);
+  check('tocco: muove il segnalino', log.some((c) => c[0] === 'move' && c[1] === 'a' && c[2] === 3 && c[3] === 2));
+
+  // Zoom con la rotella: la pagina non zooma
+  const wheel = new WheelEvent('wheel', { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -100, clientX: dest.x, clientY: dest.y });
+  box.querySelector('canvas').dispatchEvent(wheel);
+  check('Ctrl+rotella: zoom sulla vista, non sulla pagina', wheel.defaultPrevented && GridUI.getView().zoom > 1);
+  GridUI.setView({ zoom: 1, panX: 0, panY: 0 });
+
+  // A terra: raggio, aree, traiettorie, con le loro scritte
+  const alpha = (col, row) => {
+    const map = Map3D.debug().ground.material.map.image, px = map.width / 12;
+    return map.getContext('2d').getImageData(Math.floor((col + 0.5) * px), Math.floor((row + 0.5) * px), 1, 1).data[3];
+  };
+  check('a terra: la casella raggiungibile è colorata, quella lontana no', alpha(2, 3) > 0 && alpha(11, 0) === 0);
+  draw({ sel: null, areas: [{ key: 'k', area: { shape: 'circle', originCol: 10, originRow: 1, size: 1 } }], traj: { t: { fromId: 'a', toCol: 1, toRow: 9 } } });
+  check('a terra: area e traiettoria', alpha(9, 1) > 0 && alpha(1, 5) > 0 && alpha(5, 5) === 0);
+  const tags = [...box.querySelectorAll('.m3-tag')].map((n) => n.textContent);
+  check('scritte di area e traiettoria', tags.length === 2 && tags.some((t) => t.startsWith('Cerchio')) && tags.includes('8m'));
+  draw({ areas: [], traj: {} });
+  check('tolte: niente scritte e niente colore', !box.querySelector('.m3-tag') && alpha(9, 1) === 0);
+  const tex = Map3D.debug().ground.material.map;
+  let dropped = false;
+  tex.addEventListener('dispose', () => { dropped = true; });
+  Map3D.update({ cols: 60, rows: 60 });
+  check('60×60: tela entro 2048px, la vecchia liberata', Math.max(Map3D.debug().ground.material.map.image.width, Map3D.debug().ground.material.map.image.height) <= 2048 && dropped);
+  off();
+  GridUI.setSurface(null);
+  Map3D.dispose();
 } catch (err) {
   check('eccezione: ' + err.stack, false);
 }

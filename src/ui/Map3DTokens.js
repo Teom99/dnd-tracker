@@ -1,6 +1,6 @@
 // Segnalini della vista 3D: una pedina su basetta col colore del tipo e, in cima, un disco disegnato come
 // il segnalino della mappa 2D (bordo = barra HP, ritratto, iniziale o teschio). Due draw call a segnalino,
-// tre con l'anello a terra. Unità = casella.
+// più una per ogni anello a terra. Unità = casella.
 import * as THREE from 'three';
 import { iconPath } from './icons.js';
 
@@ -25,7 +25,8 @@ function makeKit() {
   return {
     pawn: new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 24),
     disc: new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2),
-    marks: { active: ring(0.45, 0.62), selected: ring(0.45, 0.62, true), traj: ring(0.52, 0.62, true), area: ring(0.52, 0.61, true) },
+    // concentrici: turno o selezione dentro, chi attacca in mezzo, chi è nell'area fuori: si vedono insieme
+    marks: { active: ring(0.45, 0.53), selected: ring(0.45, 0.53, true), traj: ring(0.55, 0.62, true), area: ring(0.64, 0.71, true) },
     bodies: Object.fromEntries(Object.keys(TONES).map((t) => [t, new THREE.MeshLambertMaterial({ flatShading: true })])),
     inks: Object.fromEntries(['--c-gold', '--c-ally', '--c-foe'].map((v) => [v, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })])),
   };
@@ -39,9 +40,11 @@ function makeToken(kit) {
   const pawn = new THREE.Mesh(kit.pawn, kit.bodies.pc);
   const disc = new THREE.Mesh(kit.disc, new THREE.MeshBasicMaterial({ map: texture }));
   const mark = new THREE.Mesh(kit.marks.active, kit.inks['--c-gold']);
-  mark.position.y = 0.01;
-  group.add(pawn, disc, mark);
-  group.userData = { pawn, disc, mark, key: '', src: '', img: null, token: null };
+  const traj = new THREE.Mesh(kit.marks.traj, kit.inks['--c-ally']);
+  const area = new THREE.Mesh(kit.marks.area, kit.inks['--c-foe']);
+  mark.position.y = traj.position.y = area.position.y = 0.01;
+  group.add(pawn, disc, mark, traj, area);
+  group.userData = { pawn, disc, mark, traj, area, key: '', src: '', img: null, token: null };
   return group;
 }
 
@@ -90,7 +93,7 @@ function drawDisc(group) {
 }
 
 function place(group, t, kit, onImage) {
-  const d = group.userData, { pawn, disc, mark } = d;
+  const d = group.userData, { pawn, disc, mark, traj, area } = d;
   d.token = t;
   group.position.set(t.col + t.n / 2, 0, t.row + t.n / 2);
   const h = height(t.n);
@@ -110,14 +113,10 @@ function place(group, t, kit, onImage) {
     disc.position.set(0, TOP, 0);
     disc.scale.set(r, 1, r);
   }
-  // un solo anello a terra: chi ha il turno, poi il selezionato, chi attacca, chi è nell'area
-  const state = t.active ? ['active', '--c-gold'] : t.selected ? ['selected', '--c-gold']
-    : t.trajSource ? ['traj', '--c-ally'] : t.inArea ? ['area', '--c-foe'] : null;
-  mark.visible = !!state;
-  if (state) {
-    mark.geometry = kit.marks[state[0]];
-    mark.material = kit.inks[state[1]];
-  }
+  mark.visible = !!(t.active || t.selected);
+  mark.geometry = kit.marks[t.active ? 'active' : 'selected'];
+  traj.visible = !!t.trajSource;
+  area.visible = !!t.inArea;
   if (d.src !== (t.thumb || '')) {
     d.src = t.thumb || '';
     d.img = null;

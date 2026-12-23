@@ -1,14 +1,19 @@
-// La mappa in 3D (three.js): telecamera, pavimento, muri e segnalini. Poche draw call: un InstancedMesh per tipo. Si disegna solo quando qualcosa cambia.
+// La mappa in 3D (three.js): telecamera, pavimento, muri, segnalini e gesti. Poche draw call: un InstancedMesh per tipo. Si disegna solo quando qualcosa cambia.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { getView } from './GridUI.js';
+import { getView, setView } from './GridUI.js';
 import { frameFromView, cameraPose, lowWalls } from '../logic/map3dCamera.js';
 import { syncTokens, disposeTokens } from './Map3DTokens.js';
-import { syncLabels } from './Map3DLabels.js';
+import { syncLabels, syncGroundLabels } from './Map3DLabels.js';
+import { drawGround, groundLabels } from './Map3DGround.js';
+import { gestureIntent } from '../logic/map3dGestures.js';
+import { zoomAround, wheelZoomFactor } from '../logic/touchGestures.js';
+import { CELL, PAD } from '../logic/gridMath.js';
 
 const PITCH = 55 * Math.PI / 180;   // inclinazione a vista aperta
 const RESTORE_MS = 3000;            // oltre, il contesto WebGL perso si considera non recuperabile
-const YAW = 0;                      // telecamera a sud
+const MIN_PITCH = 35 * Math.PI / 180, MAX_PITCH = 80 * Math.PI / 180;
+const GROUND_PX = 48, GROUND_MAX = 2048;   // lato di una casella sulla tela a terra, e della tela
 const WALL_H = 0.85, LOW = 0.3;     // altezza del muro in caselle; frazione che resta a quelli davanti a una stanza
 const EDGE = 0.035;                 // spessore del contorno
 const PAINT_ALPHA = 0.45;           // come sulla mappa 2D
@@ -96,6 +101,10 @@ function _readTheme() {
   _masonry(_s.stones.image, darker(wall, map).getStyle(), [stone(0.3), stone(0.4), stone(0.22)], [stone(0.08), stone(0.18)]);
   _s.stones.needsUpdate = true;
   _s.ink.color.copy(darker(color('--c-text'), color('--c-paper')));   // l'inchiostro è il più scuro dei due, in ogni tema
+  const raw = (name) => css.getPropertyValue(name).trim();
+  _s.colors = { heading: raw('--c-heading'), text: raw('--c-text'), paperHi: raw('--c-paper-hi'),
+    pc: raw('--c-pc'), ally: raw('--c-ally'), foe: raw('--c-foe'), dead: raw('--c-dead') };
+  _s.groundKey = '';
 }
 
 // Colori delle caselle dipinte, mescolati al pavimento in sRGB come nell'SVG.
@@ -117,7 +126,8 @@ function _placeWalls(wall) {
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) if (wall[`${col}_${row}`]) inside.add(`${col}_${row}`);
   }
-  const low = lowWalls(inside, cols, rows, YAW);
+  const low = lowWalls(inside, cols, rows, _s.yaw);
+  _s.wallYaw = _s.yaw;
   const m = new THREE.Matrix4();
   for (const w of walls) { w.body.count = w.hull.count = 0; }
   for (const key of inside) {
@@ -127,7 +137,10 @@ function _placeWalls(wall) {
     hull.setMatrixAt(hull.count++, m);
     body.setMatrixAt(body.count++, m);
   }
-  for (const { body, hull } of walls) body.instanceMatrix.needsUpdate = hull.instanceMatrix.needsUpdate = true;
+  for (const { body, hull } of walls) {
+    body.instanceMatrix.needsUpdate = hull.instanceMatrix.needsUpdate = true;
+    body.boundingSphere = null;   // il raggio del puntatore la ricalcola
+  }
 }
 
 // Muri alti e bassi, ciascuno col suo contorno (guscio rovesciato, appena più grande).
@@ -143,6 +156,32 @@ function _makeWalls(n) {
   });
 }
 
+// La tela a terra: una sola draw call, qualunque sia la mappa.
+function _makeGround(cols, rows) {
+  const px = Math.min(GROUND_PX, Math.floor(GROUND_MAX / Math.max(cols, rows)));
+  const texture = new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: cols * px, height: rows * px }));
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(cols, rows).rotateX(-Math.PI / 2).translate(cols / 2, FLOOR_TOP + 0.003, rows / 2),
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }));
+  mesh.userData.px = px;
+  _s.scene.add(mesh);
+  return mesh;
+}
+
+// Si ridipinge solo se è cambiato qualcosa di ciò che mostra
+function _paintGround() {
+  const d = _s.data;
+  if (!_s.ground || !d) return;
+  const key = JSON.stringify([[...(d.reach || [])], [...(d.areaCells || [])], d.areas, d.arrows, d.hover]);
+  if (key === _s.groundKey) return;
+  _s.groundKey = key;
+  const { map } = _s.ground.material;
+  drawGround(map.image.getContext('2d'), d, _s.ground.userData.px, _s.colors);
+  map.needsUpdate = true;
+  _s.groundLabels = groundLabels(d);
+}
+
 // La mappa (pavimento e muri) dipende dalle misure: si rifà solo quando cambiano.
 function _dropMap() {
   if (!_s.floor) return;
@@ -152,7 +191,9 @@ function _dropMap() {
     mesh.dispose();
     if (mesh !== _s.floor) mesh.geometry.dispose();   // quella del pavimento resta in cache
   }
-  _s.floor = null;
+  _s.scene.remove(_s.ground);
+  for (const x of [_s.ground.geometry, _s.ground.material.map, _s.ground.material]) x.dispose();
+  _s.floor = _s.ground = null;
   _s.walls = [];
 }
 
@@ -186,7 +227,8 @@ export async function mount(container, onLost) {
   _s = { container, renderer, canvas, labels, tokens, data: null, scene, camera: new THREE.PerspectiveCamera(8, 1, 1, 100),
     geometry: tile.geometry, material: _floorMaterial(tile.map, line), line, base: new THREE.Color(), stones,
     stone: new THREE.MeshLambertMaterial({ map: stones }), ink: new THREE.MeshBasicMaterial({ side: THREE.BackSide }),
-    floor: null, walls: [], paint: {}, key: '', cols: 0, rows: 0, k: 0, raf: 0, lost: 0 };
+    floor: null, walls: [], ground: null, groundKey: '', groundLabels: [], colors: null, paint: {}, key: '', cols: 0, rows: 0, k: 0, raf: 0, lost: 0,
+    yaw: 0, pitch: PITCH, wallYaw: 0, listeners: new AbortController() };
   _readTheme();
 
   // dispose() perde il contesto apposta e l'evento arriva dopo: una vista già smontata si ignora
@@ -195,8 +237,9 @@ export async function mount(container, onLost) {
   canvas.addEventListener('webglcontextrestored', () => { clearTimeout(view.lost); invalidate(); });
   _s.resize = new ResizeObserver(invalidate);
   _s.resize.observe(container);
-  _s.theme = new MutationObserver(() => { _readTheme(); _paintFloor(); _syncTokens(); invalidate(); });
+  _s.theme = new MutationObserver(() => { _readTheme(); _paintFloor(); _paintGround(); _syncTokens(); invalidate(); });
   _s.theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  _bindGestures(canvas, _s.listeners.signal);
   return true;
 }
 
@@ -212,7 +255,7 @@ export function update(data) {
       for (let col = 0; col < cols; col++) floor.setMatrixAt(row * cols + col, m.makeTranslation(col + 0.5, 0, row + 0.5));
     }
     _s.scene.add(floor);
-    Object.assign(_s, { floor, cols, rows, walls: _makeWalls(cols * rows) });
+    Object.assign(_s, { floor, cols, rows, walls: _makeWalls(cols * rows), ground: _makeGround(cols, rows), groundKey: '' });
   }
   // la scena cambia anche solo muovendo il puntatore: muri e colori si ricalcolano solo se sono diversi
   const key = JSON.stringify([data.wall || {}, data.paint || {}]);
@@ -223,6 +266,7 @@ export function update(data) {
     _placeWalls(data.wall || {});
   }
   _s.data = data;
+  _paintGround();
   _syncTokens();
   invalidate();   // anche zoom e pan passano da qui: ogni ridisegno della 2D avvisa
 }
@@ -237,17 +281,13 @@ export function setProgress(k) {
   invalidate();
 }
 
-function _render() {
-  if (!_s) return;
-  cancelAnimationFrame(_s.raf);
-  _s.raf = 0;
-  const { renderer, scene, camera, container, cols, rows } = _s;
+// Mette la telecamera dove dicono zoom, pan e rotazione. false se non c'è ancora niente da inquadrare.
+function _pose() {
+  const { camera, container, cols, rows } = _s;
   const w = container.clientWidth, h = container.clientHeight;
-  if (!w || !h || !cols) return;
-  const size = renderer.getSize(new THREE.Vector2());
-  if (size.x !== w || size.y !== h) renderer.setSize(w, h, false);
+  if (!w || !h || !cols) return false;
   const frame = frameFromView(getView(), cols, rows, w, h);
-  const pose = cameraPose(frame, 0, PITCH, _s.k, w / h);
+  const pose = cameraPose(frame, _s.yaw, _s.pitch, _s.k, w / h);
   camera.fov = pose.fov;
   camera.aspect = w / h;
   camera.position.set(...pose.position);
@@ -256,12 +296,165 @@ function _render() {
   camera.far = dist + 4 * Math.max(cols, rows, frame.cells);
   camera.lookAt(...pose.target);
   camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  return true;
+}
+
+function _render() {
+  if (!_s) return;
+  cancelAnimationFrame(_s.raf);
+  _s.raf = 0;
+  if (_s.floor && _s.wallYaw !== _s.yaw) _placeWalls(_s.data?.wall || {});   // cambiano i muri davanti a una stanza
+  if (!_pose()) return;
+  const { renderer, scene, camera, container } = _s;
+  const w = container.clientWidth, h = container.clientHeight;
+  const size = renderer.getSize(new THREE.Vector2());
+  if (size.x !== w || size.y !== h) renderer.setSize(w, h, false);
   renderer.render(scene, camera);
   const v = new THREE.Vector3();
-  syncLabels(_s.labels, _s.data, (x, y, z) => {
-    v.set(x, y + FLOOR_TOP, z).project(camera);   // la render ha già aggiornato le matrici
+  const project = (x, y, z) => {
+    v.set(x, y + FLOOR_TOP, z).project(camera);
     return { x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h };
+  };
+  syncLabels(_s.labels, _s.data, project);
+  syncGroundLabels(_s.labels, _s.groundLabels, project);
+}
+
+// ─── Raggio del puntatore ─────────────────────────────────────────────────────
+const _caster = new THREE.Raycaster();
+const _floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOOR_TOP);
+
+// Punta il raggio sul punto (coordinate client); false senza vista
+function _aim(x, y) {
+  if (!_s || !_pose()) return false;
+  const r = _s.canvas.getBoundingClientRect();
+  _caster.setFromCamera({ x: (x - r.left) / r.width * 2 - 1, y: 1 - (y - r.top) / r.height * 2 }, _s.camera);
+  return true;
+}
+
+// Punto del piano del pavimento sotto il puntatore, in caselle (anche fuori mappa)
+function _ground(x, y) {
+  const p = _aim(x, y) && _caster.ray.intersectPlane(_floorPlane, new THREE.Vector3());
+  return p ? { col: p.x, row: p.z } : null;
+}
+
+// Il primo tra pedine e muri colpiti, altrimenti il pavimento. Disegnando si punta solo il suolo: le pedine
+// non devono nascondere le caselle. I muri abbassati si toccano solo mentre si modificano i muri.
+function _cellAt(x, y) {
+  const r = _s?.canvas.getBoundingClientRect();
+  if (!r || x < r.left || x >= r.right || y < r.top || y >= r.bottom) return null;
+  const floor = _ground(x, y);
+  if (!_s.floor) return null;
+  const { cols, rows, data } = _s;
+  const inside = (c) => c && c.col >= 0 && c.col < cols && c.row >= 0 && c.row < rows ? c : null;
+  const cell = floor && { col: Math.floor(floor.col), row: Math.floor(floor.row) };
+  _s.scene.updateMatrixWorld();
+  const targets = _s.walls.slice(0, data?.wallEdit ? 2 : 1).map((w) => w.body);
+  if (!data?.drawing) for (const t of _s.tokens.children) targets.push(t.userData.pawn, t.userData.disc);
+  const hit = _caster.intersectObjects(targets, false)[0];
+  if (!hit) return inside(cell);
+  if (hit.instanceId != null) {
+    const m = new THREE.Matrix4();
+    hit.object.getMatrixAt(hit.instanceId, m);
+    return { col: Math.floor(m.elements[12]), row: Math.floor(m.elements[14]) };
+  }
+  const id = hit.object.parent.name;
+  const { col, row, n } = hit.object.parent.userData.token;
+  const clamp = (v, lo) => Math.max(lo, Math.min(lo + n - 1, v));   // la casella puntata, riportata sotto la pedina
+  return { col: clamp(cell?.col ?? col, col), row: clamp(cell?.row ?? row, row), tokenId: id };
+}
+
+// ─── Telecamera ───────────────────────────────────────────────────────────────
+export function orbit(dYaw, dPitch = 0) {
+  if (!_s) return;
+  _s.yaw += dYaw;
+  _s.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, _s.pitch + dPitch));
+  invalidate();
+}
+
+// Zoom e pan sono quelli della 2D (unità dell'SVG): si scrivono solo con setView, che li limita.
+const _svgSize = () => [_s.cols * CELL + 2 * PAD, _s.rows * CELL + 2 * PAD];
+
+// Il punto del pavimento preso in `from` finisce in `to`
+function _pan(from, to) {
+  const a = _ground(from.x, from.y), b = _ground(to.x, to.y);
+  if (!a || !b) return;
+  const v = getView();
+  setView({ zoom: v.zoom, panX: v.panX + (a.col - b.col) * CELL, panY: v.panY + (a.row - b.row) * CELL });
+  invalidate();
+}
+
+function _zoomAt(zoom, x, y) {
+  const g = _ground(x, y);
+  if (!g) return;
+  setView(zoomAround(getView(), zoom, PAD + g.col * CELL, PAD + g.row * CELL, ..._svgSize()));
+  invalidate();
+}
+
+// ─── Gesti ────────────────────────────────────────────────────────────────────
+// Qui si muove solo la telecamera: clic, pennellate e anteprime restano a GridUI (che ignora il clic
+// in coda a un trascinamento di più di 3px, la stessa soglia usata qui per cominciare a ruotare).
+function _bindGestures(canvas, signal) {
+  const pointers = new Map();   // pointerId → {x, y}
+  let drag = null;              // { intent, start, moved }
+  let safariZoom = null;
+  const on = (target, type, fn, opts) => target.addEventListener(type, fn, { signal, ...opts });
+  const pair = () => {
+    const [a, b] = [...pointers.values()];
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+  };
+  const turn = (from, to) => orbit((from.x - to.x) * 0.01, (to.y - from.y) * 0.006);
+
+  on(canvas, 'pointerdown', (e) => {
+    if (e.isPrimary) pointers.clear();
+    if (e.pointerType === 'mouse' && e.button > 0) e.preventDefault();   // niente scorrimento col tasto centrale
+    const p = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, p);
+    const intent = gestureIntent({ pointerType: e.pointerType, button: e.button, pointers: pointers.size, drawing: !!_s.data?.drawing });
+    drag = { intent, start: p, moved: false };
   });
+
+  on(canvas, 'pointermove', (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const p = { x: e.clientX, y: e.clientY };
+    const was = pointers.size >= 2 && pair();
+    pointers.set(e.pointerId, p);
+    if (!drag || drag.intent === 'tool') return;
+    if (was) {
+      if (drag.intent !== 'zoomPan' && drag.intent !== 'rotateZoom') return;   // un dito alzato: si resta fermi
+      const now = pair();
+      if (drag.intent === 'zoomPan') _pan(was, now); else turn(was, now);
+      _zoomAt(getView().zoom * now.dist / was.dist, now.x, now.y);
+      return;
+    }
+    if (drag.intent !== 'rotate' && drag.intent !== 'pan') return;
+    if (!drag.moved) {
+      if (Math.abs(p.x - drag.start.x) + Math.abs(p.y - drag.start.y) <= 3) return;
+      drag.moved = true;
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* puntatore già chiuso */ }
+    }
+    if (drag.intent === 'pan') _pan(prev, p); else turn(prev, p);
+  });
+
+  const end = (e) => { pointers.delete(e.pointerId); if (!pointers.size) drag = null; };
+  on(window, 'pointerup', end);
+  on(window, 'pointercancel', end);
+  on(canvas, 'contextmenu', (e) => e.preventDefault());
+
+  // Come sulla 2D: pizzico sul trackpad o Ctrl+rotella = zoom; due dita o rotella scorrono solo se ingranditi
+  on(canvas, 'wheel', (e) => {
+    const { zoom } = getView();
+    if (!e.ctrlKey && zoom <= 1) return;
+    e.preventDefault();
+    if (e.ctrlKey) { _zoomAt(zoom * wheelZoomFactor(e.deltaY, e.deltaMode), e.clientX, e.clientY); return; }
+    const k = e.deltaMode === 1 ? 16 : 1;
+    const dx = (e.shiftKey ? e.deltaY : e.deltaX) * k, dy = (e.shiftKey ? 0 : e.deltaY) * k;
+    _pan({ x: e.clientX, y: e.clientY }, { x: e.clientX - dx, y: e.clientY - dy });
+  }, { passive: false });
+  // Safari: il pizzico del trackpad arriva così (su iOS arrivano anche i puntatori: contano quelli)
+  on(canvas, 'gesturestart', (e) => { e.preventDefault(); safariZoom = pointers.size ? null : getView().zoom; });
+  on(canvas, 'gesturechange', (e) => { e.preventDefault(); if (safariZoom != null) _zoomAt(safariZoom * e.scale, e.clientX, e.clientY); });
 }
 
 export function invalidate() {
@@ -275,6 +468,7 @@ export function dispose() {
   clearTimeout(_s.lost);
   _s.resize.disconnect();
   _s.theme.disconnect();
+  _s.listeners.abort();
   _dropMap();
   disposeTokens(_s.tokens);
   _s.labels.remove();
@@ -292,12 +486,11 @@ export function stats() {
   return { calls: _s.renderer.info.render.calls, walls: _s.walls.map((w) => w.body.count) };
 }
 
-export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, render: _render };   // per i test
+export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, camera: _s.camera, ground: _s.ground, render: _render };   // per i test
 
-// Cosa serve a GridUI: casella sotto il puntatore e posizione dei cursori arrivano più avanti,
-// per ora nessuna casella e i cursori fuori schermo.
+// Cosa serve a GridUI. La posizione dei cursori arriva più avanti: per ora restano fuori schermo.
 export const surface = {
-  cellFromPoint: () => null,
-  gridFromPoint: () => null,
+  cellFromPoint: _cellAt,
+  gridFromPoint: _ground,
   pointFromGrid: () => ({ x: -9999, y: -9999 }),
 };

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — mappa 3D: gesti</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; margin:0; padding:24px 20px 60px; }
+  .ok::before  { content:"PASS "; color:#2a7a3a; }
+  .ko::before  { content:"FAIL "; color:#b02a1c; }
+  #summary { padding:12px 0; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>map3dGestures.js</h1>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+<script type="module">
+import { gestureIntent } from '../src/logic/map3dGestures.js';
+let pass = 0, fail = 0;
+const mouse = { pointerType: 'mouse', button: 0, pointers: 1, drawing: false };
+const touch = { ...mouse, pointerType: 'touch' };
+for (const [label, input, want] of [
+  ['sinistro con strumento che disegna', { ...mouse, drawing: true }, 'tool'],
+  ['sinistro senza', mouse, 'rotate'],
+  ['destro', { ...mouse, button: 2 }, 'rotate'],
+  ['destro disegnando', { ...mouse, button: 2, drawing: true }, 'rotate'],
+  ['centrale', { ...mouse, button: 1 }, 'pan'],
+  ['un dito', touch, 'rotate'],
+  ['un dito disegnando', { ...touch, drawing: true }, 'tool'],
+  ['due dita', { ...touch, pointers: 2 }, 'zoomPan'],
+  ['due dita disegnando', { ...touch, pointers: 2, drawing: true }, 'rotateZoom'],
+]) {
+  const got = gestureIntent(input), ok = got === want;
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = `${label} → ${got}`;
+  document.getElementById('out').append(d);
+}
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+</script>
+</body>
+</html>

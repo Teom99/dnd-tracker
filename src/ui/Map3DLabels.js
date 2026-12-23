@@ -27,7 +27,9 @@ export function syncLabels(layer, scene, project) {
     const head = project(cx, y, cz), south = project(cx, 0, cz + t.n * 0.46);
     const px = Math.abs(project(cx + r, y, cz).x - head.x);   // raggio del disco a schermo
 
-    layer.style.setProperty('--m3-font', `${Math.min(14, Math.max(9, px / t.n * 0.55)).toFixed(1)}px`);
+    const font = `${Math.min(14, Math.max(9, px / t.n * 0.55)).toFixed(1)}px`;
+    node.name.style.setProperty('--m3-font', font);
+    node.dist.style.setProperty('--m3-font', font);
     node.name.textContent = t.label;
     at(node.name, south, 'translateX(-50%)');
     node.dist.hidden = t.distance == null;
@@ -46,4 +48,18 @@ export function syncLabels(layer, scene, project) {
     fx.remove(); name.remove(); dist.remove();
     nodes.delete(id);
   }
+}
+
+const _ground = new WeakMap();   // strato → nodi delle scritte a terra
+
+// Le scritte di aree, traiettorie e anteprime (groundLabels di Map3DGround).
+export function syncGroundLabels(layer, labels, project) {
+  const nodes = _ground.get(layer) || _ground.set(layer, []).get(layer);
+  labels.forEach(({ x, z, text, cls, lift }, i) => {
+    const el = nodes[i] ??= layer.appendChild(document.createElement('div'));
+    el.className = cls;
+    el.textContent = text;
+    at(el, project(x, 0, z), `translate(-50%, ${lift ? `${-50 - 110 * lift}%` : '-50%'})`);
+  });
+  for (const el of nodes.splice(labels.length)) el.remove();
 }

@@ -37,7 +37,7 @@ let _pendingTool = null;       // { id, cell, x, y, t0, timer } primo dito in at
 // con x,y in coordinate client. Zoom, spostamento e gesti della sua vista sono affar suo (vedi getView/setView).
 let _surface = null;
 let _scene = null;                  // dati dell'ultimo renderGrid
-const NO_HOVER = { cell: null, move: null, template: null, draw: null };
+const NO_HOVER = { cell: null, name: null, move: null, template: null, draw: null };
 let _hover = { ...NO_HOVER, shape: null };
 let _hoverKey = JSON.stringify(_hover);
 let _rendering = false;             // dentro renderGrid: un solo avviso, alla fine
@@ -499,7 +499,7 @@ function _beginGesture(container) {
 }
 
 function _gestureFrame() {
-  if (!_gesture) return;
+  if (!_gesture?.startView) return;   // gesto nato sopra una superficie, poi tolta a metà
   _gesture.raf = 0;
   if (_touch.size < 2) return;   // un dito alzato: si resta fermi
   const { mid, dist } = _touchGeometry();
@@ -1120,7 +1120,8 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   _ctx = { cols, rows, wall, occCell, isMaster, editMode: !!editMode, onSetWall, paint: cellPaint, drawMode: !!drawMode, drawColor: drawColor ?? null, onSetPaint, drawTool: drawTool || 'brush', onPaintCells, drawSize: drawSize || 1, drawShape: drawShape || 'square', onStrokeEnd, drawFill: drawFill || 'outline', container };
   _bindCellPaint(container);
   _rendering = true;
-  _scene = { cols, rows, wall, paint: scenePaint, reach, areaCells: templateCells, areas: areaHits, tokens, arrows };
+  _scene = { cols, rows, wall, paint: scenePaint, reach, areaCells: templateCells, areas: areaHits, tokens, arrows,
+    wallEdit: !!(editMode && isMaster), drawing: !!(editMode && isMaster) || !!drawMode };   // il trascinamento disegna
   if (_shapeDrag && !(drawMode && !(editMode && isMaster) && isShapeTool(drawTool))) _shapeDrag = null; // strumento cambiato a metà drag
   _updateShape(); // ridisegna l'anteprima della forma in corso
 
@@ -1313,8 +1314,10 @@ function _brushHover(c, r) {
 function _applyHover(cell) {
   const v = _view;
   const { col, row } = cell;
+  const occId = cell.tokenId ?? v.occCell[`${col}_${row}`];
   _setHover({
     cell,
+    name: v.comb[occId]?.name ?? null,   // per il nome intero sotto il puntatore nella vista 3D
     template: v.placingShape ? _templateHover(col, row) : null,
     draw: !v.placingShape && v.colorDrawMode ? _brushHover(col, row) : null,
     move: !v.placingShape && !v.colorDrawMode ? _moveHover(col, row) : null,
