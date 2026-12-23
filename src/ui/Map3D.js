@@ -8,7 +8,7 @@ import { syncLabels, syncGroundLabels } from './Map3DLabels.js';
 import { drawGround, groundLabels } from './Map3DGround.js';
 import { createProps, masonry, paintWall } from './Map3DProps.js';
 import { readBuild, spreadTorches } from '../logic/mapBuild.js';
-import { lavaGlow } from './terrainPainter.js';
+import { lavaGlow, changes } from './terrainPainter.js';
 import { gestureIntent } from '../logic/map3dGestures.js';
 import { zoomAround, wheelZoomFactor, tapSlop, ZOOM_MIN, ZOOM_MAX } from '../logic/touchGestures.js';
 import { CELL, PAD } from '../logic/gridMath.js';
@@ -210,6 +210,9 @@ function _makeGround(cols, rows) {
     new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }));
   mesh.userData.px = px;
   _s.scene.add(mesh);
+  _s.mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.12, depthWrite: false }));
+  _s.mark.visible = false;
+  _s.scene.add(_s.mark);
   return mesh;
 }
 
@@ -217,15 +220,22 @@ function _makeGround(cols, rows) {
 function _paintGround() {
   const d = _s.data;
   if (!_s.ground || !d) return;
+  // la casella sotto il dito è un quadratino a sé: cambia a ogni casella e ridipingere la tela la ricaricherebbe tutta
+  const { cell, ...hover } = d.hover || {};
+  _s.mark.visible = !!cell;
+  if (cell) {
+    _s.mark.position.set(cell.col + 0.5, FLOOR_TOP + 0.0035, cell.row + 0.5);
+    _s.mark.material.color.setStyle(_s.colors.text);
+  }
+  _s.groundLabels = groundLabels(d);
   // il colore dipinto sopra un terreno: il piano del suolo copre quello del pavimento
   const paint = Object.entries(d.paint || {}).filter(([k]) => d.build?.floors[k] && !d.wall?.[k]);
-  const key = JSON.stringify([[...(d.reach || [])], [...(d.areaCells || [])], d.areas, d.arrows, d.hover, paint]);
+  const key = JSON.stringify([[...(d.reach || [])], [...(d.areaCells || [])], d.areas, d.arrows, hover, paint]);
   if (key === _s.groundKey) return;
   _s.groundKey = key;
   const { map } = _s.ground.material;
   drawGround(map.image.getContext('2d'), d, _s.ground.userData.px, _s.colors, paint);
   map.needsUpdate = true;
-  _s.groundLabels = groundLabels(d);
 }
 
 // Il suolo dipinto: la tela del pittore della 2D, stesa sul pavimento. Si ricarica solo quando viene ridipinta;
@@ -244,32 +254,50 @@ function _syncTerrain() {
     mesh = new THREE.Mesh(new THREE.PlaneGeometry(d.cols, d.rows).rotateX(-Math.PI / 2).translate(d.cols / 2, FLOOR_TOP + 0.001, d.rows / 2),
       new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false }));
     mesh.renderOrder = -1;   // sempre prima di raggio e aree
-    mesh.userData = { version: ground.version, glow: 0 };
+    mesh.userData = { version: ground.version, glow: 0, at: changes(ground.canvas, Infinity)?.at, glowAt: 0 };
     _s.scene.add(_s.terrain = mesh);
   }
   mesh = _s.terrain;
   const { material, userData } = mesh;
   if (userData.version !== ground.version) {
     userData.version = ground.version;
-    material.map.needsUpdate = true;
+    const rect = changes(ground.canvas, userData.at);
+    userData.at = rect?.at;
+    if (rect) _patch(material.map, ground.canvas, rect);
+    else material.map.needsUpdate = true;
   }
   const night = document.documentElement.dataset.theme === 'night';
   if (night) material.color.setRGB(...MOON, THREE.SRGBColorSpace);
   else material.color.set(0xffffff);
   const lit = night && Object.values(d.build.floors).includes('lava');
   material.emissive.set(lit ? GLOW : 0);
-  // shortcut: di notte con la lava ogni pennellata rilegge tutta la tela; se pesa sul telefono, aggiornare solo le caselle cambiate
   if (lit && userData.glow !== ground.version) {
     userData.glow = ground.version;
-    if (!material.emissiveMap) material.needsUpdate = true;   // lo shader va ricompilato una volta
-    if (material.emissiveMap) {
-      lavaGlow(ground.canvas, material.emissiveMap.image);   // stessa tela e stessa texture, solo ricaricata
-      material.emissiveMap.needsUpdate = true;
-    } else {
+    const rect = changes(ground.canvas, userData.glowAt);
+    userData.glowAt = rect?.at;
+    if (!material.emissiveMap) {
+      material.needsUpdate = true;   // lo shader va ricompilato una volta
       material.emissiveMap = new THREE.CanvasTexture(lavaGlow(ground.canvas));
       material.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+    } else if (!rect) {
+      lavaGlow(ground.canvas, material.emissiveMap.image);
+      material.emissiveMap.needsUpdate = true;
+    } else if (rect.w) {
+      lavaGlow(ground.canvas, material.emissiveMap.image, rect);
+      _patch(material.emissiveMap, material.emissiveMap.image, rect);
     }
   }
+}
+
+// Ricarica sulla scheda grafica il solo riquadro cambiato di una tela: ricaricarla intera, a ogni pennellata,
+// fa scattare il telefono. La texture è capovolta rispetto alla tela, da qui la y
+function _patch(texture, canvas, { x, y, w, h }) {
+  if (!w) return;
+  const part = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  part.getContext('2d').drawImage(canvas, x, y, w, h, 0, 0, w, h);
+  const source = new THREE.CanvasTexture(part);
+  _s.renderer.copyTextureToTexture(source, texture, null, new THREE.Vector2(x, texture.image.height - y - h));
+  source.dispose();
 }
 
 function _dropTerrain() {
@@ -285,7 +313,9 @@ function _dropMap() {
   if (!_s.floor) return;
   _s.scene.remove(_s.floor);
   _s.floor.dispose();   // la geometria resta in cache
-  _s.scene.remove(_s.ground);
+  _s.scene.remove(_s.ground, _s.mark);
+  _s.mark.geometry.dispose();
+  _s.mark.material.dispose();
   for (const x of [_s.ground.geometry, _s.ground.material.map, _s.ground.material]) x.dispose();
   _s.floor = _s.ground = null;
 }
@@ -633,7 +663,7 @@ export function stats() {
   return { calls: _s.renderer.info.render.calls, walls: _s.walls.map((w) => w.body.count), frames: _s.frames };
 }
 
-export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, camera: _s.camera, ground: _s.ground, terrain: _s.terrain, walls: _s.walls, props: _s.props, lights: _s.lights, tokens: _s.tokens, t: _s.t, render: _render };   // per i test
+export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, camera: _s.camera, ground: _s.ground, mark: _s.mark, terrain: _s.terrain, walls: _s.walls, props: _s.props, lights: _s.lights, tokens: _s.tokens, t: _s.t, render: _render };   // per i test
 
 // Punto del pavimento (in caselle) → coordinate client; fuori schermo finché non c'è niente da inquadrare
 function _screenPoint(col, row) {

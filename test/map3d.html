@@ -279,6 +279,14 @@ try {
   draw({ areas: [], traj: {} });
   check('tolte: niente scritte e niente colore', !box.querySelector('.m3-tag') && alpha(9, 1) === 0);
 
+  const overlay = Map3D.debug().ground.material.map;
+  const under = (cell) => Map3D.update({ ...GridUI.getScene(), hover: cell ? { cell } : {} });
+  under({ col: 2, row: 3 });
+  const uploads = overlay.version, mark = () => Map3D.debug().mark;
+  under({ col: 7, row: 4 });
+  check('casella sotto il dito: si sposta senza ricaricare la tela a terra', overlay.version === uploads && mark()?.visible && mark().position.x === 7.5 && mark().position.z === 4.5);
+  under(null);
+  check('fuori mappa: nessuna evidenza', !mark()?.visible);
   // Suolo dipinto: la tela del pittore della 2D stesa sul pavimento
   draw({ tool: 'brush', sel: null, floors: {}, paint: {}, walls: {} });
   const bare = Map3D.stats().calls;
@@ -309,8 +317,6 @@ try {
   document.documentElement.dataset.theme = 'light';
   await sleep(100);
   check('giorno: niente tinta né luce', ter().material.color.getHexString() === 'ffffff' && ter().material.emissive.r === 0);
-  draw({ floors: { '1_1': 'sand' } });
-  check('terreno cambiato: tela ricaricata', ter().material.map.version > uploaded);
   draw({ floors: {}, paint: {} });
   check('terreni tolti: niente piano del suolo, lastre al loro posto', !ter() && Map3D.stats().calls === bare && Map3D.debug().floor.position.y === 0);
   const tex = Map3D.debug().ground.material.map;
@@ -467,13 +473,33 @@ try {
   scene({ props: { '1_1': { kind: 'crate' } }, doors: { '3_5': 'open' } });
   const leafGeo = prop('door-open').geometry; leafGeo.computeBoundingBox();
   check('porta aperta: l’anta resta nella casella', leafGeo.boundingBox.max.z <= 0.5);
-  const lavaCanvas = createGround(20, 12);
-  lavaCanvas.update({ '1_1': 'lava' });
-  { const canvas = lavaCanvas.canvas;
-    Map3D.update({ cols: 20, rows: 12, tokens: [], build: readBuild({ floors: { '1_1': 'lava' } }), ground: { canvas, version: 1 } });
-    const map = Map3D.debug().terrain.material.emissiveMap, v = map.version;
-    Map3D.update({ cols: 20, rows: 12, tokens: [], build: readBuild({ floors: { '1_1': 'lava' } }), ground: { canvas, version: 2 } });
-    check('lava ridipinta: stessa texture di luce, ricaricata', Map3D.debug().terrain.material.emissiveMap === map && map.version > v);
+  // Ricarica a riquadro: si confrontano i pixel veri della texture sulla scheda grafica con la tela
+  { const painter = createGround(20, 12), canvas = painter.canvas, px = painter.px;
+    const floors = { '1_1': 'lava', '15_9': 'grass' };
+    let version = 0;
+    const show = () => { painter.update(floors); Map3D.update({ cols: 20, rows: 12, tokens: [], build: readBuild({ floors }), ground: { canvas, version: ++version } }); };
+    const texel = (map, col, row) => {
+      const r = Map3D.debug().renderer, gl = r.getContext(), fb = gl.createFramebuffer(), out = new Uint8Array(4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, r.properties.get(map).__webglTexture, 0);
+      gl.readPixels((col + .5) * px, map.image.height - 1 - (row + .5) * px, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, out);
+      gl.deleteFramebuffer(fb);
+      r.resetState();
+      return out.join();
+    };
+    const drawn = (map, col, row) => map.image.getContext('2d').getImageData((col + .5) * px, (row + .5) * px, 1, 1).data.join();
+    const same = (map) => [[1, 1], [15, 9], [3, 2], [10, 5]].every(([c, r]) => texel(map, c, r) === drawn(map, c, r));
+    show();
+    Map3D.debug().render();
+    const { map, emissiveMap } = Map3D.debug().terrain.material, v = [map.version, emissiveMap.version];
+    floors['3_2'] = 'lava'; floors['10_5'] = 'sand';
+    show();
+    check('pennellata: nessuna ricarica intera della tela né della luce', map.version === v[0] && emissiveMap.version === v[1]);
+    check('pennellata: la texture del suolo è uguale alla tela, al suo posto', same(map));
+    check('pennellata con la lava: anche la luce', Map3D.debug().terrain.material.emissiveMap === emissiveMap && same(emissiveMap));
+    delete floors['10_5'];
+    show();
+    check('terreno cancellato: trasparente anche sulla scheda grafica', texel(map, 10, 5) === '0,0,0,0');
   }
   await theme('light');
   // Telefono (puntatore grossolano): riserva da 4; la variante illuminata si compila di giorno, senza aspettare la notte

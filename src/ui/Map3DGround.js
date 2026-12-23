@@ -101,7 +101,6 @@ export function drawGround(ctx, scene, pxPerCell, colors, paint = []) {
   g.setTransform(pxPerCell, 0, 0, pxPerCell, 0, 0);
   cellsFill(g, scene.reach, colors.heading, 0.2);
   cellsFill(g, scene.areaCells, colors.foe, 0.22);
-  if (hover.cell) cellsFill(g, [`${hover.cell.col}_${hover.cell.row}`], colors.text, 0.12);
   for (const [key, color] of paint) cellsFill(g, [key], color, 0.45);   // come sulla 2D
   for (const { area, outline: o } of scene.areas || []) {
     outline(g, o, colors.foe);

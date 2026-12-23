@@ -21,6 +21,10 @@ function noise(x, y) {
 }
 
 const _pixelKinds = new WeakMap();   // tela → terreno di ogni pixel, per lavaGlow
+const _changes = new WeakMap();      // tela → changes()
+
+// Riquadro ridipinto dopo la ridipintura numero `since` (w = 0: niente), per ricaricare solo quello; null = tela sconosciuta
+export const changes = (canvas, since) => _changes.get(canvas)?.(since) ?? null;
 
 export function createGround(cols, rows) {
   const px = Math.min(48, Math.floor(2048 / Math.max(cols, rows)));
@@ -31,6 +35,17 @@ export function createGround(cols, rows) {
   const kinds = new Uint8Array(W * H);          // pixel → terreno, col confine piegato
   const uniform = new Uint8Array(cols * rows);  // casella uguale alle otto vicine: niente rumore né confini
   _pixelKinds.set(canvas, kinds);
+  const stamps = new Int32Array(cols * rows);   // casella → numero dell'ultima ridipintura che l'ha toccata
+  let painted = 0;
+  _changes.set(canvas, (since) => {
+    let c0 = cols, r0 = rows, c1 = -1, r1 = -1;
+    stamps.forEach((n, i) => {
+      if (n <= since) return;
+      const c = i % cols, r = (i - c) / cols;
+      c0 = Math.min(c0, c); r0 = Math.min(r0, r); c1 = Math.max(c1, c); r1 = Math.max(r1, r);
+    });
+    return c1 < 0 ? { at: painted, x: 0, y: 0, w: 0, h: 0 } : { at: painted, x: c0 * px, y: r0 * px, w: (c1 - c0 + 1) * px, h: (r1 - r0 + 1) * px };
+  });
 
   const cellAt = (c, r) => codes[(r < 0 ? 0 : r >= rows ? rows - 1 : r) * cols + (c < 0 ? 0 : c >= cols ? cols - 1 : c)];
   const kindAt = (x, y) => { x |= 0; y |= 0; return kinds[(y < 0 ? 0 : y >= H ? H - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)]; };
@@ -141,6 +156,8 @@ export function createGround(cols, rows) {
       for (let y = Math.max(0, r - 1); y <= Math.min(rows - 1, r + 1); y++) for (let x = Math.max(0, c - 1); x <= Math.min(cols - 1, c + 1); x++) dirty[y * cols + x] = 1;
     }
     if (!changed) return false;
+    painted++;
+    dirty.forEach((v, i) => { if (v) stamps[i] = painted; });
     const cells = [];
     dirty.forEach((v, i) => {
       if (!v) return;
@@ -163,14 +180,15 @@ export function createGround(cols, rows) {
   return { canvas, px, update };
 }
 
-// Tela nera con la sola lava del suolo: di notte fa luce da sé
-export function lavaGlow(canvas, out = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height })) {
+// Tela nera con la sola lava del suolo: di notte fa luce da sé. `rect` = solo quel riquadro (vedi changes)
+export function lavaGlow(canvas, out = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }),
+  { x, y, w, h } = { x: 0, y: 0, w: canvas.width, h: canvas.height }) {
   const kinds = _pixelKinds.get(canvas);
-  const img = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height), d = img.data;
-  for (let i = 0; i < kinds.length; i++) {
-    if (kinds[i] !== LAVA) d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 0;
+  const img = canvas.getContext('2d').getImageData(x, y, w, h), d = img.data;
+  for (let i = 0; i < w * h; i++) {
+    if (kinds[(y + (i / w | 0)) * canvas.width + x + i % w] !== LAVA) d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 0;
     d[i * 4 + 3] = 255;
   }
-  out.getContext('2d').putImageData(img, 0, 0);
+  out.getContext('2d').putImageData(img, x, y);
   return out;
 }
