@@ -19,6 +19,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `styles/grid.css` | Griglia SVG, token, muri, movimento, pannello scena |
 | `styles/ship.css` | Pannello nave, ponti, armi, token equipaggio |
 | `styles/dice.css` | Vassoio dei dadi e palco del lancio (volo, rimbalzi, ombra, critici) |
+| `styles/map3d.css` | Vista 3D: canvas, scritte sopra il canvas, transizione, bottone 2D/3D |
 | `manifest.webmanifest`, `sw.js`, `icons/` | App installabile (PWA): nome "Combat Tracker", icone dal drago (`icons/icon.svg`; PNG 192/512/maskable/apple-touch generati con Chrome headless; favicon 32/16 ridotte dalla 512), service worker "prima la rete" (vedi "PWA" nelle note operative) |
 | `config.js` | `FIREBASE_CONFIG` — da non committare con dati reali |
 | `app.js` | Entry point: event listeners top-level, `_enterCombatView`, `_startListening`, `_rejoinSession` |
@@ -30,6 +31,13 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/data/Ship.js` | CRUD nave (`sessions/{code}/ship`): hp, armi, equipaggio, posizioni token |
 | `src/ui/UI.js` | Render lista combattenti, modal condizioni, death saves inline, render log (`renderLogs`) `announce(text)` (annunciatore unico `#sr-announcer`, aria-live polite, coda: notifiche, turno e `showError` sotto una finestra passano da qui) |
 | `src/ui/GridUI.js` | Griglia quadrata SVG (dimensioni da `gridConfig`, 1 casella = 1m), muri, token multi-cella per taglia |
+| `src/logic/mapScene.js` | Scena della mappa come dati (pura), per SVG e 3D: `tokenViews`, aree, raggio, frecce, forme; unità = casella — test in `test/mapScene.html` |
+| `src/views/map3d.js` | Passaggio 2D ↔ 3D (transizione, bottone, preferenza, errori), al primo uso (`map3dUI`) — test in `test/map3dView.html` |
+| `src/ui/Map3D.js` | Mappa in 3D (three.js): telecamera, pavimento, muri, gesti; `surface`, `stats`, `debug` — test in `test/map3dCamera.html`, `test/map3d.html` |
+| `src/ui/Map3DTokens.js`, `Map3DLabels.js`, `Map3DGround.js` | Pedine; scritte HTML sopra il canvas; ciò che sta a terra (raggio, aree, frecce, anteprime) su una tela stesa sul pavimento |
+| `src/logic/map3dCamera.js`, `map3dGestures.js` | Puri: inquadratura da zoom/pan, `lowWalls`, `transitionParts`; `gestureIntent` — test in `test/map3dCamera.html`, `test/map3dGestures.html` |
+| `vendor/three/`, `assets/3d/` | three.js 0.188.0 copiato nel repo (importmap in `index.html`), piastrella del pavimento KayKit (crediti in `CREDITS.md`) |
+| `test/gridGolden.html`, `test/gridSurface.html`, `test/realtime.mjs` | Fotografia del disegno 2D (`grid-golden.json`); superficie intercambiabile; apertura in tempo reale delle pagine con WebGL |
 | `src/ui/SheetUI.js` | Render scheda personaggio (abilità, slot, incantesimi, inventario) |
 | `src/ui/ShipUI.js` | Render pannello nave Damselfly: ponti/stanze CSS grid, token equipaggio, carte armi |
 | `src/ui/LevelUpUI.js` | Render pannello level-up: feature di classe, modal conferma |
@@ -344,6 +352,8 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 
 - Incontri preparati: il master salva creature (con posizione) e mappa (muri, colori, dimensioni) dal menu e li ricarica in qualunque sessione; vedi la sezione omonima
 
+- Mappa 3D, tappa 1 (sul branch `mappa-3d`): stessa mappa e stessi strumenti vista in 3D, bottone 2D/3D. **Non ancora provata su un telefono vero** (né GPU reale, né due client su Firebase); la cartella `spike/` (prototipo, non nel repo) si toglie dopo quella prova
+
 - Messaggi effimeri: messaggi privati con riquadri per mittente a sinistra, dal menu o dall'iniziativa (regola `whispers` da aggiungere in Console)
 
 ### Bug noti non ancora risolti
@@ -542,6 +552,23 @@ Nessuno al momento.
 - Gesti touch sulla mappa (`GridUI.js`, solo `pointerType === 'touch'`, mouse invariato): **due dita = zoom ancorato al centro delle dita + spostamento, con qualunque strumento** (`pinchView`; un coordinatore tiene `_touch`, mappa pointerId → posizione; il gesto prende `setPointerCapture` sul container perché un ridisegno non lo spezzi). Il **primo dito attende** con strumenti che lasciano segni (muri, pennello/gomma, forme, secchiello): agisce dopo `TOUCH_HOLD_MS` o oltre `TOUCH_MOVE_PX` (`touchIntent`), o al rilascio se è stato un tocco breve; se arriva un secondo dito prima, nessun segno (una pennellata già partita si chiude come al rilascio). Durante gesto e pan a un dito il `viewBox` si aggiorna **senza ricostruire** (`_applyViewBox`, una volta per frame); `_zoom/_panX/_panY` sono l'unica fonte di verità (anche `renderGrid` scrive il viewBox da lì con `_viewBoxAttr`). A fine gesto (nessun dito rimasto) un `_reRenderCallback()` e il click successivo entro 500 ms è ignorato (`_consumeGestureClick`). Alzando un dito a metà gesto la mappa resta ferma; un nuovo secondo dito riparte dalla vista corrente. Nessuna scrittura Firebase
 - **Barre di scorrimento** (solo con zoom > 1): orizzontale in basso e verticale a destra, fratelli di `#grid-container` come il layer dei cursori (`_ensureScrollbars`/`_updateScrollbars` in `GridUI.js`, aggiornate da `renderGrid`, `_applyViewBox` e da un `ResizeObserver`); cursore trascinabile, clic sulla corsa = una schermata, rotellina/due dita sul trackpad scorrono (Maiusc = orizzontale). **Pizzico sul trackpad** = zoom attorno al puntatore: in Chrome/Firefox/Edge arriva come `wheel` con `ctrlKey` (vale anche Ctrl+rotella del mouse, che quindi sulla mappa non zooma più la pagina; fattore da `wheelZoomFactor`, testato), in Safari come `gesturestart`/`gesturechange` (`e.scale`); entrambi usano `zoomAround` e un ridisegno completo 180 ms dopo l'ultimo evento. Geometria pura `scrollThumb`/`panFromThumb` in `src/logic/touchGestures.js` (test in `test/touchGestures.html`); con le barre visibili lo stage ha `.grid-zoomed` e i bottoni dello zoom si scostano
 - Cursori: posizione trasmessa in coordinate griglia (spazio SVG fisso, indipendente da zoom/pan di ciascun viewer — non pixel schermo), throttle a 120ms. **Scritti su `presence/{code}/cursors`, non sotto `sessions/`** (stesso trattamento per `noteLocks`): avere un listener dedicato `Session.listenCursors` **non basta**, perché il listener principale su `sessions/{code}` scatta comunque per qualunque discendente — era questo il bug, vedi "Perché `presence/` sta fuori da `sessions/`" nella sezione modello dati. Layer HTML **sibling** di `#grid-container` (`insertAdjacentElement('afterend', …)`), mai toccato dal disegno della mappa — e per lo stesso motivo svuotare l'innerHTML del container non lo pulisce: all'uscita serve `GridUI.clearCursors()`. Cleanup automatico via `onDisconnect`, riarmato a ogni nuovo codice sessione (`_cursorDisconnectArmed` azzerato in `create`/`join`/`restore`, perché l'istanza `Session` è unica e riusata tra sessioni)
+
+---
+
+### Mappa 3D
+
+**Cosa fa:** il bottone 2D/3D sotto lo zoom mostra la stessa mappa in 3D, con gli stessi strumenti; la scelta è di ciascun client (`localStorage['dnd-map-view']` = `3d`|`2d`, riaperta al primo disegno della sessione). Spec in `docs/superpowers/specs/2026-12-23-mappa-3d-design.md`.
+
+**File:** vedi la tabella dei file. Nessun dato nuovo su Firebase.
+
+**Invarianti:**
+- **Superficie**: strumenti, scritture e anteprime restano in `GridUI`; la 3D gli dà solo `GridUI.setSurface({cellFromPoint(x,y) → {col,row,tokenId?}|null, gridFromPoint(x,y), pointFromGrid(col,row)})` (x,y client) e legge `getScene()`/`onSceneChange`. Zoom e spostamento sono quelli della 2D (`getView`/`setView`); rotazione e inclinazione sono solo della 3D (lo zoom "reimposta" le azzera). Ciò che si aggiunge alla mappa 2D va messo in `mapScene.js` o in `_scene`, o in 3D non si vede
+- **Caricamento pigro**: three.js si richiede solo aprendo la 3D (`map3dUI`, importmap). Niente import statici di `three`, `Map3D*` o `views/map3d.js` dal grafo di avvio. Modello o WebGL che mancano (o contesto perso per più di 3 s) → avviso, si resta in 2D e la preferenza torna `2d`
+- **Transizione** 1,4 s (`transitionParts`: SVG sfuma, telecamera si inclina, muri e pedine salgono; ritorno all'indietro, un clic a metà inverte; `prefers-reduced-motion` salta). Intanto mappa e zoom non ricevono input (CSS per il puntatore, ascolto in cattura su `.grid-zoom` per la tastiera). A k = 0 la telecamera coincide con l'SVG: non romperlo. Inclinata, arretra quanto serve perché il lato vicino resti dentro (telefono in verticale)
+- **Gesti** (`gestureIntent`): un dito o tasto sinistro/destro ruota, rotella premuta sposta, due dita zoom + spostamento; con uno strumento che disegna il primo dito e il sinistro disegnano (si ruota con due dita o col destro). Pizzico del trackpad e rotella come in 2D
+- **Muri**: si abbassano quelli con pavimento dal lato opposto alla telecamera (`lowWalls`); quelli abbassati si toccano solo modificando i muri
+- **Prestazioni** (il prototipo scaldava il telefono): si disegna **solo su richiesta** (`invalidate`, nessun ciclo continuo: da ferma zero fotogrammi), col dito (`pointer: coarse`) al massimo 30 fps, `pixelRatio` ≤ 2, nessuna ombra calcolata (se si aggiungono, solo quando cambia la geometria), un `InstancedMesh` per tipo di casella. `Map3D.stats()` dà draw call, muri e fotogrammi
+- **Test con WebGL**: la pagina dichiara `<meta name="run" content="tempo-reale">` e `test/run.sh` la apre con `test/realtime.mjs` (Chrome headless, WebGL via SwiftShader, tempo vero)
 
 ---
 
