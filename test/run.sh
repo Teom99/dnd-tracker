@@ -11,7 +11,9 @@ PROFILE=$(mktemp -d)
 trap 'rm -rf "$PROFILE"' EXIT
 rc=0
 for p in "${pages[@]}"; do
-  dom=$("$CHROME" --headless=new --disable-gpu --user-data-dir="$PROFILE" --no-first-run --virtual-time-budget=8000 --dump-dom "http://localhost:8000/test/$p" 2>/dev/null)
+  # pagine con WebGL: col tempo virtuale la decodifica delle immagini non fa in tempo, si aprono in tempo reale
+  if grep -q 'content="tempo-reale"' "test/${p%%\?*}"; then dom=$(node test/realtime.mjs "$p"); else
+  dom=$("$CHROME" --headless=new --disable-gpu --user-data-dir="$PROFILE" --no-first-run --virtual-time-budget=8000 --dump-dom "http://localhost:8000/test/$p" 2>/dev/null); fi
   s=$(echo "$dom" | grep -o '<div id="summary"[^>]*>[^<]*' | sed 's/.*>//')
   case "$s" in "✓"*|"✗"*) msg="$s";; "esecuzione"*) msg="pagina bloccata / nessun risultato ($s)";; *) msg="${s:-NESSUN RISULTATO}";; esac
   echo "$p: $msg"

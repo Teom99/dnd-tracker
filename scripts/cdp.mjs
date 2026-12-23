@@ -30,9 +30,9 @@ export function startServer() {
   return new Promise(r => srv.listen(PORT, () => r(srv)));
 }
 
-export async function launch({ quiet = false } = {}) {
+export async function launch({ quiet = false, args = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'perf-'));
-  const proc = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=9333', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' });
+  const proc = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=9333', ...args, `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' });
   let targets;
   for (let i = 0; i < 50; i++) { await sleep(200); try { targets = await (await fetch('http://localhost:9333/json')).json(); break; } catch {} }
   if (!targets) throw new Error('Chrome non parte');

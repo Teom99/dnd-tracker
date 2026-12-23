@@ -1,5 +1,5 @@
 import { icon, iconPath } from './icons.js';
-import { footprintOf, squareDistance, fmtM, validTemplate } from '../logic/gridMath.js';
+import { footprintOf, squareDistance, fmtM, validTemplate, CELL, PAD } from '../logic/gridMath.js';
 import { areaLabel, areaAuthor } from '../logic/areas.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 import { areaCells, areaOutline, areaGeometryTo, idsInCells, reachSpeedOf, reachCells, tokenViews, trajectoryArrows } from '../logic/mapScene.js';
@@ -13,9 +13,6 @@ import { actionIconSvg } from '../utils/actionIcons.js';
 // Zoom via viewBox: _zoom scala il viewBox, _panX/_panY traslano l'origine.
 // Distanza a diagonali alternate (variante DMG 5-10-5: la 1ª diagonale costa 1,
 // la 2ª costa 2, ...), misurata bordo-a-bordo tra footprint.
-
-const CELL = 40;        // lato cella nelle coordinate del viewBox
-const PAD  = 14;        // margine interno (coordinate viewBox) — spazio per etichette nome/distanza
 
 export { footprintOf, squareDistance } from '../logic/gridMath.js';
 

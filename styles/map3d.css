@@ -1,0 +1,4 @@
+/* Vista 3D: il canvas copre il contenitore della mappa, l'SVG resta (nascosto) dov'è */
+#grid-container > canvas.map3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#grid-container[data-view="3d"] > svg.sq-svg { visibility: hidden; }
+#btn-map-view { font-family: var(--f-display); }

@@ -12,6 +12,7 @@
   .ko { color:#e0685c; }
   #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#161b19; font-weight:700; }
 </style>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }</script>
 </head>
 <body>
 <h1>lazy.js — ogni import() si risolve, e nessuno li importa staticamente all'avvio</h1>
@@ -42,11 +43,13 @@ const EXPECT = {
   sceneUploadView: ['openSceneUpload', 'handleSceneFile', 'deleteScene'],
   xpAwardView: ['openXpAward'],
   encountersView: ['saveCurrentEncounter', 'openEncounterPicker'],
+  map3dUI: ['open', 'close', 'toggle', 'dispose'],
 };
 // Moduli (e le loro dipendenze esclusive) che non devono stare nel grafo statico di avvio
 const LAZY_FILES = ['ui/SpellBookUI.js', 'ui/SpellFormUI.js', 'data/SpellBookStore.js', 'ui/BestiaryUI.js', 'ui/PlotGraphUI.js', 'ui/PlotNodePanel.js',
   'views/sheetImport.js', 'utils/xlsx.js', 'utils/xlsxWrite.js', 'logic/sheetExport.js', 'ui/ShipUI.js', 'ui/IconPicker.js', 'ui/LevelUpUI.js',
-  'views/join.js', 'views/creatures.js', 'views/sceneUpload.js', 'views/xpAward.js', 'views/ship.js', 'views/encounters.js', 'data/EncounterStore.js'];
+  'views/join.js', 'views/creatures.js', 'views/sceneUpload.js', 'views/xpAward.js', 'views/ship.js', 'views/encounters.js', 'data/EncounterStore.js',
+  'views/map3d.js', 'ui/Map3D.js', 'logic/map3dCamera.js'];
 // Grafo statico completo da app.js (solo import/export … from: gli import() dinamici non contano)
 const EDGES = new Map();   // modulo → moduli che importa (per cercare i cicli)
 async function staticGraph(entry) {

@@ -34,3 +34,6 @@ export function validTemplate(t) {
   if (t.shape !== 'circle' && !Number.isFinite(t.angleDeg)) return false;
   return true;
 }
+
+export const CELL = 40;   // lato cella nelle coordinate del viewBox
+export const PAD  = 14;   // margine interno (coordinate viewBox) — spazio per etichette nome/distanza

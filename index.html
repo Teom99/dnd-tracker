@@ -39,6 +39,9 @@
   <link rel="stylesheet" href="styles/actionbar.css">
   <link rel="stylesheet" href="styles/plotgraph.css">
   <link rel="stylesheet" href="styles/whispers.css">
+  <link rel="stylesheet" href="styles/map3d.css">
+  <!-- three.js copiato nel repo, caricato solo aprendo la vista 3D -->
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
   <script>
     // Tema prima del primo paint (niente lampo chiaro in tema notte).
     // Duplicato minimo di resolveTheme in src/utils/theme.js: tenere allineati.
@@ -462,6 +465,7 @@
           <button id="btn-zoom-in" class="btn btn--icon" title="Ingrandisci" aria-label="Ingrandisci" data-icon="zoom-in"></button>
           <button id="btn-zoom-out" class="btn btn--icon" title="Riduci" aria-label="Riduci" data-icon="zoom-out"></button>
           <button id="btn-zoom-reset" class="btn btn--icon" title="Reimposta zoom" aria-label="Reimposta zoom" data-icon="zoom-reset"></button>
+          <button id="btn-map-view" class="btn btn--icon hidden" title="Vista 3D" aria-label="Vista 3D">3D</button>
         </div>
       </main>
 

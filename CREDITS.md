@@ -1,5 +1,10 @@
 # Crediti
 
+## Vista 3D
+
+- [three.js](https://threejs.org) 0.188.0, licenza MIT (`vendor/three/LICENSE`).
+- Modelli da KayKit "Dungeon Remastered" di Kay Lousberg (www.kaylousberg.com), CC0 (`assets/3d/LICENSE.txt`).
+
 ## Icone
 
 Le icone a tema del sito provengono da [game-icons.net](https://game-icons.net), licenza

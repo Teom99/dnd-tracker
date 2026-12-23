@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="it" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="run" content="tempo-reale">
+<title>Test — mappa 3D: telecamera e pavimento</title>
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/map3d.css">
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2; margin:0; padding:24px 20px 60px; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; }
+  .ko { color:#e0685c; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#161b19; font-weight:700; }
+</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }</script>
+</head>
+<body>
+<h1>map3dCamera.js e views/map3d.js</h1>
+<div id="grid-container" style="width:400px;height:400px;position:relative"></div>
+<div id="error-message"></div>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+<script type="module">
+import { frameFromView, cameraPose } from '../src/logic/map3dCamera.js';
+import { map3dUI, whenStill } from '../src/utils/lazy.js';
+import { state } from '../src/utils/state.js';
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+function check(label, ok) {
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+}
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const box = document.getElementById('grid-container');
+const view = { zoom: 1, panX: 0, panY: 0 };
+
+try {
+  let f = frameFromView(view, 20, 20, 828, 828);
+  check('frameFromView: centro e altezza di una 20x20', near(f.cx, 10) && near(f.cz, 10) && near(f.cells, 20.7));
+  check('frameFromView: zoom 2 dimezza le caselle', near(frameFromView({ ...view, zoom: 2 }, 20, 20, 828, 828).cells, 10.35));
+  check('frameFromView: contenitore largo il doppio, stessa altezza', near(frameFromView(view, 20, 20, 1656, 828).cells, 20.7));
+  check('frameFromView: contenitore alto il doppio, il doppio di caselle', near(frameFromView(view, 20, 20, 828, 1656).cells, 41.4));
+  check('frameFromView: contenitore senza misure, niente NaN', near(frameFromView(view, 20, 20, 0, 0).cells, 20.7));
+  const flat = cameraPose(f, 1, 1, 0, 1), tilted = cameraPose(f, 0, Math.PI / 4, 1, 1);
+  check('cameraPose k=0: a picco, fov 8', flat.position[0] === flat.target[0] && near(flat.position[2], flat.target[2]) && flat.fov === 8);
+  check('cameraPose k=0: l’altezza visibile è quella del riquadro', near(2 * flat.position[1] * Math.tan(4 * Math.PI / 180), f.cells));
+  check('cameraPose k=1: fov 32, inclinata verso sud', tilted.fov === 32 && near(tilted.position[1], tilted.position[2] - tilted.target[2]));
+
+  // Uscita prima che il modulo arrivi (prima prova: il modulo non è ancora caricato)
+  state.session = { code: 'AAAA' };
+  state.snapshot = {};
+  const pending = map3dUI().then(whenStill((m) => m.open()));
+  state.snapshot = null;
+  await pending;
+  await sleep(300);
+  check('uscita prima del modulo: nessun canvas', !box.querySelector('canvas') && !box.dataset.view);
+
+  state.snapshot = {};
+  const m = await map3dUI();
+  const GridUI = await import('../src/ui/GridUI.js');
+  const Map3D = await import('../src/ui/Map3D.js');
+  const opening = m.open();
+  m.dispose();
+  await opening;
+  check('uscita mentre il modello carica: nessun canvas', !box.querySelector('canvas') && !box.dataset.view);
+
+  box.innerHTML = '<svg class="sq-svg"></svg>';
+  await m.open();
+  const canvas = box.querySelector('canvas');
+  check('aperta: canvas nel contenitore, SVG nascosto', !!canvas && box.dataset.view === '3d'
+    && getComputedStyle(box.querySelector('svg')).visibility === 'hidden');
+  Map3D.update({ cols: 6, rows: 4 });
+  const d = Map3D.debug();
+  check('pavimento: un InstancedMesh con una casella per istanza', d.floor?.isInstancedMesh && d.floor.count === 24);
+  check('pavimento: la texture del modello è caricata', d.floor.material.map?.image?.width > 0);
+  const gl = d.renderer.getContext();
+  const centerAlpha = () => {
+    Map3D.debug().render();
+    const p = new Uint8Array(4);
+    gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p);
+    return p[3];
+  };
+  check('il pavimento si disegna', centerAlpha() === 255);
+  const ext = gl.getExtension('WEBGL_lose_context');
+  ext.loseContext();
+  await sleep(100);
+  check('contesto perso: il canvas non disegna', centerAlpha() === 0);
+  ext.restoreContext();
+  await sleep(300);
+  check('contesto ripristinato: il canvas torna a disegnare', centerAlpha() === 255 && !!box.querySelector('canvas'));
+
+  m.toggle();
+  check('toggle: chiude, torna l’SVG e la scelta è 2d', !box.querySelector('canvas') && !box.dataset.view && localStorage.getItem('dnd-map-view') === '2d');
+  check('pointFromGrid senza vista non lancia', Number.isFinite(Map3D.surface.pointFromGrid(1, 1).x) && GridUI.getScene() === null);
+} catch (err) {
+  check('eccezione: ' + err.message, false);
+}
+localStorage.removeItem('dnd-map-view');
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+</script>
+</body>
+</html>

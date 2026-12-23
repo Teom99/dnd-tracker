@@ -24,7 +24,7 @@ import { initVeilFocus } from './src/ui/veilFocus.js';
 import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
-import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipView, joinView, creaturesView, sceneUploadView, xpAwardView, encountersView, whenStill } from './src/utils/lazy.js';
+import { spellBookUI, bestiaryUI, sheetImportView, levelUpUI, shipView, joinView, creaturesView, sceneUploadView, xpAwardView, encountersView, map3dUI, whenStill } from './src/utils/lazy.js';
 import { pickFile } from './src/utils/pickFile.js';
 import { preloadMonsterData, monsterByKey, monsterKeys } from './src/utils/monsterData.js';
 import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
@@ -800,11 +800,26 @@ function _enterCombatView(code, isMaster) {
     if (await askConfirm({ title: 'Svuotare la mappa?', text: 'Segnalini, muri e traiettorie vengono tolti per tutti. Il disegno resta.', confirmLabel: 'Svuota', danger: true })) state.session.resetGrid();
   });
   GridUI.setReRenderCallback(() => rerenderGridFromSnapshot());
+  _restoreMapView();
   const _btnGridReset = document.getElementById('btn-grid-reset');
   if (_btnGridReset) _btnGridReset.style.display = isMaster ? '' : 'none';
   _initGridMasterControls(isMaster);
   CombatChrome.apply();
   UI.showView('view-combat');
+}
+
+// Vista 3D: bottone nascosto finché non è completa (localStorage['dnd-3d-dev']); la scelta si riapre al primo disegno
+const _map3dDev = () => !!localStorage.getItem('dnd-3d-dev');
+const _btnMapView = document.getElementById('btn-map-view');
+_btnMapView.classList.toggle('hidden', !_map3dDev());
+_btnMapView.addEventListener('click', () => map3dUI().then(whenStill((m) => m.toggle())));
+let _offMapView = null;
+function _restoreMapView() {
+  _offMapView?.();
+  _offMapView = GridUI.onSceneChange(() => {
+    _offMapView();
+    if (_map3dDev() && localStorage.getItem('dnd-map-view') === '3d') map3dUI().then(whenStill((m) => m.open()));
+  });
 }
 
 let _gridMasterBound = false;
