@@ -192,6 +192,7 @@ let _painting          = false;
 let _paintMode         = null;  // 'build' | 'color', deciso al pointerdown
 let _paintColorValue   = null;  // usato da _paintMode === 'color' (hex o null = gomma)
 let _paintedThisStroke = null;
+let _strokeBrush      = null;  // usato da _paintMode === 'build': il pennello della passata in corso
 let _colorStrokeChanges = null; // { [cellKey]: { before, after } } — solo modalità colore, per l'undo/redo
 let _lastPointerType = 'mouse';   // touch/pen: niente evidenziazione sotto il dito (gli eventi mouse emulati non hanno mouseleave)
 let _hoverCell = null;   // ultima cella sotto il mouse (null se fuori dalla mappa)
@@ -227,7 +228,7 @@ function _isInRoundMask(dc, dr, size) {
 function _paintAt(col, row) {
   if (!_ctx) return;
   if (_paintMode === 'build') {
-    const brush = _ctx.tools?.brush;
+    const brush = _strokeBrush;
     if (!brush) return;
     const updates = {};
     for (const key of _blockKeys(col, row, brush.size, false)) {
@@ -276,6 +277,7 @@ function _blockKeys(col, row, drawSize, round) {
 // Scritture di una pennellata su una casella (vuoto = niente da cambiare)
 function _buildCell(key, brush) {
   const { wall, build, occCell } = _ctx;
+  if (brush.type === 'unwall') return wall[key] ? { [`walls/${key}`]: null, [`wallMat/${key}`]: null } : {};
   const solid = brush.type === 'wall' || brush.type === 'door' || (brush.type === 'prop' && !PASSABLE_PROPS.has(brush.value));
   if (solid && occCell[key]) return {};   // niente di solido sotto i token
   const updates = cellUpdates(key, brush, { ...build, walls: wall });
@@ -446,14 +448,20 @@ function _startToolAt(cell, e) {
   }
 
   if (wallMode) {
-    _paintMode = 'build';
+    _paintMode   = 'build';
+    _strokeBrush = _ctx.tools?.brush;
+    // Partendo da un muro del materiale scelto, tutta la passata cancella i muri (solo quelli)
+    const key = `${cell.col}_${cell.row}`;
+    if (_strokeBrush?.type === 'wall' && _ctx.wall[key] && (_ctx.build.wallMat[key] || 'stone') === _strokeBrush.value) {
+      _strokeBrush = { type: 'unwall', size: 1 };
+    }
   } else {
     _paintMode          = 'color';
     _paintColorValue    = _ctx.drawColor; // null = gomma
     _colorStrokeChanges = {};
   }
   // porta e oggetto: un tocco, una casella (il trascinamento non ripete)
-  _painting          = !(wallMode && ['door', 'prop'].includes(_ctx.tools?.brush?.type));
+  _painting          = !(wallMode && ['door', 'prop'].includes(_strokeBrush?.type));
   _paintedThisStroke = new Set();
   _paintAt(cell.col, cell.row);
   e?.preventDefault();

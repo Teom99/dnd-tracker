@@ -1,3 +1,8 @@
+// Funzione (dichiarata, quindi utilizzabile sopra): ogni azzeramento vuole un oggetto nuovo
+export function defaultBuild() {
+  return { type: 'wall', wallMat: 'stone', floor: 'grass', prop: 'barrel', size: 1 };
+}
+
 export const state = {
   db:                     null,
   auth:                   null,
@@ -23,7 +28,7 @@ export const state = {
   selectedGridTokenId:    null,
   selectedDockId:         null,
   gridEditMode:           false,
-  build:                  { type: 'wall', wallMat: 'stone', floor: 'grass', prop: 'barrel', size: 1 },  // strumento Costruisci
+  build:                  defaultBuild(),  // strumento Costruisci
   templatePlacingShape:   null,  // 'circle' | 'cone' | 'line' mentre si sta piazzando un template area
   templateOrigin:         null,  // { col, row } una volta fissata l'origine, in attesa della conferma
   templatePreset:         null,  // { meters } misura fissa dell'area (incantesimo dalla barra azioni)

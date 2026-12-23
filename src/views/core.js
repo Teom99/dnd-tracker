@@ -11,7 +11,7 @@ import * as NotesPop     from '../ui/NotesPop.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
 import { spellBookUI, bestiaryUI, plotGraphUI, map3dUI } from '../utils/lazy.js';
 import * as ActionBarUI  from '../ui/ActionBarUI.js';
-import { state }         from '../utils/state.js';
+import { state, defaultBuild } from '../utils/state.js';
 import { conditionLogMessage } from '../logic/conditionLog.js';
 import { ROMAN }         from '../logic/actionLink.js';
 import { undoTurn, spendTurn, turnChanged } from '../logic/turnUse.js';
@@ -51,7 +51,7 @@ export function exitToHome(errorMessage) {
   document.dispatchEvent(new CustomEvent('dnd:reset-draw-history'));   // la pila undo vive in logic/grid.js (niente import circolare)
   state.gridEditMode = false;
   state.drawMode     = false;
-  state.build        = { type: 'wall', wallMat: 'stone', floor: 'grass', prop: 'barrel', size: 1 };
+  state.build        = defaultBuild();
   state.shipPanelOpen = false;
   document.querySelector('.combat-shell')?.classList.remove('hidden');
   document.getElementById('ship-panel')?.classList.add('hidden');

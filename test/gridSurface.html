@@ -235,7 +235,13 @@ const stroke = (cells, o) => {
 let w = stroke([[2, 2], [3, 2], [3, 2], [2, 2]], { brush: { type: 'wall', value: 'brick', size: 1 } });
 check('muro: trascinando, una update per casella nuova, solo quella casella', w.length === 2 && w[0]['walls/2_2'] === true && w[0]['wallMat/2_2'] === 'brick'
   && Object.keys(w[0]).every(k => k.endsWith('/2_2')) && Object.keys(w[1]).every(k => k.endsWith('/3_2')));
-check('muro già così: nessuna scrittura', stroke([[2, 2]], { brush: { type: 'wall', value: 'stone', size: 1 }, walls: { '2_2': true } }).length === 0);
+// Partendo da un muro dello stesso materiale il trascinamento cancella solo muri
+w = stroke([[2, 2], [3, 2], [4, 2]], { brush: { type: 'wall', value: 'stone', size: 1 }, walls: { '2_2': true, '4_2': true },
+  build: readBuild({ wallMat: { '4_2': 'wood' }, doors: { '3_2': 'closed' } }) });
+check('muro ritoccato: cancella, e trascinando tocca solo i muri', w.length === 2 && w.every((u, i) => { const k = ['2_2', '4_2'][i];
+  return Object.keys(u).sort().join() === `wallMat/${k},walls/${k}` && u[`walls/${k}`] === null && u[`wallMat/${k}`] === null; }));
+w = stroke([[2, 2]], { brush: { type: 'wall', value: 'brick', size: 1 }, walls: { '2_2': true } });
+check('materiale diverso: ridipinge', w[0]?.['walls/2_2'] === true && w[0]['wallMat/2_2'] === 'brick');
 w = stroke([[2, 2]], { brush: { type: 'floor', value: 'sand', size: 3 } });
 check('terreno 3×3: una sola update con nove caselle', w.length === 1 && Object.keys(w[0]).length === 9 && w[0]['floors/1_1'] === 'sand');
 check('terreno sotto i segnalini: sì', stroke([[1, 1]], { brush: { type: 'floor', value: 'sand', size: 1 } })[0]?.['floors/1_1'] === 'sand');
