@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — fotografia del disegno della mappa</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>GridUI.js — fotografia del disegno</h1>
+<p class="sub">Il markup dei quattro strati di tre scene fisse deve restare quello in grid-golden.json. Se il disegno cambia di proposito: aprire con ?record e salvare il JSON.</p>
+<div id="grid-container" style="width:400px;height:400px;position:relative"></div>
+<div id="out"></div>
+<div id="summary">esecuzione…</div>
+
+<script type="module">
+import * as GridUI from '../src/ui/GridUI.js';
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+function check(label, ok) {
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+}
+
+// Nessun caricamento di action-icons.json: le icone degli effetti vengono da icons.js (sch-*), sempre uguali
+const AVATAR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpMIQAAAABJRU5ErkJggg==';
+const pc = (name, o) => ({ name, type: 'player', hpCurrent: 8, hpMax: 8, ...o });
+const npc = (name, o) => ({ name, type: 'creature', hpCurrent: 10, hpMax: 10, ...o });
+const effect = (casterId, targets, school, o) => ({ casterId, targets, school, icon: school ? `sch-${school}` : 'concentration', concentration: false, ...o });
+
+const SCENES = {
+  // muri, colore, selezionato con raggio, 2×2, morto, avatar, effetti (+N) e concentrazione
+  base: {
+    pos: { a: { col: 1, row: 1 }, b: { col: 4, row: 4 }, c: { col: 6, row: 1 }, d: { col: 1, row: 6 } },
+    comb: {
+      a: pc('Lyra', { speed: 4, avatarThumb: AVATAR, hpCurrent: 5 }),
+      b: npc('Ogre', { size: 'large', hpCurrent: 3 }),
+      c: npc('Goblin', { hpCurrent: 0 }),
+      d: npc('Lupo', { faction: 'good' }),
+      // "orfano" in pos senza combattente: non si disegna né occupa
+    },
+    walls: { '3_0': true, '3_1': true, '3_2': true },
+    paint: { '0_0': '#ff0000', '5_6': '#00ff00', '7_7': 'non-un-colore' },
+    selectedId: 'a', isMaster: true,
+    effects: [
+      effect('a', ['b'], 'evocation', { concentration: true }),
+      effect('d', ['b'], 'necromancy'),
+      effect('d', ['b', 'a'], 'illusion'),
+      effect('c', ['b'], null),
+    ],
+  },
+  // due aree sulla stessa origine e due traiettorie opposte
+  aree: {
+    pos: { a: { col: 1, row: 3 }, b: { col: 6, row: 3 } },
+    comb: { a: pc('Lyra', { ownerUid: 'u1' }), b: npc('Orco') },
+    isMaster: true,
+    areas: [
+      { key: 'x', area: { shape: 'circle', originCol: 5, originRow: 3, size: 2, ownerUid: 'u1' } },
+      { key: 'y', area: { shape: 'cone', originCol: 5, originRow: 3, size: 4, angleDeg: 30, ownerUid: 'u1' } },
+    ],
+    trajectories: { t1: { fromId: 'a', toId: 'b' }, t2: { fromId: 'b', toId: 'a' } },
+  },
+  // modalità traiettoria con attaccante scelto, turno attivo, giocatore non master
+  traiettoria: {
+    pos: { a: { col: 2, row: 2 }, b: { col: 5, row: 5 } },
+    comb: { a: pc('Lyra', { hpCurrent: 4 }), b: npc('Orco', { hpCurrent: 4 }) },
+    isMaster: false, myCombatantId: 'a', currentTurnId: 'b', trajTool: true, trajectoryFrom: 'a',
+    trajectories: { t1: { fromId: 'a', toCol: 7, toRow: 0 } },
+  },
+};
+
+const container = document.getElementById('grid-container');
+const nop = () => {};
+function snapshot(o) {
+  const d = { walls: {}, paint: {}, selectedId: null, isMaster: false, myCombatantId: null, currentTurnId: null,
+    areas: [], trajectories: {}, trajectoryFrom: null, trajTool: false, effects: [], ...o };
+  container.replaceChildren();
+  GridUI.renderGrid(container, d.pos, d.comb, d.myCombatantId, new Set(), d.isMaster, d.selectedId, d.currentTurnId,
+    { cols: 8, rows: 8 }, d.walls, false, nop, nop, nop, d.areas, null, null, nop, nop, d.paint, false, null, nop,
+    null, 'brush', nop, 1, 'square', nop, 'outline', d.trajectories, d.trajectoryFrom, d.trajTool, nop, null, d.effects);
+  return Object.fromEntries(['board', 'paint', 'tok', 'hit'].map(k => [k, container.querySelector(`g[data-layer="${k}"]`).innerHTML]));
+}
+
+const s = document.getElementById('summary');
+try {
+  const now = Object.fromEntries(Object.entries(SCENES).map(([name, o]) => [name, snapshot(o)]));
+  if (new URLSearchParams(location.search).has('record')) {
+    out.textContent = JSON.stringify(now, null, 1);
+    s.textContent = 'registrazione';
+  } else {
+    const golden = await (await fetch('./grid-golden.json', { cache: 'no-store' })).json();
+    for (const [name, layers] of Object.entries(now))
+      for (const [k, html] of Object.entries(layers)) check(`${name}: strato ${k}`, golden[name]?.[k] === html);
+    s.textContent = fail ? `✗ ${fail} falliti, ${pass} passati` : `✓ ${pass} test passati`;
+  }
+} catch (err) { s.textContent = '✗ eccezione: ' + (err?.message || err); }
+</script>
+</body>
+</html>
