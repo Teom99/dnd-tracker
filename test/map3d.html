@@ -518,6 +518,55 @@ try {
   check('la prima notte non compila niente di nuovo', programs() === warm);
   await theme('light');
   check('tornato giorno, nessuna luce', shown() === 0);
+  // Nebbia di guerra: il non esplorato non esiste, l'esplorato fuori vista è scurito, un piano 1 texel per casella
+  { const data = {
+      wall: { '1_0': true, '4_2': true },
+      build: readBuild({ doors: { '5_1': 'closed' }, props: { '1_1': { kind: 'crate' }, '5_3': { kind: 'barrel' }, '4_0': { kind: 'torch' } } }),
+      torches: [{ col: 0, row: 0, side: 0 }, { col: 5, row: 0, side: 0 }] };
+    const known = new Set(['0_0', '1_0', '1_1', '2_1', '0_2']), seen = new Set(['0_0', '1_0', '1_1']);
+    const put = (fog) => { Map3D.update({ cols: 6, rows: 4, tokens: [], ...data, fog }); Map3D.stats(); };
+    const veil = () => Map3D.debug().fog;
+    const wall = () => Map3D.debug().walls[0].body;
+    const shade = (mesh, i = 0) => { const c = new THREE.Color(); mesh.getColorAt(i, c); return c.r; };
+    put(null);
+    const plain = Map3D.stats().calls;
+    check('nebbia spenta: nessun piano, nessun colore per istanza', !veil() && wall().count === 2 && !wall().instanceColor && !prop('crate').instanceColor);
+    put({ visible: seen, explored: known });
+    check('muro, porta, oggetto e torcia non esplorati: nessuna istanza',
+      wall().count === 1 && !prop('door-closed') && !prop('barrel') && prop('torch')?.count === 1 && prop('crate')?.count === 1);
+    check('in vista: colore pieno', shade(wall()) === 1 && shade(prop('crate')) === 1);
+    // il texel che il raggio dall'alto trova sul centro di ogni casella: verifica anche l'orientamento
+    const texel = (col, row) => {
+      const mesh = veil(); mesh.updateMatrixWorld();
+      const [hit] = new THREE.Raycaster(new THREE.Vector3(col + 0.5, 5, row + 0.5), new THREE.Vector3(0, -1, 0)).intersectObject(mesh);
+      const { data: px, width, height } = mesh.material.map.image;
+      return px[(Math.floor(hit.uv.y * height) * width + Math.floor(hit.uv.x * width)) * 4 + 3];
+    };
+    const wrong = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) {
+      const k = `${c}_${r}`, a = texel(c, r);
+      if (seen.has(k) ? a !== 0 : known.has(k) ? !(a > 0 && a < 255) : a !== 255) wrong.push(k);
+    }
+    check(`texel: trasparente in vista, velo se esplorato, opaco se mai visto (${wrong.join(' ') || 'tutti'})`, !wrong.length);
+    const { map } = veil().material;
+    check('piano: un texel per casella, netto', map.image.width === 6 && map.image.height === 4 && map.magFilter === THREE.NearestFilter);
+    check('piano sopra suolo e tela a terra, sotto i segnalini', veil().position.y > Map3D.debug().ground.geometry.attributes.position.getY(0) && veil().position.y < Map3D.debug().tokens.position.y + 0.01 && veil().renderOrder > Map3D.debug().ground.renderOrder);
+    const before = [veil(), wall(), prop('crate'), map], version = map.version;
+    put({ visible: new Set(['2_1']), explored: known });
+    check('cambia solo la vista: stessi muri, oggetti, piano e texture', [veil(), wall(), prop('crate'), veil().material.map].every((x, i) => x === before[i]));
+    check('fuori vista: muro e oggetto scuriti, texture ricaricata', shade(wall()) < 1 && shade(prop('crate')) < 1 && map.version > version && texel(1, 1) > 0);
+    const uploaded = map.version;
+    Map3D.update({ cols: 6, rows: 4, tokens: [], ...data, fog: { visible: new Set(['2_1']), explored: new Set(known) }, hover: { cell: { col: 2, row: 1 } } });
+    check('stessa nebbia: nessuna ricarica', map.version === uploaded);
+    check('tocco su muro mai visto: non lo colpisce (si arriva al pavimento dietro)', cellIs(hitAt(4.5, 0.83, 2.1), 4, 1) && cellIs(hitAt(1.5, 0.83, 0.1), 1, 0));
+    await theme('night');
+    check('notte: luci solo per le torce esplorate', lit().length === 1 && lit()[0].position.x < 1);
+    await theme('light');
+    let freed = false;
+    map.addEventListener('dispose', () => { freed = true; });
+    put(null);
+    check('nebbia tolta: tutto come prima, piano liberato', !veil() && freed && Map3D.stats().calls === plain && wall().count === 2 && !wall().instanceColor && !prop('crate').instanceColor);
+  }
   const own = new THREE.Scene(), props = createProps(own, { body: new THREE.MeshBasicMaterial(), ink: new THREE.MeshBasicMaterial(), flame: new THREE.MeshBasicMaterial() });
   props.update(readBuild({ props: { '40_40': { kind: 'oak' } } }), 12, 12, {});
   check('fuori griglia: ignorato', own.children.length === 0);

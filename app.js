@@ -608,6 +608,7 @@ document.getElementById('btn-fog-preview').addEventListener('click', () => {
     _renderTurnTitle(state.snapshot, state.tracker.sortedCombatants(state.snapshot.combatants));
     CombatChrome.apply();
   }
+  if (state.shipPanelOpen) shipView.loaded()?.renderShipPanel();
 });
 document.getElementById('btn-fog-reset').addEventListener('click', async () => {
   if (!state.session?.isMaster) return;

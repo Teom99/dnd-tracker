@@ -1,6 +1,6 @@
-import { nameFor, fogView } from '../logic/fog.js';
+import { nameFor, shownName, fogView } from '../logic/fog.js';
 import * as CombatChrome from '../ui/CombatChrome.js';
-import { revealFog } from './fog.js';
+import { revealFog, seesAll } from './fog.js';
 import { Combatant }    from '../data/Combatant.js';
 import { CombatTracker } from '../logic/CombatTracker.js';
 import * as UI           from '../ui/UI.js';
@@ -233,9 +233,11 @@ export async function undoLastHpAction() {
   refreshUndoHpButton();
   try {
     if (a.turn) await state.combatantManager.setTurnUse(a.turn.combatantId, (raw) => undoTurn(raw, a.turn.spent));
-    const done = [];
+    const done = [], logged = [];   // nel diario condiviso i nascosti restano mascherati, nel mio avviso no
     for (const e of a.entries) {
-      if (await state.combatantManager.revertHp(e.id, e.change)) done.push(nameFor(state.snapshot, e.id) || e.name);
+      if (!await state.combatantManager.revertHp(e.id, e.change)) continue;
+      done.push(shownName(state.snapshot, e.id, seesAll()) || e.name);
+      logged.push(nameFor(state.snapshot, e.id) || e.name);
     }
     revealFog();   // annullare un danno può rialzare un eroe
     // Slot, oggetto e uso tornano solo se la scheda aperta è ancora quella che li ha spesi
@@ -248,8 +250,9 @@ export async function undoLastHpAction() {
     const backTxt = back.length ? ` e restituito ${back.join(', ')}` : '';
     if (!done.length && !back.length && !a.turn && !a.effectId) { UI.showNotification('Niente da annullare: i bersagli non sono più in sessione.', 'info', 'undo'); return; }
     const what = a.entries.length ? (a.delta < 0 ? 'il danno' : 'la cura') : (a.label || "l'azione");
-    const onWho = done.length ? ` su ${done.join(', ')}` : '';
-    await state.session.addLogEvent(`${a.actorName} ha annullato ${what}${onWho}${backTxt}`, 'undo', { actor: a.actorName });
+    const su = (names) => (names.length ? ` su ${names.join(', ')}` : '');
+    const onWho = su(done);
+    await state.session.addLogEvent(`${a.actorName} ha annullato ${what}${su(logged)}${backTxt}`, 'undo', { actor: a.actorName });
     UI.showNotification(`Annullato: ${what}${onWho}${backTxt}`, 'info', 'undo');
   } catch (err) {
     state.lastHpAction = a;   // non è andato: si può riprovare

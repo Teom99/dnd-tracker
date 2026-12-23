@@ -3,7 +3,7 @@ import { revealFog, seesAll } from './fog.js';
 import * as UI           from '../ui/UI.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
 import { CharacterSheet } from '../data/CharacterSheet.js';
-import { nameFor, listable } from '../logic/fog.js';
+import { nameFor, castTargetName, listable } from '../logic/fog.js';
 import { state }          from '../utils/state.js';
 import { resizeToBase64 } from '../utils/imageUtils.js';
 import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn, spendResources, createEffect } from './core.js';
@@ -450,7 +450,8 @@ function _makeCallbacks() {
       const me = nameOf(sourceId);
       const slot = used.slot ? ` (slot ${ROMAN[used.slot.level - 1]})` : '';
       rememberHpAction({ delta: 0, actorName: me, entries: [], ...used, effectId, label: name });   // prima del diario: un diario fallito non deve rendere l'effetto non annullabile
-      await state.session.addLogEvent(castLogText(me, name + slot, targetIds.map(nameOf)), 'action', { actor: me });
+      const targets = targetIds.map((id) => castTargetName(state.snapshot, sourceId, id) || 'qualcuno');
+      await state.session.addLogEvent(castLogText(me, name + slot, targets), 'action', { actor: me });
     },
     onToggleHealthHint: (id, current)                     => state.combatantManager.setHealthHint(id, !current),
     onToggleShowAC:     (id, current)                     => state.combatantManager.setShowAC(id, !current),

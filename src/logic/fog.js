@@ -114,6 +114,12 @@ export function nameFor(data, id) {
   return String(data?.combatants?.[id]?.name ?? '');
 }
 
+// Bersaglio nel diario di un lancio: due nascosti diversi non devono leggersi come "sé"
+export function castTargetName(data, casterId, targetId) {
+  const hidden = fogView(data)?.hidden;
+  return targetId !== casterId && hidden?.has(casterId) && hidden.has(targetId) ? 'un’altra creatura nascosta' : nameFor(data, targetId);
+}
+
 // Nome a schermo: il master (senza anteprima) li conosce tutti
 export const shownName = (data, id, seesAll) => (seesAll ? String(data?.combatants?.[id]?.name ?? '') : nameFor(data, id));
 

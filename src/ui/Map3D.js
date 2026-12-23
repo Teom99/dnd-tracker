@@ -22,8 +22,11 @@ const WALL_H = 0.85;                // altezza del muro in caselle
 const EDGE = 0.035;                 // spessore del contorno
 const PAINT_ALPHA = 0.45;           // come sulla mappa 2D
 const FLOOR_TOP = 0.025;            // spessore della lastra: i segnalini ci poggiano sopra
+const FOG_TOP = FLOOR_TOP + 0.006;  // sopra suolo, colore e raggio; sotto segnalini e anelli
 const TORCH_COLOR = 0xff9a3d, TORCH_POWER = 3 * Math.PI, TORCH_REACH = 7;
 const MOON = [0.7, 0.75, 0.86], GLOW = 0x8a8a8a;   // suolo di notte: tinta (sRGB, chiara: neve e sabbia devono restare tali) e forza della lava
+// nebbia: come il velo della 2D (.fog-dim in grid.css). DIM scurisce muri e oggetti esplorati ma fuori vista
+const FOG_DIM_ALPHA = 0.45, DIM = new THREE.Color().setRGB(0.55, 0.55, 0.55, THREE.SRGBColorSpace), LIT = new THREE.Color(1, 1, 1);
 
 let _s = null;       // vista montata
 let _gen = 0;        // dispose() la alza: un mount ancora in attesa si ritira
@@ -89,8 +92,10 @@ function _readTheme() {
   _s.ink.color.copy(darker(color('--c-text'), color('--c-paper')));   // l'inchiostro è il più scuro dei due, in ogni tema
   const raw = (name) => css.getPropertyValue(name).trim();
   _s.colors = { heading: raw('--c-heading'), text: raw('--c-text'), paperHi: raw('--c-paper-hi'),
-    pc: raw('--c-pc'), ally: raw('--c-ally'), foe: raw('--c-foe'), dead: raw('--c-dead') };
+    pc: raw('--c-pc'), ally: raw('--c-ally'), foe: raw('--c-foe'), dead: raw('--c-dead'),
+    fog: raw('--c-fog'), fogDim: raw('--c-binding-edge') };
   _s.groundKey = '';
+  _s.fogRef = null;
 }
 
 // Colori delle caselle dipinte, mescolati al pavimento in sRGB come nell'SVG.
@@ -110,10 +115,11 @@ function _paintFloor() {
 function _placeStructure() {
   const { cols, rows, data } = _s;
   const wall = data?.wall || {}, build = data?.build || readBuild(null);
+  const fog = data?.fog, shown = (key) => !fog || fog.explored.has(key);
   const byMat = new Map();
   for (const key of Object.keys(wall)) {
     const [col, row] = key.split('_').map(Number);
-    if (!wall[key] || !(col >= 0 && col < cols && row >= 0 && row < rows)) continue;
+    if (!wall[key] || !shown(key) || !(col >= 0 && col < cols && row >= 0 && row < rows)) continue;
     const mat = build.wallMat[key] || 'stone';
     if (!byMat.has(mat)) byMat.set(mat, []);
     byMat.get(mat).push([col, row]);
@@ -128,12 +134,65 @@ function _placeStructure() {
       body.setMatrixAt(i, m);
       hull.setMatrixAt(i, m);
     });
+    body.userData.cells = cells.map((c) => c.join('_'));
     body.frustumCulled = hull.frustumCulled = false;
     _s.scene.add(body, hull);
     return { body, hull };
   });
-  _s.props.update(build, cols, rows, wall, data?.torches);
+  _s.props.update(build, cols, rows, wall, data?.torches, shown);
   _tint();
+}
+
+// Esplorato fuori vista: si scurisce la singola istanza, senza ricreare niente
+function _dimStructure() {
+  const fog = _s.data.fog;
+  if (!fog) return;
+  for (const mesh of [..._s.walls.map((w) => w.body), ..._s.props.meshes().filter((m) => m.material !== _s.ink)]) {
+    mesh.userData.cells.forEach((key, i) => mesh.setColorAt(i, fog.visible.has(key) ? LIT : DIM));
+    mesh.instanceColor.needsUpdate = true;
+  }
+}
+
+// Il velo sul pavimento: un piano solo con un texel per casella (mai visto opaco, esplorato velato)
+// shortcut: copre anche contorni di aree e frecce sul mai visto (la 2D li mostra); per averli servirebbe una seconda tela a terra
+function _syncFog() {
+  const { cols, rows, data, colors } = _s, fog = data?.fog;
+  if (!fog) { _dropFog(); return; }
+  if (fog === _s.fogRef) return;   // muovendo il puntatore la nebbia è la stessa
+  _s.fogRef = fog;
+  const px = new Uint8Array(cols * rows * 4);
+  const rgb = (css) => { const h = new THREE.Color(css).getHex(); return [h >> 16, (h >> 8) & 255, h & 255]; };
+  const unseen = [...rgb(colors.fog), 255], dim = [...rgb(colors.fogDim), Math.round(FOG_DIM_ALPHA * 255)];
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const key = `${col}_${row}`;
+      // le righe della texture partono dal bordo sud del piano
+      if (!fog.visible.has(key)) px.set(fog.explored.has(key) ? dim : unseen, ((rows - 1 - row) * cols + col) * 4);
+    }
+  }
+  if (!_s.fog) {
+    const map = new THREE.DataTexture(px, cols, rows);   // magFilter è già Nearest
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.needsUpdate = true;
+    _s.fog = new THREE.Mesh(new THREE.PlaneGeometry(cols, rows).rotateX(-Math.PI / 2).translate(cols / 2, 0, rows / 2),
+      new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+    _s.fog.position.y = FOG_TOP;
+    _s.fog.renderOrder = 1;   // dopo suolo e tela a terra
+    _s.scene.add(_s.fog);
+    return;
+  }
+  const { map } = _s.fog.material;
+  if (map.image.data.every((v, i) => v === px[i])) return;
+  map.image.data.set(px);
+  map.needsUpdate = true;
+}
+
+function _dropFog() {
+  const mesh = _s.fog;
+  if (!mesh) return;
+  _s.scene.remove(mesh);
+  for (const x of [mesh.geometry, mesh.material.map, mesh.material]) x.dispose();
+  _s.fog = _s.fogRef = null;
 }
 
 // La pietra segue il tema (vedi _readTheme); gli altri materiali hanno un colore fisso, dipinto una volta sola
@@ -172,10 +231,11 @@ function _tint() {
 // Torce a mano e automatiche, in ordine fisso
 function _torchLists() {
   const { cols, rows, data } = _s;
+  const known = (t) => !data?.fog || data.fog.explored.has(`${t.col}_${t.row}`);   // niente luce da torce mai viste
   const manual = Object.entries(data?.build?.props || {}).filter(([, p]) => p.kind === 'torch')
     .map(([key, p]) => { const [col, row] = key.split('_').map(Number); return { col, row, side: p.rot }; })
-    .filter((t) => t.col < cols && t.row < rows).sort((a, b) => a.row - b.row || a.col - b.col);
-  return [manual, data?.torches || []];
+    .filter((t) => t.col < cols && t.row < rows && known(t)).sort((a, b) => a.row - b.row || a.col - b.col);
+  return [manual, (data?.torches || []).filter(known)];
 }
 
 // Luci vere solo di notte. La riserva si vede tutta o per niente: three.js calcola ogni luce visibile anche a
@@ -311,6 +371,7 @@ function _dropTerrain() {
 // Pavimento e tela a terra dipendono dalle misure: si rifanno solo quando cambiano.
 function _dropMap() {
   if (!_s.floor) return;
+  _dropFog();
   _s.scene.remove(_s.floor);
   _s.floor.dispose();   // la geometria resta in cache
   _s.scene.remove(_s.ground, _s.mark);
@@ -355,7 +416,7 @@ export async function mount(container, onLost) {
   _s = { container, renderer, canvas, labels, tokens, data: null, scene, camera: new THREE.PerspectiveCamera(8, 1, 1, 100),
     geometry: tile.geometry, material: _floorMaterial(tile.map, line), line, base: new THREE.Color(), stones,
     stone: new THREE.MeshLambertMaterial({ map: stones }), ink: new THREE.MeshBasicMaterial({ side: THREE.BackSide }),
-    floor: null, walls: [], mats: new Map(), wallShape: _wallGeometry(WALL_H, 1),
+    floor: null, fog: null, fogRef: null, walls: [], mats: new Map(), wallShape: _wallGeometry(WALL_H, 1),
     edgeShape: new THREE.BoxGeometry(1 + 2 * EDGE, WALL_H + EDGE, 1 + 2 * EDGE).translate(0, (WALL_H + EDGE) / 2, 0),
     body: new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }), flame: new THREE.MeshBasicMaterial({ vertexColors: true }), ramp, ground: null, terrain: null, groundKey: '', groundLabels: [], colors: null, paint: {}, paintKey: '', key: '', cols: 0, rows: 0, t: 0, raf: 0, lost: 0,
     yaw: 0, pitch: PITCH, wallYaw: 0, frames: 0, last: 0, minGap: coarse ? PHONE_GAP : 0, lights, listeners: new AbortController() };
@@ -376,7 +437,7 @@ export async function mount(container, onLost) {
   document.addEventListener('visibilitychange', wait, { signal: _s.listeners.signal });
   _s.resize = new ResizeObserver(invalidate);
   _s.resize.observe(container);
-  _s.theme = new MutationObserver(() => { _readTheme(); _tint(); _paintFloor(); _paintGround(); _syncTerrain(); _syncTokens(); invalidate(); });
+  _s.theme = new MutationObserver(() => { _readTheme(); _tint(); _paintFloor(); _paintGround(); _syncTerrain(); _syncFog(); _syncTokens(); invalidate(); });
   _s.theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   _bindGestures(canvas, _s.listeners.signal);
   // zoom e spostamento li azzera GridUI: qui torna l'angolo di partenza
@@ -409,11 +470,21 @@ export function update(data) {
     _s.paint = data.paint || {};
     _paintFloor();
   }
-  const key = JSON.stringify([data.wall || {}, data.build?.wallMat, data.build?.doors, data.build?.props, data.torches]);
-  if (resized || key !== _s.key) {
+  const fog = data.fog;
+  // con la nebbia conta anche quali caselle costruite sono esplorate (il solo pavimento scoperto non ricostruisce)
+  const known = fog && [...Object.keys({ ...data.wall, ...data.build?.doors, ...data.build?.props }),
+    ...(data.torches || []).map((t) => `${t.col}_${t.row}`)].filter((k) => fog.explored.has(k));
+  const key = JSON.stringify([data.wall || {}, data.build?.wallMat, data.build?.doors, data.build?.props, data.torches, known ?? null]);
+  const rebuild = resized || key !== _s.key;
+  if (rebuild) {
     _s.key = key;
     _placeStructure();
   }
+  if (rebuild || fog?.visible !== _s.visible) {
+    _s.visible = fog?.visible;
+    _dimStructure();
+  }
+  _syncFog();
   _paintGround();
   _syncTerrain();
   _syncTokens();
@@ -663,7 +734,7 @@ export function stats() {
   return { calls: _s.renderer.info.render.calls, walls: _s.walls.map((w) => w.body.count), frames: _s.frames };
 }
 
-export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, camera: _s.camera, ground: _s.ground, mark: _s.mark, terrain: _s.terrain, walls: _s.walls, props: _s.props, lights: _s.lights, tokens: _s.tokens, t: _s.t, render: _render };   // per i test
+export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, camera: _s.camera, ground: _s.ground, mark: _s.mark, fog: _s.fog, terrain: _s.terrain, walls: _s.walls, props: _s.props, lights: _s.lights, tokens: _s.tokens, t: _s.t, render: _render };   // per i test
 
 // Punto del pavimento (in caselle) → coordinate client; fuori schermo finché non c'è niente da inquadrare
 function _screenPoint(col, row) {

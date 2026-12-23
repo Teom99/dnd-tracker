@@ -25,7 +25,7 @@
 import { revealFog } from "../src/views/fog.js";
 import { state } from "../src/utils/state.js";
 import { advanceTurn, previousTurn } from "../src/views/core.js";
-import { shownName, addedLog, readFog, lineOfSight, visibleCells, fogView, revealUpdates, nameFor, listable } from "../src/logic/fog.js";
+import { shownName, addedLog, readFog, lineOfSight, visibleCells, fogView, revealUpdates, nameFor, listable, castTargetName } from "../src/logic/fog.js";
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
 const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
@@ -131,6 +131,9 @@ try {
   const list = ['h', 'g', 'off'].map((id) => ({ id, ...base.combatants[id] }));
   check('nome mascherato', [nameFor(base, 'off'), nameFor(base, 'g'), nameFor(base, 'h'), nameFor(base, 'nessuno')], ['una creatura nascosta', 'Orco', 'Lyra', '']);
   check('nebbia spenta: nome vero', nameFor({ ...base, fog: null }, 'off'), 'Orco');
+  const two = { ...base, combatants: { ...base.combatants, off2: base.combatants.off } };
+  check('lancio tra nascosti: l’altro non è "sé"', [castTargetName(two, 'off', 'off2'), castTargetName(two, 'off', 'off'), castTargetName(two, 'h', 'off')],
+    ['un’altra creatura nascosta', 'una creatura nascosta', 'una creatura nascosta']);
   check('elenco del giocatore', listable(base, list, false).map((c) => c.id), ['h', 'g']);
   check('elenco del master e nebbia spenta: intero', [listable(base, list, true) === list, listable({ ...base, fog: null }, list, false) === list], [true, true]);
   group('revealFog');

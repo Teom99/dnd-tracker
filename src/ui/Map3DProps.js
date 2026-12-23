@@ -85,18 +85,19 @@ export function createProps(scene, materials) {
     meshes = [];
   };
   return {
-    update(build, cols, rows, wall = {}, torches = []) {
+    // `shown(casella)`: con la nebbia il non esplorato non si crea (il verso delle porte guarda comunque tutti i muri)
+    update(build, cols, rows, wall = {}, torches = [], shown = () => true) {
       clear();
-      const found = new Map();   // nome → [matrice, …]
+      const found = new Map();   // nome → [[casella, matrice], …]
       const up = new THREE.Vector3(0, 1, 0);
       const add = (name, key, angleOf, scaleOf = () => 1) => {
         const [col, row] = key.split('_').map(Number);
-        if (col >= cols || row >= rows) return;
+        if (col >= cols || row >= rows || !shown(key)) return;
         const k = scaleOf(col, row);
         const m = new THREE.Matrix4().compose(new THREE.Vector3(col + 0.5, 0, row + 0.5),
           new THREE.Quaternion().setFromAxisAngle(up, angleOf(col, row)), new THREE.Vector3(k, k, k));
         if (!found.has(name)) found.set(name, []);
-        found.get(name).push(m);
+        found.get(name).push([key, m]);
       };
       for (const [key, state] of Object.entries(build.doors)) {
         add(`door-${state}`, key, (col, row) => (doorVertical(col, row, wall, build.doors) ? -Math.PI / 2 : 0));
@@ -107,10 +108,11 @@ export function createProps(scene, materials) {
           natural ? (col, row) => 0.85 + hash(col, row) * 0.2 : undefined);
       }
       for (const { col, row, side } of torches) add('torch', `${col}_${row}`, () => -side * Math.PI / 2);
-      for (const [name, matrices] of found) {
+      for (const [name, items] of found) {
         for (const [geometry, material] of geometriesOf(name)) {
-          const mesh = new THREE.InstancedMesh(geometry, material, matrices.length);
-          matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
+          const mesh = new THREE.InstancedMesh(geometry, material, items.length);
+          items.forEach(([, m], i) => mesh.setMatrixAt(i, m));
+          mesh.userData.cells = items.map(([key]) => key);
           mesh.name = name;
           mesh.frustumCulled = false;
           scene.add(mesh);
