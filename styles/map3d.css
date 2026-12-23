@@ -6,7 +6,6 @@
 #btn-map-view[aria-busy="true"] { cursor: progress; animation: map3d-busy .9s ease-in-out infinite alternate; }
 @keyframes map3d-busy { to { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { #btn-map-view[aria-busy="true"] { animation: none; opacity: .5; } }
-@media (pointer: coarse) { #btn-map-view { min-width: 44px; min-height: 44px; } }
 
 /* Transizione: la griglia sfuma sopra il canvas, e la mappa (zoom compreso) non riceve input */
 #grid-container[data-view="3d-move"] > svg.sq-svg { position: relative; z-index: 1; }

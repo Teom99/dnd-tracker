@@ -78,11 +78,16 @@ try {
   let renders = 0;
   const renderer = Map3D.debug().renderer, real = renderer.render.bind(renderer);
   renderer.render = (...a) => { renders++; real(...a); };
-  await sleep(300);
-  check('ferma non disegna', renders === 0);
+  const frames = Map3D.stats().frames;
+  await sleep(2000);
+  check('ferma per 2 s: nessun nuovo fotogramma', renders === 0 && Map3D.stats().frames === frames);
+  check('nome accessibile del bottone: contiene il testo visibile', btn().getAttribute('aria-label').includes(btn().textContent));
 
   // Inversione a metà
   btn().click();
+  const zoomed = (await mod('ui/GridUI.js')).getView().zoom;
+  $('#btn-zoom-in').click();   // come da tastiera: pointer-events non lo ferma
+  check('transizione: lo zoom non agisce nemmeno da tastiera', (await mod('ui/GridUI.js')).getView().zoom === zoomed);
   await sleep(500);
   const mid = Map3D.debug().t;
   btn().click();

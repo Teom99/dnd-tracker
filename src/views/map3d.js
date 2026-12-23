@@ -16,11 +16,17 @@ let _raf = 0;
 const _save = (v) => { try { localStorage.setItem('dnd-map-view', v); } catch { /* storage non disponibile */ } };
 const _container = () => document.getElementById('grid-container');
 
+// Durante la transizione lo zoom non agisce nemmeno da tastiera (il puntatore lo ferma già map3d.css)
+document.querySelector('.grid-zoom')?.addEventListener('click', (e) => {
+  if (_container()?.dataset.view === '3d-move' && !e.target.closest('#btn-map-view')) e.stopPropagation();
+}, true);
+
 function _button(is3d) {
   const b = document.getElementById('btn-map-view');
   if (!b) return;
   b.textContent = is3d ? '2D' : '3D';
   b.title = is3d ? 'Torna alla mappa 2D' : 'Vista 3D';
+  b.setAttribute('aria-label', b.title);   // il nome contiene il testo visibile
   b.setAttribute('aria-pressed', String(is3d));
 }
 

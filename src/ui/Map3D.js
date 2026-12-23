@@ -11,6 +11,7 @@ import { zoomAround, wheelZoomFactor, tapSlop, ZOOM_MIN, ZOOM_MAX } from '../log
 import { CELL, PAD } from '../logic/gridMath.js';
 
 const PITCH = 55 * Math.PI / 180;   // inclinazione a vista aperta
+const PHONE_GAP = 30;              // ms tra due disegni col dito (30 fps, con margine sul battito dello schermo): il telefono non scalda
 const RESTORE_MS = 3000;            // oltre, il contesto WebGL perso si considera non recuperabile
 const MIN_PITCH = 35 * Math.PI / 180, MAX_PITCH = 80 * Math.PI / 180;
 const GROUND_PX = 48, GROUND_MAX = 2048;   // lato di una casella sulla tela a terra, e della tela
@@ -228,7 +229,7 @@ export async function mount(container, onLost) {
     geometry: tile.geometry, material: _floorMaterial(tile.map, line), line, base: new THREE.Color(), stones,
     stone: new THREE.MeshLambertMaterial({ map: stones }), ink: new THREE.MeshBasicMaterial({ side: THREE.BackSide }),
     floor: null, walls: [], ground: null, groundKey: '', groundLabels: [], colors: null, paint: {}, key: '', cols: 0, rows: 0, t: 0, raf: 0, lost: 0,
-    yaw: 0, pitch: PITCH, wallYaw: 0, listeners: new AbortController() };
+    yaw: 0, pitch: PITCH, wallYaw: 0, frames: 0, last: 0, minGap: matchMedia('(pointer: coarse)').matches ? PHONE_GAP : 0, listeners: new AbortController() };
   _readTheme();
 
   // dispose() perde il contesto apposta e l'evento arriva dopo: una vista già smontata si ignora
@@ -280,11 +281,12 @@ function _syncTokens() {
   syncTokens(_s.tokens, _s.data?.tokens || [], invalidate);
 }
 
-// t della transizione (vedi transitionParts). Disegna subito: chi anima è già dentro un fotogramma.
+// t della transizione (vedi transitionParts). Disegna subito (chi anima è già dentro un fotogramma), salvo il limite del telefono.
 export function setProgress(t) {
   if (!_s) return;
   _s.t = t;
-  _render();
+  if (performance.now() - _s.last < _s.minGap) invalidate();
+  else _render();
 }
 
 // Mette la telecamera dove dicono zoom, pan e rotazione. false se non c'è ancora niente da inquadrare.
@@ -312,6 +314,8 @@ function _render() {
   _s.raf = 0;
   if (_s.floor && _s.wallYaw !== _s.yaw) _placeWalls(_s.data?.wall || {});   // cambiano i muri davanti a una stanza
   if (!_pose()) return;
+  _s.last = performance.now();
+  _s.frames++;
   const { renderer, scene, camera, container } = _s;
   const w = container.clientWidth, h = container.clientHeight;
   const size = renderer.getSize(new THREE.Vector2());
@@ -471,8 +475,14 @@ function _bindGestures(canvas, signal) {
   on(canvas, 'gesturechange', (e) => { e.preventDefault(); if (safariZoom != null) _zoomAt(safariZoom * e.scale, e.clientX, e.clientY); });
 }
 
+// Si disegna solo su richiesta: ferma, la vista non consuma niente
 export function invalidate() {
-  if (_s && !_s.raf) _s.raf = requestAnimationFrame(_render);
+  if (_s && !_s.raf) _s.raf = requestAnimationFrame(_tick);
+}
+
+function _tick() {
+  if (performance.now() - _s.last < _s.minGap) _s.raf = requestAnimationFrame(_tick);
+  else _render();
 }
 
 export function dispose() {
@@ -493,11 +503,11 @@ export function dispose() {
   _s = null;
 }
 
-// Draw call dell'ultimo disegno e muri [alti, bassi]
+// Draw call dell'ultimo disegno, muri [alti, bassi] e disegni fatti. Disegna solo se ce n'è uno in sospeso.
 export function stats() {
   if (!_s) return null;
-  _render();
-  return { calls: _s.renderer.info.render.calls, walls: _s.walls.map((w) => w.body.count) };
+  if (_s.raf || !_s.frames) _render();
+  return { calls: _s.renderer.info.render.calls, walls: _s.walls.map((w) => w.body.count), frames: _s.frames };
 }
 
 export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, camera: _s.camera, ground: _s.ground, walls: _s.walls, tokens: _s.tokens, t: _s.t, render: _render };   // per i test

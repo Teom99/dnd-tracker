@@ -817,13 +817,15 @@ function _mapView(action) {
   map3dUI().then(whenStill(action)).finally(() => _mapViewBusy(false));
 }
 _btnMapView.addEventListener('click', () => { if (!_btnMapView.hasAttribute('aria-busy')) _mapView((m) => m.toggle()); });
-document.addEventListener('dnd:map3d-failed', () => { _mapViewBusy(false); localStorage.setItem('dnd-map-view', '2d'); });
+document.addEventListener('dnd:map3d-failed', () => { _mapViewBusy(false); try { localStorage.setItem('dnd-map-view', '2d'); } catch { /* storage non disponibile */ } });
 let _offMapView = null;
 function _restoreMapView() {
   _offMapView?.();
   _offMapView = GridUI.onSceneChange(() => {
     _offMapView();
-    if (localStorage.getItem('dnd-map-view') === '3d') _mapView((m) => m.open());
+    let pref = null;
+    try { pref = localStorage.getItem('dnd-map-view'); } catch { /* storage non disponibile */ }
+    if (pref === '3d') _mapView((m) => m.open());
   });
 }
 

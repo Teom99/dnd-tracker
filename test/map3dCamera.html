@@ -127,6 +127,31 @@ try {
   Map3D.update({ cols: 60, rows: 60, wall: all(60, 60, true), paint: {} });
   check('60x60 tutta muri: ≤ 20 draw call', Map3D.stats().walls.join() === '3600,0' && Map3D.stats().calls <= 20);
 
+  // lato vicino di una 20x20 su telefono stretto: dentro lo schermo (NDC |x| ≤ 1)
+  const THREE = await import('three');
+  const ndcX = (aspect, k) => {
+    const fr = frameFromView(view, 20, 20, 800 * aspect, 800), p = cameraPose(fr, 0, 55 * Math.PI / 180, k, aspect);
+    const cam = new THREE.PerspectiveCamera(p.fov, aspect, 1, 1000);
+    cam.position.set(...p.position);
+    cam.lookAt(...p.target);
+    cam.updateMatrixWorld();
+    return new THREE.Vector3(20, 0, 20).project(cam).x;
+  };
+  check('inclinata su schermo stretto: gli angoli vicini della mappa restano dentro', ndcX(0.5, 1) <= 1 && ndcX(1, 1) <= 1 && ndcX(0.5, 0.5) <= 1);
+  check('k=0 su schermo stretto: come la 2D', near(ndcX(0.5, 0).toFixed(6) * 1, +(10 / 10.35).toFixed(6)));
+
+  // Col dito: al massimo 30 disegni al secondo
+  m.toggle();
+  window.matchMedia = (q) => (q.includes('reduced-motion') || q.includes('coarse') ? { matches: true } : mm(q));
+  await m.open();
+  Map3D.update({ cols: 6, rows: 4 });
+  await sleep(100);
+  const f0 = Map3D.stats().frames, t0 = performance.now();
+  while (performance.now() - t0 < 1000) { Map3D.invalidate(); await new Promise((r) => requestAnimationFrame(r)); }
+  const fps = (Map3D.stats().frames - f0) / ((performance.now() - t0) / 1000);
+  check(`col dito: ${fps.toFixed(0)} fps (≤ 34)`, fps > 5 && fps <= 34);
+  check('pixelRatio al massimo 2', Map3D.debug().renderer.getPixelRatio() <= 2);
+
   m.toggle();
   check('toggle: chiude, torna l’SVG e la scelta è 2d', !box.querySelector('canvas') && !box.dataset.view && localStorage.getItem('dnd-map-view') === '2d');
   check('pointFromGrid senza vista non lancia', Number.isFinite(Map3D.surface.pointFromGrid(1, 1).x) && GridUI.getScene() === null);

@@ -574,6 +574,7 @@ body.in-combat { overflow: hidden; }
 #grid-container svg { width: 100%; height: 100%; display: block; }
 .grid-zoom { position: absolute; right: 8px; bottom: 8px; z-index: 4; display: flex; flex-direction: column; gap: 4px; }
 .grid-zoom .btn { min-height: 36px; min-width: 36px; padding: 4px; font-size: 14px; background: color-mix(in oklab, var(--c-paper) 88%, transparent); }
+@media (pointer: coarse) { .grid-zoom .btn { min-width: 44px; min-height: 44px; } }   /* tutta la colonna, 3D compreso */
 
 /* Pannello laterale: quale .side-pane è visibile lo decide #view-combat[data-drawer] */
 .side-pane { display: none; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; }

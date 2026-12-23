@@ -9,15 +9,20 @@ export function frameFromView({ zoom, panX, panY }, cols, rows, width, height) {
     cx: (panX + vw / 2 - PAD) / CELL,
     cz: (panY + vh / 2 - PAD) / CELL,
     cells: (scale > 0 ? height / scale : vh) / CELL,
+    map: [cols / 2 + PAD / CELL, rows / 2 + PAD / CELL],   // mezze misure della mappa col suo margine, in caselle
   };
 }
 
 // k = 0: a picco, quasi ortografica (coincide con la 2D); k = 1: inclinata di `pitch` (elevazione sul pavimento)
-// e ruotata di `yaw` (0 = da sud). `aspect` non serve: il riquadro lo decide già frameFromView sull'altezza.
-export function cameraPose({ cx, cz, cells }, yaw, pitch, k, aspect) {
+// e ruotata di `yaw` (0 = da sud). Inclinata, il lato vicino si allarga: la telecamera arretra quanto serve perché
+// ciò che la 2D mostra della mappa resti tutto dentro (telefono in verticale). A k = 0 la distanza è quella della 2D.
+// Il conto è a yaw 0, così ruotando la mappa non "respira".
+export function cameraPose({ cx, cz, cells, map }, yaw, pitch, k, aspect) {
   const fov = 8 + 24 * k;
-  const dist = cells / 2 / Math.tan(fov * Math.PI / 360);
+  const tan = Math.tan(fov * Math.PI / 360);
   const elev = Math.PI / 2 - k * (Math.PI / 2 - pitch), turn = yaw * k;
+  const halfW = Math.min(cells * aspect / 2, map[0]), halfH = Math.min(cells / 2, map[1]);
+  const dist = Math.max(cells / 2 / tan, halfH * Math.cos(elev) + Math.max(halfW / aspect, halfH * Math.sin(elev)) / tan);
   const flat = dist * Math.cos(elev);
   return {
     position: [cx + flat * Math.sin(turn), dist * Math.sin(elev), cz + flat * Math.cos(turn)],
