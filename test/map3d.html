@@ -5,6 +5,7 @@
 <meta name="run" content="tempo-reale">
 <title>Test — mappa 3D: segnalini e scritte</title>
 <link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/grid.css">
 <link rel="stylesheet" href="../styles/map3d.css">
 <style>
   body { font: 14px/1.5 ui-monospace, Menlo, monospace; margin:0; padding:24px 20px 60px; }
@@ -12,6 +13,7 @@
   .ok::before  { content:"PASS "; color:#2a7a3a; }
   .ko::before  { content:"FAIL "; color:#b02a1c; }
   #summary { padding:12px 0; font-weight:700; }
+  .grid-cursor { transition: none !important; }
 </style>
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }</script>
 </head>
@@ -19,6 +21,7 @@
 <h1>Map3DTokens.js e Map3DLabels.js</h1>
 <div id="grid-container" style="width:400px;height:400px;position:relative"></div>
 <div id="error-message"></div>
+<button id="btn-zoom-in">+</button><button id="btn-zoom-reset">0</button>
 <div id="out"></div>
 <div id="summary">✗ modulo non caricato</div>
 <script type="module">
@@ -27,6 +30,7 @@ import { syncTokens, disposeTokens } from '../src/ui/Map3DTokens.js';
 import { syncLabels } from '../src/ui/Map3DLabels.js';
 import { tokenViews } from '../src/logic/mapScene.js';
 import * as Map3D from '../src/ui/Map3D.js';
+import { CELL, PAD } from '../src/logic/gridMath.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -147,7 +151,7 @@ try {
     o = { ...o, ...extra };
     GridUI.renderGrid(box, o.pos ?? at4, big, 'a', new Set(['a']), true, o.sel ?? null, null, { cols: 12, rows: 12 }, o.walls ?? {}, !!o.edit,
       spy('select'), spy('move'), spy('wall'), o.areas ?? [], o.shape ?? null, o.origin ?? null, spy('origin'), spy('area'), o.paint ?? {}, !!o.drawMode, o.color ?? null,
-      spy('paint'), null, o.tool ?? 'brush', spy('cells'), 1, 'square', spy('stroke'), 'outline', o.traj ?? {}, null, false, spy('pick'), null, []);
+      spy('paint'), spy('cursor'), o.tool ?? 'brush', spy('cells'), 1, 'square', spy('stroke'), 'outline', o.traj ?? {}, null, false, spy('pick'), null, []);
     Map3D.update(GridUI.getScene());
     Map3D.stats();
   };
@@ -269,6 +273,55 @@ try {
   tex.addEventListener('dispose', () => { dropped = true; });
   Map3D.update({ cols: 60, rows: 60 });
   check('60×60: tela entro 2048px, la vecchia liberata', Math.max(Map3D.debug().ground.material.map.image.width, Map3D.debug().ground.material.map.image.height) <= 2048 && dropped);
+  // Cursori degli altri e bottoni dello zoom
+  draw();
+  GridUI.setReRenderCallback(() => draw());
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const cursorAt = (p) => {
+    const r = document.querySelector('.grid-cursor')?.getBoundingClientRect();
+    return !!r && Math.abs(r.left + 2 - p.x) <= 2 && Math.abs(r.top + 2 - p.y) <= 2;
+  };
+  const follows = () => cursorAt(Map3D.surface.pointFromGrid(2.5, 2.5));
+  GridUI.setCursors({ u: { col: 2.5, row: 2.5, name: 'Bo' } }, 'me');
+  const pf = Map3D.surface.pointFromGrid(2.5, 2.5), want = point(2.5, 2.5);
+  check('pointFromGrid: coordinate client del punto a terra', Math.hypot(pf.x - want.x, pf.y - want.y) < 0.5);
+  check('cursore remoto sul suo punto (3D)', follows());
+  let was = Map3D.surface.pointFromGrid(2.5, 2.5);
+  Map3D.orbit(1);
+  await frame();
+  check('ruotando il cursore segue', follows() && !cursorAt(was));
+  was = Map3D.surface.pointFromGrid(2.5, 2.5);
+  document.getElementById('btn-zoom-in').click();
+  await frame();
+  check('+ in 3D: cambia lo zoom e il cursore segue', GridUI.getView().zoom > 1 && follows() && !cursorAt(was));
+  check('ingranditi in 3D: niente barre di scorrimento', [...document.querySelectorAll('.grid-scroll')].every((b) => b.hidden));
+  box.style.width = '450px';
+  await sleep(100);
+  check('cambiando il contenitore il cursore segue', follows());
+  box.style.width = '600px';
+  await sleep(100);
+  log.length = 0;
+  const hp = point(2.25, 3.75);
+  box.querySelector('canvas').dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: hp.x, clientY: hp.y }));
+  const sent = log.find((c) => c[0] === 'cursor');
+  check('il puntatore 3D si trasmette in caselle', !!sent && Math.abs(sent[1] - 2.25) < 0.02 && Math.abs(sent[2] - 3.75) < 0.02);
+  GridUI.setSurface(null);
+  const svg = box.querySelector('svg');
+  const onSvg = (c, r) => new DOMPoint(PAD + c * CELL, PAD + r * CELL).matrixTransform(svg.getScreenCTM());
+  check('in 2D lo stesso cursore sta sulla stessa casella', cursorAt(onSvg(2.5, 2.5)));
+  check('tornando in 2D ingranditi: barre visibili', [...document.querySelectorAll('.grid-scroll')].some((b) => !b.hidden));
+  await sleep(150);
+  log.length = 0;
+  const h2 = onSvg(2.25, 3.75);
+  svg.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: h2.x, clientY: h2.y }));
+  const sent2 = log.find((c) => c[0] === 'cursor');
+  check('il puntatore 2D si trasmette nelle stesse caselle', !!sent2 && Math.abs(sent2[1] - 2.25) < 0.02 && Math.abs(sent2[2] - 3.75) < 0.02);
+  GridUI.setSurface(Map3D.surface);
+  document.getElementById('btn-zoom-reset').click();
+  await frame();
+  const reset = Map3D.debug().camera.position;
+  check('reimposta: zoom 1 e telecamera da sud', GridUI.getView().zoom === 1 && Math.abs(reset.x - 6) < 1e-6 && reset.z > 6);
+  GridUI.clearCursors();
   off();
   GridUI.setSurface(null);
   Map3D.dispose();

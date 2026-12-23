@@ -789,6 +789,9 @@ export function setCursorColors(map) {
   _renderCursorOverlay();
 }
 
+// La superficie ha mosso la vista: i cursori (in caselle) vanno riposizionati
+export const refreshCursors = () => _renderCursorOverlay();
+
 export function setCursors(cursorsObj, myUid) {
   _cursors = cursorsObj || {};
   _cursorsMyUid = myUid ?? null;

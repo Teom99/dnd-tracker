@@ -1,7 +1,7 @@
 // La mappa in 3D (three.js): telecamera, pavimento, muri, segnalini e gesti. Poche draw call: un InstancedMesh per tipo. Si disegna solo quando qualcosa cambia.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { getView, setView } from './GridUI.js';
+import { getView, setView, refreshCursors } from './GridUI.js';
 import { frameFromView, cameraPose, lowWalls } from '../logic/map3dCamera.js';
 import { syncTokens, disposeTokens } from './Map3DTokens.js';
 import { syncLabels, syncGroundLabels } from './Map3DLabels.js';
@@ -240,6 +240,11 @@ export async function mount(container, onLost) {
   _s.theme = new MutationObserver(() => { _readTheme(); _paintFloor(); _paintGround(); _syncTokens(); invalidate(); });
   _s.theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   _bindGestures(canvas, _s.listeners.signal);
+  // zoom e spostamento li azzera GridUI: qui torna l'angolo di partenza
+  document.getElementById('btn-zoom-reset')?.addEventListener('click', () => {
+    Object.assign(_s, { yaw: 0, pitch: PITCH });
+    invalidate();
+  }, { signal: _s.listeners.signal });
   return true;
 }
 
@@ -318,6 +323,7 @@ function _render() {
   };
   syncLabels(_s.labels, _s.data, project);
   syncGroundLabels(_s.labels, _s.groundLabels, project);
+  refreshCursors();
 }
 
 // ─── Raggio del puntatore ─────────────────────────────────────────────────────
@@ -490,9 +496,17 @@ export function stats() {
 
 export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, camera: _s.camera, ground: _s.ground, render: _render };   // per i test
 
-// Cosa serve a GridUI. La posizione dei cursori arriva più avanti: per ora restano fuori schermo.
+// Punto del pavimento (in caselle) → coordinate client; fuori schermo finché non c'è niente da inquadrare
+function _screenPoint(col, row) {
+  if (!_s || !_pose()) return { x: -9999, y: -9999 };
+  const v = new THREE.Vector3(col, FLOOR_TOP, row).project(_s.camera);
+  const r = _s.canvas.getBoundingClientRect();
+  return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+}
+
+// Cosa serve a GridUI
 export const surface = {
   cellFromPoint: _cellAt,
   gridFromPoint: _ground,
-  pointFromGrid: () => ({ x: -9999, y: -9999 }),
+  pointFromGrid: _screenPoint,
 };
