@@ -22,6 +22,8 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
+import { revealFog } from "../src/views/fog.js";
+import { state } from "../src/utils/state.js";
 import { readFog, lineOfSight, visibleCells, fogView, revealUpdates, nameFor, listable } from "../src/logic/fog.js";
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -130,6 +132,17 @@ try {
   check('nebbia spenta: nome vero', nameFor({ ...base, fog: null }, 'off'), 'Orco');
   check('elenco del giocatore', listable(base, list, false).map((c) => c.id), ['h', 'g']);
   check('elenco del master e nebbia spenta: intero', [listable(base, list, true) === list, listable({ ...base, fog: null }, list, false) === list], [true, true]);
+  group('revealFog');
+  const writes = [];
+  state.session = { reveal: async (u) => { writes.push(u); } };
+  state.snapshot = { ...base, fog: null };
+  await revealFog();
+  state.snapshot = null;
+  await revealFog();
+  check('nebbia spenta o senza snapshot: nessuna scrittura', writes.length, 0);
+  state.snapshot = base;
+  await revealFog();
+  check('nebbia accesa: scrive le novità', writes, [revealUpdates(base)]);
   finish();
 } catch (e) {
   document.getElementById('summary').textContent = '✗ eccezione: ' + e.message;

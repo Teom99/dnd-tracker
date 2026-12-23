@@ -271,9 +271,20 @@ export class Session {
 
   async resetGrid() {
     await update(ref(this._db, `sessions/${this.code}`), {
-      grid: null, walls: null, wallMat: null, floors: null, doors: null, props: null,
+      grid: null, walls: null, wallMat: null, floors: null, doors: null, props: null, explored: null, seen: null,
     });
     await this.clearAllTrajectories();
+  }
+
+  // Nebbia di guerra (vedi logic/fog.js)
+  async setFog(patch) {
+    if (this.code) await update(ref(this._db, `sessions/${this.code}/fog`), patch);
+  }
+  async hideAll() {
+    if (this.code) await update(ref(this._db, `sessions/${this.code}`), { explored: null, seen: null });
+  }
+  async reveal(updates) {
+    if (this.code) await update(ref(this._db, `sessions/${this.code}`), updates);
   }
 
   // Traiettorie: più per giocatore, sessions/{code}/trajectories/{chiave push}:

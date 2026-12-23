@@ -34,6 +34,8 @@ import { startWhispers, refreshWhispers, openWhisperPicker } from './src/views/w
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
 import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref, turnAnnouncement, readDensity, progressionOf } from './src/logic/combatChrome.js';
 import { sessionGate, gateKey } from './src/logic/renderGate.js';
+import { readFog } from './src/logic/fog.js';
+import { revealFog } from './src/views/fog.js';
 import * as ActionBarUI from './src/ui/ActionBarUI.js';
 import { activate as activateBarItem } from './src/views/actionBar.js';
 import { buildBar } from './src/logic/actionBar.js';
@@ -512,6 +514,7 @@ document.getElementById('btn-reset').addEventListener('click', async () => {
   // non viene più disegnato, erano celle occupate INVISIBILI che bloccavano
   // per sempre piazzamento e muri.
   await state.session.clearAllGridPositions();
+  if (state.snapshot?.seen) state.session.reveal({ seen: null });   // le creature viste non ci sono più
   try { await state.session.clearEffects(); } catch (err) { console.warn('effetti non cancellati', err); }
   await state.tracker.reset();
   await state.session.addLogEvent('Incontro resettato - tutti i combattenti rimossi', 'turn');
@@ -523,6 +526,7 @@ document.getElementById('btn-undo-hp').addEventListener('click', () => undoLastH
 async function _rest(kind, { title, text, log }) {
   if (!await askConfirm({ title, text, confirmLabel: title })) return;
   await state.combatantManager.restParty(kind);
+  revealFog();   // un eroe rialzato torna a vedere
   try { await state.session.restEffects(kind); } catch (err) { console.warn('effetti non aggiornati dal riposo', err); }
   await state.session.addLogEvent(log, 'heal', { rest: kind });
   if (kind === 'long') restoreMySpellSlots(state.snapshot?.combatants);   // gli altri lo fanno quando vedono la voce del diario
@@ -570,6 +574,36 @@ document.getElementById('btn-toggle-ship').addEventListener('click', () => {
 
 document.getElementById('toggle-ship-enabled').addEventListener('change', (e) => {
   if (state.session) state.session.setShipEnabled(e.target.checked);
+});
+
+// Nebbia di guerra (solo master)
+const _fogRadius = document.getElementById('select-fog-radius');
+_fogRadius.replaceChildren(...Array.from({ length: 29 }, (_, i) => new Option(`${i + 2} caselle`, i + 2)));
+
+function _applyFogUI() {
+  const { on, radius } = readFog(state.snapshot);
+  if (!on) state.fogPreview = false;
+  document.getElementById('toggle-fog').checked = on;
+  _fogRadius.value = radius;
+  const preview = document.getElementById('btn-fog-preview');
+  preview.disabled = !on;
+  preview.classList.toggle('active', state.fogPreview);
+  preview.setAttribute('aria-pressed', String(state.fogPreview));
+  document.getElementById('btn-fog-reset').disabled = !on;
+}
+
+const _setFog = (patch) => { if (state.session?.isMaster) state.session.setFog(patch).then(revealFog); };
+document.getElementById('toggle-fog').addEventListener('change', (e) => _setFog({ on: e.target.checked }));
+_fogRadius.addEventListener('change', () => _setFog({ radius: Number(_fogRadius.value) }));
+document.getElementById('btn-fog-preview').addEventListener('click', () => {
+  state.fogPreview = !state.fogPreview;
+  _applyFogUI();
+  rerenderGridFromSnapshot();
+});
+document.getElementById('btn-fog-reset').addEventListener('click', async () => {
+  if (!state.session?.isMaster) return;
+  if (!await askConfirm({ title: 'Nascondere di nuovo tutto?', text: 'Le caselle esplorate e le creature già viste tornano nascoste. Resta in vista solo ciò che gli eroi vedono adesso.', confirmLabel: 'Nascondi', danger: true })) return;
+  state.session.hideAll().then(revealFog);
 });
 
 const _expandedNoteIds    = new Set();
@@ -875,7 +909,7 @@ function _initGridMasterControls(isMaster) {
 
   document.getElementById('select-token-size')?.addEventListener('change', (e) => {
     const id = state.selectedGridTokenId;
-    if (id) state.combatantManager.setSize(id, e.target.value);
+    if (id) state.combatantManager.setSize(id, e.target.value).then(revealFog);
   });
 
   _applyGridEditUI();
@@ -903,7 +937,8 @@ function _applyBuildUI() {
 async function _confirmShrink(cols, rows) {
   const cur = { cols: 20, rows: 20, ...state.snapshot?.gridConfig };
   if (cols >= cur.cols && rows >= cur.rows) return true;
-  if (!droppedTokens(state.snapshot, cols, rows).length && !Object.keys(outsideKeys(state.snapshot, cols, rows)).length) return true;
+  const built = Object.keys(outsideKeys(state.snapshot, cols, rows)).some((k) => !k.startsWith('explored/'));
+  if (!droppedTokens(state.snapshot, cols, rows).length && !built) return true;
   return askConfirm({ title: 'Restringere la mappa?', text: `La mappa passa da ${cur.cols}×${cur.rows} a ${cols}×${rows} caselle: i segnalini, i muri e tutto ciò che è costruito fuori dai nuovi bordi verranno tolti, per tutti.`, confirmLabel: 'Restringi', danger: true });
 }
 
@@ -919,7 +954,7 @@ async function _applyGridDims() {
   if (cols === current().cols && rows === current().rows) return;
   _askingDims = true;
   try {
-    if (await _confirmShrink(cols, rows)) state.session.setGridConfig(cols, rows);
+    if (await _confirmShrink(cols, rows)) state.session.setGridConfig(cols, rows).then(revealFog);
     else { colsInput.value = current().cols; rowsInput.value = current().rows; }
   } finally { _askingDims = false; }
 }
@@ -1007,7 +1042,7 @@ document.getElementById('btn-grid-fit')?.addEventListener('click', async () => {
   const rows = Math.max(1, Math.min(60, state.snapshot?.gridConfig?.rows ?? 20));
   const cols = Math.max(1, Math.min(60, Math.round(rows * box.width / box.height)));
   if (!await _confirmShrink(cols, rows)) return;
-  state.session.setGridConfig(cols, rows);
+  state.session.setGridConfig(cols, rows).then(revealFog);
 });
 document.getElementById('btn-walls-done')?.addEventListener('click', () => document.getElementById('btn-grid-edit')?.click());
 
@@ -1524,6 +1559,7 @@ function _onSessionData(data) {
   document.getElementById('btn-toggle-ship')?.classList.toggle('hidden', !shipOn);
   const shipToggle = document.getElementById('toggle-ship-enabled');
   if (shipToggle) shipToggle.checked = shipOn;
+  _applyFogUI();
   state.shipData = data.ship ?? null;
   if (!shipOn && state.shipPanelOpen) _setShipPanelOpen(false);
   else if (state.shipPanelOpen) shipView.loaded()?.renderShipPanel();

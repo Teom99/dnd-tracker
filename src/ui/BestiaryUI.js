@@ -1,6 +1,7 @@
 // Finestra del Bestiario 2024 (#bestiary-modal): stessa cornice a libro aperto del Libro degli incantesimi
 // (classi .sb-*), con id propri 'bx-*'. Stato tutto locale, nessuna scrittura su Firebase: il riquadro
 // "Aggiungi allo scontro" lo monta chi ascolta 'dnd:bestiary-detail' dentro #bx-add-slot.
+import { revealFog } from '../views/fog.js';
 import { state } from '../utils/state.js';
 import { attr as esc } from '../utils/sanitize.js';
 import { icon } from './icons.js';
@@ -350,6 +351,7 @@ function mountAddBox(key) {
       entries = buildCreatureEntries({ monster: m, name: $('bx-add-name').value, hp: $('bx-add-hp').value, qty: qty.value, ownerUid: state.myUid,
         existingNames: Object.values(state.snapshot?.combatants || {}).map((c) => c && c.name) });
       await state.combatantManager.addMany(entries);
+      revealFog();
     } catch { entries = null; showNotification(T.addFail, 'error'); }
     if (entries) {
       // l'aggiunta è riuscita: un errore del diario non deve dire il contrario

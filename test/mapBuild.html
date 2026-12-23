@@ -98,8 +98,8 @@ try {
 
   group('fuori dai bordi');
   check('solo le caselle fuori', outsideKeys({
-    walls: { '4_4': true, '5_0': true }, wallMat: { '5_0': 'brick' }, floors: { '0_5': 'sand', '0_0': 'sand' }, doors: { '9_9': 'open' }, props: { '1_1': { kind: 'log' }, '7_1': { kind: 'log' } }, paint: { '9_9': '#000000' },
-  }, 5, 5), { 'walls/5_0': null, 'wallMat/5_0': null, 'floors/0_5': null, 'doors/9_9': null, 'props/7_1': null });
+    walls: { '4_4': true, '5_0': true }, wallMat: { '5_0': 'brick' }, floors: { '0_5': 'sand', '0_0': 'sand' }, doors: { '9_9': 'open' }, props: { '1_1': { kind: 'log' }, '7_1': { kind: 'log' } }, paint: { '9_9': '#000000' }, explored: { '1_1': true, '1_5': true },
+  }, 5, 5), { 'walls/5_0': null, 'wallMat/5_0': null, 'floors/0_5': null, 'doors/9_9': null, 'props/7_1': null, 'explored/1_5': null });
   check('senza dati', outsideKeys(null, 5, 5), {});
   check('segnalini che non ci stanno (conta l’ingombro)', droppedTokens({
     grid: { a: { col: 4, row: 4 }, b: { col: 4, row: 0 }, c: { col: 5, row: 0 } }, combatants: { b: { size: 'large' } },

@@ -31,7 +31,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1273,
+    "all": 1316,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -64,7 +64,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1273,
+    "all": 1316,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -98,7 +98,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1273,
+    "all": 1316,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -132,7 +132,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1273,
+    "all": 1316,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -194,7 +194,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -220,6 +220,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -238,7 +240,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -253,7 +257,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -280,6 +284,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -298,7 +304,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -312,7 +320,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -359,7 +367,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -395,7 +403,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -429,7 +437,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -463,7 +471,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -499,7 +507,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -546,7 +554,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -580,7 +588,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -634,7 +642,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -668,7 +676,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -702,7 +710,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -740,7 +748,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -777,7 +785,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -813,7 +821,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -847,7 +855,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -881,7 +889,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -921,7 +929,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -954,7 +962,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -988,7 +996,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1022,7 +1030,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1076,7 +1084,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1113,7 +1121,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1150,7 +1158,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1190,7 +1198,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1224,7 +1232,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1250,6 +1258,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -1268,7 +1278,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -1283,7 +1295,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1312,6 +1324,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -1330,7 +1344,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -1344,7 +1360,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": true,
     "focus": "input-monster-search"
@@ -1377,7 +1393,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": true,
     "focus": "input-monster-search"
@@ -1413,7 +1429,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1439,6 +1455,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -1457,7 +1475,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -1472,7 +1492,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1501,6 +1521,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -1519,7 +1541,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -1533,7 +1557,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9348,
+    "all": 9391,
     "perf": "object",
     "modal": true,
     "focus": "bx-q"
@@ -1566,7 +1590,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9348,
+    "all": 9391,
     "perf": "object",
     "modal": true,
     "focus": "bx-q"
@@ -1599,7 +1623,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9348,
+    "all": 9391,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1625,6 +1649,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -1643,7 +1669,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -1658,7 +1686,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9348,
+    "all": 9391,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1687,6 +1715,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -1705,7 +1735,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -1719,7 +1751,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": true,
     "focus": "sb-q"
@@ -1752,7 +1784,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": true,
     "focus": "sb-q"
@@ -1785,7 +1817,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1811,6 +1843,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -1829,7 +1863,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -1844,7 +1880,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1871,6 +1907,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -1889,7 +1927,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -1903,7 +1943,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1936,7 +1976,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1972,7 +2012,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1998,6 +2038,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -2016,7 +2058,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -2031,7 +2075,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2060,6 +2104,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -2078,7 +2124,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -2092,7 +2140,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14626,
+    "all": 14669,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -2125,7 +2173,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14626,
+    "all": 14669,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -2161,7 +2209,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14626,
+    "all": 14669,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2202,7 +2250,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2235,7 +2283,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2269,7 +2317,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2303,7 +2351,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2337,7 +2385,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2371,7 +2419,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2405,7 +2453,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2439,7 +2487,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2473,7 +2521,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2507,7 +2555,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2533,6 +2581,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -2551,7 +2601,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -2566,7 +2618,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2595,6 +2647,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -2613,7 +2667,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -2627,7 +2683,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": true,
     "focus": "btn-scene-pick-file"
@@ -2660,7 +2716,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": true,
     "focus": "btn-scene-pick-file"
@@ -2696,7 +2752,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2722,6 +2778,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -2740,7 +2798,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -2755,7 +2815,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2785,6 +2845,8 @@
       "btn-copy-code",
       "btn-drawer-close",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-map-view",
@@ -2823,8 +2885,10 @@
       "panel-init",
       "panel-side",
       "player-list",
+      "select-fog-radius",
       "select-progression-mode-live",
       "select-token-size",
+      "toggle-fog",
       "toggle-ship-enabled",
       "tool-area",
       "tool-draw",
@@ -2843,7 +2907,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14824,
+    "all": 14867,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2876,7 +2940,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14824,
+    "all": 14867,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2902,6 +2966,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -2920,7 +2986,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -2935,7 +3003,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14824,
+    "all": 14867,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2990,6 +3058,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -3008,8 +3078,10 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
       "ship-panel",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -3023,7 +3095,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14824,
+    "all": 14867,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3056,7 +3128,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14824,
+    "all": 14867,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3117,7 +3189,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5081,
+    "all": 5124,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3150,7 +3222,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5081,
+    "all": 5124,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3184,7 +3256,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5081,
+    "all": 5124,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3218,7 +3290,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5081,
+    "all": 5124,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3252,7 +3324,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5087,
+    "all": 5130,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3285,7 +3357,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5087,
+    "all": 5130,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3319,7 +3391,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5087,
+    "all": 5130,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3353,7 +3425,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5087,
+    "all": 5130,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3387,7 +3459,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5087,
+    "all": 5130,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3426,7 +3498,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3465,7 +3537,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3513,7 +3585,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3563,7 +3635,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": true,
     "focus": "input-pet-name"
@@ -3596,7 +3668,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": true,
     "focus": "input-pet-name"
@@ -3632,7 +3704,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3666,7 +3738,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3700,7 +3772,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3734,7 +3806,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3768,7 +3840,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3802,7 +3874,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3986,7 +4058,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1273,
+    "all": 1316,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -4019,7 +4091,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1273,
+    "all": 1316,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -4053,7 +4125,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1273,
+    "all": 1316,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -4087,7 +4159,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1273,
+    "all": 1316,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -4151,7 +4223,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4177,6 +4249,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -4195,7 +4269,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -4210,7 +4286,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4237,6 +4313,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -4255,7 +4333,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -4269,7 +4349,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4316,7 +4396,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4352,7 +4432,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4386,7 +4466,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4420,7 +4500,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4456,7 +4536,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4503,7 +4583,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4537,7 +4617,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4591,7 +4671,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4625,7 +4705,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4659,7 +4739,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4697,7 +4777,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4734,7 +4814,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4770,7 +4850,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4804,7 +4884,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4838,7 +4918,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4878,7 +4958,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4911,7 +4991,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4945,7 +5025,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4979,7 +5059,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5033,7 +5113,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5070,7 +5150,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5107,7 +5187,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5147,7 +5227,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5181,7 +5261,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5207,6 +5287,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -5225,7 +5307,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -5240,7 +5324,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5269,6 +5353,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -5287,7 +5373,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -5301,7 +5389,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": true,
     "focus": "input-monster-search"
@@ -5334,7 +5422,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": true,
     "focus": "input-monster-search"
@@ -5370,7 +5458,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5396,6 +5484,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -5414,7 +5504,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -5429,7 +5521,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5110,
+    "all": 5153,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5458,6 +5550,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -5476,7 +5570,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -5490,7 +5586,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9348,
+    "all": 9391,
     "perf": "object",
     "modal": true,
     "focus": "bx-close"
@@ -5523,7 +5619,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9348,
+    "all": 9391,
     "perf": "object",
     "modal": true,
     "focus": "bx-close"
@@ -5558,7 +5654,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9348,
+    "all": 9391,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5584,6 +5680,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -5602,7 +5700,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -5617,7 +5717,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9348,
+    "all": 9391,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5646,6 +5746,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -5664,7 +5766,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -5678,7 +5782,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": true,
     "focus": "sb-close"
@@ -5711,7 +5815,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": true,
     "focus": "sb-close"
@@ -5746,7 +5850,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5772,6 +5876,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -5790,7 +5896,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -5805,7 +5913,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5832,6 +5940,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -5850,7 +5960,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -5864,7 +5976,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5897,7 +6009,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5936,7 +6048,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5962,6 +6074,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -5980,7 +6094,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -5995,7 +6111,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14596,
+    "all": 14639,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6024,6 +6140,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -6042,7 +6160,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -6056,7 +6176,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14626,
+    "all": 14669,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -6089,7 +6209,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14626,
+    "all": 14669,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -6125,7 +6245,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14626,
+    "all": 14669,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6166,7 +6286,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6199,7 +6319,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6233,7 +6353,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6267,7 +6387,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6301,7 +6421,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6335,7 +6455,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6369,7 +6489,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6403,7 +6523,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6437,7 +6557,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6471,7 +6591,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6497,6 +6617,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -6515,7 +6637,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -6530,7 +6654,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6559,6 +6683,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -6577,7 +6703,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -6591,7 +6719,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": true,
     "focus": "btn-scene-pick-file"
@@ -6624,7 +6752,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": true,
     "focus": "btn-scene-pick-file"
@@ -6660,7 +6788,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6686,6 +6814,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -6704,7 +6834,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -6719,7 +6851,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14667,
+    "all": 14710,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6749,6 +6881,8 @@
       "btn-copy-code",
       "btn-drawer-close",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-init-close",
@@ -6787,8 +6921,10 @@
       "panel-init",
       "panel-side",
       "player-list",
+      "select-fog-radius",
       "select-progression-mode-live",
       "select-token-size",
+      "toggle-fog",
       "toggle-ship-enabled",
       "tool-area",
       "tool-draw",
@@ -6811,7 +6947,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14824,
+    "all": 14867,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6844,7 +6980,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14824,
+    "all": 14867,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6870,6 +7006,8 @@
      "add": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -6888,7 +7026,9 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -6903,7 +7043,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14824,
+    "all": 14867,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6962,6 +7102,8 @@
      "del": [
       "btn-copy-code",
       "btn-exit-session",
+      "btn-fog-preview",
+      "btn-fog-reset",
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-open-add-creature",
@@ -6980,8 +7122,10 @@
       "btn-upload-scene",
       "btn-whisper",
       "master-controls",
+      "select-fog-radius",
       "select-progression-mode-live",
       "ship-panel",
+      "toggle-fog",
       "toggle-ship-enabled",
       "topbar-more",
       "xp-award-section"
@@ -6995,7 +7139,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14824,
+    "all": 14867,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7028,7 +7172,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14824,
+    "all": 14867,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7090,7 +7234,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5081,
+    "all": 5124,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7123,7 +7267,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5081,
+    "all": 5124,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7157,7 +7301,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5081,
+    "all": 5124,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7191,7 +7335,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5081,
+    "all": 5124,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7225,7 +7369,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5087,
+    "all": 5130,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7258,7 +7402,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5087,
+    "all": 5130,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7292,7 +7436,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5087,
+    "all": 5130,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7328,7 +7472,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5087,
+    "all": 5130,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7364,7 +7508,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5087,
+    "all": 5130,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7403,7 +7547,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7442,7 +7586,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7490,7 +7634,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7540,7 +7684,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": true,
     "focus": "input-pet-name"
@@ -7573,7 +7717,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": true,
     "focus": "input-pet-name"
@@ -7609,7 +7753,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7643,7 +7787,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7677,7 +7821,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7711,7 +7855,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7745,7 +7889,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7779,7 +7923,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5137,
+    "all": 5180,
     "perf": "object",
     "modal": false,
     "focus": ""

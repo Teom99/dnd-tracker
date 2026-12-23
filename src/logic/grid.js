@@ -12,6 +12,7 @@ import * as UI from '../ui/UI.js';
 import { readDensity, tokenTapMode } from './combatChrome.js';
 import { sessionGate } from './renderGate.js';
 import { readBuild, brushFrom, historyUpdates } from './mapBuild.js';
+import { revealFog } from '../views/fog.js';
 
 // ─── Undo/redo di disegno e costruzione (locale a questo client, non condiviso
 // e non persistito — si perde al reload, come il resto dello stato locale
@@ -51,7 +52,7 @@ const paintHistory = history('btn-draw-undo', 'btn-draw-redo',
   (entry, side) => state.session.setPaintMap(Object.fromEntries(entry.map((c) => [c.key, c[side]]))));
 const buildHistory = history('btn-build-undo', 'btn-build-redo', (entry, side) => {
   const updates = historyUpdates(entry, side, state.snapshot);
-  if (Object.keys(updates).length) return state.session.buildCells(updates);
+  if (Object.keys(updates).length) return state.session.buildCells(updates).then(revealFog);
 });
 
 // All'uscita dalla sessione (evento di exitToHome): l'annulla di una sessione non deve scrivere nella successiva
@@ -153,12 +154,12 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
     walls,
     state.gridEditMode,
     tapToken,
-    (id, col, row) => state.session.setGridPosition(id, col, row),
+    (id, col, row) => state.session.setGridPosition(id, col, row).then(revealFog),
     {
       brush: brushFrom(state.build),
-      build: (updates) => state.session.buildCells(updates),
+      build: (updates) => state.session.buildCells(updates).then(revealFog),
       buildEnd: (changes) => buildHistory.record(changes),
-      setDoor: state.ui.tool === 'move' ? (key, value) => state.session.setDoor(key, value) : null,
+      setDoor: state.ui.tool === 'move' ? (key, value) => state.session.setDoor(key, value).then(revealFog) : null,
     },
     listAreas(state.snapshot),
     state.templatePlacingShape,

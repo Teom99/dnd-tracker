@@ -162,7 +162,7 @@ export function droppedTokens(data, cols, rows) {
 // Cancellazioni delle caselle rimaste fuori da una griglia cols × rows
 export function outsideKeys(data, cols, rows) {
   const updates = {};
-  for (const node of ['walls', 'wallMat', 'floors', 'doors', 'props']) {
+  for (const node of ['walls', 'wallMat', 'floors', 'doors', 'props', 'explored']) {
     for (const key of Object.keys(data?.[node] || {})) {
       const [c, r] = key.split('_').map(Number);
       if (c < 0 || r < 0 || c >= cols || r >= rows) updates[`${node}/${key}`] = null;

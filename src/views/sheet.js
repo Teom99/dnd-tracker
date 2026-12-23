@@ -1,4 +1,5 @@
 import * as SheetUI      from '../ui/SheetUI.js';
+import { revealFog } from './fog.js';
 import * as UI           from '../ui/UI.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
 import { CharacterSheet } from '../data/CharacterSheet.js';
@@ -95,6 +96,7 @@ export async function onDeathSave(type, count) {
   await state.sheet.setField(`deathSaves/${type}`, count);
   if (type === 'successes' && count >= 3) {
     await state.combatantManager.updateHp(state.myCombatantId, 1);
+    revealFog();
     await state.sheet.setField('deathSaves/successes', 0);
     await state.sheet.setField('deathSaves/failures', 0);
   }
@@ -431,6 +433,7 @@ function _makeCallbacks() {
           using
         });
       }
+      if (delta > 0) revealFog();
       // Incantesimo con durata: effetto sui bersagli (o su chi lancia, se è un'area o personale)
       const effectId = effect ? await createEffect(effect, sourceId, effect.onCaster ? [] : targetIds) : null;
       const me = state.session.isMaster ? 'Il master' : (state.snapshot.combatants?.[state.myCombatantId]?.name ?? actor);

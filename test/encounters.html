@@ -119,8 +119,10 @@ try {
   check('segnalino fuori bordi', r.updates['grid/x'], null);
   check('gridConfig', r.updates.gridConfig, { cols: 10, rows: 10 });
   check('muri/colori vuoti = null', [r.updates.walls, r.updates.paint], [null, null]);
+  check('mappa nuova: niente esplorato né visto', [r.updates.explored, r.updates.seen], [null, null]);
   r = run([cr({})], ex);
   check('senza replaceMap', ['gridConfig', 'walls', 'paint', 'combatants/x', 'grid/x'].some(k => k in r.updates), false);
+  check('mappa tenuta: l’esplorato resta', ['explored', 'seen'].some(k => k in r.updates), false);
   r = run([cr({ col: 1, row: 1 })], empty, { replaceMap: true }, { cols: 5, rows: 5, walls: { '1_1': true }, paint: {} });
   check('muri della mappa nuova', r.placed, 0);
   r = run([cr({ col: 7, row: 7 })], empty, { replaceMap: true }, { cols: 5, rows: 5, walls: {}, paint: {} });

@@ -33,6 +33,7 @@ export const state = {
   templateOrigin:         null,  // { col, row } una volta fissata l'origine, in attesa della conferma
   templatePreset:         null,  // { meters } misura fissa dell'area (incantesimo dalla barra azioni)
   pendingAreaAction:      null,  // riquadro della barra che aspetta l'area piazzata per aprire Attacca
+  fogPreview:             false, // master: "Guarda come i giocatori" (solo locale)
   drawMode:               false, // true quando la modalità "disegna sulla mappa" è attiva
   drawColor:              '#e74c3c', // colore correntemente selezionato per il disegno; null = gomma
   drawTool:               'brush', // 'brush' | 'bucket' | 'rect' | 'square' | 'circle' — strumento di disegno attivo

@@ -134,6 +134,7 @@ export function loadUpdates(enc, data, { replaceMap, newKey, ownerUid, monsterBy
     updates.walls = Object.keys(enc.map.walls).length ? { ...enc.map.walls } : null;
     updates.paint = Object.keys(enc.map.paint).length ? { ...enc.map.paint } : null;
     for (const node of BUILD_NODES) updates[node] = enc.map[node] ?? null;
+    updates.explored = updates.seen = null;   // mappa nuova: niente è ancora scoperto
   }
   const occupied = new Set();
   for (const [id, g] of Object.entries(data?.grid || {})) {

@@ -1,5 +1,6 @@
 // Finestre "Aggiungi creatura" (master, con la ricerca nel bestiario 2024) e "Aggiungi compagno" (giocatore):
 // caricate al primo uso (lazy.js). I gestori delle due finestre si legano alla prima apertura (_bind).
+import { revealFog } from './fog.js';
 import { state } from '../utils/state.js';
 import { bestiaryUI, whenStill } from '../utils/lazy.js';
 import { loadMonsterData, allMonsters } from '../utils/monsterData.js';
@@ -58,6 +59,7 @@ function _bind() {
     }
     const avatar = state.selectedCreatureAvatar ?? null;
     const newKey = await state.combatantManager.add(name, initiative, hp, 'creature', state.myUid, charId, ac, monsterKey, size, speed);
+    revealFog();
     if (avatar && newKey) await state.combatantManager.setAvatarThumb(newKey, avatar);
     document.getElementById('input-creature-monster-key').value = '';
     state.selectedCreatureCharId = null;
@@ -81,6 +83,7 @@ function _bind() {
     if (!name || !hp) return;
 
     await state.combatantManager.add(name, initiative, hp, 'pet', state.myUid, null, ac, null);
+    revealFog();
     e.target.reset();
     _closeAddPetModal();
   });

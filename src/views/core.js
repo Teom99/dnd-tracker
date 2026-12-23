@@ -1,4 +1,5 @@
 import * as CombatChrome from '../ui/CombatChrome.js';
+import { revealFog } from './fog.js';
 import { Combatant }    from '../data/Combatant.js';
 import { CombatTracker } from '../logic/CombatTracker.js';
 import * as UI           from '../ui/UI.js';
@@ -50,6 +51,7 @@ export function exitToHome(errorMessage) {
   map3dUI.loaded()?.dispose();
   document.dispatchEvent(new CustomEvent('dnd:reset-draw-history'));   // la pila undo vive in logic/grid.js (niente import circolare)
   state.gridEditMode = false;
+  state.fogPreview   = false;
   state.drawMode     = false;
   state.build        = defaultBuild();
   state.shipPanelOpen = false;
@@ -130,6 +132,7 @@ export function openConditionModal(combatantId, conditionsObj) {
 export async function removeCombatant(id) {
   await state.session.clearGridPosition(id);
   await state.combatantManager.remove(id);
+  revealFog();
   try { await state.session.dropCombatantEffects(id); } catch (err) { console.warn('effetti non aggiornati', err); }
   // Le traiettorie che partivano da lui o lo avevano per bersaglio non hanno più senso
   const linked = Object.entries(state.snapshot?.trajectories ?? {})
@@ -233,6 +236,7 @@ export async function undoLastHpAction() {
     for (const e of a.entries) {
       if (await state.combatantManager.revertHp(e.id, e.change)) done.push(e.name);
     }
+    revealFog();   // annullare un danno può rialzare un eroe
     // Slot, oggetto e uso tornano solo se la scheda aperta è ancora quella che li ha spesi
     const sameSheet = (x) => x && state.sheet && state.myCurrentCharId === x.charId;
     const back = [];
