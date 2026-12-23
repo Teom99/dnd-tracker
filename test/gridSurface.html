@@ -28,6 +28,7 @@
 
 <script type="module">
 import * as GridUI from '../src/ui/GridUI.js';
+import { readBuild, PROP_KINDS } from '../src/logic/mapBuild.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -47,12 +48,12 @@ function render(o = {}) {
   const d = {
     pos: { a: { col: 1, row: 1 }, b: { col: 4, row: 4 } },
     comb: { a: { name: 'Orco', type: 'creature', hpCurrent: 10, hpMax: 10 }, b: { name: 'Lyra', type: 'player', hpCurrent: 8, hpMax: 8 } },
-    cfg: { cols: 8, rows: 8 }, selectedId: null, drawMode: false, drawTool: 'brush', placing: null, origin: null, ...o,
+    cfg: { cols: 8, rows: 8 }, selectedId: null, drawMode: false, drawTool: 'brush', placing: null, origin: null, walls: {}, build: undefined, ...o,
   };
   const cb = (name) => (...args) => calls.push({ name, args });
-  GridUI.renderGrid(container, d.pos, d.comb, null, new Set(), true, d.selectedId, null, d.cfg, {}, false,
+  GridUI.renderGrid(container, d.pos, d.comb, null, new Set(), true, d.selectedId, null, d.cfg, d.walls, false,
     cb('select'), cb('move'), cb('wall'), [], d.placing, d.origin, cb('origin'), cb('commit'), {}, d.drawMode, '#ff0000', cb('paint'),
-    cb('cursor'), d.drawTool, cb('cells'), 1, 'square', cb('stroke'), 'outline', {}, null, false, cb('traj'), null, []);
+    cb('cursor'), d.drawTool, cb('cells'), 1, 'square', cb('stroke'), 'outline', {}, null, false, cb('traj'), null, [], d.build);
   calls = [];
 }
 
@@ -159,6 +160,51 @@ try { render(); } catch { threw = true; }
 delete map.querySelectorAll;
 changes = 0; at(5, 5); ev('mousemove');
 check('errore dentro renderGrid: gli avvisi tornano', threw && changes === 1);
+
+// Mappa costruita: porte chiuse e oggetti ingombranti fermano il movimento e il secchiello
+const build = readBuild({
+  doors: { '2_1': 'closed', '1_2': 'open' },
+  props: { '0_1': { kind: 'barrel', rot: 1 }, '1_0': { kind: 'torch' } },
+  wallMat: { '7_7': 'brick', '6_6': 'wood' }, floors: { '0_0': 'grass' },
+});
+const walls = { '7_7': true };
+render({ selectedId: 'a', build, walls });
+let s2 = GridUI.getScene();
+check('raggio: fuori porta chiusa e barile, dentro porta aperta e torcia',
+  !s2.reach.has('2_1') && !s2.reach.has('0_1') && s2.reach.has('1_2') && s2.reach.has('1_0'));
+check('getScene: build intero, muri sui loro dati', s2.build === build && Object.keys(s2.wall).join() === '7_7');
+for (const [c, r, ok, label] of [[2, 1, false, 'porta chiusa'], [0, 1, false, 'barile'], [1, 2, true, 'porta aperta'], [1, 0, true, 'torcia']]) {
+  ev('pointerdown'); at(c, r); ev('mousemove');
+  check(`anteprima su ${label}: ${ok ? 'valida' : 'non valida'}`, GridUI.getScene().hover.move.ok === ok);
+  calls = []; ev('click');
+  check(`clic su ${label}: ${ok ? 'muove' : 'non muove'}`, calls.some(x => x.name === 'move') === ok);
+  render({ selectedId: 'a', build, walls });
+}
+render({ selectedId: 'a', build: readBuild({ props: { '1_1': { kind: 'crate' } } }) });
+check('segnalino su casella solida: ha il raggio', GridUI.getScene().reach.has('2_1'));
+click(2, 1);
+check('...e può uscirne', calls.find(x => x.name === 'move')?.args.join() === 'a,2,1');
+
+const svg = () => container.querySelector('svg');
+render({ build, walls });
+const q = (sel) => svg().querySelectorAll(sel);
+check('disegno: due porte, due oggetti, una tinta (solo sui muri veri)',
+  q('[data-door]').length === 2 && q('[data-prop]').length === 2 && q('[data-mat]').length === 1 && q('[data-mat="brick"]').length === 1);
+check('disegno: trasparente al puntatore', [...q('[data-door],[data-prop],[data-mat]')].every(n => n.closest('[pointer-events="none"]')));
+check('oggetto ruotato', q('[data-prop="barrel"]')[0].getAttribute('transform').includes('rotate(90'));
+check('porta aperta diversa dalla chiusa', q('[data-door="open"]')[0].innerHTML !== q('[data-door="closed"]')[0].innerHTML);
+render({ build: readBuild({ doors: { '3_3': 'closed' } }), walls: { '3_2': true, '3_4': true } });
+check('porta tra muri sopra e sotto: girata', q('[data-door]')[0].getAttribute('transform').includes('rotate(90'));
+render({ build: readBuild({ props: Object.fromEntries(Object.keys(PROP_KINDS).map((kind, i) => [`${i % 8}_${5 + (i >> 3)}`, { kind }])) }) });
+check('un simbolo per ogni tipo di oggetto', [...q('[data-prop]')].every(n => n.childElementCount > 0)
+  && new Set([...q('[data-prop]')].map(n => n.innerHTML)).size === Object.keys(PROP_KINDS).length);
+
+// Secchiello: la fila 0..7 di una riga chiusa da una porta
+for (const [door, n] of [['closed', 3], ['open', 8]]) {
+  render({ drawMode: true, drawTool: 'bucket', cfg: { cols: 8, rows: 1 }, pos: {}, build: readBuild({ doors: { '3_0': door } }) });
+  at(0, 0); ev('pointerdown'); ev('pointerup');
+  check(`secchiello con porta ${door}: ${n} caselle`, calls.find(x => x.name === 'cells')?.args[0].length === n);
+}
 
 off(); changes = 0;
 GridUI.setSurface(null);

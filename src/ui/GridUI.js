@@ -2,7 +2,8 @@ import { icon, iconPath } from './icons.js';
 import { footprintOf, squareDistance, fmtM, validTemplate, CELL, PAD } from '../logic/gridMath.js';
 import { areaLabel, areaAuthor } from '../logic/areas.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
-import { areaCells, areaOutline, areaGeometryTo, idsInCells, reachSpeedOf, reachCells, tokenViews, trajectoryArrows } from '../logic/mapScene.js';
+import { readBuild, solidCells, WALL_TINTS, PROP_COLORS } from '../logic/mapBuild.js';
+import { areaCells, areaOutline, areaGeometryTo, idsInCells, reachSpeedOf, reachCells, tokenViews, trajectoryArrows, doorVertical } from '../logic/mapScene.js';
 import { combatantView, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { inkFor } from '../logic/dice.js';
@@ -270,9 +271,10 @@ function _paintAt(col, row) {
 // celle di colore diverso e bordo griglia — i token non bloccano (il colore è
 // puramente cosmetico, stessa logica già usata dal pennello).
 function _floodFillKeys(startCol, startRow) {
-  const { cols, rows, wall, paint } = _ctx;
+  const { cols, rows, wall, doors, paint } = _ctx;
+  const stops = (k) => wall[k] || doors[k] === 'closed';
   const startKey = `${startCol}_${startRow}`;
-  if (wall[startKey]) return [];
+  if (stops(startKey)) return [];
   const startColor = paint?.[startKey] ?? null;
   const targetColor = _ctx.drawColor ?? null;
   if (startColor === targetColor) return []; // già così, niente da fare
@@ -287,7 +289,7 @@ function _floodFillKeys(startCol, startRow) {
       if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
       const nk = `${nc}_${nr}`;
       if (visited.has(nk)) continue;
-      if (wall[nk]) continue;
+      if (stops(nk)) continue;
       if ((paint?.[nk] ?? null) !== startColor) continue;
       visited.add(nk);
       queue.push([nc, nr]);
@@ -823,6 +825,7 @@ export function combatantsInArea(area, gridPos, combatants, cols, rows) {
  * @param drawFill 'outline' | 'filled'        — forme: solo contorno (spesso drawSize caselle) o piene
  * @param templatePreset { meters } | null     — misura fissa dell'area (incantesimo dalla barra azioni)
  * @param effects        state.effects (listEffects) — cerchietti degli effetti sul bordo dei segnalini
+ * @param build          readBuild(snapshot) — porte, oggetti e materiali (i terreni non si disegnano ancora)
  */
 // Effetti sul bordo del segnalino, in alto a destra: fino a 3 cerchietti con icona (colore della scuola), poi "+N";
 // chi lancia una concentrazione ha il cerchietto "concentration" a sinistra della fila. Testi solo in escape.
@@ -851,11 +854,12 @@ export function effectBadges(cx, cy, rOuter, n, on, conc) {
   return out;
 }
 
-export function renderGrid(container, gridPos, combatants, myCombatantId, myOwnedIds, isMaster, selectedId, currentTurnId, gridConfig, walls, editMode, onSelect, onMove, onSetWall, areas, placingShape, templateOrigin, onSetTemplateOrigin, onCommitTemplate, paint, drawMode, drawColor, onSetPaint, onCursorMove, drawTool, onPaintCells, drawSize, drawShape, onStrokeEnd, drawFill, trajectories, trajectoryFrom, trajTool, onTrajectoryPick, templatePreset, effects) {
+export function renderGrid(container, gridPos, combatants, myCombatantId, myOwnedIds, isMaster, selectedId, currentTurnId, gridConfig, walls, editMode, onSelect, onMove, onSetWall, areas, placingShape, templateOrigin, onSetTemplateOrigin, onCommitTemplate, paint, drawMode, drawColor, onSetPaint, onCursorMove, drawTool, onPaintCells, drawSize, drawShape, onStrokeEnd, drawFill, trajectories, trajectoryFrom, trajTool, onTrajectoryPick, templatePreset, effects, build = readBuild(null)) {
   const pos   = gridPos    || {};
   const comb  = combatants || {};
   const wall  = walls      || {};
   const cellPaint = paint  || {};
+  const solid = solidCells(wall, build);   // muri, porte chiuse, oggetti ingombranti: fermano il movimento
   // misure da Firebase (scrivibile da chiunque): fuori da 1–60 non si disegna, altrimenti i cicli sulle celle bloccano tutti
   const cols  = Math.min(60, Math.max(1, Math.floor(num(gridConfig?.cols, 20)) || 20));
   const rows  = Math.min(60, Math.max(1, Math.floor(num(gridConfig?.rows, 20)) || 20));
@@ -903,7 +907,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   const selComb    = selectedId ? comb[selectedId] : null;
   const reachSpeed = reachSpeedOf(selComb?.speed);
   const showReach  = !!(selPos && selComb && selComb.hpCurrent > 0 && !editMode);
-  const reach      = showReach ? reachCells({ selPos, selSide, speed: reachSpeed, cols, rows, wall, occCell, selectedId }) : new Set();
+  const reach      = showReach ? reachCells({ selPos, selSide, speed: reachSpeed, cols, rows, wall: solid, occCell, selectedId }) : new Set();
 
   // I token grandi si ancorano (circa) al centro: la cella cliccata non è il top-left ma il centro del footprint
   const selOff  = Math.floor((selSide - 1) / 2);
@@ -919,7 +923,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
 
   // Quattro strati: caselle, colore, segnalini (con aree e traiettorie), celle cliccabili. Il colore copre solo
   // la propria casella, quindi separarlo dalle caselle non cambia la resa.
-  let board = '', paintHtml = '', tokDefs = '', inner = '', hitHtml = '';
+  let board = '', paintHtml = '', buildHtml = '', tokDefs = '', inner = '', hitHtml = '';
 
   const scenePaint = {};   // solo colori validi
 
@@ -932,6 +936,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
       if (reach.has(key)) cls += ' sq-reach';
       if (templateCells.has(key)) cls += ' sq-template';
       board += `<rect class="${cls}" x="${x}" y="${y}" width="${CELL}" height="${CELL}" data-c="${col}" data-r="${row}"/>`;
+      buildHtml += _buildMarkup(col, row, key, wall, build);
 
       const paintColor = cellPaint[key];
       if (paintColor && HEX_COLOR_RE.test(paintColor)) {
@@ -1061,7 +1066,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   }
 
   const svgIsNew = _applyLayers(container, cols, rows, {
-    board, paint: paintHtml, tok: (tokDefs ? `<defs>${tokDefs}</defs>` : '') + inner, hit: hitHtml,
+    board, paint: paintHtml + (buildHtml && `<g pointer-events="none">${buildHtml}</g>`), tok: (tokDefs ? `<defs>${tokDefs}</defs>` : '') + inner, hit: hitHtml,
   });
   container.classList.toggle('grid-edit-active', !!editMode);
   container.classList.toggle('grid-draw-active', !!drawMode);
@@ -1120,18 +1125,18 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   }
 
   // Aggiorna il contesto usato dal disegno (muri/colore) con drag e assicura il binding.
-  _ctx = { cols, rows, wall, occCell, isMaster, editMode: !!editMode, onSetWall, paint: cellPaint, drawMode: !!drawMode, drawColor: drawColor ?? null, onSetPaint, drawTool: drawTool || 'brush', onPaintCells, drawSize: drawSize || 1, drawShape: drawShape || 'square', onStrokeEnd, drawFill: drawFill || 'outline', container };
+  _ctx = { cols, rows, wall, doors: build.doors, occCell, isMaster, editMode: !!editMode, onSetWall, paint: cellPaint, drawMode: !!drawMode, drawColor: drawColor ?? null, onSetPaint, drawTool: drawTool || 'brush', onPaintCells, drawSize: drawSize || 1, drawShape: drawShape || 'square', onStrokeEnd, drawFill: drawFill || 'outline', container };
   _bindCellPaint(container);
   _rendering = true;
   try {
-    _scene = { cols, rows, wall, paint: scenePaint, reach, areaCells: templateCells, areas: areaHits, tokens, arrows,
+    _scene = { cols, rows, wall, build, paint: scenePaint, reach, areaCells: templateCells, areas: areaHits, tokens, arrows,
       wallEdit: !!(editMode && isMaster), drawing: !!(editMode && isMaster) || !!drawMode };   // il trascinamento disegna
     if (_shapeDrag && !(drawMode && !(editMode && isMaster) && isShapeTool(drawTool))) _shapeDrag = null; // strumento cambiato a metà drag
     _updateShape(); // ridisegna l'anteprima della forma in corso
 
     // Contesto letto dai gestori della mappa (legati una volta sola al contenitore): sempre i dati di questo disegno
     _view = {
-      cols, rows, pos, comb, wall, occCell, isMaster, myCombatantId, myOwnedIds, selectedId, editMode, drawMode,
+      cols, rows, pos, comb, solid, occCell, isMaster, myCombatantId, myOwnedIds, selectedId, editMode, drawMode,
       drawTool, drawSize, drawShape, drawColor, placingShape, templateOrigin, presetM, presetCircle, trajTool,
       selSide, selOff, selTone, colorDrawMode: drawMode && !(editMode && isMaster),
       onSelect, onMove, onSetTemplateOrigin, onCommitTemplate, onTrajectoryPick, onCursorMove,
@@ -1147,6 +1152,44 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     _rendering = false;
   }
   _emitScene();
+}
+
+// Simboli degli oggetti visti dall'alto, in una casella 40×40; `c` = colore dell'oggetto
+const INK = 'stroke="var(--c-text)" stroke-width="1.5" stroke-linejoin="round"';
+const _disc = (cx, cy, r, c) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}" ${INK}/>`;
+const _box = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${c}" ${INK}/>`;
+const _line = (d) => `<path d="${d}" fill="none" ${INK}/>`;
+const _poly = (points, c) => `<polygon points="${points}" fill="${c}" ${INK}/>`;
+const PROP_SYMBOLS = {
+  barrel: (c) => _disc(20, 20, 13, c) + _disc(20, 20, 8, c) + _line('M12 20H28'),
+  crate:  (c) => _box(8, 8, 24, 24, c) + _line('M8 8L32 32M32 8L8 32'),
+  chest:  (c) => _box(7, 11, 26, 18, c) + _line('M7 18H33') + _box(17, 16, 6, 6, 'var(--c-gold)'),
+  table:  (c) => _box(5, 9, 30, 22, c) + _line('M5 16H35M5 24H35'),
+  pillar: (c) => _disc(20, 20, 13, c) + _disc(20, 20, 8, c),
+  torch:  (c) => _line('M20 21V34') + _poly('20,6 26,17 20,23 14,17', c),
+  pine:   (c) => _poly('20,3 24,13 35,9 30,20 37,29 25,28 20,37 15,28 3,29 10,20 5,9 16,13', c) + _disc(20, 20, 3, c),
+  oak:    (c) => _disc(14, 15, 9, c) + _disc(27, 16, 9, c) + _disc(25, 27, 9, c) + _disc(13, 26, 9, c) + _disc(20, 20, 7, c),
+  bush:   (c) => _disc(15, 23, 7, c) + _disc(26, 24, 7, c) + _disc(21, 15, 7, c),
+  rock:   (c) => _poly('7,25 11,12 23,7 33,16 31,30 17,34', c) + _line('M11 12L21 18L33 16M21 18L17 34'),
+  log:    (c) => _box(5, 14, 30, 12, c) + _disc(34, 20, 6, c) + _disc(34, 20, 2.5, c),
+};
+
+// Ciò che il master ha costruito sopra una casella: tinta del muro, porta (stipiti e anta), oggetto
+function _buildMarkup(col, row, key, wall, build) {
+  const mat = wall[key] && build.wallMat[key];
+  const door = build.doors[key], prop = build.props[key];
+  if (!mat && !door && !prop) return '';
+  const { x, y } = cellXY(col, row);
+  const at = (rot) => `transform="translate(${x} ${y})${rot ? ` rotate(${rot} 20 20)` : ''}"`;
+  let out = '';
+  if (mat) out += `<rect data-mat="${mat}" x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="${WALL_TINTS[mat]}" fill-opacity=".65"/>`;
+  if (door) {
+    const leaf = door === 'open' ? _box(4, 17, 6, 22, WALL_TINTS.wood) : _box(4, 17, 32, 6, WALL_TINTS.wood);
+    out += `<g data-door="${door}" ${at(doorVertical(col, row, wall, build.doors) ? 90 : 0)}>`
+      + `${_box(0, 14, 4, 12, 'var(--c-wall)')}${_box(36, 14, 4, 12, 'var(--c-wall)')}${leaf}</g>`;
+  }
+  if (prop) out += `<g data-prop="${prop.kind}" ${at(prop.rot * 90)}>${PROP_SYMBOLS[prop.kind](PROP_COLORS[prop.kind])}</g>`;
+  return out;
 }
 
 // ─── SVG a strati ─────────────────────────────────────────────────────────────
@@ -1193,14 +1236,14 @@ function _applyLayers(container, cols, rows, html) {
 
 const HATCH_PATTERN = '<pattern id="tpl-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--c-foe)" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--c-foe)" stroke-opacity=".45" stroke-width="1.5"/></pattern>';
 
-// Validazione piazzamento: footprint dentro i bordi, niente muri, niente sovrapposizioni
+// Validazione piazzamento: footprint dentro i bordi, niente caselle solide, niente sovrapposizioni
 function _canPlace(anchorCol, anchorRow, side, movingId) {
-  const { cols, rows, wall, occCell } = _view;
+  const { cols, rows, solid, occCell } = _view;
   if (anchorCol < 0 || anchorRow < 0 || anchorCol + side > cols || anchorRow + side > rows) return false;
   for (let dc = 0; dc < side; dc++) {
     for (let dr = 0; dr < side; dr++) {
       const key = `${anchorCol + dc}_${anchorRow + dr}`;
-      if (wall[key]) return false;
+      if (solid[key]) return false;
       const occId = occCell[key];
       if (occId && occId !== movingId) return false;
     }

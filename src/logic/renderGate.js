@@ -9,7 +9,7 @@ export const RENDER_DEPS = {
   // customSpells: dettaglio dell'azione dichiarata (updateActionDetail → allSpells)
   lists: ['combatants', 'currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'effects', 'masterUid', 'customSpells'],
   grid:  ['grid', 'combatants', 'currentTurnId', 'gridConfig', 'walls', 'paint', 'templates', 'template',
-          'trajectories', 'effects', 'masterUid'],
+          'trajectories', 'effects', 'masterUid', 'floors', 'wallMat', 'doors', 'props', 'autoTorches'],
   // dock del giocatore / del master e barra azioni (customSpells: incantesimi della barra, via allSpells);
   // dei combattenti legge solo il proprio e il soggetto del master: vedi COMBATANT_PICKS
   dock:  ['currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'masterUid', 'customSpells'],

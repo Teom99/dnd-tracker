@@ -2,6 +2,9 @@
 export const TERRAINS = { stone: 'Pietra', wood: 'Legno', dirt: 'Terra', road: 'Strada', grass: 'Erba', forest: 'Bosco', sand: 'Sabbia', snow: 'Neve', water: 'Acqua', lava: 'Lava' };
 export const WALL_MATS = { stone: 'Pietra', brick: 'Mattoni', wood: 'Legno', cave: 'Roccia' };
 export const PROP_KINDS = { barrel: 'Barile', crate: 'Cassa', chest: 'Forziere', table: 'Tavolo', pillar: 'Colonna', torch: 'Torcia', pine: 'Pino', oak: 'Quercia', bush: 'Cespuglio', rock: 'Masso', log: 'Tronco' };
+// Colori dei materiali e degli oggetti: dati, non tema (uguali in chiaro e notte), per 2D e 3D
+export const WALL_TINTS = { brick: '#9c4a34', wood: '#8a5a2b', cave: '#6d6a64' };
+export const PROP_COLORS = { barrel: '#8a5a2b', crate: '#a9793f', chest: '#7a4a22', table: '#96683a', pillar: '#a8a296', torch: '#e8862a', pine: '#2f5d3a', oak: '#4f7a34', bush: '#73964a', rock: '#8b877f', log: '#77502e' };
 export const PASSABLE_PROPS = new Set(['torch', 'bush']);
 
 const MAX_SIDE = 60;   // lato massimo della griglia (Session.setGridConfig)

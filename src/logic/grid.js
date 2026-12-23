@@ -11,6 +11,7 @@ import * as CombatChrome from '../ui/CombatChrome.js';
 import * as UI from '../ui/UI.js';
 import { readDensity, tokenTapMode } from './combatChrome.js';
 import { sessionGate } from './renderGate.js';
+import { readBuild } from './mapBuild.js';
 
 // ─── Undo/redo del disegno sulla mappa (locale a questo client, non condiviso
 // e non persistito — si perde al reload, come il resto dello stato locale
@@ -201,7 +202,8 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
       document.dispatchEvent(new CustomEvent('dnd:grid-mode-changed'));
     },
     state.templatePreset,
-    state.effects
+    state.effects,
+    readBuild(state.snapshot)
   );
   renderTokenBar(gridPos, combatants);
   updateTokenSizeControl(combatants);

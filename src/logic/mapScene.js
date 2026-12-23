@@ -100,6 +100,12 @@ export function reachCells({ selPos, selSide, speed, cols, rows, wall, occCell, 
   return cells;
 }
 
+// Una porta corre lungo il muro di cui fa parte: in verticale se ha muri (o porte) sopra/sotto e non ai lati
+export function doorVertical(col, row, wall, doors) {
+  const solid = (c, r) => !!(wall[`${c}_${r}`] || doors[`${c}_${r}`]);
+  return (solid(col, row - 1) || solid(col, row + 1)) && !(solid(col - 1, row) || solid(col + 1, row));
+}
+
 // ─── Segnalini ────────────────────────────────────────────────────────────────
 // `letter` e `label` sono testo grezzo: chi li stampa li escapa. `trajectoryFrom` va passato solo a strumento attivo.
 export function tokenViews({ pos, comb, isMaster, myCombatantId, selectedId, currentTurnId, hitIds, trajectoryFrom, effects }) {
