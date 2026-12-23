@@ -225,6 +225,27 @@ try {
   press('pointerdown', dest); press('pointerup', dest); click(dest);
   check('tocco: muove il segnalino', log.some((c) => c[0] === 'move' && c[1] === 'a' && c[2] === 3 && c[3] === 2));
 
+  // Dito che trema: è un tocco; dito che trascina: ruota e non clicca
+  const finger = async (dx, dy) => {
+    await sleep(10);
+    log.length = 0;
+    draw({ sel: 'a' });
+    const a = point(3.5, 2.5), b = { x: a.x + dx, y: a.y + dy }, t = { pointerType: 'touch' };
+    const was = cam();
+    press('pointerdown', a, t); press('pointermove', b, t); press('pointerup', b, t); click(b);
+    return { turned: cam() !== was, moved: log.some((c) => c[0] === 'move') };
+  };
+  const tap = await finger(3, 2);
+  check('dito che trema di 5px: tocca e non ruota', tap.moved && !tap.turned);
+  const swipe = await finger(60, 0);
+  check('dito che trascina: ruota e non tocca', swipe.turned && !swipe.moved);
+
+  // Rilascio del mouse perso: passarci sopra dopo non ruota
+  press('pointerdown', dest);
+  const idle = cam();
+  press('pointermove', { x: dest.x + 80, y: dest.y }, { buttons: 0, button: -1 });
+  check('mouse senza tasti premuti: non ruota', cam() === idle);
+
   // Zoom con la rotella: la pagina non zooma
   const wheel = new WheelEvent('wheel', { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -100, clientX: dest.x, clientY: dest.y });
   box.querySelector('canvas').dispatchEvent(wheel);

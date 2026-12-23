@@ -5,6 +5,9 @@ export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 4;
 export const TOUCH_HOLD_MS = 120;
 export const TOUCH_MOVE_PX = 6;
+export const TAP_SLOP_PX = 10;   // mappa 3D: un dito trema, entro questi px (|dx|+|dy|) è ancora un tocco
+// Oltre quanto un trascinamento sulla mappa 3D non è più un clic (col mouse come in 2D)
+export const tapSlop = (pointerType) => (pointerType === 'touch' ? TAP_SLOP_PX : 3);
 export const SHEET_DRAG_PX = 8;
 export const SHEET_FLICK = 0.5; // px/ms
 

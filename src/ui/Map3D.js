@@ -7,7 +7,7 @@ import { syncTokens, disposeTokens } from './Map3DTokens.js';
 import { syncLabels, syncGroundLabels } from './Map3DLabels.js';
 import { drawGround, groundLabels } from './Map3DGround.js';
 import { gestureIntent } from '../logic/map3dGestures.js';
-import { zoomAround, wheelZoomFactor } from '../logic/touchGestures.js';
+import { zoomAround, wheelZoomFactor, tapSlop, ZOOM_MIN, ZOOM_MAX } from '../logic/touchGestures.js';
 import { CELL, PAD } from '../logic/gridMath.js';
 
 const PITCH = 55 * Math.PI / 180;   // inclinazione a vista aperta
@@ -387,13 +387,14 @@ function _pan(from, to) {
 function _zoomAt(zoom, x, y) {
   const g = _ground(x, y);
   if (!g) return;
+  zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoom));   // oltre i limiti la mappa scivolerebbe
   setView(zoomAround(getView(), zoom, PAD + g.col * CELL, PAD + g.row * CELL, ..._svgSize()));
   invalidate();
 }
 
 // ─── Gesti ────────────────────────────────────────────────────────────────────
 // Qui si muove solo la telecamera: clic, pennellate e anteprime restano a GridUI (che ignora il clic
-// in coda a un trascinamento di più di 3px, la stessa soglia usata qui per cominciare a ruotare).
+// in coda a un trascinamento oltre tapSlop, la stessa soglia usata qui per cominciare a ruotare).
 function _bindGestures(canvas, signal) {
   const pointers = new Map();   // pointerId → {x, y}
   let drag = null;              // { intent, start, moved }
@@ -417,6 +418,7 @@ function _bindGestures(canvas, signal) {
   on(canvas, 'pointermove', (e) => {
     const prev = pointers.get(e.pointerId);
     if (!prev) return;
+    if (e.pointerType === 'mouse' && !e.buttons) { end(e); return; }   // rilascio mai arrivato
     const p = { x: e.clientX, y: e.clientY };
     const was = pointers.size >= 2 && pair();
     pointers.set(e.pointerId, p);
@@ -430,7 +432,7 @@ function _bindGestures(canvas, signal) {
     }
     if (drag.intent !== 'rotate' && drag.intent !== 'pan') return;
     if (!drag.moved) {
-      if (Math.abs(p.x - drag.start.x) + Math.abs(p.y - drag.start.y) <= 3) return;
+      if (Math.abs(p.x - drag.start.x) + Math.abs(p.y - drag.start.y) <= tapSlop(e.pointerType)) return;
       drag.moved = true;
       try { canvas.setPointerCapture(e.pointerId); } catch { /* puntatore già chiuso */ }
     }

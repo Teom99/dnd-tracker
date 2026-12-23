@@ -6,7 +6,7 @@ import { areaCells, areaOutline, areaGeometryTo, idsInCells, reachSpeedOf, reach
 import { combatantView, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { inkFor } from '../logic/dice.js';
-import { pinchView, clampView, touchIntent, TOUCH_HOLD_MS, scrollThumb, panFromThumb, zoomAround, wheelZoomFactor } from '../logic/touchGestures.js';
+import { pinchView, clampView, touchIntent, TOUCH_HOLD_MS, scrollThumb, panFromThumb, zoomAround, wheelZoomFactor, tapSlop } from '../logic/touchGestures.js';
 import { effectColor } from '../logic/effects.js';
 import { actionIconSvg } from '../utils/actionIcons.js';
 // Griglia quadrata. 1 cella = 1 m. Dimensioni guidate da gridConfig.
@@ -1582,7 +1582,7 @@ export function initGridControls(onGridReset) {
     if (!_panStart || e.pointerId !== _panStart.id) return;
     const dx = e.clientX - _panStart.x;
     const dy = e.clientY - _panStart.y;
-    if (Math.abs(dx) + Math.abs(dy) > 3) _panStart.moved = true;
+    if (Math.abs(dx) + Math.abs(dy) > (_surface ? tapSlop(e.pointerType) : 3)) _panStart.moved = true;
     if (_panStart.moved && !_surface) {
       const svg  = container.querySelector('svg');
       const rect = container.getBoundingClientRect();

@@ -25,3 +25,7 @@
 .m3-tag--foe { border-color: var(--c-foe); }
 .m3-tag--ally { border-color: var(--c-ally); }
 .m3-tip { font-size: 13px; text-shadow: 0 0 2px var(--c-map), 0 0 2px var(--c-map), 0 0 3px var(--c-map), 0 0 3px var(--c-map); }
+
+/* Gli stessi puntatori della 2D */
+#grid-container > canvas.map3d { cursor: pointer; }
+#grid-container.grid-edit-active > canvas.map3d, #grid-container.grid-draw-active > canvas.map3d { cursor: crosshair; }
