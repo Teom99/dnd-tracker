@@ -3,11 +3,14 @@
 // (clic, eventi dnd:*, scheda) disegna senza condizioni e chiama forget(), così il prossimo
 // snapshot ridisegna comunque. Test in test/renderGate.html.
 
+import { fogView } from './fog.js';
+
 // Sottoalberi dello snapshot letti da ciascun renderer (inventario del design della tappa 4, §1)
 export const RENDER_DEPS = {
   logs:  ['logs'],
   // customSpells: dettaglio dell'azione dichiarata (updateActionDetail → allSpells)
-  lists: ['combatants', 'currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'effects', 'masterUid', 'customSpells'],
+  // hidden è calcolato (fog.js): chi è mai visto cambia anche muovendo un eroe o aprendo una porta
+  lists: ['combatants', 'currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'effects', 'masterUid', 'customSpells', 'hidden'],
   grid:  ['grid', 'combatants', 'currentTurnId', 'gridConfig', 'walls', 'paint', 'templates', 'template',
           'trajectories', 'effects', 'masterUid', 'floors', 'wallMat', 'doors', 'props', 'autoTorches',
           'fog', 'explored', 'seen'],
@@ -26,7 +29,7 @@ export const COMBATANT_PICKS = {
 export const LOCAL_DEPS = {
   logs:  [],
   lists: ['selectedDockId', 'myCombatantId', 'myCurrentCharId', 'myUid', 'acMap',
-          'session.isMaster', 'session.masterUid'],
+          'session.isMaster', 'session.masterUid', 'fogPreview'],
   grid:  ['selectedGridTokenId', 'selectedDockId', 'myCombatantId', 'myUid', 'acMap',
           'session.isMaster', 'session.masterUid', 'ui.tool',
           'gridEditMode', 'build', 'drawMode', 'drawColor', 'drawTool', 'drawSize', 'drawShape', 'drawFill',
@@ -53,7 +56,8 @@ function logsKey(logs) {
 // Chiave del renderer `name`; `extra` = valori che non stanno in `state` (es. readDensity())
 export function gateKey(name, data, st, extra = []) {
   return {
-    values: [...(RENDER_DEPS[name] ?? []).map(k => k === 'logs' ? logsKey(data?.logs) : (data?.[k] ?? null)),
+    values: [...(RENDER_DEPS[name] ?? []).map(k => k === 'logs' ? logsKey(data?.logs)
+               : k === 'hidden' ? [...(fogView(data)?.hidden ?? [])] : (data?.[k] ?? null)),
              ...(COMBATANT_PICKS[name] ?? []).map(p => data?.combatants?.[at(st, p)] ?? null),
              ...(LOCAL_DEPS[name] ?? []).map(p => at(st, p) ?? null), ...extra],
     refs:   (REF_DEPS[name] ?? []).map(p => at(st, p)),

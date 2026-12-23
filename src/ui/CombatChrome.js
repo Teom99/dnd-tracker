@@ -2,6 +2,7 @@
 // tramite attributi data-* su #view-combat (il CSS fa il resto) e lega i
 // comandi che aprono/chiudono menu e pannelli. Non ricostruisce markup:
 // i nodi di ogni comando sono quelli di index.html, spostati di posto.
+import { fogView } from '../logic/fog.js';
 import { state } from '../utils/state.js';
 import { icon } from './icons.js';
 import { holdInert } from '../utils/inertHold.js';
@@ -62,7 +63,8 @@ export function apply() {
   if (!v) return;
   const ui = state.ui;
   // Il combattente aperto nel dettaglio può essere stato rimosso da un altro client
-  if (ui.drawer === 'detail' && !detailStillValid(ui.detailId, state.snapshot?.combatants)) {
+  const veiled = !state.session?.isMaster || state.fogPreview ? fogView(state.snapshot) : null;
+  if (ui.drawer === 'detail' && (!detailStillValid(ui.detailId, state.snapshot?.combatants) || veiled?.hidden.has(ui.detailId))) {
     ui.drawer = null;
     ui.detailId = null;
   }

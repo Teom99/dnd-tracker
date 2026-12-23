@@ -13,7 +13,7 @@ import { readDensity, tokenTapMode } from './combatChrome.js';
 import { sessionGate } from './renderGate.js';
 import { readBuild, brushFrom, historyUpdates } from './mapBuild.js';
 import { revealFog } from '../views/fog.js';
-import { fogView } from './fog.js';
+import { fogView, listable } from './fog.js';
 
 // ─── Undo/redo di disegno e costruzione (locale a questo client, non condiviso
 // e non persistito — si perde al reload, come il resto dello stato locale
@@ -123,7 +123,7 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
 
   GridUI.renderInitiativeList(
     document.getElementById('grid-initiative-list'),
-    sortedCombatants,
+    listable(state.snapshot, sortedCombatants, !veil()),
     shownPos,   // la distanza direbbe dov'è una creatura fuori vista
     state.myCombatantId,
     isMaster ? state.selectedDockId : state.selectedGridTokenId,

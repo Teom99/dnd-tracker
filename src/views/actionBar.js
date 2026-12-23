@@ -1,5 +1,6 @@
 // Clic su un riquadro della barra azioni (Item di buildBar). activatePlan (pura) decide, qui si esegue.
 // Niente si consuma al clic: slot, quantità, usi e segnalino solo alla conferma (spendResources).
+import { nameFor, listable } from '../logic/fog.js';
 import { state } from '../utils/state.js';
 import * as UI from '../ui/UI.js';
 import * as CombatChrome from '../ui/CombatChrome.js';
@@ -15,8 +16,9 @@ import { monsterByKey, monsterKeys } from '../utils/monsterData.js';
 import { makeCallbacks } from './sheet.js';
 import { spendResources, rememberHpAction, createEffect } from './core.js';
 
-const combatantList = () => Object.entries(state.snapshot?.combatants ?? {}).map(([id, c]) => ({ id, ...c }));
-const myName = (id) => state.snapshot?.combatants?.[id]?.name ?? 'Qualcuno';
+// Bersagli: di una creatura mai vista il giocatore non ha nemmeno il nome
+const combatantList = () => listable(state.snapshot, Object.entries(state.snapshot?.combatants ?? {}).map(([id, c]) => ({ id, ...c })), state.session?.isMaster);
+const myName = (id) => nameFor(state.snapshot, id) || 'Qualcuno';   // va nel diario condiviso
 const grid = (ev) => document.dispatchEvent(new CustomEvent(ev));
 
 // Come il clic su uno strumento (_selectTool in app.js): annulla ciò che il precedente aveva a metà

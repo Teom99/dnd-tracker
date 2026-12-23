@@ -1,3 +1,4 @@
+import { nameFor, fogView } from '../logic/fog.js';
 import * as CombatChrome from '../ui/CombatChrome.js';
 import { revealFog } from './fog.js';
 import { Combatant }    from '../data/Combatant.js';
@@ -122,8 +123,8 @@ export function openConditionModal(combatantId, conditionsObj) {
       if (added === null) return;
       // Chiunque cambia le condizioni di chiunque: il diario dice chi ha cambiato cosa (scritto qui, nell'azione,
       // mai nel listener). Il colore lo mette chi disegna il diario, dal nome della condizione.
-      const actor  = state.session?.isMaster ? 'Il master' : (state.snapshot?.combatants?.[state.myCombatantId]?.name ?? 'Qualcuno');
-      const target = state.snapshot?.combatants?.[id]?.name ?? 'qualcuno';
+      const actor  = state.session?.isMaster ? 'Il master' : (nameFor(state.snapshot, state.myCombatantId) || 'Qualcuno');
+      const target = nameFor(state.snapshot, id) || 'qualcuno';
       await state.session.addLogEvent(conditionLogMessage({ actor, target, condition: cond, added }), 'condition', { actor, target, condition: cond });
     }
   );
@@ -234,7 +235,7 @@ export async function undoLastHpAction() {
     if (a.turn) await state.combatantManager.setTurnUse(a.turn.combatantId, (raw) => undoTurn(raw, a.turn.spent));
     const done = [];
     for (const e of a.entries) {
-      if (await state.combatantManager.revertHp(e.id, e.change)) done.push(e.name);
+      if (await state.combatantManager.revertHp(e.id, e.change)) done.push(nameFor(state.snapshot, e.id) || e.name);
     }
     revealFog();   // annullare un danno può rialzare un eroe
     // Slot, oggetto e uso tornano solo se la scheda aperta è ancora quella che li ha spesi
@@ -259,6 +260,12 @@ export async function undoLastHpAction() {
   }
 }
 
+// Voce del turno (diario condiviso): di una creatura mai vista niente nome e niente actor
+function _turnName(id) {
+  const name = nameFor(state.snapshot, id);
+  return { name, meta: fogView(state.snapshot)?.hidden.has(id) ? {} : { actor: name } };
+}
+
 // ── Turno successivo ───────────────────────────────────────────────────────
 // Chiunque nella sessione può far avanzare il turno, anche se non è il suo: dal bottone in topbar
 // ("Turno successivo") o da "Fine turno" del dock/card. La transazione (nextTurnAtomic con il turno
@@ -276,7 +283,8 @@ export async function advanceTurn() {
     // nuovo turno: segnalini pieni; se non va, il diario del turno si scrive comunque
     try { await state.combatantManager?.setTurnUse(nextActive.id, () => null); } catch (err) { console.warn('turnUse non azzerato', err); }
     try { await state.session.tickEffects(nextActive.id); } catch (err) { console.warn('effetti non aggiornati', err); }
-    await state.session.addLogEvent(`È il turno di ${nextActive.name}!`, 'turn', { actor: nextActive.name });
+    const t = _turnName(nextActive.id);
+    await state.session.addLogEvent(`È il turno di ${t.name}!`, 'turn', t.meta);
   }
   return advanced;
 }
@@ -296,7 +304,8 @@ export async function previousTurn() {
   const prev = active[(currentIdx - 1 + active.length) % active.length];
   const went = await state.tracker.prevTurn(sorted, currentId);
   if (went && prev) {
-    await state.session.addLogEvent(`Si torna al turno di ${prev.name}`, 'turn', { actor: prev.name });
+    const t = _turnName(prev.id);
+    await state.session.addLogEvent(`Si torna al turno di ${t.name}`, 'turn', t.meta);
   }
   return went;
 }

@@ -354,6 +354,7 @@ export class Session {
   }
 
   async addLogEvent(message, type = 'info', meta = {}) {
+    message = String(message).replace(/^una creatura nascosta/, 'Una creatura nascosta');
     if (!this.code) return;
     const newRef = push(ref(this._db, `sessions/${this.code}/logs`));
     await set(newRef, {

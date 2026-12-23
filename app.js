@@ -34,8 +34,8 @@ import { startWhispers, refreshWhispers, openWhisperPicker } from './src/views/w
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
 import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref, turnAnnouncement, readDensity, progressionOf } from './src/logic/combatChrome.js';
 import { sessionGate, gateKey } from './src/logic/renderGate.js';
-import { readFog } from './src/logic/fog.js';
-import { revealFog } from './src/views/fog.js';
+import { readFog, listable, shownName } from './src/logic/fog.js';
+import { revealFog, seesAll } from './src/views/fog.js';
 import * as ActionBarUI from './src/ui/ActionBarUI.js';
 import { activate as activateBarItem } from './src/views/actionBar.js';
 import { buildBar } from './src/logic/actionBar.js';
@@ -300,8 +300,8 @@ function _onDockClick(e) {
   if (action === 'dock-notes')      { NotesPop.toggle(); return; }
   if (action === 'dock-end-turn')   { cb.onEndTurn?.(); return; }
   if (action === 'dock-attack' || action === 'dock-heal') {
-    const combatants = Object.entries(state.snapshot?.combatants ?? {})
-      .map(([id, c]) => ({ id, ...c }));
+    const combatants = listable(state.snapshot, Object.entries(state.snapshot?.combatants ?? {})
+      .map(([id, c]) => ({ id, ...c })), state.session?.isMaster);
     UI.openDockActionModal(action === 'dock-attack' ? 'damage' : 'heal', subjectId, combatants, cb);
     return;
   }
@@ -602,6 +602,12 @@ document.getElementById('btn-fog-preview').addEventListener('click', () => {
   state.fogPreview = !state.fogPreview;
   _applyFogUI();
   rerenderGridFromSnapshot();
+  // l'anteprima vale anche per card e titolo del turno (dock, barra e bersagli del master restano interi)
+  if (state.snapshot) {
+    _renderCombatLists();
+    _renderTurnTitle(state.snapshot, state.tracker.sortedCombatants(state.snapshot.combatants));
+    CombatChrome.apply();
+  }
 });
 document.getElementById('btn-fog-reset').addEventListener('click', async () => {
   if (!state.session?.isMaster) return;
@@ -1408,7 +1414,7 @@ function _renderCombatLists() {
   if (!data) return;
   // solo se qualche creatura ha una scheda, e un solo tentativo per pagina
   if (state.session?.isMaster && Object.values(data.combatants || {}).some((c) => c && (c.monsterKey || c.monsterApiIndex))) preloadMonsterData();
-  const sorted    = state.tracker.sortedCombatants(data.combatants);
+  const sorted    = listable(data, state.tracker.sortedCombatants(data.combatants), seesAll());
   const creatures = sorted.filter(c => c.type === 'creature');
   const players   = sorted.filter(c => c.type === 'player' || c.type === 'pet');
   const callbacks = makeCallbacks();
@@ -1449,6 +1455,12 @@ function _startListening() {
   }));
 }
 
+// Titolo del turno: l'ordine è quello intero, di una creatura mai vista si tace solo il nome
+function _renderTurnTitle(data, sorted) {
+  const name = (c) => (c ? shownName(data, c.id, seesAll()) : null);
+  UI.renderRound(data.round ?? 1, name(sorted.find(c => c.id === data.currentTurnId)), name(nextInTurnOrder(sorted, data.currentTurnId)));
+}
+
 // Corpo del listener di sessione (estratto per poterlo misurare senza Firebase: vedi ?perf)
 function _onSessionData(data) {
   state.snapshot = data;
@@ -1469,8 +1481,7 @@ function _onSessionData(data) {
   if (_lastTurnId !== undefined && data.currentTurnId !== _lastTurnId && state.session?.isMaster
       && data.combatants?.[data.currentTurnId]?.type === 'creature') state.selectedDockId = data.currentTurnId;
   if (_lastTurnId !== undefined && (data.currentTurnId ?? null) !== _lastTurnId && data.currentTurnId) {
-    const cur = data.combatants?.[data.currentTurnId];
-    UI.announce(turnAnnouncement(cur?.name, data.currentTurnId === state.myCombatantId));   // solo voce locale, nessuna scrittura
+    UI.announce(turnAnnouncement(shownName(data, data.currentTurnId, seesAll()), data.currentTurnId === state.myCombatantId));   // solo voce locale, nessuna scrittura
   }
   _lastTurnId = data.currentTurnId ?? null;
 
@@ -1530,8 +1541,7 @@ function _onSessionData(data) {
   }
 
   const sorted   = state.tracker.sortedCombatants(data.combatants);
-  const currentCombatant = sorted.find(c => c.id === data.currentTurnId);
-  UI.renderRound(data.round ?? 1, currentCombatant?.name ?? null, nextInTurnOrder(sorted, data.currentTurnId)?.name ?? null);
+  _renderTurnTitle(data, sorted);
   sessionGate.run('lists', gateKey('lists', data, state), _renderCombatLists);
 
   sessionGate.run('dock', gateKey('dock', data, state, [readActionBarPref()]), _renderMyDock);   // misurato: ~3 ms a snapshot per il giocatore

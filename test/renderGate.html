@@ -140,6 +140,19 @@ group('Dock: solo il proprio combattente e il soggetto del master');
   check('master: soggetto cambiato → disegna', ran(g2, 'dock', e, m), true);
 }
 
+group('Nebbia: le card seguono chi è nascosto');
+{
+  const g = makeGate(), st = local();
+  const d = () => ({ ...snap(), walls: {}, doors: {}, fog: { on: true, radius: 5 }, grid: { a: { col: 1, row: 1 }, b: { col: 15, row: 15 } },
+    combatants: { a: { type: 'player', hpCurrent: 5 }, b: { type: 'creature', hpCurrent: 5 } } });
+  ran(g, 'lists', d(), st);
+  const near = d(); near.grid.a = { col: 14, row: 15 };
+  check('creatura scoperta muovendo l\'eroe → card ridisegnate', ran(g, 'lists', near, st), true);
+  check('nascosta di nuovo → card ridisegnate', ran(g, 'lists', d(), st), true);
+  const seen = d(); seen.seen = { b: true };
+  check('seen scritto → card ridisegnate', ran(g, 'lists', seen, st), true);
+}
+
 group('Costruisci');
 {
   const g = makeGate(), st = local();

@@ -24,7 +24,8 @@
 <script type="module">
 import { revealFog } from "../src/views/fog.js";
 import { state } from "../src/utils/state.js";
-import { readFog, lineOfSight, visibleCells, fogView, revealUpdates, nameFor, listable } from "../src/logic/fog.js";
+import { advanceTurn, previousTurn } from "../src/views/core.js";
+import { shownName, addedLog, readFog, lineOfSight, visibleCells, fogView, revealUpdates, nameFor, listable } from "../src/logic/fog.js";
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
 const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
@@ -143,6 +144,27 @@ try {
   state.snapshot = base;
   await revealFog();
   check('nebbia accesa: scrive le novità', writes, [revealUpdates(base)]);
+  {
+  group('Nomi e turni di chi è nascosto');
+  const d = { fog: { on: true, radius: 2 }, currentTurnId: 'h', round: 2,
+    grid: { h: { col: 1, row: 1 }, g: { col: 15, row: 15 } },
+    combatants: { h: { name: 'Lyra', type: 'player', hpCurrent: 5, initiative: 20 }, g: { name: 'Goblin', type: 'creature', hpCurrent: 5, initiative: 1 } } };
+  const all = Object.keys(d.combatants).map((id) => ({ id, ...d.combatants[id] }));
+  check('listable: il giocatore non ha la creatura', listable(d, all, false).map((c) => c.id), ['h']);
+  check('shownName: giocatore mascherato, master no', [shownName(d, 'g', false), shownName(d, 'g', true)], ['una creatura nascosta', 'Goblin']);
+  check('addedLog con nebbia', addedLog(d, 'Il master ha aggiunto Goblin'), 'Il master ha aggiunto delle creature');
+  const logs = [], turns = [];
+  state.snapshot = d;
+  state.session = { isMaster: true, tickEffects: async () => {}, addLogEvent: async (m, t, meta) => logs.push([m, meta]) };
+  state.combatantManager = { setTurnUse: async () => {} };
+  state.tracker = { sortedCombatants: () => all, nextTurn: async () => { turns.push('next'); return true; }, prevTurn: async () => true };
+  await advanceTurn();
+  check('il turno avanza anche verso la nascosta', turns, ['next']);
+  check('voce del turno mascherata, senza actor (anche per il master)', logs.at(-1), ['È il turno di una creatura nascosta!', {}]);
+  state.snapshot = { ...d, currentTurnId: 'h', round: 2 };
+  await previousTurn();
+  check('turno precedente mascherato', logs.at(-1), ['Si torna al turno di una creatura nascosta', {}]);
+  }
   finish();
 } catch (e) {
   document.getElementById('summary').textContent = '✗ eccezione: ' + e.message;

@@ -2,6 +2,7 @@
 // Il guscio si costruisce una volta e non si ricrea: un aggiornamento remoto (refresh) riscrive titolo,
 // tipo e note solo se non li si sta scrivendo, e ridisegna gli elenchi (fatti solo di bottoni).
 // Nessuna scrittura da refresh: si scrive solo da azioni dell'utente.
+import { addedLog } from '../logic/fog.js';
 import { revealFog } from '../views/fog.js';
 import { state } from '../utils/state.js';
 import { attr as esc } from '../utils/sanitize.js';
@@ -196,7 +197,7 @@ async function _encounter() {
   try { await state.combatantManager.addMany(entries); } catch { showNotification('Impossibile aggiungere al combattimento.', 'error'); return; }
   revealFog();
   const text = encounterLogText(groups);
-  try { await state.session.addLogEvent(text, 'turn'); } catch { /* l'aggiunta è riuscita: il diario non la smentisce */ }
+  try { await state.session.addLogEvent(addedLog(state.snapshot, text), 'turn'); } catch { /* l'aggiunta è riuscita: il diario non la smentisce */ }
   showNotification(text, 'info');
 }
 

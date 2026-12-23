@@ -48,7 +48,7 @@ async function loadEncounter(enc, code) {
   await update(ref(state.db, `sessions/${code}`), updates);
   if (gone(code)) return;
   revealFog();
-  try { await state.session.addLogEvent(`Il master ha caricato l'incontro «${enc.title}» (${total} ${total === 1 ? 'creatura' : 'creature'})`, 'info'); } catch { /* il diario non annulla il caricamento */ }
+  try { await state.session.addLogEvent(`Il master ha caricato ${state.snapshot?.fog?.on === true ? 'un incontro' : `l'incontro «${enc.title}»`} (${total} ${total === 1 ? 'creatura' : 'creature'})`, 'info'); } catch { /* il diario non annulla il caricamento */ }
   showNotification(placed < total ? `Incontro caricato: ${total - placed} ${total - placed === 1 ? 'creatura' : 'creature'} fuori mappa.` : 'Incontro caricato.');
 }
 

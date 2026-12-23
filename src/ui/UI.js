@@ -1,3 +1,4 @@
+import { fogView } from '../logic/fog.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { combatantView, healthHintKey, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { icon } from './icons.js';
@@ -583,7 +584,8 @@ export function effectsHtml(effects, c, fullList, myUid, isMaster) {
     ? `<button class="btn btn--ghost btn--sm btn--icon fx-x" data-id="${attr(c.id)}" data-effect-id="${attr(e.id)}" data-action="${action}" aria-label="${attr(label)}" title="${attr(label)}">${icon('close', { size: 14 })}</button>` : '';
   const ico = (e) => `<span class="fx-ico" style="--fx:${effectColor(e)};">${actionIconSvg(e.icon, { size: 16 })}</span>`;
   const rows = on.map(e => {
-    const caster = nameOf(e.casterId) || e.casterName;
+    // casterName è salvato nell'effetto: se chi lancia è stato filtrato perché mai visto, non si usa
+    const caster = nameOf(e.casterId) || (fogView(state.snapshot)?.hidden.has(e.casterId) ? 'una creatura nascosta' : e.casterName);
     // "da X" solo senza conteggio: "9 turni di Lyra" dice già chi
     const meta = [e.note, caster && e.turnsLeft == null ? `da ${caster}` : '', durationLabel(e, caster)].filter(Boolean).map(attr).join(' · ');
     return `<li class="fx-row">${ico(e)}<span class="fx-txt"><b>${attr(e.name)}</b><small>${meta}</small></span>${x(e, 'remove-effect-target', `Togli ${e.name} da ${c.name || 'questo combattente'}`)}</li>`;

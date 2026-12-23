@@ -3,6 +3,9 @@
 import { state } from '../utils/state.js';
 import { revealUpdates } from '../logic/fog.js';
 
+// Chi guarda elenchi e titoli: il master li vede interi, salvo "Guarda come i giocatori"
+export const seesAll = () => !!state.session?.isMaster && !state.fogPreview;
+
 export async function revealFog() {
   try {
     const updates = revealUpdates(state.snapshot);   // nebbia spenta = {}: nessuna scrittura

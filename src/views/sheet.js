@@ -1,8 +1,9 @@
 import * as SheetUI      from '../ui/SheetUI.js';
-import { revealFog } from './fog.js';
+import { revealFog, seesAll } from './fog.js';
 import * as UI           from '../ui/UI.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
 import { CharacterSheet } from '../data/CharacterSheet.js';
+import { nameFor, listable } from '../logic/fog.js';
 import { state }          from '../utils/state.js';
 import { resizeToBase64 } from '../utils/imageUtils.js';
 import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn, spendResources, createEffect } from './core.js';
@@ -377,7 +378,7 @@ async function _openLevelUpModal() {
 }
 
 function _renderCombatantLists() {
-  const sorted2    = state.tracker.sortedCombatants(state.snapshot.combatants);
+  const sorted2    = listable(state.snapshot, state.tracker.sortedCombatants(state.snapshot.combatants), seesAll());
   const creatures2 = sorted2.filter(c => c.type === 'creature');
   const players2   = sorted2.filter(c => c.type === 'player');
   const cb = _makeCallbacks();
@@ -413,7 +414,7 @@ function _makeCallbacks() {
     onSetAction:        (id, text)                        => state.combatantManager.setAction(id, text),
     // Un'applicazione = uno o più bersagli con la stessa quantità; diventa l'ultima azione annullabile.
     onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null, spent = null, itemId = null, statLabel = null, effect = null } = {}) => {
-      const actor  = state.snapshot.combatants?.[sourceId]?.name ?? 'Qualcuno';
+      const actor  = nameFor(state.snapshot, sourceId) || 'Qualcuno';
       let using    = actionText || state.snapshot.combatants?.[sourceId]?.currentAction || null;
       // Slot, quantità dell'oggetto, uso della capacità e segnalino si consumano qui, alla conferma
       const used = await spendResources(sourceId, { slotLevel, itemId, itemName: actionText, statLabel, spent });
@@ -422,11 +423,12 @@ function _makeCallbacks() {
       const entries = [];
       for (const targetId of targetIds) {
         const target = state.snapshot.combatants?.[targetId]?.name ?? 'bersaglio';
+        const logTarget = nameFor(state.snapshot, targetId) || target;
         const change = await state.combatantManager.updateHp(targetId, delta);
         if (change) entries.push({ id: targetId, name: target, change });
         await state.session.addActionLog({
           actor,
-          target,
+          target: logTarget,
           action: delta < 0 ? 'ha colpito' : 'ha curato',
           amount,
           type: delta < 0 ? 'damage' : 'heal',
@@ -444,7 +446,7 @@ function _makeCallbacks() {
       const name = p.effect?.name || p.text || 'Incantesimo';
       const used = await spendResources(sourceId, { slotLevel: p.slotLevel ?? null, itemId: p.itemId ?? null, itemName: name, statLabel: p.statLabel ?? null, spent: p.spent ?? null });
       const effectId = p.effect ? await createEffect(p.effect, sourceId, targetIds) : null;
-      const nameOf = (id) => state.snapshot?.combatants?.[id]?.name ?? 'qualcuno';
+      const nameOf = (id) => nameFor(state.snapshot, id) || 'qualcuno';
       const me = nameOf(sourceId);
       const slot = used.slot ? ` (slot ${ROMAN[used.slot.level - 1]})` : '';
       rememberHpAction({ delta: 0, actorName: me, entries: [], ...used, effectId, label: name });   // prima del diario: un diario fallito non deve rendere l'effetto non annullabile

@@ -1,4 +1,6 @@
 // Pannello nave Damselfly: disegno e gestori, caricati al primo apri (lazy.js, da _setShipPanelOpen in app.js).
+import { listable } from '../logic/fog.js';
+import { seesAll } from './fog.js';
 import { state } from '../utils/state.js';
 import * as ShipUI from '../ui/ShipUI.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
@@ -6,8 +8,8 @@ import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 export function renderShipPanel() {
   const el = document.getElementById('ship-panel');
   if (!el || !state.shipPanelOpen) return;
-  const combatants = Object.entries(state.snapshot?.combatants ?? {})
-    .map(([id, c]) => ({ id, ...c }));
+  const combatants = listable(state.snapshot, Object.entries(state.snapshot?.combatants ?? {})
+    .map(([id, c]) => ({ id, ...c })), seesAll());
   const focusSnap = captureFocusState(el);
   el.innerHTML = ShipUI.renderShipPanel(
     state.shipData,

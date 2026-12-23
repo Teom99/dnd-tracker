@@ -114,6 +114,12 @@ export function nameFor(data, id) {
   return String(data?.combatants?.[id]?.name ?? '');
 }
 
+// Nome a schermo: il master (senza anteprima) li conosce tutti
+export const shownName = (data, id, seesAll) => (seesAll ? String(data?.combatants?.[id]?.name ?? '') : nameFor(data, id));
+
+// Creature appena aggiunte = non ancora viste: nel diario condiviso niente nomi
+export const addedLog = (data, text) => (data?.fog?.on === true ? 'Il master ha aggiunto delle creature' : text);
+
 export function listable(data, sorted, isMaster) {
   const view = isMaster ? null : fogView(data);
   return view ? sorted.filter((c) => !view.hidden.has(c.id)) : sorted;
