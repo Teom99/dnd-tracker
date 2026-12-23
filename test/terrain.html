@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="run" content="tempo-reale">
+<title>Test — pittore del suolo</title>
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/grid.css">
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2; margin:0; padding:24px 20px 60px; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; }
+  .ko { color:#e0685c; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#161b19; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>terrainPainter.js + suolo nella mappa 2D</h1>
+<div id="grid-container" style="width:400px;height:400px;position:relative"></div>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+<script type="module">
+import * as GridUI from '../src/ui/GridUI.js';
+import { readBuild, TERRAINS } from '../src/logic/mapBuild.js';
+import { terrainPainter } from '../src/utils/lazy.js';
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+function check(label, ok) {
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+}
+const wait = async (cond) => { for (let i = 0; i < 100 && !cond(); i++) await new Promise((r) => setTimeout(r, 50)); return cond(); };
+
+try {
+  // ── mappa 2D: il pittore arriva al primo terreno ──
+  const container = document.getElementById('grid-container');
+  let notified = 0;
+  GridUI.onSceneChange(() => notified++);
+  const render = (floors, walls = {}, cols = 8) => GridUI.renderGrid(container, {}, {}, null, new Set(), true, null, null, { cols, rows: 8 }, walls, false,
+    () => {}, () => {}, {}, [], null, null, () => {}, () => {}, {}, false, null, () => {}, () => {}, 'brush', () => {}, 1, 'square', () => {}, 'outline', {}, null, false, () => {}, null, [], readBuild({ floors }));
+  const image = () => container.querySelectorAll('svg image[data-ground]');
+
+  render({});
+  check('senza terreni: niente suolo, niente immagine, pittore non chiesto', GridUI.getScene().ground === null && !image().length && !terrainPainter.loaded());
+  notified = 0;
+  render({ '1_1': 'grass', '2_1': 'water', '7_7': 'wood' }, { '7_7': true });
+  check('pittore non ancora arrivato: ground null', GridUI.getScene().ground === null);
+  check('arrivato il pittore: ground e avviso ai listener', await wait(() => GridUI.getScene().ground) && notified === 2);
+  check('una sola <image>, prima dello strato delle caselle', await wait(() => image().length === 1) && image()[0].nextElementSibling.dataset.layer === 'board'
+    && image()[0].getAttribute('href').startsWith('blob:'));
+  const sq = (c, r) => container.querySelector(`[data-layer="board"] rect[data-c="${c}"][data-r="${r}"]`);
+  check('fondo trasparente solo sulle caselle con terreno (non sui muri)', sq(1, 1).classList.contains('sq-ground') && !sq(0, 0).classList.contains('sq-ground') && !sq(7, 7).classList.contains('sq-ground')
+    && getComputedStyle(sq(1, 1)).fill === 'rgba(0, 0, 0, 0)');
+  const node = image()[0], { version, canvas } = GridUI.getScene().ground;
+  render({ '1_1': 'grass', '2_1': 'water', '7_7': 'wood' }, { '7_7': true, '5_5': true });
+  await new Promise((r) => setTimeout(r, 100));
+  check('terreni invariati: stessa versione, stessa immagine', GridUI.getScene().ground.version === version && image()[0] === node && image().length === 1);
+  const href = node.getAttribute('href');
+  render({ '1_1': 'lava' });
+  check('terreno cambiato: versione nuova, stessa tela', GridUI.getScene().ground.version > version && GridUI.getScene().ground.canvas === canvas);
+  check('immagine sostituita, una sola', await wait(() => image().length === 1 && image()[0].getAttribute('href') !== href));
+  render({ '1_1': 'sand' }); render({});
+  await new Promise((r) => setTimeout(r, 300));
+  check('terreni tolti: immagine sparita anche se la codifica era in corso', !image().length && GridUI.getScene().ground === null);
+  render({ '1_1': 'sand' }, {}, 9);
+  check('dimensioni cambiate: tela nuova', GridUI.getScene().ground.canvas.width === 9 * GridUI.getScene().ground.canvas.height / 8);
+  render({ '1_1': 'dirt' }, {}, 9); container.replaceChildren();   // uscita dalla sessione con la codifica in corso
+  await new Promise((r) => setTimeout(r, 300));
+  render({}, {}, 9);
+  check('dopo l\'uscita il suolo vecchio non torna', !image().length);
+
+  // ── pittore ──
+  const { createGround, lavaGlow } = await terrainPainter();
+  const kinds = Object.keys(TERRAINS);
+  let seed = 7; const rnd = (n) => (seed = (seed * 16807) % 2147483647) % n;
+  const randomMap = (cols, rows) => {
+    const f = {};
+    // zone 2×2 con buchi: confini, zone uniformi e caselle vuote
+    for (let c = 0; c < cols; c += 2) for (let r = 0; r < rows; r += 2) {
+      const k = kinds[rnd(kinds.length)];
+      for (let i = 0; i < 4; i++) if (rnd(8)) f[`${c + (i & 1)}_${r + (i >> 1)}`] = k;
+    }
+    return f;
+  };
+  const pixels = (g) => g.canvas.getContext('2d').getImageData(0, 0, g.canvas.width, g.canvas.height).data;
+  const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; return n; };
+
+  check('px: min(48, 2048 / lato)', createGround(8, 6).px === 48 && createGround(60, 40).px === 34 && createGround(8, 6).canvas.width === 384);
+
+  const final = randomMap(14, 12);
+  const whole = createGround(14, 12);
+  check('update: true se cambia qualcosa', whole.update(final) === true);
+  check('update: false se non cambia nulla', whole.update({ ...final }) === false);
+  const steps = createGround(14, 12);
+  steps.update(randomMap(14, 12));   // parte da un'altra mappa: cambi e cancellazioni
+  const cur = {};
+  steps.update(cur);
+  const keys = Object.keys(final);
+  while (keys.length) {
+    for (const k of keys.splice(rnd(keys.length), 1 + rnd(3))) cur[k] = final[k];
+    const k = `${rnd(14)}_${rnd(12)}`, was = cur[k];
+    cur[k] = kinds[rnd(kinds.length)]; steps.update(cur);           // pennellata di passaggio
+    if (was) cur[k] = was; else delete cur[k];
+    steps.update(cur);
+  }
+  const d = diff(pixels(whole), pixels(steps));
+  check(`tutto insieme e a pezzi: stessi pixel (${d} diversi)`, d === 0);
+
+  const data = pixels(whole), px = whole.px, W = whole.canvas.width;
+  let emptyOk = true, fullOk = true;
+  for (let c = 0; c < 14; c++) for (let r = 0; r < 12; r++) for (let y = r * px; y < (r + 1) * px; y++) for (let x = c * px; x < (c + 1) * px; x++) {
+    const a = data[(y * W + x) * 4 + 3];
+    if (final[`${c}_${r}`]) fullOk &&= a === 255; else emptyOk &&= a === 0;
+  }
+  check('casella senza terreno: alfa 0', emptyOk);
+  check('casella con terreno: piena', fullOk);
+
+  const lg = createGround(4, 2);
+  lg.update({ '0_0': 'lava', '1_0': 'lava', '3_0': 'grass' });
+  const glow = lavaGlow(lg.canvas), gp = glow.getContext('2d').getImageData(0, 0, glow.width, glow.height).data;
+  const at = (x, y) => Array.from(gp.slice((y * glow.width + x) * 4, (y * glow.width + x) * 4 + 4));
+  check('lavaGlow: lava accesa', at(48, 24)[0] > 60 && at(48, 24)[3] === 255);
+  check('lavaGlow: il resto nero', [at(168, 24), at(100, 72)].every((p) => p.join() === '0,0,0,255'));
+
+  const big = {};
+  for (let c = 0; c < 60; c++) for (let r = 0; r < 60; r++) big[`${c}_${r}`] = kinds[(Math.floor(c / 4) + 3 * Math.floor(r / 4)) % kinds.length];
+  const g60 = createGround(60, 60);
+  let t = performance.now(); g60.update(big); pixels(g60); const full = performance.now() - t;
+  big['30_30'] = big['30_30'] === 'lava' ? 'grass' : 'lava';
+  t = performance.now(); g60.update(big); g60.canvas.getContext('2d').getImageData(0, 0, 1, 1); const one = performance.now() - t;
+  t = performance.now(); await new Promise((r) => g60.canvas.toBlob(r)); const png = performance.now() - t;
+  check(`60×60 intera: ${full.toFixed(0)} ms · una casella: ${one.toFixed(1)} ms · PNG: ${png.toFixed(0)} ms`, one < 100);
+} catch (err) {
+  check('eccezione: ' + err.stack, false);
+}
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+</script>
+</body>
+</html>

@@ -44,12 +44,13 @@ const EXPECT = {
   xpAwardView: ['openXpAward'],
   encountersView: ['saveCurrentEncounter', 'openEncounterPicker'],
   map3dUI: ['open', 'close', 'toggle', 'dispose'],
+  terrainPainter: ['createGround', 'lavaGlow'],
 };
 // Moduli (e le loro dipendenze esclusive) che non devono stare nel grafo statico di avvio
 const LAZY_FILES = ['ui/SpellBookUI.js', 'ui/SpellFormUI.js', 'data/SpellBookStore.js', 'ui/BestiaryUI.js', 'ui/PlotGraphUI.js', 'ui/PlotNodePanel.js',
   'views/sheetImport.js', 'utils/xlsx.js', 'utils/xlsxWrite.js', 'logic/sheetExport.js', 'ui/ShipUI.js', 'ui/IconPicker.js', 'ui/LevelUpUI.js',
   'views/join.js', 'views/creatures.js', 'views/sceneUpload.js', 'views/xpAward.js', 'views/ship.js', 'views/encounters.js', 'data/EncounterStore.js',
-  'views/map3d.js', 'ui/Map3D.js', 'logic/map3dCamera.js', 'ui/Map3DTokens.js', 'ui/Map3DLabels.js'];
+  'views/map3d.js', 'ui/Map3D.js', 'logic/map3dCamera.js', 'ui/Map3DTokens.js', 'ui/Map3DLabels.js', 'ui/terrainPainter.js'];
 // Grafo statico completo da app.js (solo import/export … from: gli import() dinamici non contano)
 const EDGES = new Map();   // modulo → moduli che importa (per cercare i cicli)
 async function staticGraph(entry) {

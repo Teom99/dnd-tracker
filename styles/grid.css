@@ -148,6 +148,14 @@
   stroke: var(--c-wall);
 }
 
+/* Casella con terreno: sotto c'è il suolo dipinto, restano le righe. Raggio e area si vedono in velatura. */
+.sq-ground { fill: transparent; }
+.sq-ground.sq-reach    { fill: color-mix(in srgb, var(--c-heading) 22%, transparent); stroke: color-mix(in srgb, var(--c-heading) 65%, transparent); }
+.sq-ground.sq-template { fill: color-mix(in srgb, var(--c-foe) 40%, transparent); }
+/* Di notte il suolo si vela (il fondo è scuro) senza ridipingerlo. Opacità e non filter: Safari non applica
+   i filtri CSS agli elementi SVG. */
+[data-theme="night"] .sq-ground-img { opacity: .55; }
+
 .sq-hit {
   fill: transparent;
   stroke: none;

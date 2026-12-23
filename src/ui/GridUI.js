@@ -10,6 +10,7 @@ import { inkFor } from '../logic/dice.js';
 import { pinchView, clampView, touchIntent, TOUCH_HOLD_MS, scrollThumb, panFromThumb, zoomAround, wheelZoomFactor, tapSlop } from '../logic/touchGestures.js';
 import { effectColor } from '../logic/effects.js';
 import { actionIconSvg } from '../utils/actionIcons.js';
+import { terrainPainter } from '../utils/lazy.js';
 // Griglia quadrata. 1 cella = 1 m. Dimensioni guidate da gridConfig.
 // Zoom via viewBox: _zoom scala il viewBox, _panX/_panY traslano l'origine.
 // Distanza a diagonali alternate (variante DMG 5-10-5: la 1ª diagonale costa 1,
@@ -49,7 +50,7 @@ export function setSurface(s) {
   _renderCursorOverlay();
   _updateScrollbars();
 }
-export function getScene() { return _scene && { ..._scene, hover: _hover }; }
+export function getScene() { return _scene && { ..._scene, hover: _hover, ground: _ground && { canvas: _ground.canvas, version: _groundVersion } }; }
 export function onSceneChange(fn) { _sceneListeners.add(fn); return () => _sceneListeners.delete(fn); }
 export function getView() { return { zoom: _zoom, panX: _panX, panY: _panY }; }
 export function setView(v) {
@@ -958,7 +959,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     for (let col = 0; col < cols; col++) {
       const { x, y } = cellXY(col, row);
       const key  = `${col}_${row}`;
-      let cls = wall[key] ? 'sq sq-wall' : 'sq';
+      let cls = wall[key] ? 'sq sq-wall' : build.floors[key] ? 'sq sq-ground' : 'sq';
       if (reach.has(key)) cls += ' sq-reach';
       if (templateCells.has(key)) cls += ' sq-template';
       board += `<rect class="${cls}" x="${x}" y="${y}" width="${CELL}" height="${CELL}" data-c="${col}" data-r="${row}"/>`;
@@ -1096,6 +1097,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   });
   container.classList.toggle('grid-edit-active', !!editMode);
   container.classList.toggle('grid-draw-active', !!drawMode);
+  if (svgIsNew) _dropGround();   // primo disegno, uscita dalla sessione o misure cambiate
 
   // Elenco dei combattenti dentro l'area, sotto le opzioni dell'area
   const hitEl = document.getElementById('area-hit');
@@ -1159,6 +1161,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
       wallEdit: !!(editMode && isMaster), drawing: !!(editMode && isMaster) || !!drawMode };   // il trascinamento disegna
     if (_shapeDrag && !(drawMode && !(editMode && isMaster) && isShapeTool(drawTool))) _shapeDrag = null; // strumento cambiato a metà drag
     _updateShape(); // ridisegna l'anteprima della forma in corso
+    _syncGround();
 
     // Contesto letto dai gestori della mappa (legati una volta sola al contenitore): sempre i dati di questo disegno
     _view = {
@@ -1178,6 +1181,72 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     _rendering = false;
   }
   _emitScene();
+}
+
+// ─── Suolo ────────────────────────────────────────────────────────────────────
+// Un'istanza sola di pittura (terrainPainter, al primo terreno), usata da 2D e 3D. Nella 2D è un'<image> sotto
+// il primo strato, fuori dagli strati: cambia solo quando cambiano i terreni.
+let _ground = null;
+let _groundVersion = 0;     // cresce a ogni ridipintura, anche tra tele diverse
+let _shownVersion = 0;      // versione dell'ultima immagine messa nell'SVG
+let _encoding = false;
+
+function _dropGround() {
+  _ground = null;
+  _shownVersion = 0;
+  _svg?.querySelectorAll(':scope > image[data-ground]').forEach(_removeImage);
+}
+
+function _removeImage(img) {
+  URL.revokeObjectURL(img.getAttribute('href'));
+  img.remove();
+}
+
+function _syncGround() {
+  const { cols, rows, build } = _scene;
+  if (!Object.keys(build.floors).length) { _dropGround(); return; }
+  const painter = terrainPainter.loaded();
+  if (!painter) {
+    // arrivato il modulo si dipinge ciò che c'è allora (mai dati vecchi); SVG tolto = sessione lasciata
+    terrainPainter().then(() => {
+      if (!_svg?.isConnected) return;
+      const before = _groundVersion;
+      _syncGround();
+      if (_groundVersion !== before) _emitScene();
+    });
+    return;
+  }
+  _ground ??= painter.createGround(cols, rows);
+  if (_ground.update(build.floors)) _groundVersion++;
+  _encodeGround();
+}
+
+// Una codifica PNG alla volta: durante una pennellata le versioni intermedie si saltano
+function _encodeGround() {
+  if (_encoding || !_ground || _shownVersion === _groundVersion) return;
+  const ground = _ground, version = _groundVersion;
+  _encoding = true;
+  ground.canvas.toBlob((blob) => {
+    _encoding = false;
+    if (!blob) return;
+    if (ground === _ground && _svg?.isConnected) {   // altrimenti: sessione, misure o terreni cambiati
+      _shownVersion = version;
+      _placeGround(blob);
+    }
+    _encodeGround();
+  });
+}
+
+// L'immagine nuova si mette sopra la vecchia, che si toglie solo a caricamento finito: niente lampi
+function _placeGround(blob) {
+  const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+  const { cols, rows } = _scene;
+  for (const [k, v] of Object.entries({ 'data-ground': '', class: 'sq-ground-img', x: PAD, y: PAD, width: cols * CELL, height: rows * CELL, 'pointer-events': 'none' })) img.setAttribute(k, v);
+  img.addEventListener('load', () => {
+    for (let old = img.previousElementSibling; old?.hasAttribute('data-ground'); old = img.previousElementSibling) _removeImage(old);
+  });
+  img.setAttribute('href', URL.createObjectURL(blob));
+  _svg.querySelector(':scope > g[data-layer="board"]').before(img);
 }
 
 // Simboli degli oggetti visti dall'alto, in una casella 40×40; `c` = colore dell'oggetto

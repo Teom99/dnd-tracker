@@ -1,5 +1,5 @@
 // Moduli usati solo da azioni esplicite (libro, bestiario, trame, Excel, level-up, nave, icone,
-// ingresso in sessione, creature, caricamento scena, XP, incontri preparati, vista 3D):
+// ingresso in sessione, creature, caricamento scena, XP, incontri preparati, vista 3D, pittore del suolo):
 // si caricano con import() al primo uso, così all'avvio partono meno richieste.
 // x() → Promise del modulo (sempre la stessa istanza: stesso URL); x.loaded() → il modulo se già arrivato, altrimenti null
 // (per close/refresh: un modulo mai caricato non ha niente di aperto da chiudere né da ridisegnare).
@@ -38,6 +38,7 @@ export const map3dUI         = lazy(() => import('../views/map3d.js').catch((err
   document.dispatchEvent(new CustomEvent('dnd:map3d-failed'));
   throw err;
 }));
+export const terrainPainter  = lazy(() => import('../ui/terrainPainter.js'));
 export const xpAwardView     = lazy(() => import('../views/xpAward.js'));
 export const iconPicker      = lazy(() => import('../ui/IconPicker.js'));
 export const levelUpUI       = lazy(() => import('../ui/LevelUpUI.js').then((m) => {
