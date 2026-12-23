@@ -5,7 +5,7 @@ const srv = await startServer();
 const c = await launch({ quiet: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   await c.send('Page.navigate', { url: `${BASE}test/${process.argv[2]}` });
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 300; i++) {
     await sleep(200);
     if (await evalJs(c, "/^[✓✗](?! modulo)/.test(document.getElementById('summary')?.textContent ?? '')")) break;
   }
