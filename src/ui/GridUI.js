@@ -47,6 +47,7 @@ const _sceneListeners = new Set();
 
 export function setSurface(s) {
   _surface = s || null;
+  if (!s) refreshGround();
   _renderCursorOverlay();
   _updateScrollbars();
 }
@@ -1226,12 +1227,13 @@ function _syncGround() {
   }
   _ground ??= painter.createGround(cols, rows);
   if (_ground.update(build.floors)) _groundVersion++;
-  _encodeGround();
+  refreshGround();
 }
 
-// Una codifica PNG alla volta: durante una pennellata le versioni intermedie si saltano
-function _encodeGround() {
-  if (_encoding || !_ground || _shownVersion === _groundVersion) return;
+// Una codifica PNG alla volta: durante una pennellata le versioni intermedie si saltano. Con la sola 3D a schermo
+// l'SVG è nascosto e non si codifica: map3d.js richiama refreshGround quando torna a vedersi.
+export function refreshGround() {
+  if (_encoding || !_ground || _shownVersion === _groundVersion || _svg?.closest('[data-view="3d"]')) return;
   const ground = _ground, version = _groundVersion;
   _encoding = true;
   ground.canvas.toBlob((blob) => {
@@ -1243,7 +1245,7 @@ function _encodeGround() {
       _shownVersion = version;
       _placeGround(blob);
     }
-    _encodeGround();
+    refreshGround();
   });
 }
 

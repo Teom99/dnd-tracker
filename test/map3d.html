@@ -30,6 +30,7 @@ import { syncTokens, disposeTokens } from '../src/ui/Map3DTokens.js';
 import { syncLabels } from '../src/ui/Map3DLabels.js';
 import { tokenViews } from '../src/logic/mapScene.js';
 import * as Map3D from '../src/ui/Map3D.js';
+import { readBuild } from '../src/logic/mapBuild.js';
 import { CELL, PAD } from '../src/logic/gridMath.js';
 
 const out = document.getElementById('out');
@@ -151,7 +152,7 @@ try {
     o = { ...o, ...extra };
     GridUI.renderGrid(box, o.pos ?? at4, big, 'a', new Set(['a']), true, o.sel ?? null, null, { cols: 12, rows: 12 }, o.walls ?? {}, !!o.edit,
       spy('select'), spy('move'), { brush: o.brush ?? { type: 'wall', value: 'stone', size: 1 }, build: spy('build') }, o.areas ?? [], o.shape ?? null, o.origin ?? null, spy('origin'), spy('area'), o.paint ?? {}, !!o.drawMode, o.color ?? null,
-      spy('paint'), spy('cursor'), o.tool ?? 'brush', spy('cells'), 1, 'square', spy('stroke'), 'outline', o.traj ?? {}, null, false, spy('pick'), null, []);
+      spy('paint'), spy('cursor'), o.tool ?? 'brush', spy('cells'), 1, 'square', spy('stroke'), 'outline', o.traj ?? {}, null, false, spy('pick'), null, [], readBuild({ floors: o.floors ?? {} }));
     Map3D.update(GridUI.getScene());
     Map3D.stats();
   };
@@ -270,6 +271,41 @@ try {
   check('scritte di area e traiettoria', tags.length === 2 && tags.some((t) => t.startsWith('Cerchio')) && tags.includes('8m'));
   draw({ areas: [], traj: {} });
   check('tolte: niente scritte e niente colore', !box.querySelector('.m3-tag') && alpha(9, 1) === 0);
+
+  // Suolo dipinto: la tela del pittore della 2D stesa sul pavimento
+  draw({ tool: 'brush', sel: null, floors: {}, paint: {}, walls: {} });
+  const bare = Map3D.stats().calls;
+  draw({ floors: { '1_1': 'grass', '2_1': 'lava' }, paint: { '1_1': '#ff0000', '8_8': '#ff0000' } });
+  for (let i = 0; i < 100 && !Map3D.debug().terrain; i++) await sleep(50);   // il pittore arriva al primo uso
+  const ter = () => Map3D.debug().terrain;
+  check(`suolo: al più una draw call in più (${Map3D.stats().calls - bare})`, Map3D.stats().calls - bare === 1);
+  check('suolo: le lastre scendono, non traspaiono', Map3D.debug().floor.position.y < -0.02);
+  check('suolo: la stessa tela della 2D', ter()?.material.map.image === GridUI.getScene().ground.canvas);
+  check('suolo sotto aree e raggio', ter().geometry.attributes.position.getY(0) < Map3D.debug().ground.geometry.attributes.position.getY(0) && ter().renderOrder < Map3D.debug().ground.renderOrder);
+  check('colore dipinto visibile sopra il terreno (altrove lo dà il pavimento)', alpha(1, 1) > 0 && alpha(8, 8) === 0);
+  const painted = GridUI.getScene().ground.version, uploaded = ter().material.map.version;
+  const white = ter().material.color.getHexString();
+  document.documentElement.dataset.theme = 'night';
+  await sleep(100);
+  const tint = ter().material.color.clone().convertLinearToSRGB();
+  check('notte: tinta di luna', white === 'ffffff' && Math.abs(tint.r - .46) < .01 && Math.abs(tint.b - .8) < .01);
+  check('notte: nessuna ridipintura né ricarica della tela', GridUI.getScene().ground.version === painted && ter().material.map.version === uploaded);
+  const glow = (col, row) => {
+    const map = ter().material.emissiveMap.image, px = map.width / 12;
+    return map.getContext('2d').getImageData(Math.floor((col + 0.5) * px), Math.floor((row + 0.5) * px), 1, 1).data[0];
+  };
+  check('notte: fa luce solo la lava', ter().material.emissive.r > 0 && glow(2, 1) > 60 && glow(1, 1) === 0);
+  Map3D.stats();
+  const idleFrames = Map3D.stats().frames;
+  await sleep(300);
+  check('scena ferma col suolo: zero fotogrammi', Map3D.stats().frames === idleFrames);
+  document.documentElement.dataset.theme = 'light';
+  await sleep(100);
+  check('giorno: niente tinta né luce', ter().material.color.getHexString() === 'ffffff' && ter().material.emissive.r === 0);
+  draw({ floors: { '1_1': 'sand' } });
+  check('terreno cambiato: tela ricaricata', ter().material.map.version > uploaded);
+  draw({ floors: {}, paint: {} });
+  check('terreni tolti: niente piano del suolo, lastre al loro posto', !ter() && Map3D.stats().calls === bare && Map3D.debug().floor.position.y === 0);
   const tex = Map3D.debug().ground.material.map;
   let dropped = false;
   tex.addEventListener('dispose', () => { dropped = true; });

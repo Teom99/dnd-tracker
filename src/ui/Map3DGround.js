@@ -93,7 +93,8 @@ function arrow(g, { x1, y1, x2, y2 }, colors) {
   head(); g.fill();
 }
 
-export function drawGround(ctx, scene, pxPerCell, colors) {
+// `paint` = [casella, colore] dipinti sopra un terreno (gli altri li colora il pavimento)
+export function drawGround(ctx, scene, pxPerCell, colors, paint = []) {
   const g = ctx, hover = scene.hover || {};
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, g.canvas.width, g.canvas.height);
@@ -101,6 +102,7 @@ export function drawGround(ctx, scene, pxPerCell, colors) {
   cellsFill(g, scene.reach, colors.heading, 0.2);
   cellsFill(g, scene.areaCells, colors.foe, 0.22);
   if (hover.cell) cellsFill(g, [`${hover.cell.col}_${hover.cell.row}`], colors.text, 0.12);
+  for (const [key, color] of paint) cellsFill(g, [key], color, 0.45);   // come sulla 2D
   for (const { area, outline: o } of scene.areas || []) {
     outline(g, o, colors.foe);
     g.fillStyle = colors.foe;

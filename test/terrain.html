@@ -97,6 +97,20 @@ try {
   Object.assign(URL, { createObjectURL, revokeObjectURL });
   HTMLCanvasElement.prototype.toBlob = toBlob;
 
+  // ── con la 3D a schermo la 2D non si ricodifica; al ritorno è aggiornata ──
+  render({ '1_1': 'grass' }); await wait(() => image().length === 1);
+  await pause();
+  const shown = image()[0].getAttribute('href');
+  container.dataset.view = '3d';
+  let hidden = 0;
+  HTMLCanvasElement.prototype.toBlob = function (...a) { hidden++; return toBlob.apply(this, a); };
+  render({ '1_1': 'water' }); await pause();
+  check('in 3D: nessuna codifica PNG', hidden === 0 && image()[0].getAttribute('href') === shown);
+  container.dataset.view = '3d-move'; GridUI.refreshGround?.();
+  check('al ritorno: immagine aggiornata', await wait(() => image().length === 1 && image()[0].getAttribute('href') !== shown) && hidden === 1);
+  HTMLCanvasElement.prototype.toBlob = toBlob;
+  delete container.dataset.view;
+
   // ── passaggio del mouse sul terreno ──
   render({ '1_1': 'grass' });
   const cell = sq(1, 1);

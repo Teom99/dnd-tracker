@@ -69,6 +69,7 @@ function _run(to) {
   _to = to;
   _button(to === 1);
   _container().dataset.view = '3d-move';
+  GridUI.refreshGround();   // l'SVG torna a vedersi
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { _t = to; _end(); return; }
   let last = null;   // l'orologio parte al primo fotogramma: il primo disegno (shader) non mangia la transizione
   const step = (now) => {
