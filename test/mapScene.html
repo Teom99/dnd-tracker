@@ -32,6 +32,8 @@ try {
 
   eq('cerchio: contorno in caselle', M.areaOutline({ shape: 'circle', originCol: 2, originRow: 3, size: 3 }),
     { kind: 'circle', cx: 2.5, cy: 3.5, r: 3 });
+  // misura salvata su Firebase puntando quella casella: deve restarci dentro
+  eq('cerchio salvato: la casella cliccata è dentro', M.areaCells({ shape: 'circle', originCol: 0, originRow: 0, size: 3.162277660168379 }, 8, 8).has('1_3'), true);
   eq('linea di 4 m verso destra', [...M.areaCells({ shape: 'line', originCol: 0, originRow: 0, size: 4, angleDeg: 0 }, 8, 8)],
     ['0_0', '1_0', '2_0', '3_0', '4_0']);
 

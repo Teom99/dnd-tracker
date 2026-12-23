@@ -11,8 +11,10 @@ const LINE_HALF_WIDTH_M = 0.75;  // linea larga 1.5m
 
 // Distanza (in metri) e angolo (in gradi) dall'origine a una cella target
 export function areaGeometryTo(originCol, originRow, col, row) {
-  const dx = col - originCol, dy = row - originRow;
-  return { distM: Math.sqrt(dx * dx + dy * dy), angleDeg: Math.atan2(dy, dx) * 180 / Math.PI };
+  // Il conto passa per multipli di 40 (il lato cella dell'SVG) di proposito: le misure delle aree salvate su Firebase
+  // sono nate così, e sqrt(dx²+dy²) diretto differisce di un ulp, lasciando fuori la casella puntata.
+  const dx = (col - originCol) * 40, dy = (row - originRow) * 40;
+  return { distM: Math.sqrt(dx * dx + dy * dy) / 40, angleDeg: Math.atan2(dy, dx) * 180 / Math.PI };
 }
 
 function areaContainsCell(t, col, row) {
