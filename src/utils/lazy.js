@@ -33,7 +33,11 @@ export const joinView        = lazy(() => import('../views/join.js'));
 export const creaturesView   = lazy(() => import('../views/creatures.js'));
 export const sceneUploadView = lazy(() => import('../views/sceneUpload.js'));
 export const encountersView = lazy(() => import('../views/encounters.js'));
-export const map3dUI         = lazy(() => import('../views/map3d.js'));
+// se three.js non si carica, app.js libera il bottone e non ritenta a ogni ingresso
+export const map3dUI         = lazy(() => import('../views/map3d.js').catch((err) => {
+  document.dispatchEvent(new CustomEvent('dnd:map3d-failed'));
+  throw err;
+}));
 export const xpAwardView     = lazy(() => import('../views/xpAward.js'));
 export const iconPicker      = lazy(() => import('../ui/IconPicker.js'));
 export const levelUpUI       = lazy(() => import('../ui/LevelUpUI.js').then((m) => {

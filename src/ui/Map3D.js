@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getView, setView, refreshCursors } from './GridUI.js';
-import { frameFromView, cameraPose, lowWalls } from '../logic/map3dCamera.js';
-import { syncTokens, disposeTokens } from './Map3DTokens.js';
+import { frameFromView, cameraPose, lowWalls, transitionParts } from '../logic/map3dCamera.js';
+import { syncTokens, disposeTokens, liftToken } from './Map3DTokens.js';
 import { syncLabels, syncGroundLabels } from './Map3DLabels.js';
 import { drawGround, groundLabels } from './Map3DGround.js';
 import { gestureIntent } from '../logic/map3dGestures.js';
@@ -227,7 +227,7 @@ export async function mount(container, onLost) {
   _s = { container, renderer, canvas, labels, tokens, data: null, scene, camera: new THREE.PerspectiveCamera(8, 1, 1, 100),
     geometry: tile.geometry, material: _floorMaterial(tile.map, line), line, base: new THREE.Color(), stones,
     stone: new THREE.MeshLambertMaterial({ map: stones }), ink: new THREE.MeshBasicMaterial({ side: THREE.BackSide }),
-    floor: null, walls: [], ground: null, groundKey: '', groundLabels: [], colors: null, paint: {}, key: '', cols: 0, rows: 0, k: 0, raf: 0, lost: 0,
+    floor: null, walls: [], ground: null, groundKey: '', groundLabels: [], colors: null, paint: {}, key: '', cols: 0, rows: 0, t: 0, raf: 0, lost: 0,
     yaw: 0, pitch: PITCH, wallYaw: 0, listeners: new AbortController() };
   _readTheme();
 
@@ -280,10 +280,11 @@ function _syncTokens() {
   syncTokens(_s.tokens, _s.data?.tokens || [], invalidate);
 }
 
-export function setProgress(k) {
+// t della transizione (vedi transitionParts). Disegna subito: chi anima è già dentro un fotogramma.
+export function setProgress(t) {
   if (!_s) return;
-  _s.k = k;
-  invalidate();
+  _s.t = t;
+  _render();
 }
 
 // Mette la telecamera dove dicono zoom, pan e rotazione. false se non c'è ancora niente da inquadrare.
@@ -292,7 +293,7 @@ function _pose() {
   const w = container.clientWidth, h = container.clientHeight;
   if (!w || !h || !cols) return false;
   const frame = frameFromView(getView(), cols, rows, w, h);
-  const pose = cameraPose(frame, _s.yaw, _s.pitch, _s.k, w / h);
+  const pose = cameraPose(frame, _s.yaw, _s.pitch, transitionParts(_s.t).camera, w / h);
   camera.fov = pose.fov;
   camera.aspect = w / h;
   camera.position.set(...pose.position);
@@ -315,6 +316,11 @@ function _render() {
   const w = container.clientWidth, h = container.clientHeight;
   const size = renderer.getSize(new THREE.Vector2());
   if (size.x !== w || size.y !== h) renderer.setSize(w, h, false);
+  // a ogni disegno: un ridisegno dal database a metà transizione rifà muri e segnalini interi
+  const part = transitionParts(_s.t);
+  for (const { body, hull } of _s.walls) body.scale.y = hull.scale.y = Math.max(0.001, part.walls);
+  for (const token of _s.tokens.children) liftToken(token, part.tokens);
+  _s.labels.style.opacity = part.tokens;
   renderer.render(scene, camera);
   const v = new THREE.Vector3();
   const project = (x, y, z) => {
@@ -356,7 +362,7 @@ function _cellAt(x, y) {
   const cell = floor && { col: Math.floor(floor.col), row: Math.floor(floor.row) };
   _s.scene.updateMatrixWorld();
   const targets = _s.walls.slice(0, data?.wallEdit ? 2 : 1).map((w) => w.body);
-  if (!data?.drawing) for (const t of _s.tokens.children) targets.push(t.userData.pawn, t.userData.disc);
+  if (!data?.drawing) for (const t of _s.tokens.children) targets.push(...[t.userData.pawn, t.userData.disc].filter((m) => m.visible));
   const hit = _caster.intersectObjects(targets, false)[0];
   if (!hit) return inside(cell);
   if (hit.instanceId != null) {
@@ -494,7 +500,7 @@ export function stats() {
   return { calls: _s.renderer.info.render.calls, walls: _s.walls.map((w) => w.body.count) };
 }
 
-export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, camera: _s.camera, ground: _s.ground, render: _render };   // per i test
+export const debug = () => _s && { renderer: _s.renderer, floor: _s.floor, camera: _s.camera, ground: _s.ground, walls: _s.walls, tokens: _s.tokens, t: _s.t, render: _render };   // per i test
 
 // Punto del pavimento (in caselle) → coordinate client; fuori schermo finché non c'è niente da inquadrare
 function _screenPoint(col, row) {

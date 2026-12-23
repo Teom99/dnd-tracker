@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="run" content="tempo-reale">
+<title>Test — mappa 3D: transizione, preferenza, errori</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; padding: 20px; }
+  .ok::before { content: "PASS "; color: #2a7a3a; }
+  .ko::before { content: "FAIL "; color: #b02a1c; }
+  #summary { padding: 12px 0; font-weight: 700; }
+  iframe { width: 1100px; height: 700px; border: 0; }
+</style>
+</head>
+<body>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+<iframe id="app" title="app"></iframe>
+<script type="module">
+// L'app vera (?perf: sessione finta, senza listener Firebase) in una cornice: bottone, preferenza e transizione
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+function check(label, ok) {
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = ok ? 't ok' : 't ko';
+  d.textContent = label;
+  out.append(d);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 8000) => { for (let i = 0; i < ms / 50; i++) { if (fn()) return true; await sleep(50); } return false; };
+
+const frame = document.getElementById('app');
+let win, doc, errors;
+async function boot(pref) {
+  if (pref) localStorage.setItem('dnd-map-view', pref); else localStorage.removeItem('dnd-map-view');
+  frame.src = 'about:blank';
+  await sleep(100);
+  frame.src = '../index.html?perf';
+  await until(() => frame.contentWindow.__perf);
+  win = frame.contentWindow;
+  doc = win.document;
+  errors = [];
+  win.addEventListener('unhandledrejection', (e) => errors.push(e.reason));
+  win.__perf.renderSnapshot(win.__perf.makeSnapshot());
+}
+const $ = (s) => doc.querySelector(s);
+const box = () => $('#grid-container');
+const btn = () => $('#btn-map-view');
+const svg = () => $('#grid-container > svg.sq-svg');
+const view = () => box().dataset.view;
+const mod = (p) => win.eval(`import('/src/${p}')`);
+
+try {
+  await boot(null);
+  check('senza preferenza si parte in 2D, col bottone visibile', !view() && !$('canvas.map3d') && btn().offsetWidth > 0 && btn().getAttribute('aria-pressed') === 'false');
+  check('three.js non è ancora richiesto', !win.performance.getEntriesByType('resource').some((r) => r.name.includes('three')));
+
+  btn().click();
+  const busy = btn().getAttribute('aria-busy') === 'true';
+  btn().click();   // doppio clic: ignorato
+  check('mentre carica il bottone è occupato', busy);
+  await until(() => view() === '3d-move');
+  const Map3D = await mod('ui/Map3D.js');
+  await sleep(150);
+  check('transizione in corso: griglia che sfuma sopra il canvas', Number(svg().style.opacity) < 1 && Map3D.debug().t > 0 && Map3D.debug().t < 1);
+  check('transizione: la mappa non riceve input, lo zoom nemmeno', win.getComputedStyle(box()).pointerEvents === 'none'
+    && win.getComputedStyle($('#btn-zoom-in')).pointerEvents === 'none' && win.getComputedStyle(btn()).pointerEvents !== 'none');
+  const snap = win.__perf.makeSnapshot();
+  snap.walls['1_1'] = true;
+  win.__perf.renderSnapshot(snap);   // ridisegno dal database a metà
+  Map3D.debug().render();
+  check('ridisegno a metà: muri e pedine restano alla loro altezza', Map3D.debug().walls[0].body.scale.y < 1
+    && Map3D.debug().tokens.children[0].userData.pawn.scale.y < 1);
+  check('arriva in 3D', await until(() => view() === '3d') && Map3D.debug().t === 1 && Map3D.debug().walls[0].body.scale.y === 1);
+  check('in 3D: bottone premuto, preferenza salvata, input tornato', btn().getAttribute('aria-pressed') === 'true' && btn().textContent === '2D'
+    && !btn().hasAttribute('aria-busy') && localStorage.getItem('dnd-map-view') === '3d' && win.getComputedStyle(box()).pointerEvents !== 'none');
+  let renders = 0;
+  const renderer = Map3D.debug().renderer, real = renderer.render.bind(renderer);
+  renderer.render = (...a) => { renders++; real(...a); };
+  await sleep(300);
+  check('ferma non disegna', renders === 0);
+
+  // Inversione a metà
+  btn().click();
+  await sleep(500);
+  const mid = Map3D.debug().t;
+  btn().click();
+  await sleep(100);
+  check('clic a metà ritorno: inverte da dove era', mid < 1 && Map3D.debug().t > mid - 0.1 && localStorage.getItem('dnd-map-view') === '3d');
+  await until(() => view() === '3d');
+
+  const GridUI = await mod('ui/GridUI.js');
+  Map3D.orbit(1.2);
+  GridUI.setView({ zoom: 2, panX: 40, panY: 30 });
+  btn().click();
+  check('torna in 2D senza canvas', await until(() => !view()) && !$('canvas.map3d') && !$('.map3d-labels'));
+  const v = GridUI.getView(), vb = svg().getAttribute('viewBox').split(' ').map(Number);
+  check('in 2D l’SVG ha il viewBox di getView()', v.zoom === 2 && Math.abs(vb[0] - v.panX) < 0.01 && Math.abs(vb[1] - v.panY) < 0.01
+    && svg().style.opacity === '' && localStorage.getItem('dnd-map-view') === '2d' && btn().textContent === '3D');
+
+  // Uscita a metà transizione
+  btn().click();
+  await until(() => view() === '3d-move');
+  (await mod('views/core.js')).exitToHome();
+  await sleep(1600);
+  check('uscendo a metà non resta niente', !view() && !$('canvas.map3d') && !$('.map3d-labels') && errors.length === 0);
+
+  // prefers-reduced-motion: salto
+  await boot(null);
+  const mm = win.matchMedia.bind(win);
+  win.matchMedia = (q) => (q.includes('reduced-motion') ? { matches: true } : mm(q));
+  btn().click();
+  await until(() => view());
+  check('reduced-motion: subito in 3D', view() === '3d');
+  btn().click();
+  await sleep(0);
+  await until(() => !btn().hasAttribute('aria-busy'), 500);
+  check('reduced-motion: subito in 2D', !view() && !$('canvas.map3d'));
+
+  await boot('3d');
+  check('con la preferenza 3D si riapre da sola', await until(() => view() === '3d') && !!$('canvas.map3d'));
+
+  // WebGL assente
+  await boot(null);
+  const get = win.HTMLCanvasElement.prototype.getContext;
+  win.HTMLCanvasElement.prototype.getContext = function (type, ...a) { return String(type).startsWith('webgl') ? null : get.call(this, type, ...a); };
+  localStorage.setItem('dnd-map-view', '3d');
+  btn().click();
+  await until(() => !btn().hasAttribute('aria-busy'));
+  check('senza WebGL: niente canvas, resta la griglia', !view() && !$('canvas.map3d') && !$('.map3d-labels') && svg().style.opacity === '' && win.getComputedStyle(svg()).visibility === 'visible');
+  check('senza WebGL: bottone tornato, avviso, preferenza 2D', btn().textContent === '3D' && btn().getAttribute('aria-pressed') === 'false'
+    && doc.body.textContent.includes('La vista 3D non è disponibile') && localStorage.getItem('dnd-map-view') === '2d');
+  win.HTMLCanvasElement.prototype.getContext = get;
+
+  // Chiusa mentre carica: l'errore arrivato tardi non si mostra
+  await boot(null);
+  const View = await mod('views/map3d.js');
+  win.HTMLCanvasElement.prototype.getContext = function () { return null; };
+  const pending = View.open();
+  View.close();
+  await pending;
+  check('chiusa durante il caricamento: nessun avviso', !doc.body.textContent.includes('La vista 3D non è disponibile') && !view());
+} catch (err) {
+  check('eccezione: ' + err.stack, false);
+}
+localStorage.removeItem('dnd-map-view');
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+</script>
+</body>
+</html>

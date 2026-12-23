@@ -6,10 +6,11 @@ import { iconPath } from './icons.js';
 
 const TONES = { pc: '--c-pc', ally: '--c-ally', foe: '--c-foe', dead: '--c-dead' };
 const TOP = 0.49;    // quota del disco sopra la pedina (1×1)
+const DEAD_Y = 0.05; // un caduto è solo il disco, a terra
 const PX = 256;      // lato della texture del disco
 
 const height = (n) => 1 + (n - 1) * 0.4;   // le taglie grandi crescono meno in altezza, o coprirebbero la mappa
-export const headY = (n, dead) => (dead ? 0.2 : TOP * height(n));
+export const headY = (n, dead) => (dead ? DEAD_Y : TOP * height(n));
 export const headR = (n) => (n * 20 - 3) / (n * 40);   // raggio del disco in frazione del lato, come nella 2D
 
 // Anello piatto a terra; `dashed` tiene un tratto sì e uno no
@@ -87,7 +88,7 @@ function drawDisc(group) {
     g.beginPath(); g.arc(0, 0, R - ringW / 2, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * pct); g.stroke();
     g.globalAlpha = 1;
   };
-  arc(1, 0.25);
+  arc(1, t.dead ? 1 : 0.25);
   if (t.hpPct > 0) arc(t.hpPct, 1);
   disc.material.map.needsUpdate = true;
 }
@@ -100,19 +101,10 @@ function place(group, t, kit, onImage) {
   group.scale.set(t.n, h, t.n);
   pawn.material = kit.bodies[t.tone];
   const r = headR(t.n);
-  if (t.dead) {   // stesa verso est, col disco del teschio a terra dalla parte della testa
-    pawn.rotation.z = -Math.PI / 2;
-    pawn.scale.set(0.55, 1, 0.55);
-    pawn.position.set(-0.36, 0.24 / h, -0.06);
-    disc.position.set(0.1, headY(t.n, true) / h, 0.06);
-    disc.scale.set(r * 0.8, 1, r * 0.8);
-  } else {
-    pawn.rotation.z = 0;
-    pawn.scale.set(1, 1, 1);
-    pawn.position.set(0, 0, 0);
-    disc.position.set(0, TOP, 0);
-    disc.scale.set(r, 1, r);
-  }
+  pawn.visible = !t.dead;
+  d.discY = headY(t.n, t.dead) / h;
+  disc.position.set(0, d.discY, 0);
+  disc.scale.set(r, 1, r);
   mark.visible = !!(t.active || t.selected);
   mark.geometry = kit.marks[t.active ? 'active' : 'selected'];
   traj.visible = !!t.trajSource;
@@ -131,6 +123,13 @@ function place(group, t, kit, onImage) {
     d.key = key;
     drawDisc(group);
   }
+}
+
+// Transizione: k = 0 il disco è a terra, come il segnalino 2D; k = 1 la pedina è in piedi
+export function liftToken(token, k) {
+  const { pawn, disc, discY } = token.userData;
+  pawn.scale.y = Math.max(0.001, k);
+  disc.position.y = 0.015 + (discY - 0.015) * k;
 }
 
 function drop(group, token) {

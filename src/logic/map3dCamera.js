@@ -36,3 +36,10 @@ export function lowWalls(wall, cols, rows, yaw) {
     return (sx && floor(c + sx, r)) || (sz && floor(c, r + sz)) || (sx && sz && floor(c + sx, r + sz));
   }));
 }
+
+// Il passaggio 2D <-> 3D, da t = 0 (griglia) a t = 1 (3D): la griglia sfuma, la telecamera si inclina,
+// i muri crescono, le pedine si alzano. Il ritorno è lo stesso percorso all'indietro.
+export function transitionParts(t) {
+  const ss = (a, b) => { const x = Math.max(0, Math.min(1, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+  return { svg: 1 - ss(0, 0.3), camera: ss(0, 1), walls: ss(0.15, 0.75), tokens: ss(0.45, 0.95) };
+}

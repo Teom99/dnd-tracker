@@ -69,7 +69,7 @@ try {
   check('taglia Grande: centro di 2x2 e scala 2', second.position.x === 5 && second.position.z === 2 && second.scale.x === 2);
   comb.b.hpCurrent = 0;
   syncTokens(group, views({ selectedId: 'a', currentTurnId: 'b' }));
-  check('morto: pedina stesa', second.userData.pawn.rotation.z !== 0 && first.userData.pawn.rotation.z === 0);
+  check('morto: solo il disco a terra, senza pedina', !second.userData.pawn.visible && second.userData.disc.position.y < 0.1 && first.userData.pawn.visible);
   check('selezionato tratteggiato, turno pieno, altrimenti niente anello',
     first.userData.mark.visible && second.userData.mark.visible
     && first.userData.mark.geometry !== second.userData.mark.geometry);

@@ -157,6 +157,7 @@
     },
     "ids": [
      "btn-dice",
+     "btn-map-view",
      "btn-menu",
      "btn-next-turn",
      "btn-prev-turn",
@@ -2785,6 +2786,7 @@
       "btn-exit-session",
       "btn-grid-edit",
       "btn-grid-reset",
+      "btn-map-view",
       "btn-open-add-creature",
       "btn-open-bestiary",
       "btn-open-encounters",
@@ -2956,6 +2958,7 @@
     "ids": {
      "add": [
       "btn-drawer-close",
+      "btn-map-view",
       "btn-zoom-in",
       "btn-zoom-out",
       "btn-zoom-reset",
@@ -3078,6 +3081,7 @@
      "btn-ab-dice",
      "btn-ab-notes",
      "btn-dice",
+     "btn-map-view",
      "btn-menu",
      "btn-next-turn",
      "btn-prev-turn",
@@ -4106,6 +4110,7 @@
     "ids": [
      "btn-dice",
      "btn-init-close",
+     "btn-map-view",
      "btn-menu",
      "btn-next-turn",
      "btn-prev-turn",
@@ -6743,6 +6748,7 @@
       "btn-grid-edit",
       "btn-grid-reset",
       "btn-init-close",
+      "btn-map-view",
       "btn-open-add-creature",
       "btn-open-bestiary",
       "btn-open-encounters",
@@ -6918,6 +6924,7 @@
      "add": [
       "btn-drawer-close",
       "btn-init-close",
+      "btn-map-view",
       "btn-zoom-in",
       "btn-zoom-out",
       "btn-zoom-reset",
@@ -7043,6 +7050,7 @@
      "btn-ab-dice",
      "btn-dice",
      "btn-init-close",
+     "btn-map-view",
      "btn-menu",
      "btn-next-turn",
      "btn-prev-turn",

@@ -24,7 +24,7 @@
 <div id="out"></div>
 <div id="summary">✗ modulo non caricato</div>
 <script type="module">
-import { frameFromView, cameraPose, lowWalls } from '../src/logic/map3dCamera.js';
+import { frameFromView, cameraPose, lowWalls, transitionParts } from '../src/logic/map3dCamera.js';
 import { map3dUI, whenStill } from '../src/utils/lazy.js';
 import { state } from '../src/utils/state.js';
 
@@ -79,6 +79,9 @@ try {
   check('uscita mentre il modello carica: nessun canvas', !box.querySelector('canvas') && !box.dataset.view);
 
   box.innerHTML = '<svg class="sq-svg"></svg>';
+  // senza transizione (ha le sue prove in map3dView.html)
+  const mm = window.matchMedia.bind(window);
+  window.matchMedia = (q) => (q.includes('reduced-motion') ? { matches: true } : mm(q));
   await m.open();
   const canvas = box.querySelector('canvas');
   check('aperta: canvas nel contenitore, SVG nascosto', !!canvas && box.dataset.view === '3d'
@@ -131,6 +134,10 @@ try {
   check('eccezione: ' + err.message, false);
 }
 localStorage.removeItem('dnd-map-view');
+const p0 = transitionParts(0), p3 = transitionParts(0.3), p8 = transitionParts(0.8), p1 = transitionParts(1);
+check('transizione: a 0 è la griglia, a 1 è la 3D', p0.svg === 1 && !p0.camera && !p0.walls && !p0.tokens && !p1.svg && p1.camera === 1 && p1.walls === 1 && p1.tokens === 1);
+check('a 0,3 la griglia è sparita e le pedine sono ancora a terra', p3.svg === 0 && p3.walls > 0 && p3.tokens === 0);
+check('a 0,8 i muri sono su, le pedine no', p8.walls === 1 && p8.tokens > 0 && p8.tokens < 1);
 document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
 </script>
 </body>

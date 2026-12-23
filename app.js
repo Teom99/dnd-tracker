@@ -808,17 +808,22 @@ function _enterCombatView(code, isMaster) {
   UI.showView('view-combat');
 }
 
-// Vista 3D: bottone nascosto finché non è completa (localStorage['dnd-3d-dev']); la scelta si riapre al primo disegno
-const _map3dDev = () => !!localStorage.getItem('dnd-3d-dev');
+// Vista 3D, al primo uso: finché carica il bottone è occupato e ignora altri clic; la scelta si riapre al primo disegno
 const _btnMapView = document.getElementById('btn-map-view');
-_btnMapView.classList.toggle('hidden', !_map3dDev());
-_btnMapView.addEventListener('click', () => map3dUI().then(whenStill((m) => m.toggle())));
+const _mapViewBusy = (on) => (on ? _btnMapView.setAttribute('aria-busy', 'true') : _btnMapView.removeAttribute('aria-busy'));
+function _mapView(action) {
+  _mapViewBusy(true);
+  if (!map3dUI.loaded()) UI.announce('Carico la vista 3D');
+  map3dUI().then(whenStill(action)).finally(() => _mapViewBusy(false));
+}
+_btnMapView.addEventListener('click', () => { if (!_btnMapView.hasAttribute('aria-busy')) _mapView((m) => m.toggle()); });
+document.addEventListener('dnd:map3d-failed', () => { _mapViewBusy(false); localStorage.setItem('dnd-map-view', '2d'); });
 let _offMapView = null;
 function _restoreMapView() {
   _offMapView?.();
   _offMapView = GridUI.onSceneChange(() => {
     _offMapView();
-    if (_map3dDev() && localStorage.getItem('dnd-map-view') === '3d') map3dUI().then(whenStill((m) => m.open()));
+    if (localStorage.getItem('dnd-map-view') === '3d') _mapView((m) => m.open());
   });
 }
 
