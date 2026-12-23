@@ -19,7 +19,7 @@
 </head>
 <body>
 <h1>GridUI.js — fotografia del disegno</h1>
-<p class="sub">Il markup dei quattro strati di tre scene fisse deve restare quello in grid-golden.json. Se il disegno cambia di proposito: aprire con ?record e salvare il JSON.</p>
+<p class="sub">Il markup dei quattro strati delle scene fisse deve restare quello in grid-golden.json. Se il disegno cambia di proposito: aprire con ?record e salvare il JSON.</p>
 <div id="grid-container" style="width:400px;height:400px;position:relative"></div>
 <div id="out"></div>
 <div id="summary">esecuzione…</div>
@@ -72,8 +72,16 @@ const SCENES = {
     areas: [
       { key: 'x', area: { shape: 'circle', originCol: 5, originRow: 3, size: 2, ownerUid: 'u1' } },
       { key: 'y', area: { shape: 'cone', originCol: 5, originRow: 3, size: 4, angleDeg: 30, ownerUid: 'u1' } },
+      { key: 'z', area: { shape: 'line', originCol: 1, originRow: 6, size: 5, angleDeg: -20, ownerUid: 'u1' } },
     ],
     trajectories: { t1: { fromId: 'a', toId: 'b' }, t2: { fromId: 'b', toId: 'a' } },
+  },
+  // 2×2 selezionato senza velocità: raggio di 9 m di default (griglia 16×16, se no coprirebbe tutto)
+  grande: {
+    grid: { cols: 16, rows: 16 },
+    pos: { a: { col: 1, row: 1 } },
+    comb: { a: npc('Ogre', { size: 'large' }) },
+    isMaster: true, selectedId: 'a',
   },
   // modalità traiettoria con attaccante scelto, turno attivo, giocatore non master
   traiettoria: {
@@ -91,7 +99,7 @@ function snapshot(o) {
     areas: [], trajectories: {}, trajectoryFrom: null, trajTool: false, effects: [], ...o };
   container.replaceChildren();
   GridUI.renderGrid(container, d.pos, d.comb, d.myCombatantId, new Set(), d.isMaster, d.selectedId, d.currentTurnId,
-    { cols: 8, rows: 8 }, d.walls, false, nop, nop, nop, d.areas, null, null, nop, nop, d.paint, false, null, nop,
+    d.grid || { cols: 8, rows: 8 }, d.walls, false, nop, nop, nop, d.areas, null, null, nop, nop, d.paint, false, null, nop,
     null, 'brush', nop, 1, 'square', nop, 'outline', d.trajectories, d.trajectoryFrom, d.trajTool, nop, null, d.effects);
   return Object.fromEntries(['board', 'paint', 'tok', 'hit'].map(k => [k, container.querySelector(`g[data-layer="${k}"]`).innerHTML]));
 }
