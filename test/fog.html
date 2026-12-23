@@ -2,6 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta name="run" content="tempo-reale">
 <title>Test — nebbia di guerra</title>
 <style>
   body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2; margin:0; padding:24px 20px 60px; }
@@ -25,7 +26,12 @@
 import { revealFog } from "../src/views/fog.js";
 import { state } from "../src/utils/state.js";
 import { advanceTurn, previousTurn } from "../src/views/core.js";
-import { shownName, addedLog, readFog, lineOfSight, visibleCells, fogView, revealUpdates, nameFor, listable, castTargetName } from "../src/logic/fog.js";
+import { renderGrid } from "../src/ui/GridUI.js";
+import { makeCallbacks } from "../src/views/sheet.js";
+import { activate } from "../src/views/actionBar.js";
+import { undoLastHpAction } from "../src/views/core.js";
+import { turnFogOn } from "../src/views/fog.js";
+import { unseenOnMap, shownName, addedLog, readFog, lineOfSight, visibleCells, fogView, revealUpdates, nameFor, listable, castTargetName } from "../src/logic/fog.js";
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
 const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
@@ -167,6 +173,65 @@ try {
   state.snapshot = { ...d, currentTurnId: 'h', round: 2 };
   await previousTurn();
   check('turno precedente mascherato', logs.at(-1), ['Si torna al turno di una creatura nascosta', {}]);
+  }
+  group('accensione: creature già sulla mappa');
+  {
+  const off = map({ fog: { on: false }, combatants: { g: foe(), k: foe(), nop: foe() }, grid: { g: { col: 2, row: 0 }, k: { col: 3, row: 0 } }, seen: { k: true } });
+  check('solo piazzate e non già viste', unseenOnMap(off), ['g']);
+  const run = async (data, answer) => {
+    const sent = []; let asked = 0;
+    state.session = { reveal: async (u) => sent.push(u), setFog: async (p) => sent.push({ setFog: p }) };
+    state.snapshot = data;
+    const done = await turnFogOn(async () => { asked++; return answer; });
+    return [done, asked, sent];
+  };
+  check('sì: seen nella stessa update', await run(off, 'primary'), [true, 1, [{ 'fog/on': true, 'seen/g': true }]]);
+  check('no: solo la nebbia', await run(off, 'secondary'), [true, 1, [{ 'fog/on': true }]]);
+  check('annulla: niente', await run(off, null), [false, 1, []]);
+  check('nessuna creatura da chiedere', await run(map({ fog: { on: false } }), null), [true, 0, [{ 'fog/on': true }]]);
+  }
+
+  group('diario: il nascosto non rivela l’azione');
+  {
+  const d = { fog: { on: true, radius: 2 }, gridConfig: { cols: 20, rows: 20 }, grid: { h: { col: 1, row: 1 }, g: { col: 15, row: 15 } },
+    combatants: { h: hero(), g: foe({ name: 'Drago', currentAction: 'Fire Breath' }) } };
+  const logs = [];
+  state.snapshot = d; state.myCombatantId = null; state.myUid = 'm'; state.sheet = null;
+  state.session = { isMaster: true, reveal: async () => {}, addActionLog: async (o) => logs.push(o.using ?? null), addLogEvent: async (m) => logs.push(m), addEffect: async () => 'e1', removeEffect: async () => true };
+  state.combatantManager = { updateHp: async () => null, setTurnUse: async () => {}, setAction: async () => {} };
+  const cb = makeCallbacks();
+  await cb.onApplyToTargets('g', ['h'], -5, 'Fire Breath');
+  check('danno: niente "con …"', logs.at(-1), null);
+  await cb.onCastBuff('g', ['h'], { text: 'Invisibilità', effect: { name: 'Invisibilità' } });
+  check('lancio dalla finestra', logs.at(-1), 'una creatura nascosta lancia un incantesimo su Lyra');
+  await undoLastHpAction();
+  check('annulla: niente nome dell’azione', logs.at(-1), 'una creatura nascosta ha annullato l’azione e restituito l\'effetto');
+  await activate({ kind: 'base', name: 'Scatto', cost: 'action', act: { type: 'base' } }, 'g');
+  check('azione dalla barra', logs.at(-1), 'una creatura nascosta agisce');
+  await cb.onApplyToTargets('h', ['h'], -1, 'Spadata');
+  check('chi è in vista: azione scritta', logs.at(-1), 'Spadata');
+  }
+
+  group('mappa del giocatore');
+  {
+  const box = document.createElement('div'), hint = document.createElement('p');
+  hint.id = 'grid-hint'; document.body.append(box, hint);
+  const draw = (data, selected, isMaster = false) => {
+    const moved = []; let blocked = 0;
+    renderGrid(box, data.grid, data.combatants, 'h', new Set(['h']), isMaster, selected, null, data.gridConfig, data.walls, false,
+      () => {}, (...a) => moved.push(a), { fog: fogView(data), blocked: () => blocked++ });
+    return { click: (c, r) => { box.querySelector(`.sq-hit[data-c="${c}"][data-r="${r}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })); return [moved.length, blocked]; } };
+  };
+  const d = map({ fog: { on: true, radius: 2 }, combatants: { g: foe() }, grid: { g: { col: 10, row: 0 } }, walls: { '12_0': true, '1_0': true } });
+  check('creatura nascosta: avviso', draw(d, 'h').click(10, 0), [0, 1]);
+  check('muro mai visto: avviso', draw(d, 'h').click(12, 0), [0, 1]);
+  check('muro in vista: nessun avviso', draw(d, 'h').click(1, 0), [0, 0]);
+  check('casella libera: si muove', draw(d, 'h').click(0, 1), [1, 0]);
+  draw(d, null);
+  check('con qualcosa in vista: niente nota', hint.textContent.includes('Nebbia'), false);
+  draw(map({ grid: { h: { col: null, row: null } } }), null);
+  check('niente in vista: nota', hint.textContent, 'Nebbia attiva: nessun personaggio in vista');
+  box.remove(); hint.remove();
   }
   finish();
 } catch (e) {

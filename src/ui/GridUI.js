@@ -1145,6 +1145,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   // Hint contestuale nella toolbar
   const hintEl = document.getElementById('grid-hint');
   if (hintEl) {
+    hintEl.classList.remove('is-alert');
     if (drawMode && isShapeTool(drawTool)) {
       hintEl.textContent = drawTool === 'circle'
         ? 'Cerchio: premi sul centro e trascina per il raggio'
@@ -1163,6 +1164,9 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
       hintEl.textContent = trajectoryFrom ? 'Tocca il bersaglio: un segnalino o una casella' : 'Tocca il segnalino di chi attacca';
     } else if (editMode && isMaster) {
       hintEl.textContent = 'Scegli il pennello e tocca le caselle';
+    } else if (fog && !fog.visible.size && !selectedId) {
+      hintEl.textContent = 'Nebbia attiva: nessun personaggio in vista';
+      hintEl.classList.add('is-alert');
     } else if (showReach) {
       hintEl.textContent = `${selComb.name} — raggio di movimento ${fmtM(reachSpeed)} · tocca la destinazione`;
     } else if (selectedId && selComb) {
@@ -1200,7 +1204,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
       cols, rows, pos, comb, solid, shownSolid, occCell, shownOcc, explored: fog?.explored, isMaster, myCombatantId, myOwnedIds, selectedId, editMode, drawMode,
       drawTool, drawSize, drawShape, drawColor, placingShape, templateOrigin, presetM, presetCircle, trajTool,
       selSide, selOff, selTone, colorDrawMode: drawMode && !(editMode && isMaster),
-      doors: build.doors, onDoor: tools?.setDoor, onSelect, onMove, onSetTemplateOrigin, onCommitTemplate, onTrajectoryPick, onCursorMove,
+      doors: build.doors, onDoor: tools?.setDoor, onBlocked: tools?.blocked, onSelect, onMove, onSetTemplateOrigin, onCommitTemplate, onTrajectoryPick, onCursorMove,
     };
     // Come faceva la ricostruzione: le anteprime sotto il mouse spariscono e le ridisegna il prossimo movimento
     _clearHover();
@@ -1412,6 +1416,13 @@ function _canPlace(anchorCol, anchorRow, side, movingId, solid = _view.solid, oc
     }
   }
   return true;
+}
+
+// Rifiuto dovuto solo a ciò che il giocatore non vede (l'anteprima lo dava valido): va detto
+function _tryMove(id, col, row, side, movingId) {
+  const v = _view;
+  if (_canPlace(col, row, side, movingId)) v.onMove(id, col, row);
+  else if (!v.isMaster && _canPlace(col, row, side, movingId, v.shownSolid, v.shownOcc)) v.onBlocked?.();
 }
 
 let _ghost = null, _templateGhost = null, _drawGhost = null, _nameTooltip = null;
@@ -1641,7 +1652,7 @@ function _bindPointerMap(container) {
       if (v.isMaster || v.myOwnedIds.has(v.selectedId)) {
         const ac = col - v.selOff;
         const ar = row - v.selOff;
-        if (_canPlace(ac, ar, v.selSide, v.selectedId)) v.onMove(v.selectedId, ac, ar);
+        _tryMove(v.selectedId, ac, ar, v.selSide, v.selectedId);
       }
       v.onSelect(null);
       return;
@@ -1655,7 +1666,7 @@ function _bindPointerMap(container) {
       if (placeId) {
         const side = footprintOf(v.comb[placeId]?.size);
         const off  = Math.floor((side - 1) / 2);
-        if (_canPlace(col - off, row - off, side, placeId)) v.onMove(placeId, col - off, row - off);
+        _tryMove(placeId, col - off, row - off, side, placeId);
       }
     }
   });

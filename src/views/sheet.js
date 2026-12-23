@@ -3,7 +3,7 @@ import { revealFog, seesAll } from './fog.js';
 import * as UI           from '../ui/UI.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
 import { CharacterSheet } from '../data/CharacterSheet.js';
-import { nameFor, castTargetName, listable } from '../logic/fog.js';
+import { nameFor, castTargetName, isHidden, listable } from '../logic/fog.js';
 import { state }          from '../utils/state.js';
 import { resizeToBase64 } from '../utils/imageUtils.js';
 import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn, spendResources, createEffect } from './core.js';
@@ -415,6 +415,7 @@ function _makeCallbacks() {
     // Un'applicazione = uno o più bersagli con la stessa quantità; diventa l'ultima azione annullabile.
     onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null, spent = null, itemId = null, statLabel = null, effect = null } = {}) => {
       const actor  = nameFor(state.snapshot, sourceId) || 'Qualcuno';
+      const unseen = isHidden(state.snapshot, sourceId);   // il nome dell'azione rivelerebbe la creatura
       let using    = actionText || state.snapshot.combatants?.[sourceId]?.currentAction || null;
       // Slot, quantità dell'oggetto, uso della capacità e segnalino si consumano qui, alla conferma
       const used = await spendResources(sourceId, { slotLevel, itemId, itemName: actionText, statLabel, spent });
@@ -432,7 +433,7 @@ function _makeCallbacks() {
           action: delta < 0 ? 'ha colpito' : 'ha curato',
           amount,
           type: delta < 0 ? 'damage' : 'heal',
-          using
+          using: unseen ? null : using
         });
       }
       if (delta > 0) revealFog();
@@ -450,8 +451,9 @@ function _makeCallbacks() {
       const me = nameOf(sourceId);
       const slot = used.slot ? ` (slot ${ROMAN[used.slot.level - 1]})` : '';
       rememberHpAction({ delta: 0, actorName: me, entries: [], ...used, effectId, label: name });   // prima del diario: un diario fallito non deve rendere l'effetto non annullabile
+      const logged = isHidden(state.snapshot, sourceId) ? 'un incantesimo' : name + slot;
       const targets = targetIds.map((id) => castTargetName(state.snapshot, sourceId, id) || 'qualcuno');
-      await state.session.addLogEvent(castLogText(me, name + slot, targets), 'action', { actor: me });
+      await state.session.addLogEvent(castLogText(me, logged, targets), 'action', { actor: me });
     },
     onToggleHealthHint: (id, current)                     => state.combatantManager.setHealthHint(id, !current),
     onToggleShowAC:     (id, current)                     => state.combatantManager.setShowAC(id, !current),

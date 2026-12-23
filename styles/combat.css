@@ -973,7 +973,7 @@ body.is-master .fight-card { cursor: pointer; }
   }
   .turn-pill { display: flex; }
   #panel-grid { flex: 1; min-height: 0; }
-  .grid-hint { display: none; }
+  .grid-hint:not(.is-alert) { display: none; }   /* l'avviso di nebbia senza vista resta */
   .grid-toolbar .tools { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
   .grid-toolbar .tools .btn { flex: none; }
   .grid-options { padding: 0 8px 6px; }

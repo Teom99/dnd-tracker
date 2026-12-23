@@ -35,7 +35,7 @@ import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from '
 import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref, turnAnnouncement, readDensity, progressionOf } from './src/logic/combatChrome.js';
 import { sessionGate, gateKey } from './src/logic/renderGate.js';
 import { readFog, listable, shownName } from './src/logic/fog.js';
-import { revealFog, seesAll } from './src/views/fog.js';
+import { revealFog, seesAll, turnFogOn } from './src/views/fog.js';
 import * as ActionBarUI from './src/ui/ActionBarUI.js';
 import { activate as activateBarItem } from './src/views/actionBar.js';
 import { buildBar } from './src/logic/actionBar.js';
@@ -596,7 +596,11 @@ function _applyFogUI() {
 
 const _fogFailed = (err) => UI.showError('Nebbia non salvata: ' + err.message);
 const _setFog = (patch) => { if (state.session?.isMaster) state.session.setFog(patch).then(revealFog).catch(_fogFailed); };
-document.getElementById('toggle-fog').addEventListener('change', (e) => _setFog({ on: e.target.checked }));
+document.getElementById('toggle-fog').addEventListener('change', (e) => {
+  if (!e.target.checked) return _setFog({ on: false });
+  if (!state.session?.isMaster) return;
+  turnFogOn().then((on) => (on ? revealFog() : _applyFogUI())).catch(_fogFailed);
+});
 _fogRadius.addEventListener('change', () => _setFog({ radius: Number(_fogRadius.value) }));
 document.getElementById('btn-fog-preview').addEventListener('click', () => {
   state.fogPreview = !state.fogPreview;

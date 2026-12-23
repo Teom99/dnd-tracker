@@ -1,6 +1,6 @@
 // Clic su un riquadro della barra azioni (Item di buildBar). activatePlan (pura) decide, qui si esegue.
 // Niente si consuma al clic: slot, quantità, usi e segnalino solo alla conferma (spendResources).
-import { nameFor, listable } from '../logic/fog.js';
+import { nameFor, listable, isHidden } from '../logic/fog.js';
 import { state } from '../utils/state.js';
 import * as UI from '../ui/UI.js';
 import * as CombatChrome from '../ui/CombatChrome.js';
@@ -49,7 +49,7 @@ async function confirmCast(item, preset, myId) {
   const me = myName(myId);
   const slot = used.slot ? ` (slot ${ROMAN[used.slot.level - 1]})` : '';
   rememberHpAction({ delta: 0, actorName: me, entries: [], ...used, effectId, label: item.name });   // prima del diario: un diario fallito non deve rendere l'effetto non annullabile
-  await state.session.addLogEvent(`${me} ${spell ? 'lancia' : 'usa'} ${item.name}${slot}`, 'action', { actor: me });
+  await state.session.addLogEvent(isHidden(state.snapshot, myId) ? `${me} ${spell ? 'lancia un incantesimo' : 'agisce'}` : `${me} ${spell ? 'lancia' : 'usa'} ${item.name}${slot}`, 'action', { actor: me });
   if (preset.moveAfter) {   // teletrasporto: si passa a Muovi col proprio segnalino già scelto
     setTool('move');
     state.selectedGridTokenId = myId;
@@ -97,7 +97,7 @@ export async function activate(item, actorId = state.myCombatantId) {
     if (open === 'confirm') return await confirmCast(item, preset, myId);
     // Azione base: si dichiara, si scrive nel diario, si spegne l'Azione. Nessuna finestra.
     await state.combatantManager.setAction(myId, item.name);
-    await state.session.addLogEvent(`${myName(myId)} usa ${item.name}`, 'action', { actor: myName(myId) });
+    await state.session.addLogEvent(isHidden(state.snapshot, myId) ? `${myName(myId)} agisce` : `${myName(myId)} usa ${item.name}`, 'action', { actor: myName(myId) });
     await spendResources(myId, { spent: preset.spent });
   } catch (err) {
     UI.showError('Azione non riuscita: ' + (err?.message ?? err), 'error-message-combat');

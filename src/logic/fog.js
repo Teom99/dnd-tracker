@@ -108,9 +108,17 @@ export function revealUpdates(data) {
   return updates;
 }
 
+// Creature già sulla mappa che i giocatori non risultano aver visto: la domanda all'accensione
+export function unseenOnMap(data) {
+  const { seen } = readFog(data);
+  return creatures(data).filter((id) => !seen.has(id) && cellsOf(data, id).length);
+}
+
+export const isHidden = (data, id) => !!fogView(data)?.hidden.has(id);
+
 // Nome per i testi condivisi o dei giocatori: di una creatura mai vista non trapela
 export function nameFor(data, id) {
-  if (fogView(data)?.hidden.has(id)) return 'una creatura nascosta';
+  if (isHidden(data, id)) return 'una creatura nascosta';
   return String(data?.combatants?.[id]?.name ?? '');
 }
 

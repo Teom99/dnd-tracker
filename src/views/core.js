@@ -252,7 +252,7 @@ export async function undoLastHpAction() {
     const what = a.entries.length ? (a.delta < 0 ? 'il danno' : 'la cura') : (a.label || "l'azione");
     const su = (names) => (names.length ? ` su ${names.join(', ')}` : '');
     const onWho = su(done);
-    await state.session.addLogEvent(`${a.actorName} ha annullato ${what}${su(logged)}${backTxt}`, 'undo', { actor: a.actorName });
+    await state.session.addLogEvent(`${a.actorName} ha annullato ${a.actorName === 'una creatura nascosta' ? 'l’azione' : what}${su(logged)}${backTxt}`, 'undo', { actor: a.actorName });
     UI.showNotification(`Annullato: ${what}${onWho}${backTxt}`, 'info', 'undo');
   } catch (err) {
     state.lastHpAction = a;   // non è andato: si può riprovare
