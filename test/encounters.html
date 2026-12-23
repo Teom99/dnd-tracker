@@ -127,6 +127,33 @@ try {
   check('fuori dalla mappa nuova', r.placed, 0);
   r = run([cr({ col: 3, row: 3 })], { combatants: { x: { size: 'medium' } }, grid: { x: { col: 3, row: 3 } } }, { replaceMap: true }, { cols: 5, rows: 5, walls: {}, paint: {} });
   check('segnalino che resta blocca', [r.placed, 'grid/x' in r.updates], [0, false]);
+  group('mappa costruita');
+  const built = {
+    combatants: {}, walls: { '1_1': true }, wallMat: { '1_1': 'brick' }, floors: { '0_0': 'grass', 'a_b': 'grass' },
+    doors: { '2_2': 'closed' }, props: { '3_3': { kind: 'barrel', rot: 1 } },
+  };
+  const four = [{ '0_0': 'grass' }, { '1_1': 'brick' }, { '2_2': 'closed' }, { '3_3': { kind: 'barrel', rot: 1 } }];
+  const pick = (m) => [m.floors, m.wallMat, m.doors, m.props];
+  const bm = captureEncounter(built, 'B', 1).encounter.map;
+  check('cattura i quattro nodi', pick(bm), four);
+  check('solo terreno: c\'è la mappa', captureEncounter({ floors: { '0_0': 'sand' } }, 'x', 1)?.encounter.map.floors, { '0_0': 'sand' });
+  const sm = sanitizeEncounter({ title: 'B', map: { ...bm, floors: { '0_0': 'grass', '30_0': 'grass', '1_0': 'boh' } } }).map;
+  check('sanificazione: fuori mappa e sconosciuti scartati', pick(sm), four);
+  check('incontro vecchio invariato', sanitizeEncounter({ title: 'V', map: { cols: 5, rows: 5, walls: { '1_1': true } } }).map,
+    { cols: 5, rows: 5, walls: { '1_1': true }, paint: {} });
+  r = run([], empty, { replaceMap: true }, sm);
+  check('caricamento dei quattro nodi', pick(r.updates), four);
+  r = run([], empty, { replaceMap: true }, { cols: 5, rows: 5, walls: {}, paint: {} });
+  check('i nodi che l\'incontro non ha si azzerano', pick(r.updates), [null, null, null, null]);
+  r = run([cr({ col: 3, row: 3 })], empty, { replaceMap: true }, sm);
+  check('salvata su un barile: fuori mappa', r.placed, 0);
+  r = run([cr({ col: 2, row: 2 })], empty, { replaceMap: true }, sm);
+  check('porta chiusa: fuori mappa', r.placed, 0);
+  r = run([cr({ col: 3, row: 3 })], { ...empty, props: { '3_3': { kind: 'torch' } } });
+  check('torcia: entra', r.placed, 1);
+  r = run([cr({ col: 3, row: 3 })], { ...empty, props: { '3_3': { kind: 'crate' } } });
+  check('mappa attuale: la cassa blocca', r.placed, 0);
+  check('senza replaceMap i nodi non si toccano', ['floors', 'wallMat', 'doors', 'props'].some((k) => k in r.updates), false);
   finish();
 } catch (e) {
   document.getElementById('summary').textContent = '✗ eccezione: ' + e.message;

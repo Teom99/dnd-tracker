@@ -1,6 +1,7 @@
 // Incontri preparati (pura): cattura dal combattimento, lettura sicura, caricamento in sessione.
 import { footprintOf } from './gridMath.js';
 import { rollInitiative } from './bestiary.js';
+import { readBuild, solidCells } from './mapBuild.js';
 
 export const ENCOUNTER_LIMITS = { encounters: 50, creatures: 40, title: 80, name: 60, gridMax: 60 };
 const TEXT_MAX = 120, AVATAR_MAX = 60000;
@@ -18,6 +19,17 @@ const cellOk = (k, cols, rows) => {
   if (!CELL_RE.test(k)) return false;
   const [c, r] = k.split('_').map(Number);
   return c < cols && r < rows;
+};
+
+const BUILD_NODES = ['floors', 'wallMat', 'doors', 'props'];
+// i nodi della mappa costruita, puliti; solo quelli che hanno caselle (gli incontri vecchi restano com'erano)
+const buildNodes = (data, keep = () => true) => {
+  const build = readBuild(data), out = {};
+  for (const node of BUILD_NODES) {
+    const entries = Object.entries(build[node]).filter(([k]) => keep(k));
+    if (entries.length) out[node] = Object.fromEntries(entries);
+  }
+  return out;
 };
 
 export function captureEncounter(data, title, now) {
@@ -40,11 +52,13 @@ export function captureEncounter(data, title, now) {
   for (const k of Object.keys(data?.walls || {})) if (data.walls[k]) walls[k] = true;
   const paint = {};
   for (const [k, v] of Object.entries(data?.paint || {})) if (HEX_RE.test(v)) paint[k] = v.toLowerCase();
-  if (!creatures.length && !Object.keys(walls).length && !Object.keys(paint).length) return null;
+  const built = buildNodes(data);
+  const drawn = Object.keys(walls).length || Object.keys(paint).length || Object.keys(built).length;
+  if (!creatures.length && !drawn) return null;
   const cols = int(data?.gridConfig?.cols, 20, 1, ENCOUNTER_LIMITS.gridMax), rows = int(data?.gridConfig?.rows, 20, 1, ENCOUNTER_LIMITS.gridMax);
   const encounter = { title, createdAt: now, updatedAt: now, creatures };
   // la mappa solo se dice qualcosa: altrimenti al caricamento non si chiede se sostituirla
-  if (Object.keys(walls).length || Object.keys(paint).length || cols !== 20 || rows !== 20) encounter.map = { cols, rows, walls, paint };
+  if (drawn || cols !== 20 || rows !== 20) encounter.map = { cols, rows, walls, paint, ...built };
   return { encounter, truncated };
 }
 
@@ -82,7 +96,7 @@ export function sanitizeEncounter(raw) {
       const walls = {}, paint = {};
       for (const [k, v] of Object.entries(isObj(raw.map.walls) ? raw.map.walls : {})) if (v && cellOk(k, cols, rows)) walls[k] = true;
       for (const [k, v] of Object.entries(isObj(raw.map.paint) ? raw.map.paint : {})) if (cellOk(k, cols, rows) && typeof v === 'string' && HEX_RE.test(v)) paint[k] = v.toLowerCase();
-      enc.map = { cols, rows, walls, paint };
+      enc.map = { cols, rows, walls, paint, ...buildNodes(raw.map, (k) => cellOk(k, cols, rows)) };
     }
   }
   return enc;
@@ -114,11 +128,12 @@ export function loadUpdates(enc, data, { replaceMap, newKey, ownerUid, monsterBy
   const useMap = !!(replaceMap && enc.map);
   const cfg = useMap ? enc.map : (data?.gridConfig || { cols: 20, rows: 20 });
   const cols = int(cfg.cols, 20, 1, ENCOUNTER_LIMITS.gridMax), rows = int(cfg.rows, 20, 1, ENCOUNTER_LIMITS.gridMax);
-  const walls = useMap ? enc.map.walls : (data?.walls || {});
+  const solid = solidCells(useMap ? enc.map.walls : data?.walls, readBuild(useMap ? enc.map : data));
   if (useMap) {
     updates.gridConfig = { cols, rows };
     updates.walls = Object.keys(enc.map.walls).length ? { ...enc.map.walls } : null;
     updates.paint = Object.keys(enc.map.paint).length ? { ...enc.map.paint } : null;
+    for (const node of BUILD_NODES) updates[node] = enc.map[node] ?? null;
   }
   const occupied = new Set();
   for (const [id, g] of Object.entries(data?.grid || {})) {
@@ -142,7 +157,7 @@ export function loadUpdates(enc, data, { replaceMap, newKey, ownerUid, monsterBy
     updates[`combatants/${k}`] = e;
     if (c.col == null) continue;
     const cells = cellsOf(c.col, c.row, c.size);
-    if (!cells.length || cells.some((q) => !cellOk(q, cols, rows) || walls[q] || occupied.has(q))) continue;
+    if (!cells.length || cells.some((q) => !cellOk(q, cols, rows) || solid[q] || occupied.has(q))) continue;
     cells.forEach((q) => occupied.add(q));
     updates[`grid/${k}`] = { col: c.col, row: c.row };
     placed++;

@@ -2,6 +2,7 @@ import { applyNextTurn, applyPrevTurn, applyJumpTurn } from '../logic/combatantR
 import { applyDiceColorClaim } from '../logic/dice.js';
 import * as fx from '../logic/effects.js';
 import { LEGACY_AREA_KEY } from '../logic/areas.js';
+import { outsideKeys } from '../logic/mapBuild.js';
 import { ref, set, get, update, remove, onValue, onDisconnect, runTransaction, push, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import {
   signInAnonymously, signInWithPopup, linkWithPopup, signInWithCredential, GoogleAuthProvider
@@ -210,7 +211,7 @@ export class Session {
     const r = Math.max(1, Math.min(60, parseInt(rows) || 20));
     await set(ref(this._db, `sessions/${this.code}/gridConfig`), { cols: c, rows: r });
 
-    // Drop tokens whose footprint no longer fits, and out-of-bounds walls.
+    // Drop tokens whose footprint no longer fits, and out-of-bounds map cells.
     const snap = await get(ref(this._db, `sessions/${this.code}`));
     const data = snap.val() || {};
     const sizeFootprint = { tiny: 1, small: 1, medium: 1, large: 2, huge: 3, gargantuan: 4 };
@@ -225,13 +226,24 @@ export class Session {
       }
     }
 
-    const walls = data.walls || {};
-    for (const key of Object.keys(walls)) {
-      const [wc, wr] = key.split('_').map(Number);
-      if (wc < 0 || wr < 0 || wc >= c || wr >= r) {
-        await set(ref(this._db, `sessions/${this.code}/walls/${key}`), null);
-      }
-    }
+    await this.buildCells(outsideKeys(data, c, r));
+  }
+
+  // Mappa costruita (vedi logic/mapBuild.js): una modifica = una sola update() multi-path
+  async buildCells(updates) {
+    if (!this.code || !Object.keys(updates || {}).length) return;
+    await update(ref(this._db, `sessions/${this.code}`), updates);
+  }
+
+  // Transazione: aprire o chiudere non ricrea una porta che il master ha appena tolto
+  async setDoor(key, value) {
+    if (!this.code || (value !== 'open' && value !== 'closed')) return;
+    await runTransaction(ref(this._db, `sessions/${this.code}/doors/${key}`),
+      (door) => (door == null ? door : value), { applyLocally: false });
+  }
+
+  async setAutoTorches(on) {
+    await set(ref(this._db, `sessions/${this.code}/autoTorches`), on ? null : false);   // assente = accese
   }
 
   async setWall(cellKey, on) {
@@ -276,8 +288,9 @@ export class Session {
   }
 
   async resetGrid() {
-    await set(ref(this._db, `sessions/${this.code}/grid`), null);
-    await set(ref(this._db, `sessions/${this.code}/walls`), null);
+    await update(ref(this._db, `sessions/${this.code}`), {
+      grid: null, walls: null, wallMat: null, floors: null, doors: null, props: null,
+    });
     await this.clearAllTrajectories();
   }
 

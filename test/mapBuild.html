@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — costruzione mappa</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2; margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 20px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; text-transform:uppercase; }
+  .t { padding:2px 0 2px 40px; position:relative; }
+  .t::before { position:absolute; left:0; font-size:9px; top:4px; }
+  .ok::before { content:"PASS"; color:#7cc78a; }
+  .ko::before { content:"FAIL"; color:#e0685c; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:40px; white-space:pre-wrap; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>mapBuild.js — regole della mappa costruita</h1>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { TERRAINS, WALL_MATS, PROP_KINDS, PASSABLE_PROPS, readBuild, solidCells, cellUpdates, outsideKeys } from "../src/logic/mapBuild.js";
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+const finish = () => {
+  document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+  document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+};
+
+try {
+  group('tipi');
+  check('terreni', Object.keys(TERRAINS), ['stone', 'wood', 'dirt', 'road', 'grass', 'forest', 'sand', 'snow', 'water', 'lava']);
+  check('materiali', Object.keys(WALL_MATS), ['stone', 'brick', 'wood', 'cave']);
+  check('oggetti', Object.keys(PROP_KINDS), ['barrel', 'crate', 'chest', 'table', 'pillar', 'torch', 'pine', 'oak', 'bush', 'rock', 'log']);
+  check('attraversabili', [...PASSABLE_PROPS], ['torch', 'bush']);
+
+  group('lettura');
+  const empty = { floors: {}, wallMat: {}, doors: {}, props: {}, autoTorches: true };
+  check('niente dati', [readBuild(null), readBuild({ walls: { '1_1': true } })], [empty, empty]);
+  const dirty = {
+    floors: { 'a_b': 'grass', '99999_0': 'grass', '0_60': 'sand', '1_1': 'moquette', '2_2': 'water', '3_3': 'constructor', '59_59': 'lava' },
+    wallMat: { '1_1': 'brick', '2_2': 'stone', '3_3': 'gold' },
+    doors: { '1_1': 'closed', '2_2': 'open', '3_3': true },
+    props: { '1_1': { kind: 'barrel', rot: 7 }, '2_2': { rot: 1 }, '3_3': { kind: 'drago' }, '4_4': 'barrel', '5_5': { kind: 'log', rot: 3 } },
+    autoTorches: false,
+  };
+  const b = readBuild(dirty);
+  check('terreni puliti', b.floors, { '2_2': 'water', '59_59': 'lava' });
+  check('materiali puliti (pietra = assente)', b.wallMat, { '1_1': 'brick' });
+  check('porte pulite', b.doors, { '1_1': 'closed', '2_2': 'open' });
+  check('oggetti puliti', b.props, { '1_1': { kind: 'barrel', rot: 0 }, '5_5': { kind: 'log', rot: 3 } });
+  check('torce spente', b.autoTorches, false);
+
+  group('caselle solide');
+  check('muri, porte chiuse, oggetti', Object.keys(solidCells({ '0_0': true, '9_9': false }, readBuild({
+    doors: { '1_0': 'closed', '2_0': 'open' }, props: { '3_0': { kind: 'torch' }, '4_0': { kind: 'barrel' }, '5_0': { kind: 'bush' } },
+  }))).sort(), ['0_0', '1_0', '4_0']);
+  check('senza dati', solidCells(undefined, readBuild(null)), {});
+
+  group('pennello');
+  const cur = (o = {}) => ({ walls: {}, ...readBuild(o), ...(o.walls ? { walls: o.walls } : {}) });
+  const up = (brush, o) => cellUpdates('1_1', brush, cur(o));
+  const barrel = { props: { '1_1': { kind: 'barrel', rot: 3 } } };
+  check('muro su oggetto', up({ type: 'wall', value: 'stone' }, barrel), { 'walls/1_1': true, 'wallMat/1_1': null, 'doors/1_1': null, 'props/1_1': null });
+  check('muro di mattoni', up({ type: 'wall', value: 'brick' })['wallMat/1_1'], 'brick');
+  check('porta su muro', up({ type: 'door' }, { walls: { '1_1': true } }), { 'walls/1_1': null, 'wallMat/1_1': null, 'doors/1_1': 'closed', 'props/1_1': null });
+  check('porta aperta', up({ type: 'door', value: 'open' })['doors/1_1'], 'open');
+  check('terreno: solo il terreno', up({ type: 'floor', value: 'grass' }, { walls: { '1_1': true } }), { 'floors/1_1': 'grass' });
+  check('oggetto su muro', up({ type: 'prop', value: 'chest' }, { walls: { '1_1': true } }), { 'walls/1_1': null, 'wallMat/1_1': null, 'doors/1_1': null, 'props/1_1': { kind: 'chest', rot: 0 } });
+  check('stesso oggetto ruota', up({ type: 'prop', value: 'barrel' }, barrel)['props/1_1'], { kind: 'barrel', rot: 0 });
+  check('altro oggetto da capo', up({ type: 'prop', value: 'log' }, barrel)['props/1_1'], { kind: 'log', rot: 0 });
+  check('valori sconosciuti', [up({ type: 'floor', value: 'x' }), up({ type: 'prop', value: 'x' }), up({ type: 'wall', value: 'x' }), up({ type: 'x' })], [{}, {}, {}, {}]);
+  const erase = { type: 'erase' };
+  const full = { walls: { '1_1': true }, floors: { '1_1': 'sand' }, doors: { '1_1': 'open' }, props: { '1_1': { kind: 'crate' } } };
+  check('gomma: oggetto', up(erase, full), { 'props/1_1': null });
+  check('gomma: porta', up(erase, { ...full, props: {} }), { 'doors/1_1': null });
+  check('gomma: muro e materiale', up(erase, { ...full, props: {}, doors: {} }), { 'walls/1_1': null, 'wallMat/1_1': null });
+  check('gomma: terreno', up(erase, { floors: full.floors }), { 'floors/1_1': null });
+  check('gomma: vuoto', up(erase), {});
+
+  group('fuori dai bordi');
+  check('solo le caselle fuori', outsideKeys({
+    walls: { '4_4': true, '5_0': true }, wallMat: { '5_0': 'brick' }, floors: { '0_5': 'sand', '0_0': 'sand' }, doors: { '9_9': 'open' }, props: { '1_1': { kind: 'log' }, '7_1': { kind: 'log' } }, paint: { '9_9': '#000000' },
+  }, 5, 5), { 'walls/5_0': null, 'wallMat/5_0': null, 'floors/0_5': null, 'doors/9_9': null, 'props/7_1': null });
+  check('senza dati', outsideKeys(null, 5, 5), {});
+  finish();
+} catch (e) {
+  document.getElementById('summary').textContent = '✗ eccezione: ' + e.message;
+}
+</script>
+</body>
+</html>

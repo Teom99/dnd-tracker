@@ -19,6 +19,7 @@ import { icon } from './src/ui/icons.js';
 import { num } from './src/utils/sanitize.js';
 import { askConfirm, askText } from './src/ui/dialogs.js';
 import * as CombatChrome from './src/ui/CombatChrome.js';
+import { outsideKeys } from './src/logic/mapBuild.js';
 import { initKbdModality } from './src/ui/kbdModality.js';
 import { initVeilFocus } from './src/ui/veilFocus.js';
 import * as InitSheet from './src/ui/InitSheet.js';
@@ -797,7 +798,7 @@ function _enterCombatView(code, isMaster) {
   document.getElementById('btn-next-turn')?.classList.toggle('btn--primary', isMaster);
   _startListening();
   GridUI.initGridControls(async () => {
-    if (await askConfirm({ title: 'Svuotare la mappa?', text: 'Segnalini, muri e traiettorie vengono tolti per tutti. Il disegno resta.', confirmLabel: 'Svuota', danger: true })) state.session.resetGrid();
+    if (await askConfirm({ title: 'Svuotare la mappa?', text: 'Segnalini, muri, porte, oggetti, terreni e traiettorie vengono tolti per tutti. Il disegno resta.', confirmLabel: 'Svuota', danger: true })) state.session.resetGrid();
   });
   GridUI.setReRenderCallback(() => rerenderGridFromSnapshot());
   _restoreMapView();
@@ -957,10 +958,10 @@ document.getElementById('btn-grid-fit')?.addEventListener('click', async () => {
   if (!box || !box.width || !box.height) return;
   const rows = Math.max(1, Math.min(60, state.snapshot?.gridConfig?.rows ?? 20));
   const cols = Math.max(1, Math.min(60, Math.round(rows * box.width / box.height)));
-  // Restringere la mappa toglie segnalini e muri che non ci stanno più, per tutti: si chiede prima
+  // Restringere la mappa toglie segnalini e caselle costruite che non ci stanno più, per tutti: si chiede prima
   const cur = state.snapshot?.gridConfig?.cols ?? 20;
-  const wouldDrop = cols < cur && (Object.keys(state.snapshot?.grid ?? {}).length > 0 || Object.keys(state.snapshot?.walls ?? {}).length > 0);
-  if (wouldDrop && !await askConfirm({ title: 'Restringere la mappa?', text: `La mappa passa da ${cur} a ${cols} colonne: i segnalini e i muri fuori dai nuovi bordi verranno tolti, per tutti.`, confirmLabel: 'Restringi', danger: true })) return;
+  const wouldDrop = cols < cur && (Object.keys(state.snapshot?.grid ?? {}).length > 0 || Object.keys(outsideKeys(state.snapshot, cols, rows)).length > 0);
+  if (wouldDrop && !await askConfirm({ title: 'Restringere la mappa?', text: `La mappa passa da ${cur} a ${cols} colonne: i segnalini, i muri e tutto ciò che è costruito fuori dai nuovi bordi verranno tolti, per tutti.`, confirmLabel: 'Restringi', danger: true })) return;
   state.session.setGridConfig(cols, rows);
 });
 document.getElementById('btn-walls-done')?.addEventListener('click', () => document.getElementById('btn-grid-edit')?.click());
