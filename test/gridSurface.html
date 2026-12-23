@@ -29,6 +29,7 @@
 <script type="module">
 import * as GridUI from '../src/ui/GridUI.js';
 import { readBuild, PROP_KINDS } from '../src/logic/mapBuild.js';
+import { fogView } from '../src/logic/fog.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -49,12 +50,12 @@ function render(o = {}) {
   const d = {
     pos: { a: { col: 1, row: 1 }, b: { col: 4, row: 4 } },
     comb: { a: { name: 'Orco', type: 'creature', hpCurrent: 10, hpMax: 10 }, b: { name: 'Lyra', type: 'player', hpCurrent: 8, hpMax: 8 } },
-    cfg: { cols: 8, rows: 8 }, selectedId: null, drawMode: false, drawTool: 'brush', placing: null, origin: null, walls: {}, build: undefined, master: true, edit: false, brush: null, noDoor: false, ...o,
+    cfg: { cols: 8, rows: 8 }, selectedId: null, drawMode: false, drawTool: 'brush', placing: null, origin: null, walls: {}, build: undefined, master: true, edit: false, brush: null, noDoor: false, fog: null, ...o,
   };
   const cb = (name) => (...args) => calls.push({ name, args });
   GridUI.renderGrid(container, d.pos, d.comb, null, new Set(), d.master, d.selectedId, null, d.cfg, d.walls, d.edit,
-    cb('select'), cb('move'), { brush: d.brush, build: cb('build'), buildEnd: (c) => ends.push(c), setDoor: d.noDoor ? null : cb('door') }, [], d.placing, d.origin, cb('origin'), cb('commit'), {}, d.drawMode, '#ff0000', cb('paint'),
-    cb('cursor'), d.drawTool, cb('cells'), 1, 'square', cb('stroke'), 'outline', {}, null, false, cb('traj'), null, [], d.build);
+    cb('select'), cb('move'), { brush: d.brush, build: cb('build'), buildEnd: (c) => ends.push(c), setDoor: d.noDoor ? null : cb('door'), fog: d.fog }, d.areas ?? [], d.placing, d.origin, cb('origin'), cb('commit'), {}, d.drawMode, '#ff0000', cb('paint'),
+    cb('cursor'), d.drawTool, cb('cells'), 1, 'square', cb('stroke'), 'outline', d.traj ?? {}, null, false, cb('traj'), null, [], d.build);
   calls = [];
 }
 
@@ -288,6 +289,54 @@ ev('pointerdown', { pointerType: 'touch', pointerId: 7, isPrimary: true });
 ev('pointerdown', { pointerType: 'touch', pointerId: 8, isPrimary: false });
 ev('pointerup', { pointerType: 'touch', pointerId: 7 }); ev('pointerup', { pointerType: 'touch', pointerId: 8 });
 check('touch: con due dita nessun segno', calls.length === 0);
+
+// Nebbia di guerra: muro in colonna 3, l'eroe a sinistra, l'orco dall'altra parte
+const fogWalls = Object.fromEntries([...Array(8).keys()].map(r => [`3_${r}`, true]));
+const world = {
+  gridConfig: { cols: 8, rows: 8 }, walls: fogWalls, fog: { on: true, radius: 8 }, doors: { '1_3': 'closed', '6_6': 'closed' },
+  grid: { a: { col: 4, row: 4 }, b: { col: 1, row: 1 } },
+  combatants: { a: { name: 'Orco', type: 'creature', hpCurrent: 10, hpMax: 10 }, b: { name: 'Lyra', type: 'player', hpCurrent: 8, hpMax: 8 } },
+};
+const fog = fogView(world);
+const veiled = { fog, walls: fogWalls, pos: world.grid, comb: world.combatants, build: readBuild(world),
+  areas: [{ key: 'k', area: { shape: 'circle', originCol: 4, originRow: 4, size: 2, angleDeg: 0 } }],
+  traj: { t: { fromId: 'b', toId: 'a' } } };
+const fogLayer = () => container.querySelector('[data-layer="fog"]');
+const scene = () => GridUI.getScene();
+
+render({ ...veiled, fog: null });
+check('nebbia spenta: nessuno strato, scena senza velo', !fogLayer() && scene().fog === null && scene().tokens.length === 2 && scene().arrows.length === 1);
+render(veiled);
+check('nebbia accesa: strato dopo il colore, prima dei segnalini, trasparente al puntatore',
+  fogLayer()?.closest('[data-layer="paint"]') && fogLayer().getAttribute('pointer-events') === 'none');
+check('velo: caselle mai viste piene, esplorate fuori vista velate', fogLayer().querySelector('.fog-unseen') !== null && scene().fog.visible === fog.visible && scene().fog.explored === fog.explored);
+render({ ...veiled, fog: fogView({ ...world, explored: { '7_0': true } }) });
+check('esplorato fuori vista: velo', fogLayer().querySelectorAll('.fog-dim').length === 1);
+render(veiled);
+check('fuori vista: niente segnalino, freccia né nome tra i coinvolti', scene().tokens.map(t => t.id).join() === 'b'
+  && scene().arrows.length === 0 && scene().areas[0].names.length === 0 && !container.querySelector('svg').textContent.includes('ORCO'));
+render({ ...veiled, selectedId: 'b' });
+click(4, 4);
+check('la sua casella rifiuta il movimento e non la seleziona', !calls.some(c => c.name === 'move') && calls.every(c => c.args[0] !== 'a'));
+check('...e il raggio non ha un buco lì', scene().reach.has('4_4') === GridUI.getScene().reach.has('4_5'));
+render(veiled);
+ev('pointerdown'); at(4, 4); ev('mousemove');
+check('nessun nome sotto il puntatore', scene().hover.name === null && !container.querySelector('.sq-tooltip-name'));
+click(4, 4);
+check('il clic sulla sua casella non seleziona', !names().includes('select'));
+render({ ...veiled, selectedId: 'a' });
+check('selezione di chi è sparito: nessun raggio', scene().reach.size === 0);
+render(veiled); click(6, 6);
+check('porta mai esplorata: non si apre', !names().includes('door'));
+click(1, 3);
+check('porta esplorata: si apre', names() === 'door' && calls[0].args.join() === '1_3,open');
+GridUI.setCursors({ x: { col: 1.5, row: 1.5, name: 'vicino' }, y: { col: 6.5, row: 6.5, name: 'lontano' } }, 'me');
+render(veiled);
+const cursors = () => [...document.querySelectorAll('.grid-cursor .label')].map(n => n.textContent).join();
+check('cursori altrui solo su caselle esplorate', cursors() === 'vicino');
+render({ ...veiled, fog: null });
+check('nebbia tolta: tornano', cursors() === 'vicino,lontano');
+GridUI.clearCursors();
 
 off(); changes = 0;
 GridUI.setSurface(null);

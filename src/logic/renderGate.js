@@ -9,7 +9,8 @@ export const RENDER_DEPS = {
   // customSpells: dettaglio dell'azione dichiarata (updateActionDetail → allSpells)
   lists: ['combatants', 'currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'effects', 'masterUid', 'customSpells'],
   grid:  ['grid', 'combatants', 'currentTurnId', 'gridConfig', 'walls', 'paint', 'templates', 'template',
-          'trajectories', 'effects', 'masterUid', 'floors', 'wallMat', 'doors', 'props', 'autoTorches'],
+          'trajectories', 'effects', 'masterUid', 'floors', 'wallMat', 'doors', 'props', 'autoTorches',
+          'fog', 'explored', 'seen'],
   // dock del giocatore / del master e barra azioni (customSpells: incantesimi della barra, via allSpells);
   // dei combattenti legge solo il proprio e il soggetto del master: vedi COMBATANT_PICKS
   dock:  ['currentTurnId', 'progressionMode', 'xp', 'levelUpGranted', 'masterUid', 'customSpells'],
@@ -29,7 +30,7 @@ export const LOCAL_DEPS = {
   grid:  ['selectedGridTokenId', 'selectedDockId', 'myCombatantId', 'myUid', 'acMap',
           'session.isMaster', 'session.masterUid', 'ui.tool',
           'gridEditMode', 'build', 'drawMode', 'drawColor', 'drawTool', 'drawSize', 'drawShape', 'drawFill',
-          'templatePlacingShape', 'templateOrigin', 'templatePreset', 'trajectoryFrom'],
+          'templatePlacingShape', 'templateOrigin', 'templatePreset', 'trajectoryFrom', 'fogPreview'],
   dock:  ['selectedDockId', 'myCombatantId', 'myCurrentCharId', 'myUid', 'session.isMaster', 'session.masterUid', 'ui.barTab'],
 };
 

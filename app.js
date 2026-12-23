@@ -514,7 +514,9 @@ document.getElementById('btn-reset').addEventListener('click', async () => {
   // non viene più disegnato, erano celle occupate INVISIBILI che bloccavano
   // per sempre piazzamento e muri.
   await state.session.clearAllGridPositions();
-  if (state.snapshot?.seen) state.session.reveal({ seen: null });   // le creature viste non ci sono più
+  if (state.snapshot?.seen) {   // le creature viste non ci sono più
+    try { await state.session.reveal({ seen: null }); } catch (err) { console.warn('creature viste non cancellate', err); }
+  }
   try { await state.session.clearEffects(); } catch (err) { console.warn('effetti non cancellati', err); }
   await state.tracker.reset();
   await state.session.addLogEvent('Incontro resettato - tutti i combattenti rimossi', 'turn');
@@ -592,7 +594,8 @@ function _applyFogUI() {
   document.getElementById('btn-fog-reset').disabled = !on;
 }
 
-const _setFog = (patch) => { if (state.session?.isMaster) state.session.setFog(patch).then(revealFog); };
+const _fogFailed = (err) => UI.showError('Nebbia non salvata: ' + err.message);
+const _setFog = (patch) => { if (state.session?.isMaster) state.session.setFog(patch).then(revealFog).catch(_fogFailed); };
 document.getElementById('toggle-fog').addEventListener('change', (e) => _setFog({ on: e.target.checked }));
 _fogRadius.addEventListener('change', () => _setFog({ radius: Number(_fogRadius.value) }));
 document.getElementById('btn-fog-preview').addEventListener('click', () => {
@@ -603,7 +606,7 @@ document.getElementById('btn-fog-preview').addEventListener('click', () => {
 document.getElementById('btn-fog-reset').addEventListener('click', async () => {
   if (!state.session?.isMaster) return;
   if (!await askConfirm({ title: 'Nascondere di nuovo tutto?', text: 'Le caselle esplorate e le creature già viste tornano nascoste. Resta in vista solo ciò che gli eroi vedono adesso.', confirmLabel: 'Nascondi', danger: true })) return;
-  state.session.hideAll().then(revealFog);
+  state.session.hideAll().then(revealFog).catch(_fogFailed);
 });
 
 const _expandedNoteIds    = new Set();

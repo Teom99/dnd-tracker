@@ -13,6 +13,7 @@ import { readDensity, tokenTapMode } from './combatChrome.js';
 import { sessionGate } from './renderGate.js';
 import { readBuild, brushFrom, historyUpdates } from './mapBuild.js';
 import { revealFog } from '../views/fog.js';
+import { fogView } from './fog.js';
 
 // ─── Undo/redo di disegno e costruzione (locale a questo client, non condiviso
 // e non persistito — si perde al reload, come il resto dello stato locale
@@ -52,7 +53,10 @@ const paintHistory = history('btn-draw-undo', 'btn-draw-redo',
   (entry, side) => state.session.setPaintMap(Object.fromEntries(entry.map((c) => [c.key, c[side]]))));
 const buildHistory = history('btn-build-undo', 'btn-build-redo', (entry, side) => {
   const updates = historyUpdates(entry, side, state.snapshot);
-  if (Object.keys(updates).length) return state.session.buildCells(updates).then(revealFog);
+  if (!Object.keys(updates).length) return;
+  const done = state.session.buildCells(updates);
+  revealFog();
+  return done;
 });
 
 // All'uscita dalla sessione (evento di exitToHome): l'annulla di una sessione non deve scrivere nella successiva
@@ -66,6 +70,9 @@ export const undoPaint = () => paintHistory.undo();
 export const redoPaint = () => paintHistory.redo();
 export const undoBuild = () => buildHistory.undo();
 export const redoBuild = () => buildHistory.redo();
+
+// La nebbia vale per i giocatori, e per il master solo con "Guarda come i giocatori"
+const veil = () => (!state.session.isMaster || state.fogPreview ? fogView(state.snapshot) : null);
 
 // Ridisegna la mappa dall'ultimo snapshot (fuori dal listener di sessione)
 export function rerenderGridFromSnapshot() {
@@ -111,10 +118,13 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
   // Tabella iniziativa: per il master seleziona il soggetto del dock (nessun
   // movimento sulla griglia); per il player resta la selezione/movimento griglia.
   const isMaster = state.session.isMaster;
+  const fog = veil();
+  const shownPos = fog ? Object.fromEntries(Object.entries(gridPos || {}).filter(([id]) => !fog.offMap.has(id))) : gridPos;
+
   GridUI.renderInitiativeList(
     document.getElementById('grid-initiative-list'),
     sortedCombatants,
-    gridPos,
+    shownPos,   // la distanza direbbe dov'è una creatura fuori vista
     state.myCombatantId,
     isMaster ? state.selectedDockId : state.selectedGridTokenId,
     currentTurnId,
@@ -154,10 +164,15 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
     walls,
     state.gridEditMode,
     tapToken,
-    (id, col, row) => state.session.setGridPosition(id, col, row).then(revealFog),
+    (id, col, row) => {
+      const done = state.session.setGridPosition(id, col, row);
+      revealFog();   // la scrittura è già nello snapshot: non si aspetta il server
+      return done;
+    },
     {
       brush: brushFrom(state.build),
-      build: (updates) => state.session.buildCells(updates).then(revealFog),
+      build: (updates) => { const done = state.session.buildCells(updates); revealFog(); return done; },
+      fog,
       buildEnd: (changes) => buildHistory.record(changes),
       setDoor: state.ui.tool === 'move' ? (key, value) => state.session.setDoor(key, value).then(revealFog) : null,
     },
@@ -237,7 +252,9 @@ export function commitArea(shape, originCol, originRow, size, angleDeg) {
     state.templatePreset = null;
     state.templatePlacingShape = null;
     const cfg = state.snapshot?.gridConfig;
-    const targets = GridUI.combatantsInArea(mine, state.snapshot?.grid, state.snapshot?.combatants, cfg?.cols, cfg?.rows);
+    const off = veil()?.offMap;   // fuori vista non si preseleziona (né si nomina)
+    const targets = GridUI.combatantsInArea(mine, state.snapshot?.grid, state.snapshot?.combatants, cfg?.cols, cfg?.rows)
+      .filter((id) => !off?.has(id));
     document.dispatchEvent(new CustomEvent('dnd:area-placed', { detail: { item: pending, targets } }));
   }
   // La forma resta selezionata: si può piazzare subito un'altra area (Annulla o un'altra forma per cambiare)
@@ -336,7 +353,9 @@ export function renderTokenBar(gridPos, combatants) {
 
   // Il master vede tutti i segnalini (creature e giocatori), così può anche
   // togliere dalla mappa quelli dei giocatori; i giocatori solo i propri.
+  const hidden = veil()?.hidden;
   const entries = Object.entries(comb).filter(([id]) => {
+    if (hidden?.has(id)) return false;
     if (state.session.isMaster) return true;
     return myOwnedIds.has(id);
   });

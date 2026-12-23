@@ -348,3 +348,8 @@
 .grid-scroll-thumb.dragging { cursor: grabbing; }
 /* i bottoni dello zoom si scostano per non coprire le barre */
 .grid-zoomed .grid-zoom { right: 20px; bottom: 20px; }
+
+/* Nebbia di guerra (GridUI._fogMarkup): mai visto coperto, esplorato fuori vista velato */
+[data-layer="fog"] { shape-rendering: crispEdges; }
+.fog-unseen { fill: var(--c-binding); }
+.fog-dim    { fill: var(--c-binding-edge); opacity: .45; }

@@ -784,6 +784,9 @@ function _renderCursorOverlay() {
   for (const [uid, c] of Object.entries(_cursors)) {
     if (uid === _cursorsMyUid) continue;
     if (c == null || typeof c.col !== 'number' || typeof c.row !== 'number') continue;
+    // nebbia: niente cursori sopra il mai visto
+    const lit = _scene?.fog?.explored;
+    if (lit && !lit.has(`${Math.floor(c.col)}_${Math.floor(c.row)}`)) continue;
     seen.add(uid);
     const { x, y } = _gridToScreen(c.col, c.row, ctm, rect);
     let el = [...layer.children].find(n => n.dataset.cursorUid === uid);   // niente selettore con l'uid: viene da Firebase
@@ -853,7 +856,8 @@ export function combatantsInArea(area, gridPos, combatants, cols, rows) {
 /**
  * Ridisegna la griglia quadrata, adattata al contenitore.
  * @param editMode boolean       — modalità modifica del master (disegno muri)
- * @param tools { brush: {type, value, size}, build(updates), setDoor(key, 'open'|'closed')|null }
+ * @param tools { brush: {type, value, size}, build(updates), setDoor(key, 'open'|'closed')|null, fog: fogView|null }
+ *   fog: solo per chi guarda con la nebbia (giocatori, master in anteprima)
  * @param drawMode boolean       — modalità "disegna sulla mappa" (chiunque)
  * @param onSetPaint (cellKey, color) => void  — imposta/rimuove il colore di una cella
  * @param onCursorMove (col, row) => void      — broadcast della propria posizione mouse (null,null = uscito dalla griglia)
@@ -899,6 +903,12 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   const comb  = combatants || {};
   const wall  = walls      || {};
   const cellPaint = paint  || {};
+  // Nebbia: ciò che si disegna o si nomina salta le creature fuori vista; occCell e _canPlace restano sui dati interi
+  const fog = tools?.fog ?? null;
+  const without = (obj, gone) => (fog?.offMap.size ? Object.fromEntries(Object.entries(obj).filter(gone)) : obj);
+  const shownPos = without(pos, ([id]) => !fog.offMap.has(id));
+  if (fog?.offMap.has(selectedId)) selectedId = null;   // sparito nella nebbia: né nome né raggio
+  const prevExplored = _scene?.fog?.explored;
   const solid = solidCells(wall, build);   // muri, porte chiuse, oggetti ingombranti: fermano il movimento
   // misure da Firebase (scrivibile da chiunque): fuori da 1–60 non si disegna, altrimenti i cicli sulle celle bloccano tutti
   const cols  = Math.min(60, Math.max(1, Math.floor(num(gridConfig?.cols, 20)) || 20));
@@ -917,7 +927,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   for (const { key, area } of areas) {
     const cells = areaCells(area, cols, rows);
     cells.forEach(k => templateCells.add(k));
-    const ids = idsInCells(cells, pos, comb);
+    const ids = idsInCells(cells, shownPos, comb);
     ids.forEach(id => templateHitIds.add(id));
     areaHits.push({ key, area, names: ids.map(id => comb[id].name || '?') });
   }
@@ -940,6 +950,8 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     }
   });
 
+  const shownOcc = without(occCell, ([, id]) => !fog.offMap.has(id));
+
   const selPos  = selectedId ? pos[selectedId] : null;
   const selSide = selectedId ? footprintOf(comb[selectedId]?.size) : 1;
 
@@ -947,7 +959,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   const selComb    = selectedId ? comb[selectedId] : null;
   const reachSpeed = reachSpeedOf(selComb?.speed);
   const showReach  = !!(selPos && selComb && selComb.hpCurrent > 0 && !editMode);
-  const reach      = showReach ? reachCells({ selPos, selSide, speed: reachSpeed, cols, rows, wall: solid, occCell, selectedId }) : new Set();
+  const reach      = showReach ? reachCells({ selPos, selSide, speed: reachSpeed, cols, rows, wall: solid, occCell: shownOcc, selectedId }) : new Set();
 
   // I token grandi si ancorano (circa) al centro: la cella cliccata non è il top-left ma il centro del footprint
   const selOff  = Math.floor((selSide - 1) / 2);
@@ -1011,7 +1023,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   }
 
   // 2) Token (un rect per footprint)
-  const tokens = tokenViews({ pos, comb, isMaster, myCombatantId, selectedId, currentTurnId, hitIds: templateHitIds,
+  const tokens = tokenViews({ pos: shownPos, comb, isMaster, myCombatantId, selectedId, currentTurnId, hitIds: templateHitIds,
     trajectoryFrom: trajTool ? trajectoryFrom : null, effects });
   tokens.forEach(t => {
     const { id, n, hpPct, dead, thumb } = t;
@@ -1079,7 +1091,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
 
   // 2b) Traiettorie: freccia tratteggiata da chi attacca al bersaglio, con la distanza in metri
   const px = (u) => Math.round((PAD + u * CELL) * 1e9) / 1e9;   // toglie il rumore in virgola mobile della conversione
-  const arrows = trajectoryArrows(trajectories, pos, comb);
+  const arrows = trajectoryArrows(trajectories, shownPos, comb);
   for (const a of arrows) {
     const x1 = px(a.x1), y1 = px(a.y1), x2 = px(a.x2), y2 = px(a.y2), mx = px(a.lx), my = px(a.ly);
     const len = Math.hypot(x2 - x1, y2 - y1);
@@ -1109,7 +1121,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   }
 
   const svgIsNew = _applyLayers(container, cols, rows, {
-    board, paint: paintHtml + (buildHtml && `<g pointer-events="none">${buildHtml}</g>`), tok: (tokDefs ? `<defs>${tokDefs}</defs>` : '') + inner, hit: hitHtml,
+    board, paint: paintHtml + (buildHtml && `<g pointer-events="none">${buildHtml}</g>`) + (fog ? _fogMarkup(fog, cols, rows) : ''), tok: (tokDefs ? `<defs>${tokDefs}</defs>` : '') + inner, hit: hitHtml,
   });
   container.classList.toggle('grid-edit-active', !!editMode);
   container.classList.toggle('grid-draw-active', !!drawMode);
@@ -1172,7 +1184,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   _bindCellPaint(container);
   _rendering = true;
   try {
-    _scene = { cols, rows, wall, build, torches, paint: scenePaint, reach, areaCells: templateCells, areas: areaHits, tokens, arrows,
+    _scene = { cols, rows, wall, build, torches, fog: fog && { visible: fog.visible, explored: fog.explored }, paint: scenePaint, reach, areaCells: templateCells, areas: areaHits, tokens, arrows,
       wallEdit: !!(editMode && isMaster), drawing: !!(editMode && isMaster) || !!drawMode,   // il trascinamento disegna
       // pennellate (muri, terreno, colore): in 3D porte e oggetti non le intercettano; Porta, Oggetto e Gomma li toccano
       strokes: editMode && isMaster ? !['door', 'prop', 'erase'].includes(tools?.brush?.type) : !!drawMode };
@@ -1182,7 +1194,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
 
     // Contesto letto dai gestori della mappa (legati una volta sola al contenitore): sempre i dati di questo disegno
     _view = {
-      cols, rows, pos, comb, solid, occCell, isMaster, myCombatantId, myOwnedIds, selectedId, editMode, drawMode,
+      cols, rows, pos, comb, solid, occCell, shownOcc, explored: fog?.explored, isMaster, myCombatantId, myOwnedIds, selectedId, editMode, drawMode,
       drawTool, drawSize, drawShape, drawColor, placingShape, templateOrigin, presetM, presetCircle, trajTool,
       selSide, selOff, selTone, colorDrawMode: drawMode && !(editMode && isMaster),
       doors: build.doors, onDoor: tools?.setDoor, onSelect, onMove, onSetTemplateOrigin, onCommitTemplate, onTrajectoryPick, onCursorMove,
@@ -1197,6 +1209,8 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   } finally {
     _rendering = false;
   }
+  // I cursori seguono l'esplorato anche a mouse fermo (con un SVG nuovo ci pensa già il fotogramma dopo)
+  if (!svgIsNew && fog?.explored !== prevExplored && Object.keys(_cursors).length) _renderCursorOverlay();
   _emitScene();
 }
 
@@ -1304,6 +1318,21 @@ function _torchMarkup({ col, row, side }) {
   return `<g data-torch transform="translate(${x} ${y}) rotate(${side * 90} 20 20) translate(9 0) scale(.55)">${PROP_SYMBOLS.torch(PROP_COLORS.torch)}</g>`;
 }
 
+// Nebbia di guerra: mai visto coperto, esplorato fuori vista velato. Un rettangolo per tratto di riga.
+function _fogMarkup({ visible, explored }, cols, rows) {
+  let out = '';
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols;) {
+      const state = (c) => (visible.has(`${c}_${row}`) ? '' : explored.has(`${c}_${row}`) ? 'fog-dim' : 'fog-unseen');
+      const cls = state(col), start = col;
+      while (++col < cols && state(col) === cls);
+      const { x, y } = cellXY(start, row);
+      if (cls) out += `<rect class="${cls}" x="${x}" y="${y}" width="${(col - start) * CELL}" height="${CELL}"/>`;
+    }
+  }
+  return `<g data-layer="fog" pointer-events="none">${out}</g>`;
+}
+
 // Ciò che il master ha costruito sopra una casella: tinta del muro, porta (stipiti e anta), oggetto
 function _buildMarkup(col, row, key, wall, build) {
   const mat = wall[key] && build.wallMat[key];
@@ -1406,7 +1435,7 @@ function _drawHover() {
   _shapeGhost    = group(_shapeGhost, shape && _previewRects(shape.cells, shape.color) + _shapeText(shape));
 
   // Tooltip nome al passaggio del mouse
-  const occId = cell && (cell.tokenId ?? _view.occCell[`${cell.col}_${cell.row}`]);
+  const occId = cell && (cell.tokenId ?? _view.shownOcc[`${cell.col}_${cell.row}`]);
   const occ   = occId ? _view.comb[occId] : null;
   if (!occ) { _nameTooltip?.remove(); _nameTooltip = null; return; }
   const { x, y } = cellXY(cell.col, cell.row);
@@ -1449,7 +1478,7 @@ function _templateMarkup({ outline, label }, cell) {
 function _moveHover(c, r) {
   const v = _view;
   const canMoveSel = v.selectedId && !((v.editMode && v.isMaster)) && !v.drawMode && !v.trajTool && (v.isMaster || v.myOwnedIds.has(v.selectedId));
-  if (!canMoveSel || v.occCell[`${c}_${r}`]) return null;   // sopra un token il click seleziona, niente preview
+  if (!canMoveSel || v.shownOcc[`${c}_${r}`]) return null;   // sopra un token il click seleziona, niente preview
   const col = c - v.selOff;
   const row = r - v.selOff;
   return { col, row, n: v.selSide, ok: _canPlace(col, row, v.selSide, v.selectedId), tone: v.selTone };
@@ -1494,7 +1523,7 @@ function _brushHover(c, r) {
 function _applyHover(cell) {
   const v = _view;
   const { col, row } = cell;
-  const occId = cell.tokenId ?? v.occCell[`${col}_${row}`];
+  const occId = cell.tokenId ?? v.shownOcc[`${col}_${row}`];
   _setHover({
     cell,
     name: v.comb[occId]?.name ?? null,   // per il nome intero sotto il puntatore nella vista 3D
@@ -1566,7 +1595,7 @@ function _bindPointerMap(container) {
     if (!cell) return;
     const v = _view;
     const { col, row } = cell;
-    const occupantId = cell.tokenId ?? v.occCell[`${col}_${row}`];
+    const occupantId = cell.tokenId ?? v.shownOcc[`${col}_${row}`];
 
     // Piazzamento template: primo tocco fissa l'origine, il secondo conferma
     if (v.placingShape) {
@@ -1599,7 +1628,7 @@ function _bindPointerMap(container) {
 
     // Porte (strumento Muovi): chiusa si apre; aperta si chiude, ma con un segnalino scelto ci si passa
     const door = v.doors[`${col}_${row}`];
-    if (v.onDoor && (door === 'closed' || (door === 'open' && !v.selectedId))) {
+    if (v.onDoor && (!v.explored || v.explored.has(`${col}_${row}`)) && (door === 'closed' || (door === 'open' && !v.selectedId))) {
       v.onDoor(`${col}_${row}`, door === 'closed' ? 'open' : 'closed');
       return;
     }
