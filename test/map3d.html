@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="it" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="run" content="tempo-reale">
+<title>Test — mappa 3D: segnalini e scritte</title>
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/map3d.css">
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; margin:0; padding:24px 20px 60px; }
+  .t { padding:2px 0; }
+  .ok::before  { content:"PASS "; color:#2a7a3a; }
+  .ko::before  { content:"FAIL "; color:#b02a1c; }
+  #summary { padding:12px 0; font-weight:700; }
+</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }</script>
+</head>
+<body>
+<h1>Map3DTokens.js e Map3DLabels.js</h1>
+<div id="grid-container" style="width:400px;height:400px;position:relative"></div>
+<div id="error-message"></div>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+<script type="module">
+import * as THREE from 'three';
+import { syncTokens, disposeTokens } from '../src/ui/Map3DTokens.js';
+import { syncLabels } from '../src/ui/Map3DLabels.js';
+import { tokenViews } from '../src/logic/mapScene.js';
+import * as Map3D from '../src/ui/Map3D.js';
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+function check(label, ok) {
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const comb = {
+  a: { name: 'Lyra', type: 'player', hpCurrent: 20, hpMax: 20 },
+  b: { name: '<img onerror=alert(1)>', type: 'creature', hpCurrent: 7, hpMax: 10 },
+};
+const pos = { a: { col: 1, row: 1 }, b: { col: 3, row: 1 } };
+const views = (extra) => tokenViews({ pos, comb, isMaster: true, myCombatantId: 'a', ...extra });
+
+try {
+  const group = new THREE.Group();
+  syncTokens(group, views());
+  check('due segnalini, due gruppi', group.children.length === 2);
+  const [first, second] = group.children;
+  check('il gruppo sta al centro delle sue caselle', first.position.x === 1.5 && first.position.z === 1.5);
+  const disc = () => second.userData.disc.material.map;
+  const v0 = disc().version;
+  syncTokens(group, views());
+  check('niente è cambiato: il disco non si ridisegna', disc().version === v0);
+  comb.b.hpCurrent = 2;
+  syncTokens(group, views());
+  check('HP cambiati: stesso gruppo, disco ridisegnato', group.children[1] === second && group.children.length === 2 && disc().version > v0);
+  comb.b.size = 'large';
+  pos.b.col = 4;
+  syncTokens(group, views());
+  check('taglia Grande: centro di 2x2 e scala 2', second.position.x === 5 && second.position.z === 2 && second.scale.x === 2);
+  comb.b.hpCurrent = 0;
+  syncTokens(group, views({ selectedId: 'a', currentTurnId: 'b' }));
+  check('morto: pedina stesa', second.userData.pawn.rotation.z !== 0 && first.userData.pawn.rotation.z === 0);
+  check('selezionato tratteggiato, turno pieno, altrimenti niente anello',
+    first.userData.mark.visible && second.userData.mark.visible
+    && first.userData.mark.geometry !== second.userData.mark.geometry);
+  syncTokens(group, views());
+  check('nessuna selezione: anelli nascosti', !first.userData.mark.visible);
+  delete pos.b;
+  syncTokens(group, views());
+  check('segnalino tolto: gruppo tolto', group.children.length === 1 && group.children[0] === first);
+  disposeTokens(group);
+  check('dispose: gruppo vuoto', group.children.length === 0);
+
+  pos.b = { col: 3, row: 1 };
+  comb.b.size = 'medium';
+  comb.b.hpCurrent = 5;
+  const layer = document.createElement('div');
+  document.body.append(layer);
+  const project = (x, y, z) => ({ x: x * 40, y: (z - y) * 40 });
+  const effects = [{ id: 'e', name: 'Benedizione', icon: 'x', school: null, casterId: 'a', targets: ['a'], concentration: true }];
+  syncLabels(layer, { tokens: views({ selectedId: 'a', effects }) }, project);
+  const names = [...layer.querySelectorAll('.m3-name')].map((n) => n.textContent);
+  check('nomi in maiuscolo', names.includes('LYRA'));
+  check('un nome con markup resta testo', !layer.querySelector('img') && names.includes('<IMG ONERROR'));
+  const dist = [...layer.querySelectorAll('.m3-dist')].filter((n) => !n.hidden).map((n) => n.textContent);
+  check('distanza dal selezionato', dist.join() === '2m');
+  check('effetti: cerchietti in un svg', layer.querySelectorAll('svg circle').length >= 2);
+  const name = layer.querySelector('.m3-name');
+  const before = name.style.transform;
+  syncLabels(layer, { tokens: views() }, (x, y, z) => ({ x: x * 80, y: z * 80 }));
+  check('le scritte seguono la vista e riusano i nodi', layer.querySelector('.m3-name') === name && name.style.transform !== before);
+  syncLabels(layer, { tokens: [] }, project);
+  check('senza segnalini lo strato è vuoto', layer.children.length === 0);
+  layer.remove();
+
+  // Nella vista vera
+  const box = document.getElementById('grid-container');
+  await Map3D.mount(box, () => {});
+  pos.a = { col: 1, row: 1 };
+  const many = Array.from({ length: 10 }, (_, i) => ({ ...views()[0], id: `t${i}`, col: i, row: i % 3 }));
+  Map3D.update({ cols: 12, rows: 12, tokens: [] });
+  const empty = Map3D.stats().calls;
+  Map3D.update({ cols: 12, rows: 12, tokens: many });
+  const calls = Map3D.stats().calls - empty;
+  check(`10 segnalini: ${calls} draw call (≤ 30)`, calls > 0 && calls <= 30);
+  const labels = box.querySelector('.map3d-labels');
+  check('lo strato delle scritte non prende i clic', !!labels && getComputedStyle(labels).pointerEvents === 'none'
+    && getComputedStyle(labels.querySelector('.m3-name')).pointerEvents === 'none');
+  const at = () => labels.querySelector('.m3-name').style.transform;
+  const flat = at();
+  Map3D.setProgress(1);
+  Map3D.stats();
+  check('inclinando la telecamera le scritte si spostano', at() !== flat);
+  const tilted = at();
+  box.style.width = '300px';
+  await sleep(100);
+  check('cambiando il contenitore le scritte seguono', at() !== tilted);
+  Map3D.dispose();
+  check('dispose: niente strato né canvas', !box.querySelector('canvas, .map3d-labels'));
+} catch (err) {
+  check('eccezione: ' + err.stack, false);
+}
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+</script>
+</body>
+</html>

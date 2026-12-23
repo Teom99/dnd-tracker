@@ -2,3 +2,16 @@
 #grid-container > canvas.map3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #grid-container[data-view="3d"] > svg.sq-svg { visibility: hidden; }
 #btn-map-view { font-family: var(--f-display); }
+
+/* Scritte sopra il canvas: i clic passano alla mappa */
+.map3d-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; user-select: none; }
+.map3d-labels > * { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.m3-name, .m3-dist {
+  font-size: var(--m3-font, 11px); font-weight: 700; line-height: 1.2;
+  /* contorno color mappa: leggibile anche sopra muri e caselle dipinte */
+  text-shadow: 0 0 2px var(--c-map), 0 0 2px var(--c-map), 0 0 3px var(--c-map), 0 0 3px var(--c-map);
+}
+.m3-name { font-family: var(--f-body); letter-spacing: .06em; color: var(--c-text); }
+.m3-dist { font-family: var(--f-display); color: var(--c-heading); }
+.m3-dist[hidden] { display: none; }
+.m3-fx { width: 1px; height: 1px; overflow: visible; transform-origin: 0 0; }

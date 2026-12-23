@@ -1,8 +1,10 @@
-// La mappa in 3D (three.js): telecamera, pavimento e muri. Poche draw call: un InstancedMesh per tipo. Si disegna solo quando qualcosa cambia.
+// La mappa in 3D (three.js): telecamera, pavimento, muri e segnalini. Poche draw call: un InstancedMesh per tipo. Si disegna solo quando qualcosa cambia.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getView } from './GridUI.js';
 import { frameFromView, cameraPose, lowWalls } from '../logic/map3dCamera.js';
+import { syncTokens, disposeTokens } from './Map3DTokens.js';
+import { syncLabels } from './Map3DLabels.js';
 
 const PITCH = 55 * Math.PI / 180;   // inclinazione a vista aperta
 const RESTORE_MS = 3000;            // oltre, il contesto WebGL perso si considera non recuperabile
@@ -10,6 +12,7 @@ const YAW = 0;                      // telecamera a sud
 const WALL_H = 0.85, LOW = 0.3;     // altezza del muro in caselle; frazione che resta a quelli davanti a una stanza
 const EDGE = 0.035;                 // spessore del contorno
 const PAINT_ALPHA = 0.45;           // come sulla mappa 2D
+const FLOOR_TOP = 0.025;            // spessore della lastra: i segnalini ci poggiano sopra
 
 let _s = null;       // vista montata
 let _gen = 0;        // dispose() la alza: un mount ancora in attesa si ritira
@@ -164,18 +167,23 @@ export async function mount(container, onLost) {
   const canvas = renderer.domElement;
   canvas.className = 'map3d';
   canvas.setAttribute('aria-hidden', 'true');
-  container.append(canvas);
+  const labels = document.createElement('div');
+  labels.className = 'map3d-labels';
+  labels.setAttribute('aria-hidden', 'true');
+  container.append(canvas, labels);
 
   const scene = new THREE.Scene();
   // luce di taglio: senza, le fughe tra le lastre non si vedono (intensità in multipli di π: cima ≈ colore pieno)
   const sun = new THREE.DirectionalLight(0xffffff, 0.5 * Math.PI);
   sun.position.set(-4, 6, 3);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 0.65 * Math.PI), sun);
+  const tokens = new THREE.Group();
+  tokens.position.y = FLOOR_TOP;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 0.65 * Math.PI), sun, tokens);
   const line = { value: new THREE.Color() };
   const stones = new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 512, height: 256 }));
   stones.colorSpace = THREE.SRGBColorSpace;
   stones.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  _s = { container, renderer, canvas, scene, camera: new THREE.PerspectiveCamera(8, 1, 1, 100),
+  _s = { container, renderer, canvas, labels, tokens, data: null, scene, camera: new THREE.PerspectiveCamera(8, 1, 1, 100),
     geometry: tile.geometry, material: _floorMaterial(tile.map, line), line, base: new THREE.Color(), stones,
     stone: new THREE.MeshLambertMaterial({ map: stones }), ink: new THREE.MeshBasicMaterial({ side: THREE.BackSide }),
     floor: null, walls: [], paint: {}, key: '', cols: 0, rows: 0, k: 0, raf: 0, lost: 0 };
@@ -187,7 +195,7 @@ export async function mount(container, onLost) {
   canvas.addEventListener('webglcontextrestored', () => { clearTimeout(view.lost); invalidate(); });
   _s.resize = new ResizeObserver(invalidate);
   _s.resize.observe(container);
-  _s.theme = new MutationObserver(() => { _readTheme(); _paintFloor(); invalidate(); });
+  _s.theme = new MutationObserver(() => { _readTheme(); _paintFloor(); _syncTokens(); invalidate(); });
   _s.theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   return true;
 }
@@ -214,7 +222,13 @@ export function update(data) {
     _paintFloor();
     _placeWalls(data.wall || {});
   }
+  _s.data = data;
+  _syncTokens();
   invalidate();   // anche zoom e pan passano da qui: ogni ridisegno della 2D avvisa
+}
+
+function _syncTokens() {
+  syncTokens(_s.tokens, _s.data?.tokens || [], invalidate);
 }
 
 export function setProgress(k) {
@@ -243,6 +257,11 @@ function _render() {
   camera.lookAt(...pose.target);
   camera.updateProjectionMatrix();
   renderer.render(scene, camera);
+  const v = new THREE.Vector3();
+  syncLabels(_s.labels, _s.data, (x, y, z) => {
+    v.set(x, y + FLOOR_TOP, z).project(camera);   // la render ha già aggiornato le matrici
+    return { x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h };
+  });
 }
 
 export function invalidate() {
@@ -257,6 +276,8 @@ export function dispose() {
   _s.resize.disconnect();
   _s.theme.disconnect();
   _dropMap();
+  disposeTokens(_s.tokens);
+  _s.labels.remove();
   for (const x of [_s.material, _s.stone, _s.ink, _s.stones]) x.dispose();
   _s.renderer.dispose();
   _s.renderer.forceContextLoss();   // il browser concede pochi contesti: non si aspetta il garbage collector
