@@ -206,6 +206,9 @@ const torchMarks = () => q('[data-torch]');
 render({ walls: hall, pos: {} });
 check('stanza chiusa: due torce, in scena e sulla mappa', GridUI.getScene().torches.length === 2 && torchMarks().length === 2
   && [...torchMarks()].every(n => n.closest('[pointer-events="none"]')));
+const before = GridUI.getScene().torches;
+render({ walls: { ...hall }, pos: { a: { col: 3, row: 3 } }, selectedId: 'a' });
+check('muovendo un segnalino le torce non si ricalcolano', GridUI.getScene().torches.every((t, i) => t === before[i]));
 render({ walls: hall, pos: {}, build: readBuild({ autoTorches: false }) });
 check('interruttore spento: nessuna', GridUI.getScene().torches.length === 0 && torchMarks().length === 0);
 const [first] = (render({ walls: hall, pos: {} }), GridUI.getScene().torches);

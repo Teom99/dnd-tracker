@@ -149,6 +149,16 @@ function _wallMaterial(mat) {
   return _s.mats.get(mat);
 }
 
+// Compila di giorno la variante con le luci, così la prima notte non si ferma. Solo se ci sono torce, una volta per vista.
+function _warmLights() {
+  if (_s.warm || document.documentElement.dataset.theme === 'night' || !_torchLists().some((l) => l.length)) return;
+  _s.warm = true;
+  const show = (v) => { for (const light of _s.lights) light.visible = v; };
+  show(true);
+  _s.renderer.compileAsync(_s.scene, _s.camera);   // gli shader partono subito, poi three aspetta per conto suo (anche dopo dispose)
+  show(false);
+}
+
 // Di notte i colori fissi (materiali, porte, oggetti) si tingono di luna come il suolo
 function _tint() {
   const night = document.documentElement.dataset.theme === 'night';
@@ -159,16 +169,25 @@ function _tint() {
   _lightTorches(night);
 }
 
-// Luci vere solo di notte, dalla riserva creata al montaggio: il loro numero non cambia, three.js non ricompila.
-// Le torce automatiche e quelle messe a mano contano insieme; se sono troppe si accendono le più sparse.
-function _lightTorches(night) {
-  const { cols, rows, data, lights } = _s;
+// Torce a mano e automatiche, in ordine fisso
+function _torchLists() {
+  const { cols, rows, data } = _s;
   const manual = Object.entries(data?.build?.props || {}).filter(([, p]) => p.kind === 'torch')
-    .map(([key, p]) => { const [col, row] = key.split('_').map(Number); return { col, row, side: p.rot }; });
-  const all = night ? [...manual.filter((t) => t.col < cols && t.row < rows), ...(data?.torches || [])] : [];
-  const on = spreadTorches(all.sort((a, b) => a.row - b.row || a.col - b.col), lights.length);
+    .map(([key, p]) => { const [col, row] = key.split('_').map(Number); return { col, row, side: p.rot }; })
+    .filter((t) => t.col < cols && t.row < rows).sort((a, b) => a.row - b.row || a.col - b.col);
+  return [manual, data?.torches || []];
+}
+
+// Luci vere solo di notte. La riserva si vede tutta o per niente: three.js calcola ogni luce visibile anche a
+// intensità 0, e con soli due numeri di luci i programmi sono due per materiale. Prima le torce a mano.
+function _lightTorches(night) {
+  const { lights } = _s;
+  const [manual, auto] = night ? _torchLists() : [[], []];
+  const on = spreadTorches(manual, lights.length);
+  on.push(...spreadTorches(auto, lights.length - on.length));
   lights.forEach((light, i) => {
     const t = on[i];
+    light.visible = on.length > 0;
     light.intensity = t ? TORCH_POWER : 0;
     if (!t) return;
     const turn = t.side * Math.PI / 2;   // 0 = nord, in senso orario
@@ -295,7 +314,7 @@ export async function mount(container, onLost) {
   tokens.position.y = FLOOR_TOP;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 0.65 * Math.PI), sun, tokens);
   const coarse = matchMedia('(pointer: coarse)').matches;
-  const lights = Array.from({ length: coarse ? 4 : 8 }, () => new THREE.PointLight(TORCH_COLOR, 0, TORCH_REACH, 1.5));
+  const lights = Array.from({ length: coarse ? 4 : 8 }, () => Object.assign(new THREE.PointLight(TORCH_COLOR, 0, TORCH_REACH, 1.5), { visible: false }));
   scene.add(...lights);
   const line = { value: new THREE.Color() };
   const stones = new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 512, height: 256 }));
@@ -368,6 +387,7 @@ export function update(data) {
   _paintGround();
   _syncTerrain();
   _syncTokens();
+  _warmLights();
   invalidate();   // anche zoom e pan passano da qui: ogni ridisegno della 2D avvisa
 }
 

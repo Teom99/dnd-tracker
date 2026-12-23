@@ -116,6 +116,7 @@ try {
   check('dentro la stanza, contro un muro', t6.every((t) => t.col >= 3 && t.col <= 8 && t.row >= 3 && t.row <= 8 && onWall(t, room(3, 3, 6, 6))), true);
   check('distanziate', Math.hypot(t6[0].col - t6[1].col, t6[0].row - t6[1].row) >= 5, true);
   check('stesse torce a ogni giro', autoTorches(20, 20, room(3, 3, 6, 6), {}), t6);
+  check('stessi muri e porte: nessun ricalcolo', autoTorches(20, 20, room(3, 3, 6, 6), {}) === autoTorches(20, 20, room(3, 3, 6, 6), {}), true);
   const gap = room(3, 3, 6, 6);
   delete gap['5_2'];
   check('muro aperto: non è una stanza', autoTorches(20, 20, gap, {}), []);

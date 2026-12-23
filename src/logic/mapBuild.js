@@ -51,8 +51,18 @@ export function spreadTorches(list, n) {
   return out;
 }
 
+let _torchKey = '', _torches = [];   // ultimo calcolo: la mappa si ridisegna a ogni mossa, muri e porte cambiano di rado
+
 // Stanze (zone chiuse da muri e porte che non toccano il bordo): circa una torcia ogni 18 caselle, contro i muri
 export function autoTorches(cols, rows, wall, doors) {
+  const walls = Object.keys(wall).filter((k) => wall[k]);
+  if (!walls.length) return [];
+  const key = `${cols}x${rows}|${walls}|${Object.keys(doors)}`;
+  if (key !== _torchKey) [_torchKey, _torches] = [key, _findTorches(cols, rows, wall, doors)];
+  return _torches;
+}
+
+function _findTorches(cols, rows, wall, doors) {
   const seen = new Set();
   const out = [];
   const closed = (key) => !!(wall[key] || doors[key]);
