@@ -493,6 +493,8 @@ body.is-master .player-only { display: none; }
   box-shadow: 0 10px 28px var(--c-shadow);
 }
 #view-combat[data-menu="open"] .topbar-more { display: flex; }
+/* la barra in alto è sticky (livello 40): a menu aperto deve salire, o iniziativa, dock e barra azioni coprono il menu */
+#view-combat[data-menu="open"] .combat-topbar { z-index: 59; }
 #master-controls { display: flex; flex-direction: column; gap: 1px; }
 #master-controls.hidden { display: none !important; }
 
