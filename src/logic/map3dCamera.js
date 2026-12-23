@@ -25,3 +25,14 @@ export function cameraPose({ cx, cz, cells }, yaw, pitch, k, aspect) {
     fov,
   };
 }
+
+// Muri da abbassare: quelli con pavimento "dietro" (dal lato opposto alla telecamera), anche in diagonale.
+export function lowWalls(wall, cols, rows, yaw) {
+  const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+  const sx = Math.abs(dx) > 0.38 ? Math.sign(dx) : 0, sz = Math.abs(dz) > 0.38 ? Math.sign(dz) : 0;   // 0.38 ≈ sin 22.5°
+  const floor = (c, r) => c >= 0 && c < cols && r >= 0 && r < rows && !wall.has(`${c}_${r}`);
+  return new Set([...wall].filter((key) => {
+    const [c, r] = key.split('_').map(Number);
+    return (sx && floor(c + sx, r)) || (sz && floor(c, r + sz)) || (sx && sz && floor(c + sx, r + sz));
+  }));
+}
