@@ -154,7 +154,6 @@ function _dimStructure() {
 }
 
 // Il velo sul pavimento: un piano solo con un texel per casella (mai visto opaco, esplorato velato)
-// shortcut: copre anche contorni di aree e frecce sul mai visto (la 2D li mostra); per averli servirebbe una seconda tela a terra
 function _syncFog() {
   const { cols, rows, data, colors } = _s, fog = data?.fog;
   if (!fog) { _dropFog(); return; }
@@ -269,6 +268,7 @@ function _makeGround(cols, rows) {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(cols, rows).rotateX(-Math.PI / 2).translate(cols / 2, FLOOR_TOP + 0.003, rows / 2),
     new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }));
   mesh.userData.px = px;
+  mesh.renderOrder = 2;   // dopo il velo della nebbia
   _s.scene.add(mesh);
   _s.mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.12, depthWrite: false }));
   _s.mark.visible = false;
@@ -288,13 +288,16 @@ function _paintGround() {
     _s.mark.material.color.setStyle(_s.colors.text);
   }
   _s.groundLabels = groundLabels(d);
+  // la tela sta sopra il velo (frecce, contorni e anteprime come nella 2D): ciò che la 2D tiene sotto si toglie qui
+  const known = (key) => !d.fog || d.fog.explored.has(key);
+  const reach = [...(d.reach || [])].filter(known), areaCells = [...(d.areaCells || [])].filter(known);
   // il colore dipinto sopra un terreno: il piano del suolo copre quello del pavimento
-  const paint = Object.entries(d.paint || {}).filter(([k]) => d.build?.floors[k] && !d.wall?.[k]);
-  const key = JSON.stringify([[...(d.reach || [])], [...(d.areaCells || [])], d.areas, d.arrows, hover, paint]);
+  const paint = Object.entries(d.paint || {}).filter(([k]) => d.build?.floors[k] && !d.wall?.[k] && known(k));
+  const key = JSON.stringify([reach, areaCells, d.areas, d.arrows, hover, paint]);
   if (key === _s.groundKey) return;
   _s.groundKey = key;
   const { map } = _s.ground.material;
-  drawGround(map.image.getContext('2d'), d, _s.ground.userData.px, _s.colors, paint);
+  drawGround(map.image.getContext('2d'), { ...d, reach, areaCells }, _s.ground.userData.px, _s.colors, paint);
   map.needsUpdate = true;
 }
 

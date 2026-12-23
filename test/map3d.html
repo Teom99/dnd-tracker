@@ -548,9 +548,25 @@ try {
       if (seen.has(k) ? a !== 0 : known.has(k) ? !(a > 0 && a < 255) : a !== 255) wrong.push(k);
     }
     check(`texel: trasparente in vista, velo se esplorato, opaco se mai visto (${wrong.join(' ') || 'tutti'})`, !wrong.length);
+    // come nella 2D: raggio, celle d'area e colore stanno sotto il velo, frecce e anteprime sopra
+    { const terra = (col, row) => {
+        const m = Map3D.debug().ground.material.map.image, px = m.width / 6;
+        return m.getContext('2d').getImageData(Math.floor((col + 0.5) * px), Math.floor((row + 0.5) * px), 1, 1).data[3];
+      };
+      const on = (fog, extra) => Map3D.update({ cols: 6, rows: 4, tokens: [], ...data, fog, ...extra });
+      const fog = { visible: seen, explored: known };
+      const under = { reach: new Set(['3_3', '0_0']), areaCells: new Set(['4_3']), paint: { '5_3': '#ff0000' }, build: readBuild({ floors: { '5_3': 'grass' } }) };
+      on(fog, under);
+      check('mai visto: niente raggio, celle d’area o colore sulla tela a terra', terra(3, 3) === 0 && terra(4, 3) === 0 && terra(5, 3) === 0 && terra(0, 0) > 0);
+      on(null, under);
+      check('senza nebbia restano', terra(3, 3) > 0 && terra(4, 3) > 0 && terra(5, 3) > 0);
+      on(fog, { arrows: [{ x1: 2.5, y1: 3.5, x2: 5.5, y2: 3.5, lx: 4, ly: 3.5, label: '3m' }] });
+      check('mai visto: la freccia si vede', terra(3, 3) > 0);
+      put(fog);
+    }
     const { map } = veil().material;
     check('piano: un texel per casella, netto', map.image.width === 6 && map.image.height === 4 && map.magFilter === THREE.NearestFilter);
-    check('piano sopra suolo e tela a terra, sotto i segnalini', veil().position.y > Map3D.debug().ground.geometry.attributes.position.getY(0) && veil().position.y < Map3D.debug().tokens.position.y + 0.01 && veil().renderOrder > Map3D.debug().ground.renderOrder);
+    check('piano sopra suolo, tela a terra disegnata dopo, segnalini sopra', veil().position.y > Map3D.debug().ground.geometry.attributes.position.getY(0) && veil().position.y < Map3D.debug().tokens.position.y + 0.01 && veil().renderOrder < Map3D.debug().ground.renderOrder);
     const before = [veil(), wall(), prop('crate'), map], version = map.version;
     put({ visible: new Set(['2_1']), explored: known });
     check('cambia solo la vista: stessi muri, oggetti, piano e texture', [veil(), wall(), prop('crate'), veil().material.map].every((x, i) => x === before[i]));
