@@ -1161,7 +1161,9 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
   _rendering = true;
   try {
     _scene = { cols, rows, wall, build, torches, paint: scenePaint, reach, areaCells: templateCells, areas: areaHits, tokens, arrows,
-      wallEdit: !!(editMode && isMaster), drawing: !!(editMode && isMaster) || !!drawMode };   // il trascinamento disegna
+      wallEdit: !!(editMode && isMaster), drawing: !!(editMode && isMaster) || !!drawMode,   // il trascinamento disegna
+      // pennellate (muri, terreno, colore): in 3D porte e oggetti non le intercettano; Porta, Oggetto e Gomma li toccano
+      strokes: editMode && isMaster ? !['door', 'prop', 'erase'].includes(tools?.brush?.type) : !!drawMode };
     if (_shapeDrag && !(drawMode && !(editMode && isMaster) && isShapeTool(drawTool))) _shapeDrag = null; // strumento cambiato a metà drag
     _updateShape(); // ridisegna l'anteprima della forma in corso
     _syncGround();

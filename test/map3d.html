@@ -188,7 +188,12 @@ try {
   check('muro basso: si tocca sulla cima', is(cellAt(3.5, 4.5, 0.27), 3, 4));
   const press = (type, p, extra = {}) => box.querySelector('canvas').dispatchEvent(new PointerEvent(type,
     { bubbles: true, pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1, clientX: p.x, clientY: p.y, ...extra }));
-  draw({ brush: { type: 'erase', size: 1 } });
+  const strokes = (o) => (draw(o), GridUI.getScene().strokes);
+  check('pennellate: muro, terreno e colore sì; porta, oggetto e gomma no',
+    strokes({ brush: { type: 'wall', value: 'stone', size: 1 } }) && strokes({ brush: { type: 'floor', value: 'sand', size: 1 } })
+    && ['door', 'prop', 'erase'].every((type) => !strokes({ brush: { type, value: 'closed', size: 1 } }))
+    && strokes({ edit: false, drawMode: true }) && !strokes({ drawMode: false }));
+  draw({ edit: true, brush: { type: 'erase', size: 1 } });
   log.length = 0;
   const wp = point(3.5, 4.5, 0.27);
   press('pointerdown', wp); press('pointerup', wp);
@@ -412,11 +417,14 @@ try {
   // Disegnando, porte e oggetti non nascondono le caselle dietro; la loro casella si tocca dal pavimento
   const built = { ...doors, props: { '9_9': { kind: 'pine' }, '1_8': { kind: 'barrel' } } };
   const tip = () => hitAt(9.5, top('pine') - 0.03, 9.5);
-  Map3D.update({ cols: 12, rows: 12, tokens: [], wall: built.wall, build: readBuild(built), drawing: true });
+  Map3D.update({ cols: 12, rows: 12, tokens: [], wall: built.wall, build: readBuild(built), drawing: true, strokes: true });
   check('disegnando, la cima del pino non copre la casella dietro', !cellIs(tip(), 9, 9) && tip()?.row < 9);
   const jamb = () => hitAt(3.08, 0.82, 5.4);
   check('disegnando, lo stipite della porta non copre la casella dietro', !cellIs(jamb(), 3, 5) && jamb()?.row < 5);
   check('disegnando, la casella di oggetto e porta si tocca dal pavimento', cellIs(hitAt(9.5, 0.025, 9.5), 9, 9) && cellIs(hitAt(3.5, 0.025, 5.5), 3, 5));
+  // Gomma, Porta e Oggetto trascinano ma non sono pennellate: si tocca ciò che si vede
+  Map3D.update({ cols: 12, rows: 12, tokens: [], wall: built.wall, build: readBuild(built), drawing: true, strokes: false });
+  check('gomma: sul corpo di pino e porta, la loro casella', cellIs(tip(), 9, 9) && cellIs(jamb(), 3, 5));
   scene(built);
   Map3D.setProgress(0.5);
   Map3D.stats();

@@ -469,8 +469,8 @@ function _ground(x, y) {
   return p ? { col: p.x, row: p.z } : null;
 }
 
-// Il primo tra pedine, muri, porte e oggetti colpiti, altrimenti il pavimento. Disegnando restano solo muri e pavimento:
-// pedine, porte e oggetti non devono nascondere le caselle.
+// Il primo tra pedine, muri, porte e oggetti colpiti, altrimenti il pavimento. Disegnando le pedine non contano; durante
+// le pennellate nemmeno porte e oggetti: non devono nascondere le caselle.
 function _cellAt(x, y) {
   const r = _s?.canvas.getBoundingClientRect();
   if (!r || x < r.left || x >= r.right || y < r.top || y >= r.bottom) return null;
@@ -481,8 +481,8 @@ function _cellAt(x, y) {
   const cell = floor && { col: Math.floor(floor.col), row: Math.floor(floor.row) };
   _s.scene.updateMatrixWorld();
   const targets = _s.walls.map((w) => w.body);
+  if (!data?.strokes) targets.push(..._s.props.meshes().filter((m) => m.material !== _s.ink));
   if (!data?.drawing) {
-    targets.push(..._s.props.meshes().filter((m) => m.material !== _s.ink));
     for (const t of _s.tokens.children) targets.push(...[t.userData.pawn, t.userData.disc].filter((m) => m.visible));
   }
   const hit = _caster.intersectObjects(targets, false)[0];
