@@ -99,6 +99,8 @@ try {
         await c.send('Page.navigate', { url: 'about:blank' });
         await c.send('Page.navigate', { url: BASE + sc.url });
         if (sc.perf) await evalJs(c, `new Promise((r, j) => { const t0 = Date.now(); const go = () => window.__perf ? r() : Date.now() - t0 > 20000 ? j(new Error('__perf non compare')) : setTimeout(go, 50); go(); })`);
+        // la home non ha un segnale proprio: senza cache Firebase arriva dalla rete, si aspetta il caricamento vero e non un tempo fisso
+        else await evalJs(c, `new Promise((r) => { const go = () => location.href !== 'about:blank' && document.readyState === 'complete' ? r() : setTimeout(go, 50); go(); })`);
         await sleep(sc.perf ? 800 : 1500);
         if (sc.perf) { await evalJs(c, 'window.__perf.renderSnapshot(window.__perf.makeSnapshot())'); await sleep(500); }
         const log = [['carica', await evalJs(c, SIG)]];
