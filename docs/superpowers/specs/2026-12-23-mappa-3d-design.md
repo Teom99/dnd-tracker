@@ -93,11 +93,18 @@ Sostituiscono quanto sopra dove differiscono.
 ## Limiti accettati
 
 - La nebbia nasconde solo a schermo: `sessions/{code}` è leggibile da chiunque abbia il codice, quindi un giocatore esperto può leggere mappa e nemici dagli strumenti del browser.
-- La lista dell'iniziativa continua a mostrare le creature anche se nella nebbia (scelta mia).
 
-## Da decidere prima della tappa 3
+## Tappa 3, decisioni
 
-- Con la nebbia, le creature mai viste vanno nascoste anche dalla lista dell'iniziativa?
+Deciso dall'utente (2026-12-23): con la nebbia, le creature mai viste non compaiono ai giocatori nemmeno nell'iniziativa.
+
+Proposte da approvare:
+- **Chi guarda**: tutti i personaggi dei giocatori sulla mappa, vista comune. Linea d'occhio da muri e porte chiuse (spigoli compresi), raggio scelto dal master (default 8 caselle).
+- **Tre stati**: in vista (tutto); già esplorato (in penombra, senza creature); mai visto (coperto).
+- **Creatura "vista"**: la prima volta che entra in vista resta nell'iniziativa anche se poi sparisce dalla mappa. Una creatura non ancora piazzata è "mai vista". Si salva `combatants/{id}/seen`.
+- **Turno di una creatura mai vista**: i giocatori leggono "una creatura nascosta", anche nel diario e nell'annuncio.
+- **Master**: vede tutto; bottone per vedere come i giocatori; "Nascondi di nuovo tutto". Niente pennello per scoprire a mano in questa tappa.
+- **Chi scrive l'esplorato**: il client che muove il segnalino, apre la porta o cambia i muri, nella stessa azione; mai il listener.
 
 ## Non verificato
 
