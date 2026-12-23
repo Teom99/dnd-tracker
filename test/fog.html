@@ -72,6 +72,11 @@ try {
   check('spigolo con due muri: chiuso', lineOfSight(0, 0, 1, 1, walls('1_0', '0_1')), false);
   check('spigolo con un muro: aperto', [lineOfSight(0, 0, 1, 1, walls('1_0')), lineOfSight(0, 0, 1, 1, walls('0_1'))], [true, true]);
 
+  // muri sparsi, tutte le coppie di un quadrato 7×7: A vede B se e solo se B vede A
+  const rough = walls('1_1', '2_1', '1_2', '4_2', '3_3', '5_5', '4_6', '0_4');
+  const cells = Array.from({ length: 49 }, (_, i) => [i % 7, Math.floor(i / 7)]);
+  check('simmetrica', cells.flatMap(([a, b]) => cells.filter(([c, d]) => lineOfSight(a, b, c, d, rough) !== lineOfSight(c, d, a, b, rough)).map(([c, d]) => `${a},${b}-${c},${d}`)), []);
+
   group('caselle in vista');
   check('muro tra due caselle', sees(map({ walls: { '1_0': true } }), '0_0', '1_0', '2_0'), [true, true, false]);
   check('porta chiusa', sees(map({ doors: { '1_0': 'closed' } }), '1_0', '2_0'), [true, false]);
@@ -107,6 +112,8 @@ try {
   check('esplorato comprende il visibile', [v.explored.has('15_15'), v.explored.has('2_0')], [true, true]);
   const far = fogView({ ...base, grid: { ...base.grid, g: { col: 15, row: 0 } } });
   check('mai vista fuori vista: hidden e offMap', [far.hidden.has('g'), far.offMap.has('g')], [true, true]);
+
+  check('stesso snapshot, stessa vista', fogView(base) === v, true);
 
   group('scoperta');
   const up = revealUpdates(base);

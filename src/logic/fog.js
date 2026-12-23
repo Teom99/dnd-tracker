@@ -1,14 +1,16 @@
 // Nebbia di guerra (pura): cosa vedono gli eroi, cosa è già esplorato, cosa resta nascosto.
 import { footprintOf } from './gridMath.js';
-import { cellKey, readBuild } from './mapBuild.js';
+import { cellKey } from './mapBuild.js';
 
 const int = (v, min, max, def) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : def);
 const trueKeys = (node, valid) => new Set(Object.entries(node || {}).filter(([k, v]) => v === true && valid(k)).map(([k]) => k));
 
+const radiusOf = (data) => int(data?.fog?.radius, 2, 30, 8);
+
 export function readFog(data) {
   return {
     on: data?.fog?.on === true,
-    radius: int(data?.fog?.radius, 2, 30, 8),
+    radius: radiusOf(data),
     explored: trueKeys(data?.explored, cellKey),
     seen: trueKeys(data?.seen, () => true),
   };
@@ -44,12 +46,12 @@ function cellsOf(data, id) {
 let _key = '', _visible = new Set();   // ultimo calcolo: l'insieme ritornato non va modificato
 
 export function visibleCells(data) {
-  const [cols, rows] = size(data), { radius } = readFog(data);
+  const [cols, rows] = size(data), radius = radiusOf(data);
   const eyes = Object.entries(data?.combatants || {})
     .filter(([, c]) => (c?.type === 'player' || c?.type === 'pet') && c.hpCurrent > 0)
     .flatMap(([id]) => cellsOf(data, id));
   const opaque = new Set(Object.keys(data?.walls || {}).filter((k) => data.walls[k]));
-  for (const [k, v] of Object.entries(readBuild(data).doors)) if (v === 'closed') opaque.add(k);
+  for (const [k, v] of Object.entries(data?.doors || {})) if (v === 'closed') opaque.add(k);
 
   const key = JSON.stringify([cols, rows, radius, eyes, [...opaque]]);
   if (key === _key) return _visible;
@@ -75,19 +77,25 @@ export function visibleCells(data) {
 const creatures = (data) => Object.keys(data?.combatants || {}).filter((id) => data.combatants[id]?.type === 'creature');
 const inView = (data, id, visible) => cellsOf(data, id).some(([c, r]) => visible.has(`${c}_${r}`));
 
+const views = new WeakMap();   // per snapshot: lo si sostituisce intero, mai modificato sul posto
+
 // null = nebbia spenta. hidden: creature mai viste (via da elenchi e nomi);
 // offMap: creature di cui non disegnare il segnalino (mai viste, o viste ma ora fuori vista)
 export function fogView(data) {
+  if (data?.fog?.on !== true) return null;
+  let view = views.get(data);
+  if (view) return view;
   const fog = readFog(data);
-  if (!fog.on) return null;
   const visible = visibleCells(data);
   const offMap = new Set(creatures(data).filter((id) => !inView(data, id, visible)));
-  return {
+  view = {
     visible,
     explored: new Set([...fog.explored, ...visible]),
     hidden: new Set([...offMap].filter((id) => !fog.seen.has(id))),
     offMap,
   };
+  views.set(data, view);
+  return view;
 }
 
 // Solo le novità da scrivere con una update() sulla sessione
