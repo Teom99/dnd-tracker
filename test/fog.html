@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — nebbia di guerra</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2; margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 20px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; text-transform:uppercase; }
+  .t { padding:2px 0 2px 40px; position:relative; }
+  .t::before { position:absolute; left:0; font-size:9px; top:4px; }
+  .ok::before { content:"PASS"; color:#7cc78a; }
+  .ko::before { content:"FAIL"; color:#e0685c; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:40px; white-space:pre-wrap; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>fog.js — regole della nebbia di guerra</h1>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { readFog, lineOfSight, visibleCells, fogView, revealUpdates, nameFor, listable } from "../src/logic/fog.js";
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+const finish = () => {
+  document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+  document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+};
+
+try {
+  const hero = (o = {}) => ({ type: 'player', hpCurrent: 10, name: 'Lyra', ...o });
+  const foe = (o = {}) => ({ type: 'creature', hpCurrent: 7, name: 'Orco', ...o });
+  // eroe in (col,row); le altre voci sovrascrivono
+  const map = ({ at = [0, 0], combatants = {}, grid = {}, ...rest } = {}) => ({
+    fog: { on: true }, gridConfig: { cols: 20, rows: 20 },
+    combatants: { h: hero(), ...combatants }, grid: { h: { col: at[0], row: at[1] }, ...grid }, ...rest,
+  });
+  const sees = (data, ...keys) => { const v = visibleCells(data); return keys.map((k) => v.has(k)); };
+
+  group('lettura');
+  const f = readFog(null);
+  check('niente dati', [f.on, f.radius, f.explored.size, f.seen.size], [false, 8, 0, 0]);
+  const d = readFog({ fog: { on: 'si', radius: 'x' }, explored: { '1_1': true, 'a_b': true, '99_0': true, '2_2': 'x' }, seen: { g: true, z: 1 } });
+  check('dati sporchi', [d.on, d.radius, [...d.explored], [...d.seen]], [false, 8, ['1_1'], ['g']]);
+  check('raggio nei limiti 2-30', [readFog({ fog: { radius: 1 } }).radius, readFog({ fog: { radius: 999 } }).radius, readFog({ fog: { radius: 12 } }).radius], [2, 30, 12]);
+  const junk = visibleCells(map({ gridConfig: { cols: 1e9, rows: 'x' }, grid: { p: { col: 'a', row: 0 } }, combatants: { p: hero() } }));
+  check('griglia e posizioni sporche', [junk.has('8_0'), junk.has('0_8'), junk.has('a_0')], [true, true, false]);
+
+  group('linea d’occhio');
+  const walls = (...keys) => (c, r) => keys.includes(`${c}_${r}`);
+  check('libera', lineOfSight(0, 0, 5, 3, walls()), true);
+  check('muro in mezzo', lineOfSight(0, 0, 2, 0, walls('1_0')), false);
+  check('il bersaglio opaco si vede', lineOfSight(0, 0, 2, 0, walls('2_0')), true);
+  check('spigolo con due muri: chiuso', lineOfSight(0, 0, 1, 1, walls('1_0', '0_1')), false);
+  check('spigolo con un muro: aperto', [lineOfSight(0, 0, 1, 1, walls('1_0')), lineOfSight(0, 0, 1, 1, walls('0_1'))], [true, true]);
+
+  group('caselle in vista');
+  check('muro tra due caselle', sees(map({ walls: { '1_0': true } }), '0_0', '1_0', '2_0'), [true, true, false]);
+  check('porta chiusa', sees(map({ doors: { '1_0': 'closed' } }), '1_0', '2_0'), [true, false]);
+  check('porta aperta', sees(map({ doors: { '1_0': 'open' } }), '1_0', '2_0'), [true, true]);
+  check('oggetti e terreni non bloccano', sees(map({ props: { '1_0': { kind: 'pillar' } }, floors: { '1_0': 'lava' } }), '2_0'), [true]);
+  check('raggio 8 sì, 9 no', sees(map(), '8_0', '9_0'), [true, false]);
+  check('raggio scelto', sees(map({ fog: { on: true, radius: 3 } }), '3_0', '4_0'), [true, false]);
+  check('dentro la griglia', sees(map(), '-1_0'), [false]);
+  // muro spesso due caselle su tutta l'altezza: la prima fila tocca il pavimento visto, la seconda no
+  const thick = map({ walls: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`${2 + (i % 2)}_${i >> 1}`, true])) });
+  check('muro adiacente a una casella vista', sees(thick, '2_3'), [true]);
+  check('muro non adiacente a caselle viste', sees(thick, '3_3', '4_3'), [false, false]);
+  check('eroe a 0 PV non vede', visibleCells(map({ combatants: { h: hero({ hpCurrent: 0 }) } })).size, 0);
+  check('il famiglio vede, la creatura no', [visibleCells(map({ combatants: { h: hero({ type: 'pet' }) } })).size > 0, visibleCells(map({ combatants: { h: foe() } })).size], [true, 0]);
+  check('eroe grande: da tutto l’ingombro', sees(map({ combatants: { h: hero({ size: 'large' }) } }), '9_1', '10_0'), [true, false]);
+  check('memoizzata', visibleCells(map()) === visibleCells(map()), true);
+  check('si ricalcola se cambia la mappa', visibleCells(map()) === visibleCells(map({ walls: { '1_0': true } })), false);
+
+  group('vista');
+  check('spenta: null e nessuna scrittura', [fogView(map({ fog: { on: false } })), fogView(null), revealUpdates(map({ fog: null }))], [null, null, {}]);
+  const base = map({
+    walls: { '5_0': true, '5_1': true },
+    combatants: { g: foe(), big: foe({ size: 'large' }), old: foe(), off: foe(), ally: hero({ type: 'pet', hpCurrent: 0 }) },
+    grid: { g: { col: 2, row: 0 }, big: { col: 8, row: 8 }, old: { col: 15, row: 15 } },
+    explored: { '15_15': true }, seen: { old: true },
+  });
+  // di big è in vista una sola casella: (6,5) con raggio 8 da (0,0) non arriva a (7,5) e (6,6)
+  base.grid.big = { col: 6, row: 5 };
+  const v = fogView(base);
+  check('2×2 vista da una sola casella (sanità)', ['6_5', '7_5', '6_6', '7_6'].map((k) => v.visible.has(k)), [true, false, false, false]);
+  check('mai viste, anche non piazzate', [...v.hidden].sort(), ['off']);
+  check('senza segnalino: nascoste e viste fuori vista', [...v.offMap].sort(), ['off', 'old']);
+  check('esplorato comprende il visibile', [v.explored.has('15_15'), v.explored.has('2_0')], [true, true]);
+  const far = fogView({ ...base, grid: { ...base.grid, g: { col: 15, row: 0 } } });
+  check('mai vista fuori vista: hidden e offMap', [far.hidden.has('g'), far.offMap.has('g')], [true, true]);
+
+  group('scoperta');
+  const up = revealUpdates(base);
+  check('novità', [up['explored/2_0'], up['seen/g'], up['seen/big'], up['seen/old'], up['seen/off'], up['explored/15_15']], [true, true, true, undefined, undefined, undefined]);
+  const after = { ...base, explored: { ...base.explored }, seen: { ...base.seen } };
+  for (const path of Object.keys(up)) { const [node, k] = path.split('/'); after[node][k] = true; }
+  check('seconda volta: niente', revealUpdates(after), {});
+  const gone = fogView({ ...after, grid: { ...base.grid, g: { col: 15, row: 0 } } });
+  check('già vista, ora fuori: resta negli elenchi', [gone.hidden.has('g'), gone.offMap.has('g')], [false, true]);
+
+  group('nomi ed elenchi');
+  const list = ['h', 'g', 'off'].map((id) => ({ id, ...base.combatants[id] }));
+  check('nome mascherato', [nameFor(base, 'off'), nameFor(base, 'g'), nameFor(base, 'h'), nameFor(base, 'nessuno')], ['una creatura nascosta', 'Orco', 'Lyra', '']);
+  check('nebbia spenta: nome vero', nameFor({ ...base, fog: null }, 'off'), 'Orco');
+  check('elenco del giocatore', listable(base, list, false).map((c) => c.id), ['h', 'g']);
+  check('elenco del master e nebbia spenta: intero', [listable(base, list, true) === list, listable({ ...base, fog: null }, list, false) === list], [true, true]);
+  finish();
+} catch (e) {
+  document.getElementById('summary').textContent = '✗ eccezione: ' + e.message;
+}
+</script>
+</body>
+</html>

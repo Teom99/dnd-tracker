@@ -10,7 +10,7 @@ export const PROP_COLORS = { barrel: '#8a5a2b', crate: '#a9793f', chest: '#7a4a2
 export const PASSABLE_PROPS = new Set(['torch', 'bush']);
 
 const MAX_SIDE = 60;   // lato massimo della griglia (Session.setGridConfig)
-const cellKey = (k) => /^\d+_\d+$/.test(k) && k.split('_').every((n) => Number(n) < MAX_SIDE);
+export const cellKey = (k) => /^\d+_\d+$/.test(k) && k.split('_').every((n) => Number(n) < MAX_SIDE);
 const has = (table, v) => typeof v === 'string' && Object.hasOwn(table, v);
 
 function clean(node, read) {
