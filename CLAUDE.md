@@ -362,11 +362,11 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 
 - Incontri preparati: il master salva creature (con posizione) e mappa (muri, colori, dimensioni) dal menu e li ricarica in qualunque sessione; vedi la sezione omonima
 
-- Mappa 3D, tappa 1 (sul branch `mappa-3d`): stessa mappa e stessi strumenti vista in 3D, bottone 2D/3D. **Non ancora provata su un telefono vero** (né GPU reale, né due client su Firebase); la cartella `spike/` (prototipo, non nel repo) si toglie dopo quella prova
+- Mappa 3D, tappa 1: stessa mappa e stessi strumenti vista in 3D, bottone 2D/3D. Pubblicata il 2026-12-23; non ancora provata con due client veri su Firebase
 
-- Mappa 3D, tappa 2 (sul branch `mappa-3d`): strumento "Costruisci" con materiali dei muri, porte, terreni dipinti, oggetti, gomma e torce automatiche, in 2D e 3D. **Non ancora provata su un telefono vero** né con due client su Firebase
+- Mappa 3D, tappa 2: strumento "Costruisci" con materiali dei muri, porte, terreni dipinti, oggetti, gomma e torce automatiche, in 2D e 3D. Pubblicata il 2026-12-23; non ancora provata con due client veri su Firebase
 
-- Nebbia di guerra, tappa 3 della mappa 3D (sul branch `mappa-3d`): i giocatori vedono in linea d'occhio, l'esplorato resta in penombra senza nemici, le creature mai viste non compaiono nemmeno nell'iniziativa; in 2D e 3D. **Non ancora provata con due client veri** su Firebase né su un telefono vero
+- Nebbia di guerra, tappa 3 della mappa 3D: i giocatori vedono in linea d'occhio, l'esplorato resta in penombra senza nemici, le creature mai viste non compaiono nemmeno nell'iniziativa; in 2D e 3D. Pubblicata il 2026-12-23; non ancora provata con due client veri su Firebase
 
 - Messaggi effimeri: messaggi privati con riquadri per mittente a sinistra, dal menu o dall'iniziativa (regola `whispers` da aggiungere in Console)
 
