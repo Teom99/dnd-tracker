@@ -835,6 +835,8 @@ function _initGridMasterControls(isMaster) {
   const editBtn = document.getElementById('btn-grid-edit');
   if (wrap)    wrap.style.display    = isMaster ? 'flex' : 'none';
   if (editBtn) editBtn.style.display = isMaster ? '' : 'none';
+  const buildBtn = document.getElementById('tool-walls');
+  if (buildBtn) buildBtn.style.display = isMaster ? '' : 'none';
   if (!isMaster) { state.gridEditMode = false; _applyGridEditUI(); return; }
   if (_gridMasterBound) { _applyGridEditUI(); return; }
   _gridMasterBound = true;
@@ -929,6 +931,12 @@ function _selectTool(next) {
     state[key] = (key === 'drawMode' || key === 'gridEditMode') ? false : null;
   }
   state.ui.tool = tool;
+  if (tool === 'walls') {                                  // "Costruisci": stessa modalità di "Muri e dimensioni" nel menu
+    state.gridEditMode = true;
+    state.drawMode = false;
+    state.templatePlacingShape = null;
+    state.templateOrigin = null;
+  }
   if (tool === 'draw' && !state.drawMode) {
     toggleDrawMode();                                      // esclusivo con muri e area, come sempre
   }

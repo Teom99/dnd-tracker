@@ -31,7 +31,7 @@ Dalle parole alla mappa: **ponte con una chat gratuita (scelto)**, contro chiave
 ## Decisioni prese guardando la prova
 
 - Muri: un blocco pieno per casella, un solo materiale per muro (stesso su tutte le facce).
-- Muri che hanno pavimento dietro di sé rispetto alla telecamera: si abbassano, e cambiano ruotando.
+- Muri tutti alti, nessuno si abbassa (deciso dall'utente il 2026-12-23 dopo averli visti: con pavimento attorno erano quasi sempre bassi).
 - Porte: due stipiti bassi e l'anta, senza architrave.
 - Pietre e mattoni disegnati dal sito su canvas; pavimenti e oggetti dal pacchetto KayKit Dungeon Remastered (CC0), ridipinti.
 - Torce automatiche sulle pareti in base alle stanze; il master le sposta o spegne.

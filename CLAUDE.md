@@ -35,7 +35,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/views/map3d.js` | Passaggio 2D ↔ 3D (transizione, bottone, preferenza, errori), al primo uso (`map3dUI`) — test in `test/map3dView.html` |
 | `src/ui/Map3D.js` | Mappa in 3D (three.js): telecamera, pavimento, muri, gesti; `surface`, `stats`, `debug` — test in `test/map3dCamera.html`, `test/map3d.html` |
 | `src/ui/Map3DTokens.js`, `Map3DLabels.js`, `Map3DGround.js` | Pedine; scritte HTML sopra il canvas; ciò che sta a terra (raggio, aree, frecce, anteprime) su una tela stesa sul pavimento |
-| `src/logic/map3dCamera.js`, `map3dGestures.js` | Puri: inquadratura da zoom/pan, `lowWalls`, `transitionParts`; `gestureIntent` — test in `test/map3dCamera.html`, `test/map3dGestures.html` |
+| `src/logic/map3dCamera.js`, `map3dGestures.js` | Puri: inquadratura da zoom/pan, `transitionParts`; `gestureIntent` — test in `test/map3dCamera.html`, `test/map3dGestures.html` |
 | `vendor/three/`, `assets/3d/` | three.js 0.188.0 copiato nel repo (importmap in `index.html`), piastrella del pavimento KayKit (crediti in `CREDITS.md`) |
 | `test/gridGolden.html`, `test/gridSurface.html`, `test/realtime.mjs` | Fotografia del disegno 2D (`grid-golden.json`); superficie intercambiabile; apertura in tempo reale delle pagine con WebGL |
 | `src/ui/SheetUI.js` | Render scheda personaggio (abilità, slot, incantesimi, inventario) |
@@ -566,7 +566,7 @@ Nessuno al momento.
 - **Caricamento pigro**: three.js si richiede solo aprendo la 3D (`map3dUI`, importmap). Niente import statici di `three`, `Map3D*` o `views/map3d.js` dal grafo di avvio. Modello o WebGL che mancano → avviso, si resta in 2D e la preferenza torna `2d`. Contesto WebGL perso e non ridato entro 3 s di pagina visibile (in secondo piano l'attesa non corre) → la 3D si chiude con "si è interrotta", la preferenza resta
 - **Transizione** 1,4 s (`transitionParts`: SVG sfuma, telecamera si inclina, muri e pedine salgono; ritorno all'indietro, un clic a metà inverte; `prefers-reduced-motion` salta). Intanto mappa e zoom non ricevono input (CSS per il puntatore, ascolto in cattura su `.grid-zoom` per la tastiera). A k = 0 la telecamera coincide con l'SVG: non romperlo. Inclinata, arretra quanto serve perché il lato vicino resti dentro (telefono in verticale)
 - **Gesti** (`gestureIntent`): un dito o tasto sinistro/destro ruota, rotella premuta sposta, due dita zoom + spostamento; con uno strumento che disegna il primo dito e il sinistro disegnano (si ruota con due dita o col destro). Pizzico del trackpad e rotella come in 2D
-- **Muri**: si abbassano quelli con pavimento dal lato opposto alla telecamera (`lowWalls`); quelli abbassati si toccano solo modificando i muri
+- **Muri**: tutti alti (niente muri abbassati: con pavimento tutto attorno lo erano quasi sempre); lo strumento "Costruisci" (solo master, `#tool-walls`) è la stessa modalità muri del menu
 - **Prestazioni** (il prototipo scaldava il telefono): si disegna **solo su richiesta** (`invalidate`, nessun ciclo continuo: da ferma zero fotogrammi), col dito (`pointer: coarse`) al massimo 30 fps, `pixelRatio` ≤ 2, nessuna ombra calcolata (se si aggiungono, solo quando cambia la geometria), un `InstancedMesh` per tipo di casella. `Map3D.stats()` dà draw call, muri e fotogrammi
 - **Test con WebGL**: la pagina dichiara `<meta name="run" content="tempo-reale">` e `test/run.sh` la apre con `test/realtime.mjs` (Chrome headless, WebGL via SwiftShader, tempo vero)
 

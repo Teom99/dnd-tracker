@@ -31,17 +31,6 @@ export function cameraPose({ cx, cz, cells, map }, yaw, pitch, k, aspect) {
   };
 }
 
-// Muri da abbassare: quelli con pavimento "dietro" (dal lato opposto alla telecamera), anche in diagonale.
-export function lowWalls(wall, cols, rows, yaw) {
-  const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
-  const sx = Math.abs(dx) > 0.38 ? Math.sign(dx) : 0, sz = Math.abs(dz) > 0.38 ? Math.sign(dz) : 0;   // 0.38 ≈ sin 22.5°
-  const floor = (c, r) => c >= 0 && c < cols && r >= 0 && r < rows && !wall.has(`${c}_${r}`);
-  return new Set([...wall].filter((key) => {
-    const [c, r] = key.split('_').map(Number);
-    return (sx && floor(c + sx, r)) || (sz && floor(c, r + sz)) || (sx && sz && floor(c + sx, r + sz));
-  }));
-}
-
 // Il passaggio 2D <-> 3D, da t = 0 (griglia) a t = 1 (3D): la griglia sfuma, la telecamera si inclina,
 // i muri crescono, le pedine si alzano. Il ritorno è lo stesso percorso all'indietro.
 export function transitionParts(t) {

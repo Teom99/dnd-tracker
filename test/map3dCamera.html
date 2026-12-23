@@ -24,7 +24,7 @@
 <div id="out"></div>
 <div id="summary">✗ modulo non caricato</div>
 <script type="module">
-import { frameFromView, cameraPose, lowWalls, transitionParts } from '../src/logic/map3dCamera.js';
+import { frameFromView, cameraPose, transitionParts } from '../src/logic/map3dCamera.js';
 import { map3dUI, whenStill } from '../src/utils/lazy.js';
 import { state } from '../src/utils/state.js';
 
@@ -54,11 +54,6 @@ try {
   check('cameraPose k=0: l’altezza visibile è quella del riquadro', near(2 * flat.position[1] * Math.tan(4 * Math.PI / 180), f.cells));
   check('cameraPose k=1: fov 32, inclinata verso sud', tilted.fov === 32 && near(tilted.position[1], tilted.position[2] - tilted.target[2]));
 
-  const low = (cells, yaw) => [...lowWalls(new Set(cells), 3, 3, yaw)].sort().join();
-  check('lowWalls: pavimento dietro (a nord) → basso', low(['1_1'], 0) === '1_1');
-  check('lowWalls: sul bordo senza niente dietro → alto', low(['1_0'], 0) === '');
-  check('lowWalls: telecamera a nord, si inverte', low(['1_0'], Math.PI) === '1_0' && low(['1_2'], Math.PI) === '');
-  check('lowWalls: con la telecamera di sbieco conta anche il vicino in diagonale', low(['1_1', '0_1', '1_0'], Math.PI / 4).includes('1_1'));
 
   // Uscita prima che il modulo arrivi (prima prova: il modulo non è ancora caricato)
   state.session = { code: 'AAAA' };
@@ -114,18 +109,18 @@ try {
   Map3D.update({ cols: 4, rows: 3, wall: { '1_1': true, '9_9': true }, paint: { '2_1': '#ff0000' } });
   const colorAt = (i) => [...Map3D.debug().floor.instanceColor.array.slice(i * 3, i * 3 + 3)];
   check('colori: la casella dipinta ha un colore suo', colorAt(6).join() !== colorAt(5).join() && colorAt(5).join() === colorAt(4).join());
-  check('muri: uno solo (fuori griglia ignorato), basso', Map3D.stats().walls.join() === '0,1');
+  check('muri: uno solo (fuori griglia ignorato)', Map3D.stats().walls.join() === '1');
   const before = colorAt(5).join();
   document.documentElement.dataset.theme = 'night';
   await sleep(50);
   check('tema: il pavimento cambia colore', colorAt(5).join() !== before);
   document.documentElement.dataset.theme = 'light';
-  // righe alterne di muri: ci sono sia alti sia bassi
+  // righe alterne di muri
   Map3D.update({ cols: 60, rows: 60, wall: all(60, 60, true, (c, r) => r % 3 === 2), paint: all(60, 60, '#3366cc') });
   const st = Map3D.stats();
-  check(`60x60 con muri alti e bassi: ${st.calls} draw call (≤ 20)`, st.walls[0] > 0 && st.walls[1] > 0 && st.calls > 1 && st.calls <= 20);
+  check(`60x60 con muri a righe: ${st.calls} draw call (≤ 20)`, st.walls[0] > 0 && st.calls > 1 && st.calls <= 20);
   Map3D.update({ cols: 60, rows: 60, wall: all(60, 60, true), paint: {} });
-  check('60x60 tutta muri: ≤ 20 draw call', Map3D.stats().walls.join() === '3600,0' && Map3D.stats().calls <= 20);
+  check('60x60 tutta muri: ≤ 20 draw call', Map3D.stats().walls.join() === '3600' && Map3D.stats().calls <= 20);
 
   // lato vicino di una 20x20 su telefono stretto: dentro lo schermo (NDC |x| ≤ 1)
   const THREE = await import('three');

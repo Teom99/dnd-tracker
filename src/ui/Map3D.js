@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getView, setView, refreshCursors } from './GridUI.js';
-import { frameFromView, cameraPose, lowWalls, transitionParts } from '../logic/map3dCamera.js';
+import { frameFromView, cameraPose, transitionParts } from '../logic/map3dCamera.js';
 import { syncTokens, disposeTokens, liftToken } from './Map3DTokens.js';
 import { syncLabels, syncGroundLabels } from './Map3DLabels.js';
 import { drawGround, groundLabels } from './Map3DGround.js';
@@ -15,7 +15,7 @@ const PHONE_GAP = 30;              // ms tra due disegni col dito (30 fps, con m
 const RESTORE_MS = 3000;            // oltre, il contesto WebGL perso si considera non recuperabile
 const MIN_PITCH = 35 * Math.PI / 180, MAX_PITCH = 80 * Math.PI / 180;
 const GROUND_PX = 48, GROUND_MAX = 2048;   // lato di una casella sulla tela a terra, e della tela
-const WALL_H = 0.85, LOW = 0.3;     // altezza del muro in caselle; frazione che resta a quelli davanti a una stanza
+const WALL_H = 0.85;                // altezza del muro in caselle
 const EDGE = 0.035;                 // spessore del contorno
 const PAINT_ALPHA = 0.45;           // come sulla mappa 2D
 const FLOOR_TOP = 0.025;            // spessore della lastra: i segnalini ci poggiano sopra
@@ -127,13 +127,11 @@ function _placeWalls(wall) {
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) if (wall[`${col}_${row}`]) inside.add(`${col}_${row}`);
   }
-  const low = lowWalls(inside, cols, rows, _s.yaw);
-  _s.wallYaw = _s.yaw;
   const m = new THREE.Matrix4();
   for (const w of walls) { w.body.count = w.hull.count = 0; }
   for (const key of inside) {
     const [col, row] = key.split('_').map(Number);
-    const { body, hull } = walls[low.has(key) ? 1 : 0];
+    const { body, hull } = walls[0];
     m.makeTranslation(col + 0.5, 0, row + 0.5);
     hull.setMatrixAt(hull.count++, m);
     body.setMatrixAt(body.count++, m);
@@ -144,17 +142,15 @@ function _placeWalls(wall) {
   }
 }
 
-// Muri alti e bassi, ciascuno col suo contorno (guscio rovesciato, appena più grande).
+// I muri, tutti alti, col loro contorno (guscio rovesciato, appena più grande).
 function _makeWalls(n) {
-  return [1, LOW].map((v) => {
-    const geometry = _wallGeometry(WALL_H * v, v);
-    const edge = new THREE.BoxGeometry(1 + 2 * EDGE, WALL_H * v + EDGE, 1 + 2 * EDGE).translate(0, (WALL_H * v + EDGE) / 2, 0);
-    edge.clearGroups();
-    const body = new THREE.InstancedMesh(geometry, _s.stone, n), hull = new THREE.InstancedMesh(edge, _s.ink, n);
-    body.frustumCulled = hull.frustumCulled = false;   // le istanze cambiano: la sfera di ingombro resterebbe vecchia
-    _s.scene.add(body, hull);
-    return { body, hull };
-  });
+  const geometry = _wallGeometry(WALL_H, 1);
+  const edge = new THREE.BoxGeometry(1 + 2 * EDGE, WALL_H + EDGE, 1 + 2 * EDGE).translate(0, (WALL_H + EDGE) / 2, 0);
+  edge.clearGroups();
+  const body = new THREE.InstancedMesh(geometry, _s.stone, n), hull = new THREE.InstancedMesh(edge, _s.ink, n);
+  body.frustumCulled = hull.frustumCulled = false;   // le istanze cambiano: la sfera di ingombro resterebbe vecchia
+  _s.scene.add(body, hull);
+  return [{ body, hull }];
 }
 
 // La tela a terra: una sola draw call, qualunque sia la mappa.
@@ -319,7 +315,6 @@ function _render() {
   if (!_s) return;
   cancelAnimationFrame(_s.raf);
   _s.raf = 0;
-  if (_s.floor && _s.wallYaw !== _s.yaw) _placeWalls(_s.data?.wall || {});   // cambiano i muri davanti a una stanza
   if (!_pose()) return;
   _s.last = performance.now();
   _s.frames++;
@@ -362,7 +357,7 @@ function _ground(x, y) {
 }
 
 // Il primo tra pedine e muri colpiti, altrimenti il pavimento. Disegnando si punta solo il suolo: le pedine
-// non devono nascondere le caselle. I muri abbassati si toccano solo mentre si modificano i muri.
+// non devono nascondere le caselle.
 function _cellAt(x, y) {
   const r = _s?.canvas.getBoundingClientRect();
   if (!r || x < r.left || x >= r.right || y < r.top || y >= r.bottom) return null;
@@ -372,7 +367,7 @@ function _cellAt(x, y) {
   const inside = (c) => c && c.col >= 0 && c.col < cols && c.row >= 0 && c.row < rows ? c : null;
   const cell = floor && { col: Math.floor(floor.col), row: Math.floor(floor.row) };
   _s.scene.updateMatrixWorld();
-  const targets = _s.walls.slice(0, data?.wallEdit ? 2 : 1).map((w) => w.body);
+  const targets = _s.walls.map((w) => w.body);
   if (!data?.drawing) for (const t of _s.tokens.children) targets.push(...[t.userData.pawn, t.userData.disc].filter((m) => m.visible));
   const hit = _caster.intersectObjects(targets, false)[0];
   if (!hit) return inside(cell);
