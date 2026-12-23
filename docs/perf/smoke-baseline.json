@@ -3,7 +3,7 @@
   "desktop/home": [
    {
     "label": "carica",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -31,13 +31,47 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1242,
+    "all": 1246,
     "perf": "undefined",
     "modal": false,
     "focus": ""
    },
    {
     "label": "w:300",
+    "theme": "light",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 0,
+     "player-list": 0,
+     "my-dock": 0,
+     "action-bar": 0,
+     "grid-initiative-list": 0
+    },
+    "nodes": 0,
+    "all": 1246,
+    "perf": "undefined",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-theme-toggle-home",
+    "r": "click",
     "theme": "night",
     "data": {
      "data-action-bar": "off",
@@ -64,7 +98,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1242,
+    "all": 1246,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -98,41 +132,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1242,
-    "perf": "undefined",
-    "modal": false,
-    "focus": ""
-   },
-   {
-    "label": "c:#btn-theme-toggle-home",
-    "r": "click",
-    "theme": "night",
-    "data": {
-     "data-action-bar": "off",
-     "data-density": "compact",
-     "data-dice": "",
-     "data-drawer": "",
-     "data-init-sheet": "closed",
-     "data-menu": "",
-     "data-more": "",
-     "data-notes": "",
-     "data-plot": "",
-     "data-spells": "",
-     "data-tool": "move"
-    },
-    "ids": {
-     "add": [],
-     "del": []
-    },
-    "text": {
-     "creature-list": 0,
-     "player-list": 0,
-     "my-dock": 0,
-     "action-bar": 0,
-     "grid-initiative-list": 0
-    },
-    "nodes": 0,
-    "all": 1242,
+    "all": 1246,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -141,7 +141,7 @@
   "desktop/master": [
    {
     "label": "carica",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -183,6 +183,7 @@
      "tool-draw",
      "tool-move",
      "tool-traj",
+     "tool-walls",
      "turn-banner"
     ],
     "text": {
@@ -193,7 +194,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -201,7 +202,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -252,7 +253,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -260,7 +261,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -311,7 +312,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -319,7 +320,7 @@
    {
     "label": "c:#tool-area",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -358,7 +359,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -366,7 +367,7 @@
    {
     "label": "c:#btn-template-circle",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -394,7 +395,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -402,7 +403,7 @@
    {
     "label": "c:#btn-template-cone",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -428,7 +429,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -436,7 +437,7 @@
    {
     "label": "c:#btn-template-line",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -462,7 +463,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -470,7 +471,7 @@
    {
     "label": "c:#btn-area-cancel",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -498,7 +499,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -506,7 +507,7 @@
    {
     "label": "c:#tool-traj",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -545,7 +546,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -553,7 +554,7 @@
    {
     "label": "c:#btn-traj-cancel",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -579,7 +580,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -587,7 +588,7 @@
    {
     "label": "c:#tool-draw",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -633,7 +634,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -641,7 +642,7 @@
    {
     "label": "c:#btn-draw-eraser",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -667,7 +668,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -675,7 +676,7 @@
    {
     "label": "c:#tool-brush",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -701,7 +702,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -709,7 +710,7 @@
    {
     "label": "c:#btn-draw-bucket",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -739,7 +740,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -747,7 +748,7 @@
    {
     "label": "c:#btn-draw-tool-rect",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -776,7 +777,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -784,7 +785,7 @@
    {
     "label": "c:#btn-draw-fill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -812,7 +813,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -820,7 +821,7 @@
    {
     "label": "c:#btn-draw-tool-square",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -846,7 +847,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -854,7 +855,7 @@
    {
     "label": "c:#btn-draw-tool-circle",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -880,7 +881,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -888,7 +889,7 @@
    {
     "label": "c:#tool-brush",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -920,14 +921,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "js:(() => { const s = document.getElementById('select-draw-size'); s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })); })()",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -953,7 +954,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -961,7 +962,7 @@
    {
     "label": "c:#btn-draw-shape-round",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -987,7 +988,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -995,7 +996,7 @@
    {
     "label": "c:#btn-draw-shape-square",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1021,7 +1022,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1029,7 +1030,7 @@
    {
     "label": "c:#tool-move",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1075,7 +1076,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1083,7 +1084,7 @@
    {
     "label": "c:#btn-dice",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1112,7 +1113,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1120,7 +1121,7 @@
    {
     "label": "c:#btn-dice",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1149,7 +1150,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1157,7 +1158,7 @@
    {
     "label": "c:#btn-open-log",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1189,7 +1190,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1197,7 +1198,7 @@
    {
     "label": "c:#btn-open-log",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1223,7 +1224,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1231,7 +1232,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1282,7 +1283,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1290,7 +1291,7 @@
    {
     "label": "c:#btn-open-add-creature",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1343,14 +1344,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": true,
     "focus": "input-monster-search"
    },
    {
     "label": "w:200",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1376,7 +1377,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": true,
     "focus": "input-monster-search"
@@ -1384,7 +1385,7 @@
    {
     "label": "c:#btn-add-creature-cancel",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1412,7 +1413,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1420,7 +1421,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1471,7 +1472,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1479,7 +1480,7 @@
    {
     "label": "c:#btn-open-bestiary",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1532,14 +1533,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9292,
+    "all": 9296,
     "perf": "object",
     "modal": true,
     "focus": "bx-q"
    },
    {
     "label": "w:900",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1565,14 +1566,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9292,
+    "all": 9296,
     "perf": "object",
     "modal": true,
     "focus": "bx-q"
    },
    {
     "label": "k:Escape",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1598,7 +1599,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9292,
+    "all": 9296,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1606,7 +1607,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1657,7 +1658,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9292,
+    "all": 9296,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1665,7 +1666,7 @@
    {
     "label": "c:#btn-open-spellbook",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1718,14 +1719,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": true,
     "focus": "sb-q"
    },
    {
     "label": "w:900",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1751,14 +1752,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": true,
     "focus": "sb-q"
    },
    {
     "label": "k:Escape",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1784,7 +1785,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1792,7 +1793,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1843,7 +1844,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1851,7 +1852,7 @@
    {
     "label": "c:#btn-view-scene",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1902,14 +1903,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": true,
     "focus": ""
    },
    {
     "label": "w:200",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1935,14 +1936,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": true,
     "focus": ""
    },
    {
     "label": "k:Escape",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -1971,7 +1972,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1979,7 +1980,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2030,7 +2031,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2038,7 +2039,7 @@
    {
     "label": "c:#xp-award-section",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2091,14 +2092,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14570,
+    "all": 14574,
     "perf": "object",
     "modal": true,
     "focus": ""
    },
    {
     "label": "w:400",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2124,7 +2125,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14570,
+    "all": 14574,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -2132,7 +2133,7 @@
    {
     "label": "c:#xp-award-modal",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2160,7 +2161,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14570,
+    "all": 14574,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2168,7 +2169,7 @@
    {
     "label": "c:#grid-initiative-list > *",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2201,14 +2202,14 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "w:300",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2234,7 +2235,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2242,7 +2243,7 @@
    {
     "label": "c:#btn-zoom-in",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2268,7 +2269,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2276,7 +2277,7 @@
    {
     "label": "c:#btn-zoom-out",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2302,7 +2303,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2310,7 +2311,7 @@
    {
     "label": "c:#btn-zoom-reset",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2336,7 +2337,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2344,7 +2345,7 @@
    {
     "label": "c:#turn-pill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2370,7 +2371,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2378,7 +2379,7 @@
    {
     "label": "c:#turn-pill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2404,7 +2405,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2412,7 +2413,7 @@
    {
     "label": "c:#turn-pill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2438,7 +2439,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2446,7 +2447,7 @@
    {
     "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
     "r": "number",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2472,7 +2473,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2480,7 +2481,7 @@
    {
     "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
     "r": "number",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2506,7 +2507,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2514,7 +2515,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2565,7 +2566,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2573,7 +2574,7 @@
    {
     "label": "c:#btn-upload-scene",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2626,14 +2627,14 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": true,
     "focus": "btn-scene-pick-file"
    },
    {
     "label": "w:400",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2659,7 +2660,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": true,
     "focus": "btn-scene-pick-file"
@@ -2667,7 +2668,7 @@
    {
     "label": "c:#btn-scene-cancel",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2695,7 +2696,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2703,7 +2704,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2754,7 +2755,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2762,7 +2763,7 @@
    {
     "label": "c:#btn-toggle-ship",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2829,6 +2830,7 @@
       "tool-draw",
       "tool-move",
       "tool-traj",
+      "tool-walls",
       "topbar-more",
       "xp-award-section"
      ]
@@ -2841,14 +2843,14 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14768,
+    "all": 14772,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "w:400",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2874,7 +2876,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14768,
+    "all": 14772,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2882,7 +2884,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2933,7 +2935,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14768,
+    "all": 14772,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2941,7 +2943,7 @@
    {
     "label": "c:#btn-toggle-ship",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -2982,7 +2984,8 @@
       "tool-area",
       "tool-draw",
       "tool-move",
-      "tool-traj"
+      "tool-traj",
+      "tool-walls"
      ],
      "del": [
       "btn-copy-code",
@@ -3020,14 +3023,14 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14768,
+    "all": 14772,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "w:200",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -3053,7 +3056,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14768,
+    "all": 14772,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3062,7 +3065,7 @@
   "desktop/player": [
    {
     "label": "carica",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3114,14 +3117,14 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5050,
+    "all": 5054,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "w:300",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3147,7 +3150,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5050,
+    "all": 5054,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3155,7 +3158,7 @@
    {
     "label": "c:.ab-tab:nth-child(2)",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3181,7 +3184,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5050,
+    "all": 5054,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3189,7 +3192,7 @@
    {
     "label": "c:.ab-tab:nth-child(1)",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3215,7 +3218,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5050,
+    "all": 5054,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3223,7 +3226,7 @@
    {
     "label": "h:#action-bar .ab-ic",
     "r": "hover",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3249,14 +3252,14 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5056,
+    "all": 5060,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "w:200",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3282,7 +3285,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5056,
+    "all": 5060,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3290,7 +3293,7 @@
    {
     "label": "h:#action-bar .ab-gl",
     "r": "hover",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3316,7 +3319,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5056,
+    "all": 5060,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3324,7 +3327,7 @@
    {
     "label": "c:[data-action=\"dock-more\"]",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3350,7 +3353,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5056,
+    "all": 5060,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3358,7 +3361,7 @@
    {
     "label": "c:[data-action=\"dock-more\"]",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3384,7 +3387,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5056,
+    "all": 5060,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3392,7 +3395,7 @@
    {
     "label": "c:[data-action=\"dock-spells\"]",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3423,7 +3426,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3431,7 +3434,7 @@
    {
     "label": "c:[data-action=\"dock-spells\"]",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3462,7 +3465,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3470,7 +3473,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3510,7 +3513,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3518,7 +3521,7 @@
    {
     "label": "c:#btn-open-add-pet",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3560,14 +3563,14 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": true,
     "focus": "input-pet-name"
    },
    {
     "label": "w:200",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3593,7 +3596,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": true,
     "focus": "input-pet-name"
@@ -3601,7 +3604,7 @@
    {
     "label": "c:#btn-add-pet-cancel",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3629,7 +3632,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3637,7 +3640,7 @@
    {
     "label": "c:#turn-pill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3663,7 +3666,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3671,7 +3674,7 @@
    {
     "label": "c:#turn-pill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3697,7 +3700,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3705,7 +3708,7 @@
    {
     "label": "c:#turn-pill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3731,7 +3734,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3739,7 +3742,7 @@
    {
     "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
     "r": "number",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3765,7 +3768,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3773,7 +3776,7 @@
    {
     "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
     "r": "number",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -3799,7 +3802,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3808,7 +3811,7 @@
   "desktop/componenti": [
    {
     "label": "carica",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on"
     },
@@ -3832,7 +3835,7 @@
    },
    {
     "label": "w:300",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on"
     },
@@ -3857,7 +3860,7 @@
   "desktop/bar": [
    {
     "label": "carica",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on"
     },
@@ -3881,7 +3884,7 @@
    },
    {
     "label": "w:300",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on"
     },
@@ -3906,7 +3909,7 @@
   "desktop/barPhone": [
    {
     "label": "carica",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on"
     },
@@ -3930,7 +3933,7 @@
    },
    {
     "label": "w:300",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on"
     },
@@ -3955,7 +3958,7 @@
   "phone/home": [
    {
     "label": "carica",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -3983,13 +3986,47 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1242,
+    "all": 1246,
     "perf": "undefined",
     "modal": false,
     "focus": ""
    },
    {
     "label": "w:300",
+    "theme": "light",
+    "data": {
+     "data-action-bar": "off",
+     "data-density": "compact",
+     "data-dice": "",
+     "data-drawer": "",
+     "data-init-sheet": "closed",
+     "data-menu": "",
+     "data-more": "",
+     "data-notes": "",
+     "data-plot": "",
+     "data-spells": "",
+     "data-tool": "move"
+    },
+    "ids": {
+     "add": [],
+     "del": []
+    },
+    "text": {
+     "creature-list": 0,
+     "player-list": 0,
+     "my-dock": 0,
+     "action-bar": 0,
+     "grid-initiative-list": 0
+    },
+    "nodes": 0,
+    "all": 1246,
+    "perf": "undefined",
+    "modal": false,
+    "focus": ""
+   },
+   {
+    "label": "c:#btn-theme-toggle-home",
+    "r": "click",
     "theme": "night",
     "data": {
      "data-action-bar": "off",
@@ -4016,7 +4053,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1242,
+    "all": 1246,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -4050,41 +4087,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1242,
-    "perf": "undefined",
-    "modal": false,
-    "focus": ""
-   },
-   {
-    "label": "c:#btn-theme-toggle-home",
-    "r": "click",
-    "theme": "night",
-    "data": {
-     "data-action-bar": "off",
-     "data-density": "compact",
-     "data-dice": "",
-     "data-drawer": "",
-     "data-init-sheet": "closed",
-     "data-menu": "",
-     "data-more": "",
-     "data-notes": "",
-     "data-plot": "",
-     "data-spells": "",
-     "data-tool": "move"
-    },
-    "ids": {
-     "add": [],
-     "del": []
-    },
-    "text": {
-     "creature-list": 0,
-     "player-list": 0,
-     "my-dock": 0,
-     "action-bar": 0,
-     "grid-initiative-list": 0
-    },
-    "nodes": 0,
-    "all": 1242,
+    "all": 1246,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -4093,7 +4096,7 @@
   "phone/master": [
    {
     "label": "carica",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4134,6 +4137,7 @@
      "tool-draw",
      "tool-move",
      "tool-traj",
+     "tool-walls",
      "turn-pill",
      "turn-pill-av",
      "turn-pill-name",
@@ -4147,7 +4151,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4155,7 +4159,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4206,7 +4210,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4214,7 +4218,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4265,7 +4269,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4273,7 +4277,7 @@
    {
     "label": "c:#tool-area",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4312,7 +4316,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4320,7 +4324,7 @@
    {
     "label": "c:#btn-template-circle",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4348,7 +4352,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4356,7 +4360,7 @@
    {
     "label": "c:#btn-template-cone",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4382,7 +4386,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4390,7 +4394,7 @@
    {
     "label": "c:#btn-template-line",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4416,7 +4420,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4424,7 +4428,7 @@
    {
     "label": "c:#btn-area-cancel",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4452,7 +4456,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4460,7 +4464,7 @@
    {
     "label": "c:#tool-traj",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4499,7 +4503,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4507,7 +4511,7 @@
    {
     "label": "c:#btn-traj-cancel",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4533,7 +4537,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4541,7 +4545,7 @@
    {
     "label": "c:#tool-draw",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4587,7 +4591,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4595,7 +4599,7 @@
    {
     "label": "c:#btn-draw-eraser",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4621,7 +4625,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4629,7 +4633,7 @@
    {
     "label": "c:#tool-brush",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4655,7 +4659,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4663,7 +4667,7 @@
    {
     "label": "c:#btn-draw-bucket",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4693,7 +4697,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4701,7 +4705,7 @@
    {
     "label": "c:#btn-draw-tool-rect",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4730,7 +4734,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4738,7 +4742,7 @@
    {
     "label": "c:#btn-draw-fill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4766,7 +4770,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4774,7 +4778,7 @@
    {
     "label": "c:#btn-draw-tool-square",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4800,7 +4804,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4808,7 +4812,7 @@
    {
     "label": "c:#btn-draw-tool-circle",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4834,7 +4838,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4842,7 +4846,7 @@
    {
     "label": "c:#tool-brush",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4874,14 +4878,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "js:(() => { const s = document.getElementById('select-draw-size'); s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })); })()",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4907,7 +4911,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4915,7 +4919,7 @@
    {
     "label": "c:#btn-draw-shape-round",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4941,7 +4945,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4949,7 +4953,7 @@
    {
     "label": "c:#btn-draw-shape-square",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -4975,7 +4979,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4983,7 +4987,7 @@
    {
     "label": "c:#tool-move",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5029,7 +5033,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5037,7 +5041,7 @@
    {
     "label": "c:#btn-dice",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5066,7 +5070,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5074,7 +5078,7 @@
    {
     "label": "c:#btn-dice",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5103,7 +5107,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5111,7 +5115,7 @@
    {
     "label": "c:#btn-open-log",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5143,7 +5147,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5151,7 +5155,7 @@
    {
     "label": "c:#btn-open-log",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5177,7 +5181,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5185,7 +5189,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5236,7 +5240,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5244,7 +5248,7 @@
    {
     "label": "c:#btn-open-add-creature",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5297,14 +5301,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": true,
     "focus": "input-monster-search"
    },
    {
     "label": "w:200",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5330,7 +5334,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": true,
     "focus": "input-monster-search"
@@ -5338,7 +5342,7 @@
    {
     "label": "c:#btn-add-creature-cancel",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5366,7 +5370,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5374,7 +5378,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5425,7 +5429,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5054,
+    "all": 5058,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5433,7 +5437,7 @@
    {
     "label": "c:#btn-open-bestiary",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5486,14 +5490,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9292,
+    "all": 9296,
     "perf": "object",
     "modal": true,
     "focus": "bx-close"
    },
    {
     "label": "w:900",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5519,14 +5523,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9292,
+    "all": 9296,
     "perf": "object",
     "modal": true,
     "focus": "bx-close"
    },
    {
     "label": "k:Escape",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5554,7 +5558,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9292,
+    "all": 9296,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5562,7 +5566,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5613,7 +5617,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9292,
+    "all": 9296,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5621,7 +5625,7 @@
    {
     "label": "c:#btn-open-spellbook",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5674,14 +5678,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": true,
     "focus": "sb-close"
    },
    {
     "label": "w:900",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5707,14 +5711,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": true,
     "focus": "sb-close"
    },
    {
     "label": "k:Escape",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5742,7 +5746,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5750,7 +5754,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5801,7 +5805,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5809,7 +5813,7 @@
    {
     "label": "c:#btn-view-scene",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5860,14 +5864,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "w:200",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5893,14 +5897,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "k:Escape",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5932,7 +5936,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5940,7 +5944,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -5991,7 +5995,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14540,
+    "all": 14544,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5999,7 +6003,7 @@
    {
     "label": "c:#xp-award-section",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6052,14 +6056,14 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14570,
+    "all": 14574,
     "perf": "object",
     "modal": true,
     "focus": ""
    },
    {
     "label": "w:400",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6085,7 +6089,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14570,
+    "all": 14574,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -6093,7 +6097,7 @@
    {
     "label": "c:#xp-award-modal",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6121,7 +6125,7 @@
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14570,
+    "all": 14574,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6129,7 +6133,7 @@
    {
     "label": "c:#grid-initiative-list > *",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6162,14 +6166,14 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "w:300",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6195,7 +6199,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6203,7 +6207,7 @@
    {
     "label": "c:#btn-zoom-in",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6229,7 +6233,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6237,7 +6241,7 @@
    {
     "label": "c:#btn-zoom-out",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6263,7 +6267,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6271,7 +6275,7 @@
    {
     "label": "c:#btn-zoom-reset",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6297,7 +6301,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6305,7 +6309,7 @@
    {
     "label": "c:#turn-pill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6331,7 +6335,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6339,7 +6343,7 @@
    {
     "label": "c:#turn-pill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6365,7 +6369,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6373,7 +6377,7 @@
    {
     "label": "c:#turn-pill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6399,7 +6403,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6407,7 +6411,7 @@
    {
     "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
     "r": "number",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6433,7 +6437,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6441,7 +6445,7 @@
    {
     "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
     "r": "number",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6467,7 +6471,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6475,7 +6479,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6526,7 +6530,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6534,7 +6538,7 @@
    {
     "label": "c:#btn-upload-scene",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6587,14 +6591,14 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": true,
     "focus": "btn-scene-pick-file"
    },
    {
     "label": "w:400",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6620,7 +6624,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": true,
     "focus": "btn-scene-pick-file"
@@ -6628,7 +6632,7 @@
    {
     "label": "c:#btn-scene-cancel",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6656,7 +6660,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6664,7 +6668,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6715,7 +6719,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14611,
+    "all": 14615,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6723,7 +6727,7 @@
    {
     "label": "c:#btn-toggle-ship",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6790,6 +6794,7 @@
       "tool-draw",
       "tool-move",
       "tool-traj",
+      "tool-walls",
       "topbar-more",
       "turn-pill",
       "turn-pill-av",
@@ -6806,14 +6811,14 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14768,
+    "all": 14772,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "w:400",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6839,7 +6844,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14768,
+    "all": 14772,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6847,7 +6852,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6898,7 +6903,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14768,
+    "all": 14772,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6906,7 +6911,7 @@
    {
     "label": "c:#btn-toggle-ship",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -6948,6 +6953,7 @@
       "tool-draw",
       "tool-move",
       "tool-traj",
+      "tool-walls",
       "turn-pill",
       "turn-pill-av",
       "turn-pill-name",
@@ -6989,14 +6995,14 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14768,
+    "all": 14772,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "w:200",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "off",
      "data-density": "compact",
@@ -7022,7 +7028,7 @@
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14768,
+    "all": 14772,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7031,7 +7037,7 @@
   "phone/player": [
    {
     "label": "carica",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7084,14 +7090,14 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5050,
+    "all": 5054,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "w:300",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7117,7 +7123,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5050,
+    "all": 5054,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7125,7 +7131,7 @@
    {
     "label": "c:.ab-tab:nth-child(2)",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7151,7 +7157,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5050,
+    "all": 5054,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7159,7 +7165,7 @@
    {
     "label": "c:.ab-tab:nth-child(1)",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7185,7 +7191,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5050,
+    "all": 5054,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7193,7 +7199,7 @@
    {
     "label": "h:#action-bar .ab-ic",
     "r": "hover",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7219,14 +7225,14 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5056,
+    "all": 5060,
     "perf": "object",
     "modal": false,
     "focus": ""
    },
    {
     "label": "w:200",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7252,7 +7258,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5056,
+    "all": 5060,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7260,7 +7266,7 @@
    {
     "label": "h:#action-bar .ab-gl",
     "r": "hover",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7286,7 +7292,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5056,
+    "all": 5060,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7294,7 +7300,7 @@
    {
     "label": "c:[data-action=\"dock-more\"]",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7322,7 +7328,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5056,
+    "all": 5060,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7330,7 +7336,7 @@
    {
     "label": "c:[data-action=\"dock-more\"]",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7358,7 +7364,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5056,
+    "all": 5060,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7366,7 +7372,7 @@
    {
     "label": "c:[data-action=\"dock-spells\"]",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7397,7 +7403,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7405,7 +7411,7 @@
    {
     "label": "c:[data-action=\"dock-spells\"]",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7436,7 +7442,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7444,7 +7450,7 @@
    {
     "label": "c:#btn-menu",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7484,7 +7490,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7492,7 +7498,7 @@
    {
     "label": "c:#btn-open-add-pet",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7534,14 +7540,14 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": true,
     "focus": "input-pet-name"
    },
    {
     "label": "w:200",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7567,7 +7573,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": true,
     "focus": "input-pet-name"
@@ -7575,7 +7581,7 @@
    {
     "label": "c:#btn-add-pet-cancel",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7603,7 +7609,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7611,7 +7617,7 @@
    {
     "label": "c:#turn-pill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7637,7 +7643,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7645,7 +7651,7 @@
    {
     "label": "c:#turn-pill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7671,7 +7677,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7679,7 +7685,7 @@
    {
     "label": "c:#turn-pill",
     "r": "click",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7705,7 +7711,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7713,7 +7719,7 @@
    {
     "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
     "r": "number",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7739,7 +7745,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7747,7 +7753,7 @@
    {
     "label": "js:window.__perf.renderSnapshot(window.__perf.makeSnapshot())",
     "r": "number",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on",
      "data-density": "compact",
@@ -7773,7 +7779,7 @@
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5106,
+    "all": 5110,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7782,7 +7788,7 @@
   "phone/componenti": [
    {
     "label": "carica",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on"
     },
@@ -7805,7 +7811,7 @@
    },
    {
     "label": "w:300",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on"
     },
@@ -7830,7 +7836,7 @@
   "phone/bar": [
    {
     "label": "carica",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on"
     },
@@ -7853,7 +7859,7 @@
    },
    {
     "label": "w:300",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on"
     },
@@ -7878,7 +7884,7 @@
   "phone/barPhone": [
    {
     "label": "carica",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on"
     },
@@ -7901,7 +7907,7 @@
    },
    {
     "label": "w:300",
-    "theme": "night",
+    "theme": "light",
     "data": {
      "data-action-bar": "on"
     },
@@ -7925,7 +7931,6 @@
   ]
  },
  "errors": [
-  "desktop/componenti: log Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:8765/favicon.ico",
-  "phone/componenti: log Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:8765/favicon.ico"
+  "desktop/componenti: log Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:8765/favicon.ico"
  ]
 }
