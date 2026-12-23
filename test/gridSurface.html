@@ -256,9 +256,13 @@ check('in modifica il clic non apre le porte', !names().includes('door'));
 render({ edit: true, brush: { type: 'floor', value: 'sand', size: 1 } }); calls = [];
 at(2, 2); ev('pointerdown', { pointerType: 'touch', pointerId: 7, isPrimary: true });
 check('touch: niente subito', calls.length === 0);
-await new Promise(r => setTimeout(r, 160));
-check('touch: dopo l\'attesa dipinge', names() === 'build');
 ev('pointerup', { pointerType: 'touch', pointerId: 7 });
+check('touch: al rilascio di un tocco breve dipinge', names() === 'build');
+calls = [];
+ev('pointerdown', { pointerType: 'touch', pointerId: 7, isPrimary: true });
+ev('pointerdown', { pointerType: 'touch', pointerId: 8, isPrimary: false });
+ev('pointerup', { pointerType: 'touch', pointerId: 7 }); ev('pointerup', { pointerType: 'touch', pointerId: 8 });
+check('touch: con due dita nessun segno', calls.length === 0);
 
 off(); changes = 0;
 GridUI.setSurface(null);
