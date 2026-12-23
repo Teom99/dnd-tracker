@@ -351,5 +351,5 @@
 
 /* Nebbia di guerra (GridUI._fogMarkup): mai visto coperto, esplorato fuori vista velato */
 [data-layer="fog"] { shape-rendering: crispEdges; }
-.fog-unseen { fill: var(--c-binding); }
+.fog-unseen { fill: var(--c-fog); }
 .fog-dim    { fill: var(--c-binding-edge); opacity: .45; }

@@ -318,7 +318,16 @@ check('fuori vista: niente segnalino, freccia né nome tra i coinvolti', scene()
 render({ ...veiled, selectedId: 'b' });
 click(4, 4);
 check('la sua casella rifiuta il movimento e non la seleziona', !calls.some(c => c.name === 'move') && calls.every(c => c.args[0] !== 'a'));
-check('...e il raggio non ha un buco lì', scene().reach.has('4_4') === GridUI.getScene().reach.has('4_5'));
+check('...e il raggio non ha un buco lì', scene().reach.has('4_4'));
+// L'anteprima usa solo ciò che il giocatore sa: muri mai visti e creature nascoste non la ingrigiscono
+for (const [c, r, label] of [[3, 1, 'muro mai esplorato'], [4, 4, 'creatura nascosta']]) {
+  const blind = { visible: new Set(), explored: new Set(['1_1']), hidden: new Set(['a']), offMap: new Set(['a']) };
+  render({ ...veiled, fog: blind, selectedId: 'b', areas: [] });
+  ev('pointerdown'); at(c, r); ev('mousemove');
+  check(`anteprima su ${label}: valida`, scene().hover.move?.ok === true);
+  calls = []; ev('click');
+  check(`...ma il clic su ${label} è rifiutato`, !calls.some(x => x.name === 'move'));
+}
 render(veiled);
 ev('pointerdown'); at(4, 4); ev('mousemove');
 check('nessun nome sotto il puntatore', scene().hover.name === null && !container.querySelector('.sq-tooltip-name'));

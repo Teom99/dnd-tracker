@@ -36,6 +36,7 @@
   --c-map-edge: #8a7350;
   --c-map-line: rgba(74,52,28,.22);
   --c-wall:     #4a3826;
+  --c-fog:      var(--c-binding);   /* mai visto */
   --c-reach:    rgba(107,29,16,.14);
   --c-veil:     rgba(0,0,0,.45);
   --c-on-player: #1a1410;  /* testo sopra i colori giocatore (playerColor): scuro in entrambi i temi */
@@ -74,6 +75,7 @@
   --c-map-edge: #5a4a34;
   --c-map-line: rgba(233,220,192,.12);
   --c-wall:     #8a7758;
+  --c-fog:      #0b0705;   /* più scuro di ogni casella vista */
   --c-reach:    rgba(217,138,106,.18);
   --c-veil:     rgba(0,0,0,.6);
   --c-shadow:   rgba(0,0,0,.5);

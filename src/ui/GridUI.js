@@ -952,6 +952,9 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
 
   const shownOcc = without(occCell, ([, id]) => !fog.offMap.has(id));
 
+  // Per l'anteprima di spostamento: un ghost grigio non deve svelare muri mai visti
+  const shownSolid = fog ? Object.fromEntries(Object.entries(solid).filter(([k]) => fog.explored.has(k))) : solid;
+
   const selPos  = selectedId ? pos[selectedId] : null;
   const selSide = selectedId ? footprintOf(comb[selectedId]?.size) : 1;
 
@@ -1194,7 +1197,7 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
 
     // Contesto letto dai gestori della mappa (legati una volta sola al contenitore): sempre i dati di questo disegno
     _view = {
-      cols, rows, pos, comb, solid, occCell, shownOcc, explored: fog?.explored, isMaster, myCombatantId, myOwnedIds, selectedId, editMode, drawMode,
+      cols, rows, pos, comb, solid, shownSolid, occCell, shownOcc, explored: fog?.explored, isMaster, myCombatantId, myOwnedIds, selectedId, editMode, drawMode,
       drawTool, drawSize, drawShape, drawColor, placingShape, templateOrigin, presetM, presetCircle, trajTool,
       selSide, selOff, selTone, colorDrawMode: drawMode && !(editMode && isMaster),
       doors: build.doors, onDoor: tools?.setDoor, onSelect, onMove, onSetTemplateOrigin, onCommitTemplate, onTrajectoryPick, onCursorMove,
@@ -1397,8 +1400,8 @@ function _applyLayers(container, cols, rows, html) {
 const HATCH_PATTERN = '<pattern id="tpl-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--c-foe)" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--c-foe)" stroke-opacity=".45" stroke-width="1.5"/></pattern>';
 
 // Validazione piazzamento: footprint dentro i bordi, niente caselle solide, niente sovrapposizioni
-function _canPlace(anchorCol, anchorRow, side, movingId) {
-  const { cols, rows, solid, occCell } = _view;
+function _canPlace(anchorCol, anchorRow, side, movingId, solid = _view.solid, occCell = _view.occCell) {
+  const { cols, rows } = _view;
   if (anchorCol < 0 || anchorRow < 0 || anchorCol + side > cols || anchorRow + side > rows) return false;
   for (let dc = 0; dc < side; dc++) {
     for (let dr = 0; dr < side; dr++) {
@@ -1481,7 +1484,7 @@ function _moveHover(c, r) {
   if (!canMoveSel || v.shownOcc[`${c}_${r}`]) return null;   // sopra un token il click seleziona, niente preview
   const col = c - v.selOff;
   const row = r - v.selOff;
-  return { col, row, n: v.selSide, ok: _canPlace(col, row, v.selSide, v.selectedId), tone: v.selTone };
+  return { col, row, n: v.selSide, ok: _canPlace(col, row, v.selSide, v.selectedId, v.shownSolid, v.shownOcc), tone: v.selTone };
 }
 
 // Anteprima del template in corso di piazzamento: segue il mouse una volta fissata l'origine
