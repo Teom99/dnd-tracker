@@ -36,7 +36,8 @@ check('niente script in linea consentiti in blocco', !csp['script-src'].some((v)
 
 // L'ordine nella testata conta: l'importmap prima di ogni modulo (dopo, i browser la ignorano), boot.js dopo gli stili (vedi index.html)
 const at = (sel) => [...page.head.querySelectorAll('*')].indexOf(page.head.querySelector(sel));
-check('l\'importmap viene prima dei moduli', at('script[type="importmap"]') < at('link[rel="modulepreload"]'));
+check('l\'importmap viene prima di app.js, nella testata', at('script[type="importmap"]') >= 0 && at('script[type="importmap"]') < at('script[type="module"]'));
+check('niente modulepreload: Safari, ricaricando, terrebbe la copia vecchia di quel file insieme ai file nuovi', !page.querySelector('link[rel="modulepreload"]'));
 check('boot.js viene dopo l\'ultimo foglio di stile', page.querySelector('link[href="styles/touch.css"]').compareDocumentPosition(page.querySelector('script[src="boot.js"]')) & 4);
 
 // Script in linea: solo l'importmap, con la sua impronta

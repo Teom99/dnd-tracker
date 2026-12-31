@@ -7,7 +7,7 @@ Un tracker di combattimento interattivo per Dungeons & Dragons 5e, progettato pe
 - **Autenticazione multi-utente**: Accedi con Google o continua come ospite; possibilità di upgrade da ospite a Google senza perdere dati
 - **Sessioni multiplayer**: Il master crea la sessione, i giocatori si uniscono con un codice; rejoin automatico al reload
 - **Gestione dei combattimenti**: Tracker dei turni, iniziativa, punti vitali, condizioni e azioni dichiarate
-- **Griglia di battaglia**: Posiziona token sulla griglia esagonale (1m per hex, punta in alto); distanze calcolate automaticamente; token morti in grigio con teschio
+- **Griglia di battaglia**: Posiziona token sulla griglia quadrata (1 casella = 1 m), in 2D o in 3D; muri, aree, nebbia di guerra; distanze calcolate automaticamente; token morti in grigio con teschio
 - **Schede personaggio**: Abilità, skill, tiri salvezza, slot magia, attacchi, incantesimi, inventario, death saves — sincronizzate in real-time con il combattente
 - **Slot incantesimo**: Counter numerico +/− per gli slot usati, max editabile inline; modificatore extra per CD e bonus attacco magia
 - **Libreria personaggi**: Salva e carica personaggi/creature per sessioni future
@@ -20,27 +20,23 @@ Un tracker di combattimento interattivo per Dungeons & Dragons 5e, progettato pe
 ## Struttura del Progetto
 
 ```
-├── app.js              # Entry point: event listeners top-level, orchestrazione viste
-├── index.html          # Interfaccia HTML
-├── style.css           # Tema fantasy dark (Cinzel/Crimson Text)
-├── config.js           # Configurazione Firebase
-│
-└── src/
-    ├── state.js            # Stato globale singleton (db, auth, session, myUid, ...)
-    ├── core.js             # Helper core: initCombatManagers, exitToHome, modal condizioni
-    ├── home.js             # Auth UI, libreria personaggi, picker, sessioni salvate
-    ├── sheet.js            # Sheet listener, callbacks combattimento, apertura scheda
-    ├── grid.js             # Render griglia e token bar
-    │
-    ├── Session.js          # Gestione sessione, auth, log eventi
-    ├── CombatTracker.js    # Logica turni: nextTurn, sortedCombatants, reset
-    ├── Combatant.js        # CRUD combattenti: add, updateHp, condizioni, remove
-    ├── CharacterSheet.js   # Lettura/scrittura scheda su Firebase
-    ├── CharacterLibrary.js # Libreria personaggi/creature per utente
-    │
-    ├── UI.js               # Render lista combattenti, modal condizioni, log
-    ├── SheetUI.js          # Render scheda personaggio
-    └── GridUI.js           # Render griglia esagonale SVG
+├── index.html            # Struttura delle viste
+├── app.js                # Entry point: event listeners top-level, orchestrazione viste
+├── boot.js               # Prima di tutto: tema, avviso se l'app non parte, service worker
+├── sw.js                 # App installabile: copia dei file per quando la rete manca
+├── config.js             # Configurazione Firebase (pubblica: mai segreti qui)
+├── database.rules.json   # Regole del database
+├── styles/               # Fogli di stile (temi chiaro e notte)
+├── src/
+│   ├── logic/            # Regole di gioco e calcoli, senza DOM (provati in test/)
+│   ├── data/             # Lettura e scrittura su Firebase
+│   ├── ui/               # Pezzi dell'interfaccia
+│   ├── views/            # Schermate e finestre
+│   └── utils/            # Stato, tema, icone, caricamento
+├── data/                 # Incantesimi, bestiario, icone delle azioni
+├── vendor/three/         # three.js per la mappa 3D
+├── scripts/              # Prova a fumo, prestazioni, generazione dei dati
+└── test/                 # Pagine di prova (sh test/run.sh)
 ```
 
 ## Come Iniziare
@@ -54,8 +50,8 @@ Un tracker di combattimento interattivo per Dungeons & Dragons 5e, progettato pe
 
 1. Clona o scarica il progetto
 2. Configura le credenziali Firebase in `config.js`
-3. Imposta le Firebase Security Rules (vedi CLAUDE.md)
-4. Apri `index.html` nel browser — nessun build step necessario
+3. Copia `database.rules.json` nelle regole del Realtime Database (Console Firebase)
+4. Avvia un server statico, per esempio `python3 -m http.server 8000`, e apri `http://localhost:8000` — nessun build step (aprendo il file direttamente i moduli non partono)
 
 ### Prima Sessione
 
@@ -82,7 +78,7 @@ Un tracker di combattimento interattivo per Dungeons & Dragons 5e, progettato pe
 - Azioni dichiarate visibili a tutti in real-time
 
 ### Griglia di Battaglia
-- Griglia esagonale SVG interattiva (20×12 hex, 1m per hex)
+- Griglia quadrata interattiva (20×20 di partenza, 1 casella = 1 m), anche in 3D
 - Token selector bar per posizionare/spostare i token
 - Distanze calcolate automaticamente al click su un token
 - Token morti visualizzati in grigio con teschio; token del proprio personaggio selezionato con bordo verde
@@ -104,7 +100,7 @@ Un tracker di combattimento interattivo per Dungeons & Dragons 5e, progettato pe
 - **Frontend**: HTML5, CSS3, JavaScript ES6+ (ES modules nativi, no bundler)
 - **Database**: Firebase Realtime Database
 - **Autenticazione**: Firebase Authentication (Google + anonima)
-- **Font**: Google Fonts (Cinzel, Crimson Text)
+- **Font**: Google Fonts (Alegreya, Alegreya SC)
 - **Deploy**: GitHub Pages
 
 ## Roadmap e Miglioramenti Futuri

@@ -119,6 +119,19 @@ Soglie: ridisegno telefono ≤ 25 ms (peggiore 17,6) e desktop ≤ 8 ms (peggior
 
 Lettura: il guadagno grosso è il ridisegno della partita (da sempre completo a solo ciò che cambia: 3–30 volte più veloce secondo lo scenario, snapshot identico quasi gratis); il caricamento è migliorato poco perché il collo di bottiglia è il numero di giri di rete di un grafo di moduli senza build, scelta dell'utente (opzione A).
 
+## Revisione del 31/12/2026
+
+Service worker che chiede tutti i moduli insieme dalla seconda visita, CSP, SDK 13.5.1, `boot.js` al posto degli script in linea, caratteri che non fermano la pagina. Server HTTP/2 con ritardo su ogni risposta (come GitHub Pages dal telefono), CPU x4, 180 KB/s con 560 ms e 700 KB/s con 150 ms; prima = `main` a 7c46860.
+
+| `load` / primo disegno | Prima | Dopo |
+|---|---|---|
+| Prima visita, ritardo 560 ms | 4 935 / 1 620 ms | 5 150 / 1 730 ms |
+| Visite dopo, ritardo 560 ms | 2 990 / 1 210 ms | 795 / 705 ms |
+| Prima visita, ritardo 150 ms | 1 395 / 500 ms | 1 510 / 550 ms |
+| Visite dopo, ritardo 150 ms | 950 / 405 ms | 385 / 290 ms |
+
+Provati alla prima visita (ritardo 560 ms): `app.js` in fondo alla pagina 5 710 / 1 620 ms (la CSP lo nasconde alla lettura anticipata), `modulepreload` di `app.js` e SDK 4 940 / 1 990 ms, SDK con `fetchpriority="low"` 5 070 / 1 785 ms. Tenuto `app.js` nella testata, senza preload: con quello Safari, ricaricando senza service worker, teneva `app.js` vecchio insieme agli altri file nuovi. Ridisegno invariato (`perf.mjs`: telefono 17,1 contro 15,9 ms, desktop 4,8 contro 4,8).
+
 ## Soglie di successo
 
 Decise dal controllore, da confrontare con `node scripts/perf.mjs --cache` (stesso computer, stesse impostazioni):

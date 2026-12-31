@@ -4,3 +4,9 @@ Rework/
 # Schede di esempio dei giocatori: restano in locale (le usa test/sheetImport.html se ci sono)
 docs/examples/
 scripts/.icon-cache/
+
+# Emulatori di Firebase (test/rules.mjs) e file del Mac
+*-debug.log
+.firebase/
+.firebaserc
+.DS_Store

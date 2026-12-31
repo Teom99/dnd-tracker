@@ -8,11 +8,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-seCLxFfQToKeWoPJAMxxTkPU81nIj/JsvrOdN9OtJwI=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.discordapp.com https://media.discordapp.net; connect-src 'self' blob: https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.europe-west1.firebasedatabase.app https://www.dnd5eapi.co; frame-src https://dnd-tracker-775a4.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'">
   <!-- three.js copiato nel repo, caricato solo aprendo la vista 3D -->
   <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
-  <!-- Partono subito, insieme alla pagina: gli altri moduli si scoprono leggendo questi -->
-  <link rel="modulepreload" href="app.js">
-  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js">
-  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js">
-  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js">
+  <!-- Qui e non in fondo: parte con la pagina (la CSP ferma la lettura anticipata del browser) ma gira comunque a pagina letta.
+       Niente modulepreload: Safari, ricaricando, terrebbe la copia vecchia di app.js insieme ai file nuovi -->
+  <script type="module" src="app.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>D&D Combat Tracker</title>
   <!-- App installabile (PWA): manifest, colore della barra, icona e nome su iPhone/iPad -->
@@ -45,7 +43,7 @@
   <link rel="stylesheet" href="styles/whispers.css">
   <link rel="stylesheet" href="styles/map3d.css">
   <link rel="stylesheet" href="styles/touch.css">
-  <!-- Dopo gli stili: la CSP ferma la lettura anticipata del browser, e uno script più in alto li farebbe partire in ritardo -->
+  <!-- Dopo gli stili: più in alto li farebbe partire in ritardo -->
   <script src="boot.js"></script>
   <style>
     /* ── Reset conflitti style.css ── */
@@ -1026,7 +1024,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js"></script>
 
   <input type="file" id="avatar-file-input" accept="image/*" style="display:none" aria-label="Immagine del ritratto">
   <!-- Riquadro descrittivo della barra azioni: uno solo, riempito via textContent -->

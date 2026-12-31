@@ -3,7 +3,7 @@
 ## Cos'è questo progetto
 
 Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante una sessione.  
-**Stack**: HTML + CSS + ES6 modules (no bundler, no framework) · Firebase Realtime Database + Auth · GitHub Pages.
+**Stack**: HTML + CSS + ES6 modules (no bundler, no framework) · Firebase 13.5.1 (Realtime Database + Auth) da gstatic · GitHub Pages.
 
 ---
 
@@ -20,8 +20,11 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `styles/ship.css` | Pannello nave, ponti, armi, token equipaggio |
 | `styles/dice.css` | Vassoio dei dadi e palco del lancio (volo, rimbalzi, ombra, critici) |
 | `styles/map3d.css` | Vista 3D: canvas, scritte sopra il canvas, transizione, bottone 2D/3D |
-| `manifest.webmanifest`, `sw.js`, `icons/` | App installabile (PWA): nome "Combat Tracker", icone dal drago (`icons/icon.svg`; PNG 192/512/maskable/apple-touch generati con Chrome headless; favicon 32/16 ridotte dalla 512), service worker "prima la rete" (vedi "PWA" nelle note operative) |
-| `config.js` | `FIREBASE_CONFIG` — da non committare con dati reali |
+| `styles/touch.css` | Telefono e tablet, caricato per ultimo: orizzontale basso, schermi strettissimi, bersagli da 44px e campi da 16px col dito |
+| `manifest.webmanifest`, `sw.js`, `icons/` | App installabile (PWA): nome "Combat Tracker", icone dal drago (`icons/icon.svg`; PNG 192/512/maskable/apple-touch generati con Chrome headless; favicon 32/16 ridotte dalla 512), service worker "prima la rete" con copia completa (vedi "PWA" nelle note operative) |
+| `boot.js` | Script classico nel `<head>`: tema prima del primo disegno, caratteri, velo del rientro, `#boot-help` ("Riprova") se l'app non parte, registrazione del service worker |
+| `.nojekyll` | GitHub Pages pubblica i file come sono |
+| `config.js` | `FIREBASE_CONFIG`: pubblica per natura, a proteggere i dati sono le regole. **Mai un segreto qui** (webhook, chiavi): il file è sul sito e resta nella storia di git |
 | `app.js` | Entry point: event listeners top-level, `_enterCombatView`, `_startListening`, `_rejoinSession` |
 | `src/utils/state.js` | Singleton `state` con tutto lo stato globale (`db`, `auth`, `session`, `myUid`, `myCombatantId`, `snapshot`, ecc.) |
 | `src/data/Session.js` | Create/join/restore sessione, auth, `nextTurnAtomic` (runTransaction), log eventi (`addLogEvent`, `addActionLog`, `clearLogs`) |
@@ -51,7 +54,8 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/utils/inertHold.js` | `holdInert(el)` → release: `inert` con conteggio per elemento (finestre, fogli, editor Trame, `CombatChrome.apply`); l'ultimo rilascio ripristina lo stato di prima. Mai `inert` diretto |
 | `src/ui/veilFocus.js` | `VEILS` (id del velo → bottone che lo chiude) e `initVeilFocus()`: un osservatore sulla classe `hidden` applica a ogni velo `holdFocus`; `xp-award-modal` e `add-pet-modal` si aprono col fuoco sul riquadro |
 | `src/ui/kbdModality.js` | `initKbdModality()`: `html[data-kbd]` sì dopo un tasto, no dopo un puntatore; il contorno di fuoco "da tastiera" sta solo sotto `html[data-kbd]` |
-| `src/logic/sceneView.js` | `safeSceneUrl` (solo https/data:image) e `sceneAction` (quando la scena si apre da sola) — test in `test/sceneView.html` |
+| `src/logic/sceneView.js` | `safeSceneUrl` (solo `scene:{id}`, https, data:image), `sceneRef`/`sceneRefId` e `sceneAction` (quando la scena si apre da sola) — test in `test/sceneView.html` |
+| `src/logic/sessionNotes.js` | Cronache lette dal database, anche rovinate: `listSessionNotes`, data ↔ campo (`noteDateValue`/`noteDateFrom`) — test in `test/sessionNotes.html` |
 | `src/logic/sheetView.js` | Logica pura della scheda: `XP_THRESHOLDS`, `xpProgress`, `levelUpReady`, `sheetSubtitle`, `effectiveXp`, `xpSyncAction`, schede (`SHEET_TABS`, `readSheetTab`/`saveSheetTab`) — test in `test/sheetView.html` `skillPipLabel(name, level)` (etichetta dei pallini competenza) |
 | `src/logic/conditionLog.js` | Voce del diario per una condizione (pura): `conditionLogMessage` ("Lyra ha messo Prono a Orco", "… a sé"), `splitOnCondition` (dove colorare il nome) — test in `test/conditionLog.html` |
 | `src/logic/actionLink.js` | Azione dichiarata ↔ scheda (pura): `attackNumbers` (formula unica di scheda ed export), `actionOptions`, `matchAction`, `slotChoices`, `applySlotUse`, `spellDetail`, `attackDetail`, `foldText`, `pickerGroups` (gruppi e filtro del selettore) — test in `test/actionLink.html` |
@@ -74,10 +78,15 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `test/run.sh` | (dopo ogni modifica anche `node scripts/smoke.mjs`) Esegue le pagine di test in Chrome headless (senza argomenti: tutte tranne componenti), con un profilo temporaneo pulito a ogni lancio: col profilo predefinito Chrome teneva in cache moduli vecchi e dava "modulo non caricato" a intermittenza |
 | `src/logic/LevelUp.js` | Logica XP/milestone, calcolo livello, feature di classe disponibili |
 | `src/logic/grid.js` | `renderGrid`, `renderTokenBar` — orchestrazione render griglia |
-| `src/utils/DndApi.js` | Fetch da dnd5eapi.co: solo nomi degli incantesimi (autocompletamento) e descrizioni delle condizioni; i mostri non passano più da qui (vedi Bestiario) |
-| `src/utils/imageUtils.js` | `resizeToBase64` — ridimensionamento avatar prima dell'upload |
-| `src/utils/domPreserve.js` | `captureFocusState`/`restoreFocusState` — preserva focus, valore, cursore e scroll di un input durante un rebuild `innerHTML` |
+| `src/utils/DndApi.js` | Descrizioni delle condizioni da dnd5eapi.co, scaricate al primo passaggio del mouse su una condizione; mostri e incantesimi non passano da qui (vedi Bestiario e Libro) |
+| `src/utils/imageUtils.js` | Immagini ridotte nel browser prima di salvarle: `resizeToBase64` (ritratti, quadrati), `fitToBase64` (scene, intere), `dataUrlToBlob` |
+| `src/utils/domPreserve.js` | `captureFocusState`/`restoreFocusState` — preserva focus, valore, cursore e scroll di un input durante un rebuild `innerHTML`; `captureEdits`/`restoreEdits` — testi a metà e riquadri aperti; `keepInView` — le righe che stai guardando non si spostano — test in `test/domPreserve.html` |
 | `src/utils/theme.js` | Tema chiaro/notte: `resolveTheme`, `initTheme`, `toggleTheme` — `<html data-theme>` + `localStorage['dnd-theme']` |
+| `src/utils/viewport.js` | Parte di finestra davvero in vista con la tastiera del telefono aperta: `watchKeyboard`, `visibleBand`, `onViewportChange` |
+| `src/utils/browser.js` | `inAppBrowser`/`inAppNote` — browser interni di Instagram, WhatsApp…: lì Google rifiuta l'accesso, lo si dice prima |
+| `src/ui/netStatus.js` | `watchConnection`, `isConnected` — striscia `#net-pill` quando il database non risponde da 3 secondi; appena torna la rete fa riprovare subito Firebase, che da solo aspetterebbe anche minuti |
+| `src/ui/update.js` | `watchVersion` — versione nuova del sito a pagina aperta (app sulla schermata Home) |
+| `src/ui/spellSuggest.js` | Suggerimenti mentre scrivi un incantesimo sulla scheda, dal Libro (`suggestSpells` in `spellBook.js`) |
 | `src/ui/icons.js` | `icon(name, {size, title})` — icone SVG in tinta unita (`currentColor`); a tema da game-icons.net (crediti in `CREDITS.md`), di servizio disegnate a tratto |
 | `src/logic/combatChrome.js` | Logica pura dell'interfaccia di combattimento: `toolTransition`, `toolFromState`, `detailStillValid`, densità iniziativa, `nextInTurnOrder` `turnAnnouncement(name, isMine)` (testo dell'annuncio del turno) |
 | `src/logic/visibility.js` | `combatantView` (cosa vede/modifica ciascun utente di ciascun combattente), `healthHintKey/Text`, `hpBarSegments` (vita + PV temporanei nella barra) — usata da card, dock e riga iniziativa |
@@ -128,7 +137,8 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/utils/lazy.js` | Moduli caricati con `import()` al primo uso: `x()` → Promise del modulo, `x.loaded()` → modulo o null — test in `test/lazy.html` |
 | `scripts/cdp.mjs` | Base comune di `perf.mjs` e `smoke.mjs`: server statico con gzip, Chrome headless e helper CDP |
 | `scripts/smoke.mjs` | Prova a fumo della partita in Chrome headless (≈50 s): `node scripts/smoke.mjs --record` scrive `docs/perf/smoke-baseline.json`, senza opzioni confronta (exit 1 se la firma cambia o ci sono errori nuovi). Va rilanciata dopo ogni modifica |
-| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `areas`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook`, `sheetImport`, `bestiary`, `whispers`, `touchGestures`, `actionBar`, `actionCatalog`, `actionIcons`, `turnUse`, `effects`, `monsterBar`, `plotGraph`, `encounters`, `a11y`, `toast`, `lazy`, `gridLayers`, `renderGate` + campionario `componenti.html` (`?bar` / `?bar=390`: solo la barra del master con un Goblin Boss vero, per gli screenshot); servire con `python3 -m http.server` |
+| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `areas`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook`, `sheetImport`, `bestiary`, `whispers`, `touchGestures`, `actionBar`, `actionCatalog`, `actionIcons`, `turnUse`, `effects`, `monsterBar`, `plotGraph`, `encounters`, `a11y`, `toast`, `lazy`, `gridLayers`, `renderGate`, `sessionNotes`, `domPreserve`, `csp` (testata di `index.html`, versione dell'SDK, niente segreti in `config.js`) + campionario `componenti.html` (`?bar` / `?bar=390`: solo la barra del master con un Goblin Boss vero, per gli screenshot); servire con `python3 -m http.server` |
+| `database.rules.json`, `firebase.json`, `test/rules.mjs` | Regole del database e loro prove sugli emulatori (vedi "Security Rules"); `firebase.json` serve solo a questo, il sito sta su GitHub Pages |
 | `src/utils/xlsx.js` | `readXlsx(arrayBuffer)` — lettore .xlsx senza librerie (indice dello zip + `DecompressionStream`), valori salvati delle formule, celle unite |
 | `src/logic/sheetImport.js` | Import da Excel, puro: `parseCharacterSheet` (per etichette, non celle fisse), `buildImportUpdate` (`IMPORT_FIELDS`), `importSummary` — test in `test/sheetImport.html` sul file vero `docs/examples/DND_SCHEDA_THEOMIR.xlsx` |
 | `src/utils/xlsxWrite.js` | `writeXlsx(sheet)` — scrittore .xlsx senza librerie (zip senza compressione + CRC32, testi inline, 5 stili); serve `sheetFormatPr defaultRowHeight` o Numbers/Quick Look disegnano righe alte zero |
@@ -140,7 +150,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/views/sheet.js` | Sheet listener, `makeCallbacks`, `initSheet`, `openCharacterSheet`, `openLibrarySheet`, `bindSheetEvents` |
 | `src/views/join.js` | Ingresso del giocatore, caricato al primo uso (`joinView`): `joinAsCharacter(code, name, charId, initiative, { enterCombatView })` (form "Entra" e tasto "Entra" della libreria); `_enterCombatView` arriva come argomento, un modulo al primo uso non importa `app.js` |
 | `src/views/creatures.js` | Finestre "Aggiungi creatura" (master, con ricerca nel bestiario) e "Aggiungi compagno", al primo uso (`creaturesView`): `openAddCreature`, `openAddPet`; i gestori si legano alla prima apertura |
-| `src/views/sceneUpload.js` | Caricamento ed eliminazione della scena, al primo uso (`sceneUploadView`): `openSceneUpload`, `handleSceneFile`, `deleteScene`; scelta del file, trascina e incolla restano in `app.js` (leggono il File durante l'evento) |
+| `src/views/sceneUpload.js` | Riduzione, caricamento ed eliminazione della scena, al primo uso (`sceneUploadView`): `openSceneUpload`, `handleSceneFile`, `deleteScene`; scelta del file, trascina e incolla restano in `app.js` (leggono il File durante l'evento) |
 | `src/views/xpAward.js` | Finestra "Assegna XP" del master, al primo uso (`xpAwardView`): `openXpAward` |
 | `src/views/ship.js` | Pannello nave, al primo uso (`shipView`): `renderShipPanel`, `bindShipEvents`; importa `ShipUI.js` in modo statico (non più voce di `lazy.js`) |
 | `src/views/core.js` | `initCombatManagers`, `exitToHome`, `esc`, `openConditionModal`, `removeCombatant`, `closeConditionModal` |
@@ -190,6 +200,7 @@ presence/{code}/                           (presenza volatile — NON sotto sess
   cursors/{uid}/   col, row (float, spazio griglia), name, color
                    (posizione live del mouse sulla griglia; rimosso su disconnessione)
   noteLocks/{noteId}/  uid, name, color    (chi sta editando una cronaca; rimosso su disconnessione)
+  scene/  id, image (data:image)           (immagine della scena, tolta da `clearSceneImage`; in `sessions/{code}/sceneImageUrl` c'è solo "scene:{id}", o un https delle partite di prima)
 
 characters/{uid}/{charId}/
   name, type, armorClass, hpMax, abilities/{str,dex,...}, skills/,
@@ -221,45 +232,18 @@ userSessions/{uid}/{code}/
 
 Regola: **qualunque dato scritto ad alta frequenza, o non di gioco, va fuori da `sessions/{code}`.**
 
-**Firebase Security Rules** (impostare manualmente in Console). Questo è lo stato **raccomandato**; `presence` è verificato attivo (probe di scrittura/lettura riuscita), il resto va confrontato con la Console prima di fidarsi — questo blocco è già stato fuori sincrono con la realtà in passato:
-```json
-{
-  "rules": {
-    "sessions": {
-      "$code": {
-        ".read": true,
-        ".write": "auth != null",
-        "combatants": { ".indexOn": ["ownerUid"] }
-      }
-    },
-    "presence": {
-      "$code": { ".read": true, ".write": "auth != null" }
-    },
-    "characters": {
-      "$uid": { ".read": "$uid === auth.uid", ".write": "$uid === auth.uid" }
-    },
-    "plotGraphs": {
-      "$uid": { ".read": "$uid === auth.uid", ".write": "$uid === auth.uid" }
-    },
-    "whispers": {
-      "$code": {
-        "$uid": {
-          ".read": "auth != null && auth.uid === $uid",
-          "$msg": {
-            ".write": "auth != null && ((auth.uid === $uid && !newData.exists()) || (!data.exists() && newData.child('fromUid').val() === auth.uid))",
-            ".validate": "!newData.exists() || (newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 500)"
-          }
-        }
-      }
-    },
-    "userSessions": {
-      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
-    }
-  }
-}
+**Firebase Security Rules**: stanno in `database.rules.json`, da incollare in Console (o `firebase deploy --only database --project <progetto>`) da chi ha il progetto. **Pubblicarle è un passo a parte dal push**: cambiare il file non cambia il database. Prima si provano, mai sul progetto vero:
 ```
-Nota: la regola `whispers` (messaggi effimeri) è **da aggiungere a mano in Console**; senza, l'app mostra "Manca la regola di Firebase per i messaggi".
-Nota: la regola `plotGraphs` (Trame) va aggiunta a mano in Console (fatto il 2026-12-09); senza, l'app mostra "Manca la regola di Firebase per le Trame".
+firebase emulators:start --only auth,database --project demo-dnd     (serve Java)
+node test/rules.mjs
+```
+Cosa garantiscono:
+- `sessions/{code}`: legge chi ha il codice, scrive chi ha un accesso. Solo il master la crea (a suo nome) e la cancella, e `masterUid` non cambia più; una scrittura in ritardo su una partita chiusa non la fa rinascere senza master.
+- `presence/{code}`: cursori e blocchi delle note solo a proprio nome; scena fino a 3 milioni di caratteri.
+- `characters`, `plotGraphs`, `userSessions`: solo il proprietario.
+- `whispers`: legge e cancella il destinatario, scrive il mittente a proprio nome, 1-500 caratteri.
+
+Senza le regole `whispers` e `plotGraphs` l'app mostra "Manca la regola di Firebase per…". **Limite noto**: dentro una partita chi ha il codice può scrivere tutto (è un tavolo di amici); le regole non sanno contare quante partite crea un utente.
 
 Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write` di `sessions` vanno sotto `$code`, non sul nodo `sessions`: i permessi Firebase **discendono a cascata e non si possono revocare più in basso**, quindi metterli in alto permetterebbe a qualunque utente autenticato di scrivere su `/sessions` e cancellare tutte le sessioni in un colpo. Nessun punto del codice accede a `/sessions` senza un codice.
 
@@ -342,7 +326,7 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 
 - Condizioni aperte a tutti: chiunque in sessione aggiunge o toglie condizioni a qualunque combattente, anche fuori dal proprio turno, dal bottone "Condizioni" nel dettaglio (`canEditConditions` in `visibility.js`); ogni cambio scrive nel diario chi ha messo o tolto cosa a chi, con la condizione colorata come sulle card (tolta = barrata)
 
-- App installabile (PWA): icona sul desktop/Dock/schermata Home, finestra propria, uso offline dell'interfaccia; test fatti in locale (manifest, icone, service worker, aggiornamenti immediati, avvio con server spento), non ancora su GitHub Pages né su iPhone
+- App installabile (PWA): icona sul desktop/Dock/schermata Home, finestra propria, uso offline dell'interfaccia; provata con i motori di Chrome e Safari (rete assente, rete che non risponde, aggiornamenti), non su un iPhone vero
 
 - Nave attivabile dal master: interruttore "Nave nella campagna" nel menu; spenta (default delle sessioni nuove) la voce "Nave" non compare a nessuno; le sessioni già esistenti restano con la nave
 
@@ -391,7 +375,7 @@ Nessuno al momento.
 
 ## Tema e variabili (rework "Manuale")
 
-- **Due temi, una identità**: chiaro (default) e notte, scelti da `<html data-theme="light|night">`. Lo imposta uno script inline in `<head>` di `index.html` prima del primo paint (niente lampo), che **duplica** `resolveTheme` di `src/utils/theme.js`: vanno tenuti allineati. Scelta salvata in `localStorage['dnd-theme']`; senza scelta si segue il sistema. I vecchi temi (viola, `theme-old`) e il pannello "Aspetto" (palette/decorazioni/font) non esistono più.
+- **Due temi, una identità**: chiaro (default) e notte, scelti da `<html data-theme="light|night">`. Lo imposta `boot.js` prima del primo paint (niente lampo), che **duplica** `resolveTheme` di `src/utils/theme.js`: vanno tenuti allineati (lo prova `test/theme.html`). Scelta salvata in `localStorage['dnd-theme']`; senza scelta si segue il sistema. I vecchi temi (viola, `theme-old`) e il pannello "Aspetto" (palette/decorazioni/font) non esistono più.
 - **Solo variabili nei componenti**: i colori stanno in `styles/base.css` come `--c-*` (carta `--c-paper*`, testo `--c-text`/`--c-mute`, filetti `--c-rule`, titoli `--c-heading`, azione principale `--c-accent`, oro `--c-gold`, significato `--c-pc`/`--c-foe`/`--c-ally`, mappa `--c-map*`/`--c-wall`/`--c-reach`/`--c-fog`, copertina del libro `--c-binding`/`--c-binding-edge`), i caratteri come `--f-display` (Alegreya SC) e `--f-body` (Alegreya). **Nessun colore letterale** in CSS o negli stili scritti dal JS: un letterale è leggibile in un tema solo. Negli attributi SVG generati dal JS `var(--c-…)` funziona (vedi i segnalini in `GridUI.renderGrid`).
 - **Nessun alias**: i vocabolari vecchi (`--gold`, `--bone`, `--bg0`, `--line`…) non esistono più. Una variabile non definita vale "nessun valore" in silenzio: se ne aggiungi una nuova, definiscila in `:root` e nel tema notte di `base.css`.
 - **Un solo `.btn--primary` per schermata**; titoli di sezione con `.rule-head`, testate e dock con `.rule-double` / `.rule-double--top`. Campionario in `test/componenti.html`.
@@ -416,7 +400,7 @@ Nessuno al momento.
 
 **Un input che salva su `blur` dentro un contenitore ricostruito via `innerHTML`:** Chrome emette `blur`/`focusout` quando `innerHTML = ''` rimuove l'input col focus. Se il `blur` salva o chiude l'editor, un ridisegno concorrente "conferma" un valore scritto a metà e fa sparire l'editor. In `renderCombatantList` il ridisegno è racchiuso dal flag `_rendering`: ogni gestore `blur` della lista deve uscire se è attivo (campo azione e `_openInlineNumberEdit` lo fanno; test in `test/inlineEdit.html`).
 
-**Renderer con `innerHTML` chiamato dal listener Firebase (session o sheet):** se il contenitore include `<input>`/`<textarea>`/`<select>` editabili, avvolgere il rebuild con `captureFocusState`/`restoreFocusState` da `src/utils/domPreserve.js` (vedi `renderCombatantList`, `SheetUI.renderInventory` per l'uso). Senza questo, un update Firebase non correlato (es. un altro giocatore che agisce) cancella focus/testo/scroll di chi sta scrivendo in quel momento — è la causa root del bug "la sessione si resetta quando un altro giocatore interagisce" riapparso più volte in passato.
+**Renderer con `innerHTML` chiamato dal listener Firebase (session o sheet):** se il contenitore include `<input>`/`<textarea>`/`<select>` editabili, avvolgere il rebuild con `captureFocusState`/`restoreFocusState` da `src/utils/domPreserve.js` (vedi `renderCombatantList`, `SheetUI.renderInventory` per l'uso); i campi che si salvano con un bottone anche con `captureEdits`/`restoreEdits`, gli elenchi che scorrono con `keepInView` (Safari da sé non tiene fermo il punto). Senza questo, un update Firebase non correlato (es. un altro giocatore che agisce) cancella focus/testo/scroll di chi sta scrivendo in quel momento — è la causa root del bug "la sessione si resetta quando un altro giocatore interagisce" riapparso più volte in passato.
 
 **Cancelli del listener di sessione** (`src/logic/renderGate.js`, test `test/renderGate.html`): in `_onSessionData` card, dock, mappa e diario passano da `sessionGate.run`: se i sottoalberi dello snapshot e lo stato locale che quel renderer legge non sono cambiati, non si ridisegna. **Aggiungendo un renderer al listener**: metti la sua riga in tutte e quattro le tabelle (`RENDER_DEPS`, `COMBATANT_PICKS`, `LOCAL_DEPS`, `REF_DEPS`; una voce mancante vale vuota, non lancia) e le attese MUST/MUST_NOT (cosa deve riaprire il cancello, cosa no) in `test/renderGate.html`; ciò che il renderer legge e non è in tabella resta a schermo vecchio. I ridisegni diretti fuori dal listener (clic, eventi `dnd:*`, `CombatChrome.set`) restano incondizionati e chiamano `forget` del cancello (già in `renderGrid`, `renderCombatantList`, `_renderActionBar`); `sessionGate.reset()` in `_startListening`, `exitToHome` e al caricamento dei JSON (mostri, incantesimi, icone).
 
@@ -492,7 +476,7 @@ Nessuno al momento.
 - **Chiunque può far avanzare il turno**, anche se non è il suo: "Turno successivo" in topbar è visibile a tutti (pieno solo per il master; per i giocatori il bottone pieno è "Fine turno" del dock). Topbar, dock e card passano tutti da `advanceTurn()` in `src/views/core.js`, che scrive anche la voce "È il turno di X!". Accanto c'è **"Turno precedente"** (`#btn-prev-turn`, chiunque): `previousTurn()` → `CombatTracker.prevTurn` → `Session.prevTurnAtomic` con l'updater `applyPrevTurn` (speculare: dal primo si torna all'ultimo del round prima; annullata al primo turno del round 1 o se il turno è già cambiato); cancella le traiettorie come l'avanzamento. **"Il mio turno"** (`#btn-my-turn`, corona, solo giocatori con un personaggio in sessione e nascosto quando il turno è già loro — `refreshMyTurnButton` a ogni render del dock): `takeMyTurn()` → `CombatTracker.jumpTo` → `Session.jumpTurnAtomic` con `applyJumpTurn` (round invariato; annullata se il turno è già cambiato o se il personaggio non può avere il turno)
 - **Fine turno non avanza due volte**: `Session.nextTurnAtomic(aliveIds, expectedTurnId)` usa l'updater `applyNextTurn` (`combatantRules.js`) e annulla la transazione se il turno corrente non è più quello che chi clicca vedeva (doppio clic, due client); `CombatTracker.nextTurn` ritorna `false` e non cancella le traiettorie né scrive il log. Ogni chiamante passa `state.snapshot.currentTurnId ?? null`
 - `setMaxHp` e i campi sincronizzati dalla scheda (CA, taglia, livello, velocità, nome, avatar) scrivono con una transazione sul nodo combattente che **non fa nulla se il combattente non esiste** (`applyMaxHp`/`applyFields` in `src/logic/combatantRules.js`): una `set` su un path figlio ricreerebbe a pezzi un combattente rimosso. Chi entra prima che la scheda abbia comunicato l'HP max viene creato col segnaposto 1/1 e `hpPending: true` (`Combatant.add` con `hpMax` null): la prima `setMaxHp` lo porta a piena vita e consuma il segnaposto; in ogni altro caso `setMaxHp` limita soltanto gli HP correnti al nuovo massimo (alzare il massimo non cura)
-- **Reload senza lampo della home**: se `localStorage['dnd_session_code']` esiste, lo script inline in `<head>` mette `<html data-restoring>`: la home resta nascosta e si vede `#restore-veil` ("Rientro nella sessione…") finché `_restoreOnStartup` in `app.js` non ha deciso; `_endRestoring` lo toglie in ogni caso (`finally`, più una rete di sicurezza a 12 s)
+- **Reload senza lampo della home**: se `localStorage['dnd_session_code']` esiste, `boot.js` mette `<html data-restoring>`: la home resta nascosta e si vede `#restore-veil` ("Rientro nella sessione…") finché `_restoreOnStartup` in `app.js` non ha deciso; `_endRestoring` lo toglie in ogni caso (`finally`). Se la rete è lenta, dopo 4 s il velo lo dice e offre "Vai alla home" (`_restoreLeft`). **Un errore di rete non fa dimenticare la sessione**: `dnd_session_code` si toglie solo se la partita non esiste più o le regole la negano
 - Il rientro (`_rejoinSession` e restore all'avvio in `app.js`) verifica che il combattente salvato esista ancora prima di adottarne l'id
 - Ritratti delle creature senza scheda in libreria: vivono solo sul combattente (`avatarThumb`), caricati dal master dalla card; le creature di libreria portano il proprio ritratto quando vengono aggiunte
 - Player KO restano nel turno per death saves; creature KO vengono saltate
@@ -714,7 +698,7 @@ Nessuno al momento.
 - I dati si caricano su richiesta (`loadMonsterData`: aprire il bestiario, cercare nel modulo creatura, Riprova); il caricamento automatico (`preloadMonsterData`) parte una volta per pagina, solo per il master e solo se qualche creatura ha `monsterKey`/`monsterApiIndex`; un fallimento non si ritenta da solo. `monsterKeys()` ritorna sempre lo stesso `Set` (sola lettura). La velocità di partenza è la modalità di movimento più alta (`maxSpeedFeet`); i nomi numerati continuano dopo quelli già in sessione (`nextNumberedNames`); le taglie in italiano stanno in `SIZE_LABELS`. Dopo il caricamento `dnd:monsters-loaded` ridisegna card, dock e titolo. "Scheda mostro" compare solo se `legacyMonsterKey(c, monsterKeys())` non è null.
 - Ogni testo dei dati passa da escape/`textContent` (`sanitizeMonster` in lettura).
 - `addMany` scrive tutte le copie in una sola `update()` multi-path; iniziativa = d20 + `initBonus` tirata in silenzio; velocità in metri (piedi × 0,3 al mezzo metro); nomi numerati solo con più di una copia. Un errore del diario dopo l'aggiunta non annulla né segnala fallita l'aggiunta.
-- I vecchi mostri 2014 (dnd5eapi, `getMonster`/`getMonsterList`, modal `#monster-stat-block-modal`) non esistono più; `DndApi.js` serve solo a incantesimi e condizioni.
+- I vecchi mostri 2014 (dnd5eapi, `getMonster`/`getMonsterList`, modal `#monster-stat-block-modal`) non esistono più; `DndApi.js` serve solo alle descrizioni delle condizioni.
 
 ---
 
@@ -858,10 +842,12 @@ Nessuno al momento.
 
 ## Note operative
 
-- **PWA** (`manifest.webmanifest`, `sw.js`, tag nell'`<head>` di `index.html`): installabile da Chrome/Edge (Mac e Windows), Safari 17+ ("Aggiungi al Dock"), Android e iPhone ("Aggiungi alla schermata Home"); nessun programma viene installato, solo un collegamento in finestra propria. **`sw.js` è "prima la rete"**: ogni file del sito va in rete con `cache: 'no-cache'` (rivalidazione: un push si vede subito, non dopo i 10 minuti della cache HTTP di GitHub Pages) e la copia salvata serve solo se la rete manca. Eccezione cache-first per `www.gstatic.com` (SDK di Firebase, versione nell'URL: non cambia) e Google Fonts, senza i quali offline l'app non parte. Offline si apre l'interfaccia, ma le sessioni restano legate alla rete. **Dopo aver cambiato `sw.js` alza `CACHE` (`combat-tracker-vN`)**: le cache vecchie si cancellano all'attivazione. Percorsi sempre relativi (`./`, `sw.js`, `icons/…`): il sito sta in una sotto-cartella di GitHub Pages. Il service worker si registra solo su https o localhost; chi sviluppa su `localhost:8000` lo ha attivo nel proprio browser (`navigator.serviceWorker.getRegistrations()` → `unregister()` per toglierlo). Da provare: login Google nell'app installata su iPhone (il popup in modalità standalone può dare problemi)
+- **PWA** (`manifest.webmanifest`, `sw.js`, `boot.js`): installabile da Chrome/Edge (Mac e Windows), Safari 17+ ("Aggiungi al Dock"), Android e iPhone ("Aggiungi alla schermata Home"); nessun programma viene installato, solo un collegamento in finestra propria. **`sw.js` è "prima la rete"**: ogni file del sito va in rete con `cache: 'no-cache'` (un push si vede subito, non dopo i 10 minuti della cache di GitHub Pages); la copia serve solo se la rete manca o non risponde (pagina dopo 4 s, file dopo 10 s, poi 30 s tutto dalla copia per non mescolare versioni). SDK di Firebase e caratteri: prima la copia, in `combat-tracker-libs`, che resta tra una versione e l'altra. `boot.js` dice al service worker quali file ha caricato la pagina (`warm`): la copia è completa già dalla prima visita, e dalla seconda quei moduli si chiedono **tutti insieme** (`askAll`) invece che a gradini. **Dopo aver cambiato `sw.js` alza `CACHE` (`combat-tracker-vN`)**: la copia vecchia passa in quella nuova. Percorsi sempre relativi (`./`, `sw.js`, `icons/…`): il sito sta in una sotto-cartella di GitHub Pages. Il service worker si registra solo su https o localhost; chi sviluppa su `localhost:8000` lo ha attivo nel proprio browser (`navigator.serviceWorker.getRegistrations()` → `unregister()` per toglierlo). Senza rete si apre l'interfaccia, le sessioni restano legate al database. Da provare su un iPhone vero: login Google nell'app installata
+- **Pagina protetta**: `index.html` ha una Content-Security-Policy (GitHub Pages non permette intestazioni, quindi in un `<meta>`). Niente script né `onclick` in linea (vanno in `boot.js` o collegati da JS); un servizio esterno nuovo va aggiunto lì, o il browser lo blocca; se cambia l'importmap va rifatta la sua impronta (`test/csp.html` scrive quella giusta). Ordine della testata: importmap, `app.js`, stili, `boot.js`. **Database solo via WebSocket** (`forceWebSockets()` in `app.js`): il ripiego di Firebase carica i dati come script da altri indirizzi, che la CSP blocca. La versione dell'SDK è scritta in ogni file che lo importa: deve essere una sola (lo prova `test/csp.html`)
+- **Scritture rifiutate o in coda**: una scrittura che le regole negano finisce in un avviso (gestore di `unhandledrejection` in `app.js`), non nel nulla; senza rete resta in coda nella pagina e lo dice `#net-pill`
 
-- **Prestazioni (tappa 1)**: in `index.html` ci sono solo i `preconnect` a gstatic; un blocco `modulepreload` (completo o ai primi livelli) è stato provato e non migliora l'LCP su telefono (numeri in `docs/perf/baseline.md`): non rimetterlo senza rimisurare con `node scripts/perf.mjs --cache` (server con gzip come GitHub Pages). Politica browser: Baseline widely available; per il resto le alternative delle guide
-- **Moduli usati solo da azioni esplicite si caricano con `import()` al primo uso** (tappa 2: 77 → 66 moduli all'avvio, telefono −1 s in locale; tappa 5: `app.js` da 1990 a 1579 righe, 70 moduli nel grafo statico dopo i moduli aggiunti dalla tappa 4). Passano da `src/utils/lazy.js`: `spellBookUI`, `bestiaryUI`, `plotGraphUI`, `sheetImportView` (con xlsx/xlsxWrite/sheetExport), `shipView`, `joinView`, `creaturesView`, `sceneUploadView`, `xpAwardView`, `encountersView`, `terrainPainter`, `iconPicker`, `levelUpUI` (lega Conferma/Annulla del modal al caricamento). Aprire = `spellBookUI().then((m) => m.open(…))` (il clic aspetta il modulo, mai perso); chiudere/ridisegnare = `spellBookUI.loaded()?.close()` (mai caricato = niente di aperto). **Ciò che il browser concede solo durante il clic (finestra di scelta del file) va fatto prima di aspettare il modulo**: `pickFile` (`src/utils/pickFile.js`, statico) nel gestore, poi `importIntoCurrentSheet(file)`/`importNewCharacter(file)`. **Finestre della sessione o della scheda**: l'apertura passa da `whenStill(fn)` (`lazy.js`), che ignora il modulo arrivato in ritardo se nel frattempo sono cambiati sessione (uscita) o scheda. Un caricamento fallito mostra un solo avviso e lascia in attesa chi aspettava (niente errori non gestiti). Non importarli in modo statico da nessun modulo del grafo di avvio (`test/lazy.html` percorre tutto il grafo statico da `app.js`), e non metterci moduli che servono al listener di sessione o al primo disegno di home/partita. Il service worker non precarica nulla: offline una funzione mai aperta prima non si carica (messaggio che invita a ricaricare: dopo un `import()` fallito il browser può tenere il fallimento nella mappa dei moduli, quindi un nuovo clic può fallire finché non si ricarica; la Promise si azzera comunque, è innocuo). I JSON di `data/` partono già solo quando la vista che li usa compare (`dataFiles` di `perf.mjs` = vuoto all'avvio della home). `perf.mjs --base https://…/` misura il caricamento a freddo su un sito vero (HTTP/2): numeri in `docs/perf/baseline.md`
+- **Prestazioni (tappa 1)**: in `index.html` ci sono i `preconnect` a gstatic e `app.js` sta nella testata invece che in fondo (gira comunque a pagina letta, ma parte subito: la CSP ferma la lettura anticipata del browser). **Niente `modulepreload`**: completi, ai primi livelli o dell'SDK ritardano il primo disegno su telefono (numeri in `docs/perf/baseline.md`), e senza service worker Safari, ricaricando, tiene la copia vecchia di quei file insieme ai nuovi. Ogni prova si rimisura con `node scripts/perf.mjs --cache` (server con gzip come GitHub Pages). Dalla seconda visita i moduli li chiede tutti insieme il service worker (vedi PWA), che `perf.mjs` esclude apposta: lì si misura la prima visita. Politica browser: Baseline widely available; per il resto le alternative delle guide
+- **Moduli usati solo da azioni esplicite si caricano con `import()` al primo uso** (tappa 2: 77 → 66 moduli all'avvio, telefono −1 s in locale; tappa 5: `app.js` da 1990 a 1579 righe, 70 moduli nel grafo statico dopo i moduli aggiunti dalla tappa 4). Passano da `src/utils/lazy.js`: `spellBookUI`, `bestiaryUI`, `plotGraphUI`, `sheetImportView` (con xlsx/xlsxWrite/sheetExport), `shipView`, `joinView`, `creaturesView`, `sceneUploadView`, `xpAwardView`, `encountersView`, `terrainPainter`, `iconPicker`, `levelUpUI` (lega Conferma/Annulla del modal al caricamento). Aprire = `spellBookUI().then((m) => m.open(…))` (il clic aspetta il modulo, mai perso); chiudere/ridisegnare = `spellBookUI.loaded()?.close()` (mai caricato = niente di aperto). **Ciò che il browser concede solo durante il clic (finestra di scelta del file) va fatto prima di aspettare il modulo**: `pickFile` (`src/utils/pickFile.js`, statico) nel gestore, poi `importIntoCurrentSheet(file)`/`importNewCharacter(file)`. **Finestre della sessione o della scheda**: l'apertura passa da `whenStill(fn)` (`lazy.js`), che ignora il modulo arrivato in ritardo se nel frattempo sono cambiati sessione (uscita) o scheda. Un caricamento fallito mostra un solo avviso e lascia in attesa chi aspettava (niente errori non gestiti). Non importarli in modo statico da nessun modulo del grafo di avvio (`test/lazy.html` percorre tutto il grafo statico da `app.js`), e non metterci moduli che servono al listener di sessione o al primo disegno di home/partita. Il service worker salva solo ciò che la pagina ha già caricato: offline una funzione mai aperta prima non si carica (messaggio che invita a ricaricare: dopo un `import()` fallito il browser può tenere il fallimento nella mappa dei moduli, quindi un nuovo clic può fallire finché non si ricarica; la Promise si azzera comunque, è innocuo). I JSON di `data/` partono già solo quando la vista che li usa compare (`dataFiles` di `perf.mjs` = vuoto all'avvio della home). `perf.mjs --base https://…/` misura il caricamento a freddo su un sito vero (HTTP/2): numeri in `docs/perf/baseline.md`
 - Lo stato globale è in `src/state.js` come singleton `state` — tutti i moduli lo importano e lo mutano direttamente
 - `app.js` (1579 righe) è il coordinatore: event listeners top-level, `_enterCombatView`, `_startListening`, listener di sessione. Le finestre usate solo su azione (ingresso, creature, scena, XP, nave) stanno in `src/views/*.js` caricate al primo uso e si chiamano con `xView().then(m => m.fn(…))`; ciò che serve a `_enterCombatView` gli si passa come argomento
 - Il listener Firebase `session.listen()` in `_startListening()` riceve l'intero nodo sessione ad ogni aggiornamento e ri-renderizza tutto — non fare operazioni costose qui
