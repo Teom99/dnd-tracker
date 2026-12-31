@@ -1,9 +1,9 @@
 import * as SheetUI      from '../ui/SheetUI.js';
-import { revealFog, seesAll } from './fog.js';
+import { revealFog } from './fog.js';
 import * as UI           from '../ui/UI.js';
 import * as ActionPicker from '../ui/ActionPicker.js';
 import { CharacterSheet } from '../data/CharacterSheet.js';
-import { nameFor, castTargetName, isHidden, listable } from '../logic/fog.js';
+import { nameFor, castTargetName, isHidden } from '../logic/fog.js';
 import { state }          from '../utils/state.js';
 import { resizeToBase64 } from '../utils/imageUtils.js';
 import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn, spendResources, createEffect } from './core.js';
@@ -17,7 +17,6 @@ import { pickFile } from '../utils/pickFile.js';
 import { ROMAN } from '../logic/actionLink.js';
 import { LevelUp }   from '../logic/LevelUp.js';
 import { readSheetTab, saveSheetTab, SHEET_TABS, xpSyncAction, sheetMatchesCombatant, tempHpSource } from '../logic/sheetView.js';
-import { progressionOf } from '../logic/combatChrome.js';
 
 // Riposo lungo: gli slot stanno nella scheda privata di ciascuno (characters/{uid}, scrive solo il proprietario),
 // quindi chi preme il bottone non può ripristinarli agli altri: ogni client ripristina i propri personaggi in sessione.
@@ -179,15 +178,15 @@ export function setupSheetListener() {
 
     // Re-render lista combattenti subito per aggiornare death saves senza aspettare il prossimo snapshot sessione
     const combatView = document.getElementById('view-combat');
-    if (combatView && !combatView.classList.contains('hidden') && state.snapshot) {
-      _renderCombatantLists();
-      document.dispatchEvent(new CustomEvent('dnd:sheet-changed'));
-    }
+    if (combatView && !combatView.classList.contains('hidden') && state.snapshot) document.dispatchEvent(new CustomEvent('dnd:sheet-changed'));   // app.js
 
     if (!populated) {
       populated = true;
+      const sheet = state.sheet;
       (async () => {
-        const classesData = await LevelUp.load();
+        // Senza l'elenco delle classi (rete caduta) la scheda si apre lo stesso, con la sua classe nel menu
+        const classesData = await LevelUp.load().catch((err) => { console.warn('classi non caricate', err); return null; });
+        if (state.sheet !== sheet) return;   // scheda cambiata nel frattempo
         _populateClassSelect(classesData, state.sheetData?.class);
         SheetUI.populateSheet(state.sheetData);
         bindSheetEvents();
@@ -222,16 +221,16 @@ export function setupSheetListener() {
 
 function _populateClassSelect(classesData, currentValue) {
   const sel = document.getElementById('class-select');
-  if (!sel || sel.options.length > 1) {
-    if (sel && currentValue) sel.value = currentValue;
-    return;
-  }
-  LevelUp.classNames(classesData).forEach(name => {
+  if (!sel) return;
+  const add = (name) => {
+    if ([...sel.options].some(o => o.value === name)) return;
     const opt = document.createElement('option');
     opt.value = name;
     opt.textContent = name;
     sel.appendChild(opt);
-  });
+  };
+  if (classesData) LevelUp.classNames(classesData).forEach(add);
+  else if (currentValue) add(currentValue);
   if (currentValue) sel.value = currentValue;
 }
 
@@ -375,16 +374,6 @@ async function _openLevelUpModal() {
 
     LevelUpUI.close();
   });
-}
-
-function _renderCombatantLists() {
-  const sorted2    = listable(state.snapshot, state.tracker.sortedCombatants(state.snapshot.combatants), seesAll());
-  const creatures2 = sorted2.filter(c => c.type === 'creature');
-  const players2   = sorted2.filter(c => c.type === 'player');
-  const cb = _makeCallbacks();
-  const pd = progressionOf(state.snapshot);
-  UI.renderCombatantList(creatures2, state.snapshot.currentTurnId ?? null, state.myUid, state.session.masterUid, cb, state.acMap, null,                               pd, 'creature-list', 'empty-creatures-msg', sorted2);
-  UI.renderCombatantList(players2,   state.snapshot.currentTurnId ?? null, state.myUid, state.session.masterUid, cb, state.acMap, state.sheetData?.deathSaves ?? null, pd, 'player-list',   'empty-players-msg', sorted2);
 }
 
 function _makeCallbacks() {
@@ -627,18 +616,21 @@ export function bindSheetEvents() {
     if (el._sheetBound) return;
     el._sheetBound = true;
     const save = () => {
-      if (SheetUI.isPopulating()) return;
+      const sheet = state.sheet;
+      if (!sheet || SheetUI.isPopulating()) return;
       const path  = el.dataset.path;
       // data-decimal: la velocità può essere 10,5 m (parseInt la troncava a ogni uscita dal campo)
       const value = el.dataset.number === undefined ? el.value
         : el.dataset.decimal !== undefined ? (parseFloat(el.value) || 0) : (parseInt(el.value) || 0);
       if (path === 'tempHp' && _tempHpOnCombatant()) {
-        // In sessione si scrivono sul combattente (blur e change arrivano entrambi: si scrive una volta)
+        // In sessione si scrivono sul combattente
         const cur = Math.max(0, parseInt(state.snapshot.combatants[state.myCombatantId]?.tempHp) || 0);
         if (Math.max(0, value) !== cur) state.combatantManager.setTempHp(state.myCombatantId, Math.max(0, value));
         return;
       }
-      state.sheet.setField(path, value);
+      // blur e change arrivano entrambi, e il blur anche senza modifiche: si scrive solo ciò che è cambiato
+      if (SheetUI.isFieldSaved(state.sheetData, path, el.value, value)) return;
+      sheet.setField(path, value).catch((err) => UI.showError('Non salvato: ' + err.message, 'error-message-combat'));
     };
     el.addEventListener('blur',   save);
     el.addEventListener('change', save);

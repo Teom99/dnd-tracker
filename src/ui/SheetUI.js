@@ -1,7 +1,7 @@
 import { findFeature, findItem } from '../logic/actionCatalog.js';
 import { validBar, featureCost } from '../logic/actionBar.js';
 import { skillPipLabel } from '../logic/sheetView.js';
-import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
+import { captureFocusState, restoreFocusState, captureEdits, restoreEdits } from '../utils/domPreserve.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 import { icon } from './icons.js';
 import { spellKeyLookup, preloadSpellData } from '../utils/spellData.js';
@@ -57,6 +57,16 @@ export function isPopulating() { return _populating; }
 
 export function populateSheet(data) {
   _populating = true;
+  try { _populate(data); } finally { _populating = false; }   // rimasta accesa, nessun campo si salverebbe più
+}
+
+// Il campo mostra già quel valore? (uscirne senza toccarlo non deve scrivere)
+export function isFieldSaved(data, path, shown, value) {
+  const cur = getNestedValue(data, path);
+  return shown === String(cur ?? '') || (value !== '' && value === cur);
+}
+
+function _populate(data) {
   const d = data || {};
 
   // Fill all [data-path] inputs / textareas / selects — mai sul campo che si sta
@@ -85,7 +95,6 @@ export function populateSheet(data) {
   renderDeathSaves(d.deathSaves);
   renderSaveChecks(d.savingThrows);
   renderSkillProfs(d.skills);
-  _populating = false;
 }
 
 // ─── Update only computed/derived display elements ─────────────────────────
@@ -353,6 +362,7 @@ export function renderSpellsByLevel(spells, onRemove, onTogglePrepared, onAddSpe
   const container = document.getElementById('spells-by-level');
   if (!container) return;
   const focusSnap = captureFocusState(container);   // il form "Aggiungi" si ricrea a ogni snapshot della scheda
+  const edits = captureEdits(container, '[data-spell-input]');
   preloadIfVisible();
   const keyOf = spellKeyLookup({ spells });
   container.innerHTML = SPELL_LEVELS.map(lvl => {
@@ -393,6 +403,7 @@ export function renderSpellsByLevel(spells, onRemove, onTogglePrepared, onAddSpe
       if (name) { onAddSpell(form.dataset.spellLevel, name); input.value = ''; }
     });
   });
+  restoreEdits(container, edits);
   restoreFocusState(container, focusSnap);
 }
 
@@ -415,6 +426,7 @@ export function renderInventory(inventory, editingId, callbacks = {}) {
   }
 
   const focusSnap = captureFocusState(container);
+  const edits = captureEdits(container, '.editing .input');
   container.innerHTML = entries.map(([id, item]) => {
     if (id === editingId) {
       return `
@@ -423,7 +435,7 @@ export function renderInventory(inventory, editingId, callbacks = {}) {
             <input class="input edit-name" type="text" value="${attr(item.name)}" placeholder="Nome">
             <input class="input edit-notes" type="text" value="${attr(item.notes || '')}" placeholder="Note (opz.)">
           </div>
-          <input class="input edit-qty" type="number" value="${item.quantity ?? 1}" min="1">
+          <input class="input edit-qty" type="number" inputmode="numeric" value="${num(item.quantity, 1)}" min="1" aria-label="Quantità">
           <span class="inv-actions">
             <button class="btn btn--sm btn--icon" data-action="save-item" data-id="${id}" title="Salva" aria-label="Salva">${icon('check', { size: 16 })}</button>
             <button class="btn btn--ghost btn--sm btn--icon" data-action="cancel-item" data-id="${id}" title="Annulla" aria-label="Annulla">${icon('close', { size: 16 })}</button>
@@ -437,7 +449,7 @@ export function renderInventory(inventory, editingId, callbacks = {}) {
           <span class="item-name">${attr(item.name)}</span>
           ${item.notes ? `<small>${attr(item.notes)}</small>` : ''}
         </div>
-        <span class="qty" data-action="edit-qty" data-id="${id}" title="Modifica quantità">${item.quantity ?? 1}</span>
+        <span class="qty" data-action="edit-qty" data-id="${id}" title="Modifica quantità">${num(item.quantity, 1)}</span>
         <span class="inv-actions">
           ${barControl('bar-item', id, item.name, !!findItem(item.name), item.bar)}
           <button class="btn btn--ghost btn--sm btn--icon" data-action="edit-item" data-id="${id}" aria-label="Modifica" title="Modifica">${icon('edit', { size: 16 })}</button>
@@ -445,6 +457,7 @@ export function renderInventory(inventory, editingId, callbacks = {}) {
         </span>
       </div>`;
   }).join('');
+  restoreEdits(container, edits);
   restoreFocusState(container, focusSnap);
 
   if (!container._bound) {
@@ -517,7 +530,7 @@ export function renderClassFeatures(classFeatures, classStats, onRemoveFeature, 
     <details class="class-feature-card" data-id="${id}">
       <summary class="class-feature-summary">
         <span class="class-feature-name">${attr(f.name)}</span>
-        ${f.level ? `<span class="class-feature-level-badge">Lv.${f.level}</span>` : ''}
+        ${num(f.level) ? `<span class="class-feature-level-badge">Lv.${num(f.level)}</span>` : ''}
         <div class="class-feature-actions">
           ${barControl('bar-feature', id, f.name, !!findFeature(f.name), f.bar)}
           <button class="btn btn--ghost btn--sm btn--icon" data-action="remove-feature" data-id="${id}" aria-label="Rimuovi">${icon('close', { size: 16 })}</button>
@@ -543,7 +556,9 @@ export function renderClassFeatures(classFeatures, classStats, onRemoveFeature, 
 function _fillFeatures(container, html, { onRemoveFeature, onRemoveStat, onEditFeature, onBar }) {
   if (!container) return;
   const focusSnap = captureFocusState(container);
+  const edits = captureEdits(container, '.cf-name-input, .cf-desc-input');   // aperte e scritte a metà restano com'erano
   container.innerHTML = html;
+  restoreEdits(container, edits);
   restoreFocusState(container, focusSnap);
 
   if (!container._bound) {
@@ -558,9 +573,9 @@ function _fillFeatures(container, html, { onRemoveFeature, onRemoveStat, onEditF
       const saveBtn = e.target.closest('.cf-save-btn');
       if (saveBtn) {
         const card = saveBtn.closest('.class-feature-card');
-        const nameVal = card?.querySelector('.cf-name-input')?.value.trim() ?? '';
-        const descVal = card?.querySelector('.cf-desc-input')?.value.trim() ?? '';
-        onEditFeature?.(saveBtn.dataset.id, nameVal, descVal);
+        const name = card?.querySelector('.cf-name-input'), desc = card?.querySelector('.cf-desc-input');
+        for (const f of [name, desc]) if (f) f.defaultValue = f.value;   // salvato: d'ora in poi vale quello del database
+        onEditFeature?.(saveBtn.dataset.id, name?.value.trim() ?? '', desc?.value.trim() ?? '');
         return;
       }
     });

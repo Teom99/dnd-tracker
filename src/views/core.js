@@ -40,6 +40,7 @@ export function detachSessionListeners() {
 }
 
 export function exitToHome(errorMessage) {
+  document.activeElement?.blur?.();   // un campo della scheda ancora in uso si salva uscendone
   document.dispatchEvent(new CustomEvent('dnd:session-leaving'));   // app.js: salva ciò che è in attesa finché il codice è ancora questo
   sessionGate.reset();   // il DOM della partita si svuota: al rientro tutto si ridisegna
   NotesPop.flush();   // prima di staccare la scheda: l'ultimo pezzo scritto non va perso
@@ -60,6 +61,10 @@ export function exitToHome(errorMessage) {
   document.querySelector('.combat-shell')?.classList.remove('hidden');
   document.getElementById('ship-panel')?.classList.add('hidden');
   detachSessionListeners();
+  // Anche la scheda: il suo listener restava attivo in home e, da master, le azioni trovavano la scheda di prima
+  try { state._sheetUnsub?.(); } catch { /* già staccato */ }
+  state._sheetUnsub     = null;
+  state.sheet           = null;
   state.customSpells    = {};
   state.effects         = [];
   localStorage.removeItem('dnd_session_code');

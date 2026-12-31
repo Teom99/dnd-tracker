@@ -1422,9 +1422,10 @@ function _renderMyDock() {
   const myC   = myRaw ? { ...myRaw, id: state.myCombatantId } : null;
   UI.renderPlayerDock(myC, state.myCombatantId === data.currentTurnId, progressionData, state.sheetData?.deathSaves ?? null);
 }
-// Dalla scheda (src/views/sheet.js): ridisegna dock e riga dell'iniziativa con i dati nuovi
+// Dalla scheda (src/views/sheet.js): ridisegna card, dock e riga dell'iniziativa con i dati nuovi
 document.addEventListener('dnd:sheet-changed', () => {
   if (!state.snapshot) return;
+  _renderCombatLists();
   _renderMyDock();
   rerenderGridFromSnapshot();
 });
