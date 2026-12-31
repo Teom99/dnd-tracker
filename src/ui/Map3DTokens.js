@@ -78,7 +78,7 @@ function drawDisc(group) {
       g.font = `700 ${size}px ${color('--f-display') || 'serif'}`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(t.letter, 0, size * 0.05);
+      g.fillText(t.letter, 0, size * 0.05, body * 1.6);   // "G12" si stringe, non tocca il bordo
     }
   }
   g.lineWidth = ringW;

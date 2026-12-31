@@ -21,7 +21,7 @@ export function squareDistance(c1, r1, n1, c2, r2, n2) {
 // diventa 0m invece di rompere il render di tutti i client.
 export function fmtM(d) {
   const n = Number.isFinite(d) ? d : 0;
-  return n === Math.floor(n) ? `${n}m` : `${n.toFixed(1)}m`;
+  return n === Math.floor(n) ? `${n}m` : `${n.toFixed(1).replace('.', ',')}m`;
 }
 
 // L'area incantesimo letta da Firebase prima di disegnarla: forma nota, misure finite e sensate.

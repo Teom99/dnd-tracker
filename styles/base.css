@@ -464,7 +464,7 @@ button.chip[aria-pressed="true"] {
   color: var(--c-mute);
   overflow: hidden;
 }
-.portrait > span { font-family: var(--font-mono); font-size: 10px; letter-spacing: .05em; text-align: center; padding: 4px; }
+.portrait > span { font-family: var(--font-mono); font-size: 11px; letter-spacing: .05em; text-align: center; padding: 4px; }
 
 /* ── 13. MODAL ─────────────────────────────────────────────── */
 .veil {

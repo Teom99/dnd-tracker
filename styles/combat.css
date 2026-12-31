@@ -540,7 +540,7 @@ body.is-master .fight-card { cursor: pointer; }
 .fc-name span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--c-mute); }
 .fc-init { text-align: center; flex: none; min-width: 28px; }
 .fc-init b { font-family: var(--f-display); font-size: 17px; font-weight: 700; color: var(--c-mute); display: block; line-height: 1; }
-.fc-init span { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--c-mute); display: block; }
+.fc-init span { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--c-mute); display: block; }
 .fc-init-b { font-family: var(--f-display); font-size: 17px; font-weight: 700; color: var(--c-mute); background: none; border: none; border-bottom: 1px dashed var(--c-rule); cursor: pointer; padding: 0; display: block; width: 100%; text-align: center; line-height: 1; }
 .fc-hp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-variant-numeric: tabular-nums; margin-top: -5px; }
 .fc-controls .btn--sm { font-size: 12px; }
@@ -924,7 +924,7 @@ body.is-master .fight-card { cursor: pointer; }
   .topbar-more { position: fixed; top: var(--topbar-h); left: 10px; right: 10px; width: auto; }
 
   .combat-shell, #view-combat[data-density="details"] .combat-shell, #view-combat[data-density="details"]:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"], [data-drawer="monster"]) .combat-shell, #view-combat:is([data-drawer="detail"], [data-drawer="log"], [data-drawer="notes"], [data-drawer="monster"]) .combat-shell {
-    display: flex; flex-direction: column; gap: 8px; padding: 8px 10px calc(56px + var(--sheet-safe, 0px)); flex: 1; min-height: 0;   /* la maniglia del foglio chiuso (56px + area sicura se manca il dock) */
+    display: flex; flex-direction: column; gap: 8px; padding: 8px 10px calc(59px + var(--sheet-safe, 0px)); flex: 1; min-height: 0;   /* la maniglia del foglio chiuso (56px e 3 di filetto, + area sicura se manca il dock) */
   }
   .turn-pill { display: flex; }
   /* strumenti a sole icone (il nome resta per chi ascolta lo schermo) e, con "Muovi", i segnalini accanto:

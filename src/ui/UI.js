@@ -1,4 +1,5 @@
 import { fogView, shownName } from '../logic/fog.js';
+import { tokenMark } from '../logic/mapScene.js';
 import { captureFocusState, restoreFocusState, keepInView } from '../utils/domPreserve.js';
 import { combatantView, healthHintKey, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { icon } from './icons.js';
@@ -452,7 +453,7 @@ export function renderRound(round, currentCombatantName = null, nextName = null)
   if (pillNext) pillNext.textContent = nextName ? `poi ${nextName}` : '';
   const pillAv = document.getElementById('turn-pill-av');
   // di una creatura mai vista (nameFor in fog.js) non si mostra l'iniziale dell'articolo
-  if (pillAv) pillAv.textContent = currentCombatantName === 'una creatura nascosta' ? '?' : currentCombatantName?.trim().charAt(0).toUpperCase() ?? '';
+  if (pillAv) pillAv.textContent = currentCombatantName === 'una creatura nascosta' ? '?' : currentCombatantName ? tokenMark(currentCombatantName) : '';
   const el = document.getElementById('round-display');
   if (el) el.textContent = `Round ${round}`;
   const banner = document.getElementById('turn-banner');

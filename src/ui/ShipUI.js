@@ -1,4 +1,5 @@
 import { num, attr } from '../utils/sanitize.js';
+import { tokenMark } from '../logic/mapScene.js';
 
 const DAMSELFLY_CONFIG = {
   top: {
@@ -64,7 +65,7 @@ export function renderShipPanel(shipData, combatants, myUid, isMaster, selectedT
     if (c.id === selectedTokenId) cls.push('sel');
     if (c.faction !== 'good')     cls.push('is-enemy');
     if (!canMove(c))              cls.push('is-locked');
-    return `<span class="${cls.join(' ')}" data-action="select-token" data-combatant="${attr(c.id)}" title="${attr(c.name)}">${attr((c.name || '?').trim().slice(0, 2))}</span>`;
+    return `<span class="${cls.join(' ')}" data-action="select-token" data-combatant="${attr(c.id)}" title="${attr(c.name)}">${attr(tokenMark(c.name, 2))}</span>`;
   };
 
   // assegna ogni token alla stanza che contiene la sua cella; fuori stanza → "non a bordo"

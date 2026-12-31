@@ -78,6 +78,16 @@ try {
   eq('lettera, nome, posto', (({ id, col, row, n, letter, label, distance, thumb }) => ({ id, col, row, n, letter, label, distance, thumb }))(view(3, true)),
     { id: 'a', col: 1, row: 2, n: 1, letter: 'O', label: 'ORCO', distance: null, thumb: null });
 
+  eq('sigla: iniziale, o iniziale e numero', ['Goblin', ' goblin 2', 'Orco 12', 'Goblin #3', 'Lyra', '', null, '3'].map(x => M.tokenMark(x)), ['G', 'G2', 'O12', 'G3', 'L', '?', '?', '3']);
+  eq('sigla di due lettere', ['Goblin', 'Goblin 2', 'Al'].map(x => M.tokenMark(x, 2)), ['GO', 'G2', 'AL']);
+  const room = (...ts) => M.labelRoom(ts.map(([col, row, n = 1]) => ({ col, row, n })), 20);
+  eq('scritte: isolato, fino al bordo', room([9, 5]), [{ name: 19, distance: 19 }]);
+  eq('scritte: al bordo conta il margine', M.labelRoom([{ col: 0, row: 0, n: 1 }], 20, .35), [{ name: 1.7, distance: 1.7 }]);
+  eq('scritte: accanto, una casella a testa', room([5, 5], [6, 5]), [{ name: 1, distance: 1 }, { name: 1, distance: 1 }]);
+  eq('scritte: uno sotto l\'altro', room([5, 5], [5, 6]), [{ name: -1, distance: 11 }, { name: 11, distance: -1 }]);
+  eq('scritte: il grande sotto toglie posto, ai suoi lati', room([5, 5], [7, 6, 2])[0], { name: 3, distance: 11 });
+  eq('scritte: lontani non contano', room([5, 5], [6, 9])[0], { name: 11, distance: 11 });
+
   const two = M.trajectoryArrows({ t1: { fromId: 'a', toId: 'b' }, t2: { fromId: 'b', toId: 'a' } },
     { a: { col: 1, row: 3 }, b: { col: 6, row: 3 } }, { a: {}, b: {} });
   eq('frecce opposte affiancate', [two.length, two[0].y1 !== two[1].y1, two[0].label], [2, true, '5m']);

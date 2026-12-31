@@ -3,7 +3,7 @@ import { footprintOf, squareDistance, fmtM, validTemplate, CELL, PAD } from '../
 import { areaLabel, areaAuthor } from '../logic/areas.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 import { readBuild, solidCells, hardCells, cellUpdates, PASSABLE_PROPS, WALL_TINTS, PROP_COLORS, autoTorches } from '../logic/mapBuild.js';
-import { areaCells, areaOutline, areaGeometryTo, idsInCells, reachCells, spacePass, tokenViews, trajectoryArrows, doorVertical } from '../logic/mapScene.js';
+import { areaCells, areaOutline, areaGeometryTo, idsInCells, reachCells, spacePass, tokenViews, tokenMark, labelRoom, trajectoryArrows, doorVertical } from '../logic/mapScene.js';
 import { combatantView, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { captureFocusState, restoreFocusState, keepInView } from '../utils/domPreserve.js';
 import { inkFor } from '../logic/dice.js';
@@ -81,6 +81,15 @@ function _setHover(patch) {
 }
 const _clearHover = () => _setHover(NO_HOVER);
 
+// ─── Testi leggibili ─────────────────────────────────────────────────────────
+// I testi della mappa si misurano in caselle: con tutta la mappa in vista diventerebbero di 4–8px. --px dice a grid.css
+// quante unità fanno un pixel dello schermo, così non scendono sotto gli 11px veri; segue lo zoom e la finestra.
+let _area = null;   // { w, h } del contenitore, dal ResizeObserver
+const _unit = () => (_area?.w && _area?.h ? Math.max(_totalW / _area.w, _totalH / _area.h) / _zoom : 1);
+function _setUnit() { _svg?.style.setProperty('--px', _unit().toFixed(3)); }
+// Larghezza massima di una scritta in caselle → grandezza massima del carattere (.66em = una lettera media)
+const _fit = (cells, text) => `style="--fit:${(cells * CELL / (text.length * 0.66)).toFixed(1)}px"`;
+
 function _viewBoxAttr() {
   return `${_panX.toFixed(2)} ${_panY.toFixed(2)} ${(_totalW / _zoom).toFixed(2)} ${(_totalH / _zoom).toFixed(2)}`;
 }
@@ -90,6 +99,7 @@ function _applyViewBox() {
   const svg = document.getElementById('grid-container')?.querySelector('svg');
   if (!svg) return;
   svg.setAttribute('viewBox', _viewBoxAttr());
+  _setUnit();
   _renderCursorOverlay();
   _updateScrollbars();
 }
@@ -116,7 +126,7 @@ function _ensureScrollbars(container) {
     return { track, thumb };
   };
   _scrollBars = { h: make('h'), v: make('v') };
-  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { _updateScrollbars(); _renderCursorOverlay(); }).observe(container);   // l'SVG resta: il ridisegno non riallinea più i cursori
+  if (typeof ResizeObserver === 'function') new ResizeObserver(([e]) => { _area = { w: e.contentRect.width, h: e.contentRect.height }; _setUnit(); _updateScrollbars(); _renderCursorOverlay(); }).observe(container);   // l'SVG resta: il ridisegno non riallinea più i cursori
   return _scrollBars;
 }
 
@@ -1020,20 +1030,23 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     const o = cellCenterOf(area.originCol, area.originRow);
     const author = areaAuthor(area.ownerUid, comb);
     const labelText = hitArea.label = `${areaLabel(area)}${author ? ' · ' + author : ''}`;
-    const lw = Math.max(64, labelText.length * 6.4 + 14);
+    const half = Math.max(32, labelText.length * 3.2 + 7);
     const slotKey = `${area.originCol}_${area.originRow}`;
     const slot = labelSlots[slotKey] || 0;
     labelSlots[slotKey] = slot + 1;
-    const ly = o.y - 54 - slot * 24;
+    // Sopra il punto d'origine, o sotto se in cima alla mappa non c'è posto; ai lati rientra (fuori dal disegno non si vede)
+    const top = Math.max(1, _totalW / (half * 4)), k = Math.min(Math.max(1, _unit()), top), up = 54 + slot * 24;   // top: mai più larga di mezza mappa
+    const lx = Math.max(half - o.x / k, Math.min(0, (_totalW - o.x) / k - half)), ly = o.y / k < up ? up - 19 : -up;
     areaLabels += `<circle cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="4.5" fill="${TEMPLATE_COLOR}" pointer-events="none"/>`;
-    areaLabels += `<g pointer-events="none"><rect x="${(o.x - lw / 2).toFixed(1)}" y="${ly.toFixed(1)}" width="${lw.toFixed(1)}" height="19" rx="3" fill="var(--c-paper-hi)" stroke="${TEMPLATE_COLOR}"/>`
-           + `<text x="${o.x.toFixed(1)}" y="${(ly + 13).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--c-text)">${attr(labelText)}</text></g>`;
+    areaLabels += `<g transform="translate(${o.x.toFixed(1)} ${o.y.toFixed(1)})" pointer-events="none"><g class="sq-tag" style="--top:${top.toFixed(2)}"><rect x="${(lx - half).toFixed(1)}" y="${ly}" width="${(half * 2).toFixed(1)}" height="19" rx="3" fill="var(--c-paper-hi)" stroke="${TEMPLATE_COLOR}"/>`
+           + `<text x="${lx.toFixed(1)}" y="${ly + 13}" text-anchor="middle" fill="var(--c-text)">${attr(labelText)}</text></g></g>`;
   }
 
   // 2) Token (un rect per footprint)
   const tokens = tokenViews({ pos: shownPos, comb, isMaster, myCombatantId, selectedId, currentTurnId, hitIds: templateHitIds,
     trajectoryFrom: trajTool ? trajectoryFrom : null, effects });
-  tokens.forEach(t => {
+  const rooms = labelRoom(tokens, cols, PAD / CELL);
+  tokens.forEach((t, i) => {
     const { id, n, hpPct, dead, thumb } = t;
     const { x, y } = cellXY(t.col, t.row);
     const w    = n * CELL;
@@ -1047,6 +1060,8 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
     const inset  = 3;
     const letter = attr(t.letter);
     const fsz    = Math.max(13, Math.min(24, 11 + n * 4));
+    // Sigla: con più caratteri cresce meno, se no tocca il bordo
+    const [sMin, sMax] = n > 1 ? [1, 1.35] : [[1, 1.35], [.95, 1.1], [.8, .85]][Math.min(t.letter.length, 3) - 1];
 
     // Token rotondo: alone attivo/selezionato + un unico bordo che è anche la barra HP
     const rOuter = w / 2 - inset;
@@ -1079,18 +1094,17 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
       tokDefs += `<clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${rBody.toFixed(1)}"/></clipPath>`;
       inner += `<image href="${attr(thumb)}" x="${(cx - rBody).toFixed(1)}" y="${(cy - rBody).toFixed(1)}" width="${(rBody * 2).toFixed(1)}" height="${(rBody * 2).toFixed(1)}" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid slice" pointer-events="none"/>`;
     } else {
-      inner += `<text x="${cx}" y="${(cy + fsz * 0.36).toFixed(1)}" text-anchor="middle" font-size="${fsz}" class="sq-name" pointer-events="none">${dead ? '' : letter}</text>`;
+      inner += `<text x="${cx}" y="${cy}" dy=".36em" text-anchor="middle" style="--fs:${+(fsz * sMin).toFixed(1)}px;--top:${+(fsz * sMax).toFixed(1)}px" class="sq-name" pointer-events="none">${dead ? '' : letter}</text>`;
       if (dead) {
         // teschio al posto della lettera: stesso tracciato dell'icona "skull"
         inner += `<g transform="translate(${(cx - fsz / 2).toFixed(1)} ${(cy - fsz / 2).toFixed(1)}) scale(${(fsz / 512).toFixed(4)})" fill="var(--c-dead)" pointer-events="none"><path d="${iconPath('skull')}"/></g>`;
       }
     }
     inner += effectBadges(cx, cy, rOuter, n, t.effects, t.concentration);
-    inner += `<text x="${cx}" y="${(y + w + 9).toFixed(1)}" text-anchor="middle" class="sq-nm" pointer-events="none">${attr(t.label)}</text>`;
-
-    // Distanza dal token selezionato (etichetta sopra il token)
+    // Nome sotto il segnalino, distanza dal selezionato sopra. All'ultima e alla prima riga rientrano: fuori dalla mappa non si disegna
+    if (t.label) inner += `<text x="${cx}" ${t.row + n >= rows ? `y="${_totalH - 5}"` : `y="${(y + w + 2.2).toFixed(1)}" dy=".8em"`} text-anchor="middle" ${_fit(rooms[i].name, t.label)} class="sq-nm" pointer-events="none">${attr(t.label)}</text>`;
     if (t.distance != null) {
-      inner += `<text x="${cx}" y="${(y - 3).toFixed(1)}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${attr(t.distance)}</text>`;
+      inner += `<text x="${cx}" ${t.row > 0 ? `y="${(y - 3).toFixed(1)}"` : 'y="2.2" dy=".8em"'} text-anchor="middle" ${_fit(rooms[i].distance, t.distance)} class="sq-dist" pointer-events="none">${attr(t.distance)}</text>`;
     }
   });
 
@@ -1116,8 +1130,8 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
            + `<polygon points="${head}" fill="var(--c-paper-hi)" fill-opacity=".6" stroke="var(--c-paper-hi)" stroke-opacity=".6" stroke-width="3" stroke-linejoin="round"/>`
            + `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${lx2.toFixed(1)}" y2="${(lx2 === hx ? hy : y2).toFixed(1)}" stroke="${tc}" stroke-width="2.5" stroke-dasharray="7 5"/>`
            + `<polygon points="${head}" fill="${tc}"/>`
-           + `<rect x="${(mx - lw / 2).toFixed(1)}" y="${(my - 9).toFixed(1)}" width="${lw}" height="18" rx="3" fill="var(--c-paper-hi)" stroke="${tc}" stroke-width="1.5"/>`
-           + `<text x="${mx.toFixed(1)}" y="${(my + 4.5).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--c-text)">${attr(label)}</text></g>`;
+           + `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})"><g class="sq-tag"><rect x="${-lw / 2}" y="-9" width="${lw}" height="18" rx="3" fill="var(--c-paper-hi)" stroke="${tc}" stroke-width="1.5"/>`
+           + `<text y="4.5" text-anchor="middle" fill="var(--c-text)">${attr(label)}</text></g></g></g>`;
   }
 
   // 3) Hit layer trasparente (intercetta i click su ogni cella)
@@ -1400,6 +1414,7 @@ function _applyLayers(container, cols, rows, html) {
   }
   const vbChanged = isNew || _svg.getAttribute('viewBox') !== vb;
   if (!isNew && vbChanged) _svg.setAttribute('viewBox', vb);
+  if (vbChanged) _setUnit();
   // Cursori e barre leggono il layout: con un SVG nuovo o un viewBox cambiato si allineano al fotogramma
   // successivo, non subito dopo la scrittura (layout forzato dell'SVG appena creato)
   if (vbChanged && !_overlayRaf) {
@@ -1464,7 +1479,6 @@ function _drawHover() {
     _nameTooltip = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     _nameTooltip.setAttribute('class', 'sq-tooltip-name');
     _nameTooltip.setAttribute('text-anchor', 'middle');
-    _nameTooltip.setAttribute('font-size', '13');
     _svg.appendChild(_nameTooltip);
   }
   _nameTooltip.setAttribute('x', x + CELL / 2);
@@ -1474,7 +1488,7 @@ function _drawHover() {
 
 function _shapeText({ at, label }) {
   const { x, y } = cellXY(at.col, at.row);
-  return `<text x="${x + CELL / 2}" y="${y - 6}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${label}</text>`;
+  return `<text x="${x + CELL / 2}" y="${y - 6}" text-anchor="middle" class="sq-dist" pointer-events="none">${label}</text>`;
 }
 
 const RING_VARS = { pc: 'var(--c-pc)', ally: 'var(--c-ally)', foe: 'var(--c-foe)', dead: 'var(--c-dead)' };
@@ -1492,7 +1506,7 @@ function _moveMarkup({ col, row, n, ok, tone }) {
 function _templateMarkup({ outline, label }, cell) {
   const { x: lx, y: ly } = cellCenterOf(cell.col, cell.row);
   return outlineMarkup(outline, TEMPLATE_COLOR, 0.9, true)
-    + `<text x="${lx.toFixed(1)}" y="${(ly - 10).toFixed(1)}" text-anchor="middle" font-size="11" class="sq-dist" pointer-events="none">${attr(label)}</text>`;
+    + `<text x="${lx.toFixed(1)}" y="${(ly - 10).toFixed(1)}" text-anchor="middle" class="sq-dist" pointer-events="none">${attr(label)}</text>`;
 }
 
 // Preview di spostamento: footprint sotto il cursore, grigio se la destinazione non è valida
@@ -1717,7 +1731,7 @@ export function renderInitiativeList(container, sortedCombatants, gridPos, myCom
     const initNum = `<span class="init-num">${num(c.initiative)}</span>`;
 
     const thumb = safeImageUrl(c.avatarThumb);
-    const letter = attr((c.name || '?').trim().charAt(0).toUpperCase());
+    const letter = attr(tokenMark(c.name));
     const avatar = `<span class="init-av ${INIT_TYPE_CLASS(c)}">${ko ? icon('skull', { size: 15 }) : (thumb ? `<img src="${attr(thumb)}" alt="">` : letter)}</span>`;
 
     // Vita: barra e valore solo se l'utente può vederli; altrimenti l'accenno del master, se c'è

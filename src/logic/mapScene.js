@@ -144,6 +144,13 @@ export function doorVertical(col, row, wall, doors) {
 }
 
 // ─── Segnalini ────────────────────────────────────────────────────────────────
+// Sigla di un segnalino: le prime lettere, o l'iniziale col numero in fondo al nome (Goblin 2 → G2): i mostri numerati
+// dal Bestiario sarebbero tutti uguali
+export function tokenMark(name, letters = 1) {
+  const s = [...String(name ?? '').trim().toUpperCase()], number = s.join('').match(/\s#?(\d{1,2})$/)?.[1];
+  return number ? s[0] + number : s.slice(0, letters).join('') || '?';
+}
+
 // `letter` e `label` sono testo grezzo: chi li stampa li escapa. `trajectoryFrom` va passato solo a strumento attivo.
 export function tokenViews({ pos, comb, isMaster, myCombatantId, selectedId, currentTurnId, hitIds, trajectoryFrom, effects }) {
   const selPos  = selectedId ? pos[selectedId] : null;
@@ -164,7 +171,7 @@ export function tokenViews({ pos, comb, isMaster, myCombatantId, selectedId, cur
         : occ.faction === 'good' ? 'ally' : 'foe',
       hpPct: (dead || !hpVisible) ? 1 : Math.max(0, Math.min(1, occ.hpCurrent / occ.hpMax)),
       dead,
-      letter: (occ.name || '?').trim().charAt(0).toUpperCase(),
+      letter: tokenMark(occ.name),
       label: (occ.name || '').trim().slice(0, 12).toUpperCase(),
       thumb: safeImageUrl(occ.avatarThumb),
       selected: id === selectedId,
@@ -177,6 +184,24 @@ export function tokenViews({ pos, comb, isMaster, myCombatantId, selectedId, cur
     });
   }
   return views;
+}
+
+// Quanto possono allargarsi le scritte di ogni segnalino (il nome sotto, la distanza sopra), in caselle: fino alla scritta
+// accanto, senza coprire il segnalino della riga vicina e mai oltre il bordo della mappa. Zero o meno = non c'è posto
+export function labelRoom(views, cols, margin = 0) {
+  const mid = (t) => t.col + t.n / 2, low = (t) => t.row + t.n;
+  return views.map((t) => {
+    const edge = 2 * (Math.min(mid(t), cols - mid(t)) + margin), room = { name: edge, distance: edge };
+    for (const o of views) {
+      if (o === t) continue;
+      const dx = Math.abs(mid(o) - mid(t)), beside = 2 * dx - o.n;
+      if (low(o) === low(t)) room.name = Math.min(room.name, dx);
+      else if (o.row <= low(t) && low(o) > low(t)) room.name = Math.min(room.name, beside);
+      if (o.row === t.row) room.distance = Math.min(room.distance, dx);
+      else if (o.row < t.row && low(o) >= t.row) room.distance = Math.min(room.distance, beside);
+    }
+    return room;
+  });
 }
 
 // ─── Traiettorie ──────────────────────────────────────────────────────────────

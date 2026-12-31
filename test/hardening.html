@@ -70,7 +70,7 @@ check('undefined → stringa vuota', attr(undefined), '');
 
 group('fmtM non lancia mai');
 check('intero', fmtM(4), '4m');
-check('decimale', fmtM(2.84), '2.8m');
+check('decimale', fmtM(2.84), '2,8m');
 check('stringa non numerica', threw(() => fmtM('x')), false);
 check('stringa non numerica → 0m', fmtM('x'), '0m');
 check('undefined', fmtM(undefined), '0m');

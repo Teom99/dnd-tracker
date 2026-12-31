@@ -85,7 +85,7 @@ check('chiave legacy', LEGACY_AREA_KEY, 'legacy');
 
 group('testi');
 check('etichetta', areaLabel({ shape: 'circle', size: 6 }), 'Cerchio 6m');
-check('etichetta con decimali', areaLabel({ shape: 'line', size: 7.5 }), 'Linea 7.5m');
+check('etichetta con decimali', areaLabel({ shape: 'line', size: 7.5 }), 'Linea 7,5m');
 const comb = { a: { type: 'player', ownerUid: 'u1', name: 'Lyra' }, b: { type: 'creature', ownerUid: 'm', name: 'Orco' } };
 check('autore: personaggio del giocatore', areaAuthor('u1', comb), 'Lyra');
 check('autore: senza personaggio è il master', areaAuthor('m', comb), 'Master');

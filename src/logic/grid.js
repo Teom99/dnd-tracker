@@ -14,6 +14,7 @@ import { sessionGate } from './renderGate.js';
 import { readBuild, brushFrom, historyUpdates } from './mapBuild.js';
 import { revealFog } from '../views/fog.js';
 import { fogView, listable } from './fog.js';
+import { tokenMark } from './mapScene.js';
 
 // ─── Undo/redo di disegno e costruzione (locale a questo client, non condiviso
 // e non persistito — si perde al reload, come il resto dello stato locale
@@ -367,7 +368,7 @@ export function renderTokenBar(gridPos, combatants) {
       class="grid-token-chip${selected ? ' selected' : ''}${ko ? ' ko' : ''}${player ? ' is-player' : ''}"
       data-token-id="${attr(id)}"
       title="${esc(c.name || '?')} — ${placed ? 'rimuovi dalla griglia' : 'posiziona sulla griglia'}"
-    >${esc(String(c.name || '?').slice(0, 2).toUpperCase())}${ko ? ' ' + icon('skull', { size: 13 }) : ''}${placed ? '' : ' +'}</button>`;
+    >${esc(tokenMark(c.name, 2))}${ko ? ' ' + icon('skull', { size: 13 }) : ''}${placed ? '' : ' +'}</button>`;
   }).join('');
 
   bar.onclick = (e) => {
