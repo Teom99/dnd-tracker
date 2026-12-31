@@ -1,7 +1,6 @@
 import {
   ref, set, get, push, remove, onValue
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
-import { CharacterSheet } from './CharacterSheet.js';
 import { buildImportUpdate } from '../logic/sheetImport.js';
 
 export class CharacterLibrary {
@@ -50,24 +49,17 @@ export class CharacterLibrary {
     return newRef.key;
   }
 
-  async createWithData(name, type, initialData) {
-    const charId = await this.create(name, type);
-    const sheet  = new CharacterSheet(this._db, this._uid, charId);
-    await sheet.setField('characterName', name);
-    await sheet.setField('class', initialData.className ?? '');
-    if (initialData.subclass) await sheet.setField('subclass', initialData.subclass);
-    await sheet.setField('level', initialData.level ?? 1);
-    await sheet.setField('hpMax', initialData.hpMax ?? 1);
-    await sheet.setField('proficiencyBonus', initialData.profBonus ?? 2);
-    if (initialData.hitDiceType) await sheet.setField('hitDiceType', initialData.hitDiceType);
-    for (const [ab, score] of Object.entries(initialData.abilities ?? {}))
-      await sheet.setAbility(ab, score);
-    for (const [slot, max] of Object.entries(initialData.spellSlots ?? {}))
-      await sheet.setField(`spellSlots/${slot}/max`, max);
-    for (const { name: fn, description: fd, level: fl } of initialData.features ?? [])
-      await sheet.addClassFeature(fn, fd, fl);
-    for (const { label, value } of initialData.stats ?? [])
-      await sheet.addClassStat(label, value);
-    return charId;
+  // Personaggio dalla creazione guidata (LevelUpUI.openCreation): una sola scrittura, già completo
+  async createWithData(d) {
+    const newRef = push(this._ref());
+    const listOf = (items) => Object.fromEntries(items.map(v => [push(this._ref()).key, v]));
+    await set(newRef, {
+      type: 'player', name: d.name, characterName: d.name, class: d.className, subclass: d.subclass || null, level: d.level,
+      hpMax: d.hpMax, armorClass: d.armorClass, proficiencyBonus: d.profBonus, hitDiceType: d.hitDiceType, abilities: d.abilities,
+      savingThrows: Object.fromEntries(d.saves.map(k => [k, true])), spellcastingAbility: d.spellAbility,
+      spellSlots: Object.fromEntries(Object.entries(d.spellSlots).map(([lv, max]) => [lv, { max, used: 0 }])),
+      classFeatures: listOf(d.features), classStats: listOf(d.stats),
+    });
+    return newRef.key;
   }
 }

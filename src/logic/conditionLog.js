@@ -3,16 +3,21 @@
 // ha cambiato cosa. Il colore NON viaggia nel log: lo decide chi disegna, dal nome della condizione
 // (chiunque autenticato può scrivere su sessions/{code}, il nome si accetta solo se è tra quelli noti).
 //
-//   conditionLogMessage({ actor, target, condition, added }) → testo della voce
+//   conditionLogMessage({ actor, target, condition, before, after }) → testo della voce (before/after: livello prima e
+//                                                              dopo, 0 = non c'è; le condizioni senza livelli valgono 1)
 //   splitOnCondition(message, condition, actor)              → [prima, condizione, dopo] | null
 
-export function conditionLogMessage({ actor, target, condition, added }) {
+import { findCondition } from './conditions.js';
+
+export function conditionLogMessage({ actor, target, condition, before = 0, after = 0 }) {
   const who = String(actor ?? '').trim() || 'Qualcuno';
   const tgt = String(target ?? '').trim() || 'qualcuno';
   const cond = String(condition ?? '').trim();
   // Su di sé: "a sé", forma neutra (le condizioni sono aggettivi al maschile, i personaggi di qualunque genere)
   const to = who === tgt ? 'sé' : tgt;
-  return added ? `${who} ha messo ${cond} a ${to}` : `${who} ha tolto ${cond} a ${to}`;
+  const levels = !!findCondition(cond)?.levels;
+  if (after > before) return `${who} ha messo ${cond} a ${to}${levels ? ` (livello ${after})` : ''}`;
+  return after > 0 ? `${who} ha tolto un livello di ${cond} a ${to} (ora ${after})` : `${who} ha tolto ${cond} a ${to}`;
 }
 
 // Per colorare la condizione dentro il testo: la prima occorrenza DOPO il nome di chi agisce (il testo comincia

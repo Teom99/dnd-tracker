@@ -22,7 +22,6 @@
 }
 .m3-name { font-family: var(--f-body); letter-spacing: .06em; color: var(--c-text); }
 .m3-dist { font-family: var(--f-display); color: var(--c-heading); }
-.m3-dist[hidden] { display: none; }
 .m3-fx { width: 1px; height: 1px; overflow: visible; transform-origin: 0 0; }
 
 /* Trascinare ruota la mappa: la pagina non deve scorrere né zoomare */

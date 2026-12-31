@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — tastiera nelle finestre e nella scheda</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
+         margin:0; padding:24px 20px 60px; }
+  h1 { font-size:16px; margin:0 0 4px; letter-spacing:.04em; }
+  p.sub { color:#8f8f82; margin:0 0 20px; font-size:12.5px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; letter-spacing:.08em; text-transform:uppercase; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; letter-spacing:.06em; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px;
+             background:#161b19; border-top:1px solid #2b3631; font-weight:700; }
+  .hidden { display:none !important; }
+  /* scheda e linguette come su un telefono: la scheda scorre in alto e in basso, la fila di lato */
+  #view-character { height:200px; width:300px; overflow-y:auto; }
+  #view-character .tall { height:700px; }
+  #view-character .sheet-tabs { display:flex; overflow-x:auto; }
+  #view-character .sheet-tab { flex:none; width:120px; }
+</style>
+</head>
+<body>
+<h1>Tastiera e aperture — ricerca di un mostro, personaggio nuovo, zaino, linguette della scheda</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/keyboard.html</code></p>
+<div id="out"></div>
+<div id="stage"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { openAddCreature } from "../src/views/creatures.js";
+import { applySheetTab } from "../src/views/sheet.js";
+import { renderInventory } from "../src/ui/SheetUI.js";
+import { LevelUpUI } from "../src/ui/LevelUpUI.js";
+const out = document.getElementById('out'), stage = document.getElementById('stage'), $ = (id) => document.getElementById(id);
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+// true = il tasto è stato preso (niente invio del modulo, niente clic sul bottone che riceve il fuoco)
+const press = (el, key) => !el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await new Promise((r) => setTimeout(r, 30)); return f(); };
+
+try {
+  const page = new DOMParser().parseFromString(await (await fetch('../index.html')).text(), 'text/html');
+  const bring = (...ids) => { for (const id of ids) stage.append(document.importNode(page.getElementById(id), true)); };
+  bring('add-creature-modal', 'add-pet-modal', 'levelup-modal');
+
+  group('«Aggiungi creatura»: ricerca nel bestiario');
+  openAddCreature();
+  const search = $('input-monster-search'), list = $('monster-suggestions'), marked = () => list.querySelector('[aria-selected="true"]')?.textContent.split(' · ')[0];
+  const type = async (t) => { search.value = t; search.dispatchEvent(new Event('input', { bubbles: true })); await until(() => !list.classList.contains('hidden')); };
+  search.focus();
+  await type('wolf');
+  check('il nome scritto è il primo, già segnato', marked(), 'Wolf');
+  press(search, 'ArrowDown'); const second = marked();
+  press(search, 'ArrowUp');
+  check('frecce', [second !== 'Wolf', marked()], [true, 'Wolf']);
+  check('Invio sceglie il mostro e non invia ancora il modulo', [press(search, 'Enter'), $('input-creature-name').value, Number($('input-creature-hp').value) > 0, list.classList.contains('hidden')], [true, 'Wolf', true, true]);
+  check('con l\'elenco chiuso Invio torna al modulo', press(search, 'Enter'), false);
+  await type('gobl');
+  check('Esc chiude l\'elenco, non la finestra', [press(search, 'Escape'), list.classList.contains('hidden'), $('add-creature-modal').classList.contains('hidden')], [true, true, false]);
+
+  group('Personaggio nuovo');
+  const { classes } = await (await fetch('../json/classes.json', { cache: 'no-store' })).json();
+  let made = null;
+  LevelUpUI.bindConfirm();
+  LevelUpUI.openCreation(classes, (d) => { made = d; });
+  const go = $('btn-levelup-confirm');
+  go.click();
+  check('senza nome: resta lì, sul nome', [go.textContent, document.activeElement.id], ['Avanti', 'lu-char-name']);
+  $('lu-char-name').value = 'Lia'; go.click();
+  check('senza classe: sulla classe', [go.textContent, document.activeElement.id], ['Avanti', 'lu-class-select']);
+  $('lu-class-select').value = 'Rogue';
+  check('Invio nel nome: avanti', [press($('lu-char-name'), 'Enter'), go.textContent], [true, 'Crea il personaggio']);
+  check('Invio nel testo di una capacità non crea il personaggio', [press(document.querySelector('.lu-feature-name'), 'Enter'), made], [false, null]);
+  press($('lu-hp-input'), 'Enter');
+  check('Invio nei PF: creato', [made?.name, made?.className, made?.hpMax], ['Lia', 'Rogue', 8]);
+
+  group('Zaino: riga in modifica');
+  stage.insertAdjacentHTML('beforeend', '<div id="inventory-list"></div>');
+  const items = { a: { name: 'Corda', quantity: 1, notes: '' } }; let saved = null, cancelled = 0;
+  const cb = { onEdit: (id) => renderInventory(items, id, cb), onSave: (id, d) => { saved = [id, d.name, d.quantity]; }, onCancel: () => { cancelled++; renderInventory(items, null, cb); } };
+  renderInventory(items, null, cb);
+  document.querySelector('[data-action="edit-qty"]').click();
+  const qty = document.querySelector('.edit-qty');
+  check('dalla quantità: il fuoco è lì', document.activeElement === qty, true);
+  qty.value = '5';
+  check('Invio salva', [press(qty, 'Enter'), saved], [true, ['a', 'Corda', '5']]);
+  check('Esc annulla (e non chiude la scheda)', [press(document.querySelector('.edit-name'), 'Escape'), cancelled, document.querySelector('.editing')], [true, 1, null]);
+
+  group('Linguette della scheda');
+  stage.insertAdjacentHTML('beforeend', `<div id="view-character"><div class="tall"></div><div class="sheet-tabs">${['combat', 'spells', 'bag', 'features', 'character'].map((t) => `<button class="sheet-tab" data-tab="${t}">${t}</button>`).join('')}</div><div class="tall"></div></div>`);
+  const view = $('view-character'), row = view.querySelector('.sheet-tabs');
+  applySheetTab('character');
+  check('la fila scorre fino alla linguetta, la scheda resta in cima', [view.scrollTop, row.scrollLeft > 0], [0, true]);
+  applySheetTab('combat');
+  check('e torna indietro', [view.scrollTop, row.scrollLeft], [0, 0]);
+} catch (err) {
+  check('eccezione: ' + err.message, false, true);
+}
+stage.remove();
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+</script>
+</body>
+</html>

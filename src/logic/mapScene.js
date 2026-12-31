@@ -3,11 +3,12 @@
 import { footprintOf, squareDistance, fmtM } from './gridMath.js';
 import { trajectoryEndpoints, trajectoryDistance } from './trajectory.js';
 import { effectsOn, concentrationOf } from './effects.js';
+import { activeConditions, INCAPACITATING } from './conditions.js';
 import { safeImageUrl } from '../utils/sanitize.js';
 
 // ─── Aree (cerchio/cono/linea) ────────────────────────────────────────────────
-const CONE_HALF_ANGLE   = 45;    // cono 5e: larghezza = distanza dall'origine (angolo totale 90°)
-const LINE_HALF_WIDTH_M = 0.75;  // linea larga 1.5m
+// Cono: in ogni punto è largo quanto la distanza dall'origine. Linea: larga 1,5 m. EPS: il mezzo pelo dei conti in virgola.
+const LINE_HALF_WIDTH_M = 0.75, EPS = 1e-9;
 
 // Distanza (in metri) e angolo (in gradi) dall'origine a una cella target
 export function areaGeometryTo(originCol, originRow, col, row) {
@@ -19,18 +20,12 @@ export function areaGeometryTo(originCol, originRow, col, row) {
 
 function areaContainsCell(t, col, row) {
   const { distM, angleDeg } = areaGeometryTo(t.originCol, t.originRow, col, row);
-  if (distM < 0.05) return true; // la cella di origine è sempre inclusa
   if (t.shape === 'circle') return distM <= t.size;
-  let diff = Math.abs(angleDeg - t.angleDeg);
-  if (diff > 180) diff = 360 - diff;
-  if (t.shape === 'cone') return distM <= t.size && diff <= CONE_HALF_ANGLE;
-  if (t.shape === 'line') {
-    const rad  = diff * Math.PI / 180;
-    const along = distM * Math.cos(rad);
-    const perp  = Math.abs(distM * Math.sin(rad));
-    return along >= -0.05 && along <= t.size && perp <= LINE_HALF_WIDTH_M;
-  }
-  return false;
+  if (distM < 0.05) return false;   // cono e linea partono da chi li lancia, che non è compreso
+  const rad = (angleDeg - t.angleDeg) * Math.PI / 180;
+  const along = distM * Math.cos(rad), perp = Math.abs(distM * Math.sin(rad));
+  if (along <= 0 || along > t.size + EPS) return false;
+  return perp <= (t.shape === 'cone' ? along / 2 : LINE_HALF_WIDTH_M) + EPS;
 }
 
 export function areaCells(area, cols, rows) {
@@ -47,16 +42,13 @@ export function areaOutline({ shape, originCol, originRow, size, angleDeg }) {
   const cx = originCol + 0.5, cy = originRow + 0.5;
   if (shape === 'circle') return { kind: 'circle', cx, cy, r: size };
   const rad = angleDeg * Math.PI / 180;
+  const dirX = Math.cos(rad), dirY = Math.sin(rad);
+  const perpX = -dirY, perpY = dirX;
   if (shape === 'cone') {
-    const a1 = rad - CONE_HALF_ANGLE * Math.PI / 180;
-    const a2 = rad + CONE_HALF_ANGLE * Math.PI / 180;
-    return { kind: 'polygon', points: [[cx, cy],
-      [cx + size * Math.cos(a1), cy + size * Math.sin(a1)],
-      [cx + size * Math.cos(a2), cy + size * Math.sin(a2)]] };
+    const ex = cx + dirX * size, ey = cy + dirY * size, hw = size / 2;
+    return { kind: 'polygon', points: [[cx, cy], [ex - perpX * hw, ey - perpY * hw], [ex + perpX * hw, ey + perpY * hw]] };
   }
   if (shape === 'line') {
-    const dirX = Math.cos(rad), dirY = Math.sin(rad);
-    const perpX = -dirY, perpY = dirX;
     const hw = LINE_HALF_WIDTH_M;
     const p1 = [cx + perpX * hw, cy + perpY * hw];
     const p2 = [cx - perpX * hw, cy - perpY * hw];
@@ -85,19 +77,64 @@ export function idsInCells(cells, pos, comb) {
 }
 
 // ─── Raggio di movimento ──────────────────────────────────────────────────────
-export const reachSpeedOf = (speed) => (speed > 0 ? speed : 9);   // velocità dalla scheda, 9 m di default
-
-export function reachCells({ selPos, selSide, speed, cols, rows, wall, occCell, selectedId }) {
-  const max = reachSpeedOf(speed);
-  const cells = new Set();
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const key = `${col}_${row}`;
-      if (!wall[key] && (!occCell[key] || occCell[key] === selectedId)
-          && squareDistance(selPos.col, selPos.row, selSide, col, row, 1) <= max) cells.add(key);
+// Dove si arriva camminando con `speed` metri: attorno a muri e oggetti, senza tagliare gli angoli, diagonali 5-10-5.
+// Terreno difficile (hard) e strisciare (crawl) aggiungono un metro ciascuno a ogni metro. `others` = segnalini in mappa
+// { casella: id }: `passes(id)` dice se il loro spazio si attraversa ('free'), costa il doppio ('hard') o ferma (null);
+// in nessun caso ci si può fermare lì. Una creatura grande sposta tutte le sue caselle.
+export function reachCells({ selPos, selSide, speed, crawl = false, cols, rows, wall, hard = {}, occCell, selectedId, passes = () => null }) {
+  const max = Math.floor(speed), side = selSide || 1;
+  const footprint = (c, r) => {
+    const out = [];
+    for (let dc = 0; dc < side; dc++) for (let dr = 0; dr < side; dr++) out.push(`${c + dc}_${r + dr}`);
+    return out;
+  };
+  const inside = (c, r) => c >= 0 && r >= 0 && c + side <= cols && r + side <= rows;
+  const open = (c, r) => inside(c, r) && !footprint(c, r).some(k => wall[k]);
+  const other = (k) => (occCell[k] && occCell[k] !== selectedId ? occCell[k] : null);
+  const extra = (c, r) => {   // metri in più per entrarci; null = non si passa
+    let slow = 0;
+    for (const k of footprint(c, r)) {
+      const how = other(k) ? passes(other(k)) : 'free';
+      if (!how) return null;
+      if (hard[k] || how === 'hard') slow = 1;
+    }
+    return slow + (crawl ? 1 : 0);
+  };
+  const cells = new Set(footprint(selPos.col, selPos.row));
+  // Una coda per ogni costo (metri interi). Lo stato ricorda se la prossima diagonale vale 1 o 2
+  const best = new Map(), queue = Array.from({ length: Math.max(0, max) + 1 }, () => []);
+  queue[0].push([selPos.col, selPos.row, 0]);
+  for (let cost = 0; cost <= max; cost++) {
+    for (const [c, r, odd] of queue[cost]) {
+      const id = `${c}_${r}_${odd}`;
+      if ((best.get(id) ?? Infinity) <= cost) continue;
+      best.set(id, cost);
+      const here = footprint(c, r);
+      if (!here.some(other)) here.forEach(k => cells.add(k));
+      for (let dc = -1; dc <= 1; dc++) {
+        for (let dr = -1; dr <= 1; dr++) {
+          const diag = dc !== 0 && dr !== 0;
+          if ((!dc && !dr) || !open(c + dc, r + dr) || (diag && !(open(c + dc, r) && open(c, r + dr)))) continue;
+          const more = extra(c + dc, r + dr);
+          if (more == null) continue;
+          const to = cost + (diag && odd ? 2 : 1) * (1 + more);
+          if (to <= max) queue[to].push([c + dc, r + dr, diag ? 1 - odd : odd]);
+        }
+      }
     }
   }
   return cells;
+}
+
+// Lo spazio di un'altra creatura (SRD 5.2.1): si attraversa quello di un alleato, di chi è incapacitato, di una Minuscola,
+// di chi è più grande o più piccolo di due taglie; salvo alleati e Minuscole è terreno difficile
+const SIZES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'];
+const sizeOf = (c) => { const i = SIZES.indexOf(c?.size); return i < 0 ? 2 : i; };
+const foe = (c) => c?.type === 'creature' && c.faction !== 'good';
+export function spacePass(mover, other) {
+  if (foe(mover) === foe(other) || other?.size === 'tiny') return 'free';
+  const out = other?.hpCurrent <= 0 || activeConditions(other?.conditions).some(x => INCAPACITATING.has(x.name));
+  return out || Math.abs(sizeOf(mover) - sizeOf(other)) >= 2 ? 'hard' : null;
 }
 
 // Una porta corre lungo il muro di cui fa parte: in verticale se ha muri (o porte) sopra/sotto e non ai lati

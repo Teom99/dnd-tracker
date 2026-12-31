@@ -52,6 +52,11 @@ function _bind() {
   });
 
   document.getElementById('input-xp-amount').addEventListener('input', _renderXpAwardNote);
+  document.getElementById('input-xp-amount').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();   // la finestra si chiude e il fuoco torna su "Menu": lo stesso Invio lo premerebbe
+    document.getElementById('btn-award-xp').click();
+  });
 
   document.getElementById('xp-award-modal').addEventListener('click', (e) => {
     if (e.target === document.getElementById('xp-award-modal'))

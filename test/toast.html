@@ -58,6 +58,17 @@ h.dispatchEvent(new Event('pointerleave'));
 await sleep(900);
 check('all\'uscita del puntatore si chiude', count(), 0);
 
+// un tocco la toglie; il bottone fa la sua azione
+showNotification('Sei', 'info', null, { duration: 60000 });
+document.querySelector('.notification').click();
+await sleep(400);
+check('un tocco la toglie', count(), 0);
+let undone = 0;
+showNotification('Sette', 'info', null, { duration: 60000, action: { label: 'Annulla', onClick() { undone++; } } });
+document.querySelector('.notification button').click();
+await sleep(400);
+check('il bottone fa la sua azione, una volta sola', `${undone} ${count()}`, '1 0');
+
 document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
 document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
 </script>

@@ -159,30 +159,30 @@ export class Session {
 
   // Avanza turno in modo atomico: legge currentTurnId e round dal nodo Firebase
   // e li aggiorna in un'unica transazione, evitando race condition.
-  async nextTurnAtomic(aliveIds, expectedTurnId) {
-    if (aliveIds.length === 0) return false;
+  async nextTurnAtomic(order, expectedTurnId) {
+    if (!order.some(c => c.on)) return false;
     const { committed } = await runTransaction(
       ref(this._db, `sessions/${this.code}`),
-      (session) => applyNextTurn(session, aliveIds, expectedTurnId)
+      (session) => applyNextTurn(session, order, expectedTurnId)
     );
     return committed;   // false = il turno era già avanzato (doppio clic): non si è fatto nulla
   }
 
   // Torna al turno precedente, stessa transazione e stesse garanzie di nextTurnAtomic
-  async prevTurnAtomic(aliveIds, expectedTurnId) {
-    if (aliveIds.length === 0) return false;
+  async prevTurnAtomic(order, expectedTurnId) {
+    if (!order.some(c => c.on)) return false;
     const { committed } = await runTransaction(
       ref(this._db, `sessions/${this.code}`),
-      (session) => applyPrevTurn(session, aliveIds, expectedTurnId)
+      (session) => applyPrevTurn(session, order, expectedTurnId)
     );
     return committed;   // false = già cambiato da un altro, o si era al primo turno del round 1
   }
 
   // Porta il turno su un combattente preciso ("Il mio turno"), stessa transazione e garanzie di nextTurnAtomic
-  async jumpTurnAtomic(aliveIds, targetId, expectedTurnId) {
+  async jumpTurnAtomic(order, targetId, expectedTurnId) {
     const { committed } = await runTransaction(
       ref(this._db, `sessions/${this.code}`),
-      (session) => applyJumpTurn(session, aliveIds, targetId, expectedTurnId)
+      (session) => applyJumpTurn(session, order, targetId, expectedTurnId)
     );
     return committed;
   }
@@ -196,8 +196,11 @@ export class Session {
     const id = push(ref(this._db, `sessions/${this.code}/effects`)).key;
     return (await this._fxTx((raw) => fx.addEffect(raw, id, record))) ? id : null;
   }
-  tickEffects(newTurnId)             { return this._fxTx((raw) => fx.tickEffects(raw, newTurnId)); }
+  // casterIds: di chi comincia il turno, e di chi si è saltato (una creatura morta non ha più turni, i suoi effetti sì)
+  tickEffects(casterIds)             { return this._fxTx((raw) => fx.tickEffects(raw, casterIds)); }
+  untickEffects(casterIds)           { return this._fxTx((raw) => fx.tickEffects(raw, casterIds, -1)); }
   removeEffect(id)                   { return this._fxTx((raw) => fx.removeEffect(raw, id)); }
+  putEffect(id, record)              { return this._fxTx((raw) => fx.putEffect(raw, id, record)); }
   removeEffectTarget(id, targetId)   { return this._fxTx((raw) => fx.removeEffectTarget(raw, id, targetId)); }
   dropCombatantEffects(combatantId)  { return this._fxTx((raw) => fx.dropCombatant(raw, combatantId)); }
   restEffects(kind)                  { return this._fxTx((raw) => fx.restEffects(raw, kind)); }
@@ -374,7 +377,7 @@ export class Session {
       amount: Number.isFinite(meta.amount) ? meta.amount : null,
       roll: meta.roll ?? null,
       condition: typeof meta.condition === 'string' ? meta.condition : null,   // solo type 'condition'
-      rest: meta.rest === 'long' || meta.rest === 'short' ? meta.rest : null,   // riposo: ognuno ripristina i propri slot (vedi restoreMySpellSlots)
+      rest: meta.rest === 'long' || meta.rest === 'short' ? meta.rest : null,   // riposo: ognuno lo applica alle proprie schede (vedi applyMyRests)
       createdByUid: this.currentUid,
       timestamp: serverTimestamp(),
       clientTimestamp: Date.now()

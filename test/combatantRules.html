@@ -26,7 +26,9 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { applyMaxHp, applyFields, applyNextTurn, applyPrevTurn, applyJumpTurn, applyHpDelta, hpChange, applyHpRevert, applyTurnUse } from '../src/logic/combatantRules.js';
+import { applyMaxHp, applyFields, applyNextTurn, applyPrevTurn, applyJumpTurn, applyHpDelta, hpChange, applyHpRevert, applyTurnUse,
+  takesTurns, turnOrder, turnStep, applyDeathSave, applyDeathRoll, deathRollMod, readDeathSaves, isDead, isStable, restFields,
+  hpNotice } from '../src/logic/combatantRules.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -78,7 +80,7 @@ group('applyFields');
 check('aggiorna solo i campi passati', applyFields({ name: 'A', hpCurrent: 5 }, { name: 'B' }), { name: 'B', hpCurrent: 5 });
 
 group('applyNextTurn (Fine turno non avanza due volte)');
-const alive = ['a', 'b', 'c'];
+const alive = ['a', 'b', 'c'].map(id => ({ id, on: true }));
 let r = applyNextTurn({ currentTurnId: 'a', round: 1 }, alive, 'a');
 check('turno atteso = corrente: avanza', [r.currentTurnId, r.round], ['b', 1]);
 r = applyNextTurn({ currentTurnId: 'c', round: 1 }, alive, 'c');
@@ -87,8 +89,23 @@ check('turno già avanzato da un altro (doppio clic): nessuna modifica', applyNe
 check('nessun turno corrente e atteso null: parte dal primo', applyNextTurn({ round: 1 }, alive, null).currentTurnId, 'a');
 check('corrente null ma atteso "a": annullata', applyNextTurn({ round: 1 }, alive, 'a'), undefined);
 check('senza expectedTurnId (undefined) il vecchio comportamento resta', applyNextTurn({ currentTurnId: 'a', round: 1 }, alive, undefined).currentTurnId, 'b');
-check('corrente non più tra i vivi: riparte dal primo', applyNextTurn({ currentTurnId: 'z', round: 4 }, alive, 'z').currentTurnId, 'a');
+check('corrente non più in sessione: riparte dal primo', applyNextTurn({ currentTurnId: 'z', round: 4 }, alive, 'z').currentTurnId, 'a');
 check('sessione nulla: invariata', applyNextTurn(null, alive, 'a'), null);
+
+group('chi ha un turno');
+const pc = (o) => ({ type: 'player', hpMax: 20, hpCurrent: 20, ...o }), foe = (o) => ({ type: 'creature', hpMax: 20, hpCurrent: 20, ...o });
+check('in piedi sì, creatura a 0 PF no', [takesTurns(pc()), takesTurns(foe()), takesTurns(foe({ hpCurrent: 0 })), takesTurns(null)], [true, true, false, false]);
+check('giocatore a 0 PF sì (tira contro la morte), da morto no',
+  [takesTurns(pc({ hpCurrent: 0 })), takesTurns(pc({ hpCurrent: 0, deathSaves: { failures: 3 } }))], [true, false]);
+const mixed = turnOrder([pc({ id: 'a' }), foe({ id: 'b', hpCurrent: 0 }), foe({ id: 'c' })]);
+check('turnOrder tiene tutti, con chi può avere il turno', mixed, [{ id: 'a', on: true }, { id: 'b', on: false }, { id: 'c', on: true }]);
+check('chi è a terra si salta', turnStep(mixed, 'a'), { id: 'c', wrap: false, passed: ['b'] });
+check('la creatura di turno muore: tocca a chi viene dopo, non al primo', turnStep(mixed, 'b'), { id: 'c', wrap: false, passed: [] });
+check('e all\'indietro a chi viene prima', turnStep(mixed, 'b', -1), { id: 'a', wrap: false, passed: [] });
+check('uno solo in piedi: si torna a lui, round nuovo', turnStep([{ id: 'a', on: true }, { id: 'b', on: false }], 'a'), { id: 'a', wrap: true, passed: ['b'] });
+check('nessuno può avere il turno', turnStep([{ id: 'a', on: false }], 'a'), null);
+r = applyNextTurn({ currentTurnId: 'c', round: 2 }, mixed, 'c');
+check('fine turno dell\'ultimo in piedi: round +1', [r.currentTurnId, r.round], ['a', 3]);
 
 group('applyPrevTurn (Turno precedente)');
 r = applyPrevTurn({ currentTurnId: 'b', round: 2 }, alive, 'b');
@@ -98,7 +115,7 @@ check('dal primo all\'ultimo del round prima', [r.currentTurnId, r.round], ['c',
 check('primo turno del round 1: niente prima, annullata', applyPrevTurn({ currentTurnId: 'a', round: 1 }, alive, 'a'), undefined);
 check('turno già cambiato da un altro: annullata', applyPrevTurn({ currentTurnId: 'c', round: 1 }, alive, 'b'), undefined);
 check('nessun turno in corso: annullata', applyPrevTurn({ round: 1 }, alive, null), undefined);
-check('corrente non più tra i vivi: annullata', applyPrevTurn({ currentTurnId: 'z', round: 2 }, alive, 'z'), undefined);
+check('corrente non più in sessione: annullata', applyPrevTurn({ currentTurnId: 'z', round: 2 }, alive, 'z'), undefined);
 r = applyNextTurn(applyPrevTurn({ currentTurnId: 'a', round: 2 }, alive, 'a'), alive, 'c');
 check('indietro e avanti torna al punto di partenza', [r.currentTurnId, r.round], ['a', 2]);
 check('sessione nulla: invariata', applyPrevTurn(null, alive, 'a'), null);
@@ -121,6 +138,45 @@ check('il danno non scende sotto 0', hpt(applyHpDelta({ hpMax: 30, hpCurrent: 3 
 check('la cura non supera il massimo', hpt(applyHpDelta({ hpMax: 30, hpCurrent: 25 }, 10)), [30, 0]);
 check('combattente rimosso: resta null', applyHpDelta(null, -5), null);
 
+group('tiri contro la morte');
+const saves = (c) => { const s = readDeathSaves(c); return [s.successes, s.failures, s.stable]; };
+const down = (o) => pc({ hpCurrent: 0, ...o });
+check('un colpo a 0 PF è un fallimento', saves(applyHpDelta(down({ deathSaves: { successes: 1, failures: 1 } }), -3)), [1, 2, false]);
+check('assorbito dai PF temporanei no', saves(applyHpDelta(down({ tempHp: 5 }), -3)), [0, 0, false]);
+check('un mostro a 0 PF non ne ha', applyHpDelta(foe({ hpCurrent: 0 }), -3).deathSaves, undefined);
+check('danno che avanza pari ai PF massimi: morte sul colpo', isDead(applyHpDelta(pc({ hpCurrent: 5 }), -25)), true);
+check('appena meno: a terra, ma vivo', isDead(applyHpDelta(pc({ hpCurrent: 5 }), -24)), false);
+check('col segnaposto 1/1 (scheda non ancora arrivata) non si muore sul colpo', isDead(applyHpDelta(pc({ hpMax: 1, hpCurrent: 1, hpPending: true }), -9)), false);
+check('e i PF veri lo rimettono in piedi, senza tiri', (({ hpCurrent, deathSaves }) => [hpCurrent, deathSaves])(applyMaxHp(down({ hpMax: 1, hpPending: true, deathSaves: { failures: 1 } }), 30)), [30, null]);
+check('curato: i tiri si azzerano', applyHpDelta(down({ deathSaves: { failures: 2 } }), 4).deathSaves, null);
+check('10 successo, 9 fallimento', [saves(applyDeathRoll(down(), 10)), saves(applyDeathRoll(down(), 9))], [[1, 0, false], [0, 1, false]]);
+check('1 naturale: due fallimenti', saves(applyDeathRoll(down(), 1)), [0, 2, false]);
+const up = applyDeathRoll(down({ deathSaves: { failures: 2 } }), 20);
+check('20 naturale: 1 PF e tiri azzerati', [up.hpCurrent, up.deathSaves], [1, null]);
+check('terzo successo: stabile a 0 PF', [saves(applyDeathRoll(down({ deathSaves: { successes: 2, failures: 1 } }), 15)), isStable(down({ deathSaves: { stable: true } }))], [[0, 0, true], true]);
+check('terzo fallimento: morto', isDead(applyDeathRoll(down({ deathSaves: { failures: 2 } }), 4)), true);
+check('in piedi, morto o stabile non si tira', [applyDeathRoll(pc(), 12), applyDeathRoll(down({ deathSaves: { failures: 3 } }), 12), applyDeathRoll(down({ deathSaves: { stable: true } }), 12)], [undefined, undefined, undefined]);
+check('chi è stabile e viene colpito torna a tirare', saves(applyHpDelta(down({ deathSaves: { stable: true } }), -1)), [0, 1, false]);
+check('indebolimento 2: −4 al tiro, 13 è un fallimento', [deathRollMod(down({ conditions: { Indebolimento: 2 } })), saves(applyDeathRoll(down({ conditions: { Indebolimento: 2 } }), 13))], [-4, [0, 1, false]]);
+check('ma il 20 naturale resta un 20', applyDeathRoll(down({ conditions: { Indebolimento: 5 } }), 20).hpCurrent, 1);
+check('senza condizioni nessuna penalità', Object.is(deathRollMod(down()), 0), true);
+check('pallini a mano: solo a 0 PF e solo i due tipi', [saves(applyDeathSave(down(), 'failures', 2)), applyDeathSave(pc(), 'failures', 1), applyDeathSave(down(), 'altro', 1)], [[0, 2, false], undefined, undefined]);
+check('combattente rimosso: resta null', [applyDeathRoll(null, 10), applyDeathSave(null, 'failures', 1)], [null, null]);
+
+group('avvisi dei propri PF');
+check('danno e cura', [hpNotice({ hp: 20, max: 30 }, { hpCurrent: 13, hpMax: 30 }), hpNotice({ hp: 13, max: 30 }, { hpCurrent: 20, hpMax: 30 })], [-7, 7]);
+check('primo snapshot o niente di nuovo', [hpNotice(null, { hpCurrent: 13, hpMax: 30 }), hpNotice({ hp: 13, max: 30 }, { hpCurrent: 13, hpMax: 30 })], [0, 0]);
+check('la scheda arriva dopo il segnaposto 1/1: non è una cura', hpNotice({ hp: 1, max: 1 }, { hpCurrent: 27, hpMax: 27 }), 0);
+check('massimo abbassato sulla scheda: non è un danno', hpNotice({ hp: 30, max: 30 }, { hpCurrent: 24, hpMax: 24 }), 0);
+
+group('riposi');
+check('breve: metà della vita massima, mai oltre', [restFields(pc({ hpCurrent: 3 }), 'short'), restFields(pc({ hpCurrent: 15 }), 'short')], [{ hpCurrent: 13 }, { hpCurrent: 20 }]);
+check('breve: chi è a terra si rialza', restFields(down({ deathSaves: { successes: 1, failures: 1 } }), 'short'), { hpCurrent: 10, deathSaves: null });
+check('lungo: tutta la vita, via i temporanei, un livello di indebolimento in meno',
+  restFields(pc({ hpCurrent: 3, tempHp: 4, conditions: { Indebolimento: 3, Prono: true } }), 'long'), { hpCurrent: 20, tempHp: 0, conditions: { Prono: true, Indebolimento: 2 } });
+check('il breve non tocca temporanei né indebolimento', restFields(pc({ tempHp: 4, conditions: { Indebolimento: 1 } }), 'short'), {});
+check('i famigli riposano, creature e morti no', [restFields({ type: 'pet', hpMax: 6, hpCurrent: 1 }, 'long'), restFields(foe({ hpCurrent: 1 }), 'long'), restFields(down({ deathSaves: { failures: 3 } }), 'long')], [{ hpCurrent: 6 }, {}, {}]);
+
 group('Annulla ultimo danno/cura (hpChange + applyHpRevert)');
 const roundTrip = (c, delta) => {
   const before = { ...c };
@@ -132,6 +188,8 @@ check('annullare un danno assorbito dai temporanei li restituisce', roundTrip({ 
 check('annullare un colpo letale rianima al valore di prima', roundTrip({ hpMax: 30, hpCurrent: 4 }, -10), [4, 0]);
 check('annullare una cura toglie solo quanto curato davvero', roundTrip({ hpMax: 30, hpCurrent: 25 }, 10), [25, 0]);
 check('cambio reale di 10 danni su 4 HP vale -4', hpChange({ hpCurrent: 4 }, { hpCurrent: 0 }), { hp: -4, temp: 0 });
+const hit0 = down({ deathSaves: { failures: 1 } });
+check('un colpo a 0 PF si annulla: il fallimento sparisce', saves(applyHpRevert(applyHpDelta({ ...hit0 }, -5), hpChange(hit0, applyHpDelta({ ...hit0 }, -5)))), [0, 1, false]);
 check('nessun cambio (cura a piena vita): niente da annullare', hpChange({ hpCurrent: 30 }, { hpCurrent: 30 }), null);
 check('il colpo di un altro arrivato dopo resta', hpt(applyHpRevert({ hpMax: 30, hpCurrent: 10 }, { hp: -5, temp: 0 })), [15, 0]);
 check('annullare non supera il massimo se il bersaglio è stato curato nel frattempo', hpt(applyHpRevert({ hpMax: 30, hpCurrent: 28 }, { hp: -5, temp: 0 })), [30, 0]);

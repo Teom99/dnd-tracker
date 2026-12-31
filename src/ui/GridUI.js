@@ -2,13 +2,15 @@ import { icon, iconPath } from './icons.js';
 import { footprintOf, squareDistance, fmtM, validTemplate, CELL, PAD } from '../logic/gridMath.js';
 import { areaLabel, areaAuthor } from '../logic/areas.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
-import { readBuild, solidCells, cellUpdates, PASSABLE_PROPS, WALL_TINTS, PROP_COLORS, autoTorches } from '../logic/mapBuild.js';
-import { areaCells, areaOutline, areaGeometryTo, idsInCells, reachSpeedOf, reachCells, tokenViews, trajectoryArrows, doorVertical } from '../logic/mapScene.js';
+import { readBuild, solidCells, hardCells, cellUpdates, PASSABLE_PROPS, WALL_TINTS, PROP_COLORS, autoTorches } from '../logic/mapBuild.js';
+import { areaCells, areaOutline, areaGeometryTo, idsInCells, reachCells, spacePass, tokenViews, trajectoryArrows, doorVertical } from '../logic/mapScene.js';
 import { combatantView, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { captureFocusState, restoreFocusState, keepInView } from '../utils/domPreserve.js';
 import { inkFor } from '../logic/dice.js';
 import { pinchView, clampView, touchIntent, TOUCH_HOLD_MS, scrollThumb, panFromThumb, zoomAround, wheelZoomFactor, tapSlop } from '../logic/touchGestures.js';
 import { effectColor } from '../logic/effects.js';
+import { activeConditions, moveOf } from '../logic/conditions.js';
+import { isDead } from '../logic/combatantRules.js';
 import { actionIconSvg } from '../utils/actionIcons.js';
 import { terrainPainter } from '../utils/lazy.js';
 // Griglia quadrata. 1 cella = 1 m. Dimensioni guidate da gridConfig.
@@ -960,9 +962,12 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
 
   // Raggio di movimento del token selezionato
   const selComb    = selectedId ? comb[selectedId] : null;
-  const reachSpeed = reachSpeedOf(selComb?.speed);
+  const canMove    = isMaster || myOwnedIds.has(selectedId);   // un giocatore sceglie chiunque dall'iniziativa, ma sposta solo i suoi
+  const move       = moveOf(selComb);
   const showReach  = !!(selPos && selComb && selComb.hpCurrent > 0 && !editMode);
-  const reach      = showReach ? reachCells({ selPos, selSide, speed: reachSpeed, cols, rows, wall: solid, occCell: shownOcc, selectedId }) : new Set();
+  const reach      = showReach ? reachCells({
+    selPos, selSide, ...move, cols, rows, wall: shownSolid, hard: hardCells(build), occCell: shownOcc, selectedId, passes: (id) => spacePass(selComb, comb[id]),
+  }) : new Set();
 
   // I token grandi si ancorano (circa) al centro: la cella cliccata non è il top-left ma il centro del footprint
   const selOff  = Math.floor((selSide - 1) / 2);
@@ -1168,11 +1173,13 @@ export function renderGrid(container, gridPos, combatants, myCombatantId, myOwne
       hintEl.textContent = 'Nebbia attiva: nessun personaggio in vista';
       hintEl.classList.add('is-alert');
     } else if (showReach) {
-      hintEl.textContent = `${selComb.name} — raggio di movimento ${fmtM(reachSpeed)} · tocca la destinazione`;
+      hintEl.textContent = move.speed > 0
+        ? `${selComb.name} — raggio di movimento ${fmtM(move.speed)}${move.crawl ? ', strisciando' : ''}${canMove ? ' · tocca la destinazione' : ''}`
+        : `${selComb.name} — velocità 0${move.stuck ? ` (${move.stuck.toLowerCase()})` : ''}`;
     } else if (selectedId && selComb) {
       hintEl.textContent = selPos
         ? `${selComb.name} selezionato`
-        : `${selComb.name} — tocca una casella per posizionarlo`;
+        : `${selComb.name} — ${canMove ? 'tocca una casella per posizionarlo' : 'non è sulla mappa'}`;
     } else if (areaHits.length === 1) {
       const { area, names } = areaHits[0];
       const label = areaLabel(area);
@@ -1674,11 +1681,11 @@ function _bindPointerMap(container) {
 
 const INIT_TYPE_CLASS = (c) => c.hpCurrent === 0 ? 'dead' : (c.type === 'creature' ? (c.faction === 'good' ? 'ally' : 'foe') : 'pc');
 
-// opts = { density: 'compact'|'details', myUid, masterUid, acMap, myDeathSaves, conditionColor }
+// opts = { density: 'compact'|'details', myUid, masterUid, acMap }
 export function renderInitiativeList(container, sortedCombatants, gridPos, myCombatantId, selectedId, currentTurnId, isMaster, onSelect, combatants, opts = {}) {
   if (!container) return;
 
-  const { density = 'compact', myUid = null, masterUid = null, acMap = {}, myDeathSaves = null } = opts;
+  const { density = 'compact', myUid = null, masterUid = null, acMap = {} } = opts;
   const pos = gridPos || {};
   const comb = combatants || {};
   const referenceId = selectedId || myCombatantId;
@@ -1726,13 +1733,18 @@ export function renderInitiativeList(container, sortedCombatants, gridPos, myCom
     }
     // Creatura con vita nascosta e nessun accenno del master: niente (stesse regole della card)
 
+    // Condizioni: coi dettagli il nome per esteso, senza un pallino del loro colore accanto al nome
+    const conds = activeConditions(c.conditions);
+    const dots = density !== 'details' && conds.length
+      ? `<span class="init-conds" role="img" aria-label="${attr(conds.map(x => x.label).join(', '))}" title="${attr(conds.map(x => x.label).join(', '))}">${conds.map(x => `<i style="--c:${x.color}"></i>`).join('')}</span>` : '';
+
     let extra = '';
     if (density === 'details') {
       const parts = [];
-      parts.push(v.acVisible && v.ac !== null ? `<span>CA <b>${num(v.ac)}</b></span>` : (v.isCreature ? '<span>CA nascosta</span>' : ''));
-      if (v.showFullHp && num(c.tempHp) > 0) parts.push(`<span>HP temp. <b class="init-temp">+${num(c.tempHp)}</b></span>`);
-      if (v.isOwnCard && ko && myDeathSaves) parts.push(`<span>TS morte: <b>${myDeathSaves.successes ?? 0}\u2713 ${myDeathSaves.failures ?? 0}\u2717</b></span>`);
-      for (const cond of Object.keys(c.conditions || {})) parts.push(`<span class="chip">${attr(cond)}</span>`);
+      if (isDead(c)) parts.push('<b>Morto</b>');
+      parts.push(!v.acVisible ? '<span>CA nascosta</span>' : v.ac !== null ? `<span>CA <b>${num(v.ac)}</b></span>` : '');
+      if (v.showFullHp && num(c.tempHp) > 0) parts.push(`<span>PF temp. <b class="init-temp">+${num(c.tempHp)}</b></span>`);
+      for (const x of conds) parts.push(`<span class="chip" style="--c:${x.color};" title="${attr(x.text)}">${attr(x.label)}</span>`);
       const insp = (c.type === 'player' || c.type === 'pet')
         ? `<button type="button" class="init-insp${c.inspiration ? ' on' : ''}" data-id="${cid}" data-insp-toggle ${v.canEdit ? '' : 'disabled'} title="${c.inspiration ? 'Ispirazione' : 'Nessuna ispirazione'}" aria-label="Ispirazione" aria-pressed="${c.inspiration ? 'true' : 'false'}">${icon('star', { size: 16 })}</button>`
         : '';
@@ -1746,7 +1758,7 @@ export function renderInitiativeList(container, sortedCombatants, gridPos, myCom
     html += `
       <li class="${cls}" data-id="${cid}">
         ${initNum}${avatar}
-        <span class="init-who"><span class="grid-initiative-name">${attr(c.name)}</span>${bar}</span>
+        <span class="init-who"><span class="grid-initiative-name">${attr(c.name)}</span>${bar}${dots}</span>
         <span class="grid-initiative-meta">${val}${distText}</span>
         ${whisper}
         ${extra}
@@ -1766,7 +1778,7 @@ export function renderInitiativeList(container, sortedCombatants, gridPos, myCom
     if (wh) { document.dispatchEvent(new CustomEvent('dnd:whisper', { detail: { toUid: wh.dataset.whisperTo } })); return; }
     const li = e.target.closest('li[data-id]');
     if (!li) return;
-    onSelect(li.dataset.id === selectedId ? null : li.dataset.id);
+    onSelect(li.dataset.id);
   };
 }
 

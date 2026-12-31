@@ -1,4 +1,4 @@
-import { fogView } from '../logic/fog.js';
+import { fogView, shownName } from '../logic/fog.js';
 import { captureFocusState, restoreFocusState, keepInView } from '../utils/domPreserve.js';
 import { combatantView, healthHintKey, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { icon } from './icons.js';
@@ -9,35 +9,19 @@ import { spellKeyLookup, preloadSpellData, allSpells } from '../utils/spellData.
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 
 import { XP_THRESHOLDS, sheetMatchesCombatant } from '../logic/sheetView.js';
-import { actionOptions, matchAction, slotChoices, spellDetail, attackDetail, ROMAN } from '../logic/actionLink.js';
+import { actionOptions, matchAction, slotChoices, spellDetail, attackDetail, normName, ROMAN } from '../logic/actionLink.js';
 import { safeSceneUrl, sceneAction, sceneRefId } from '../logic/sceneView.js';
 import { dataUrlToBlob } from '../utils/imageUtils.js';
 import { listSessionNotes, noteDateValue } from '../logic/sessionNotes.js';
 import { splitOnCondition } from '../logic/conditionLog.js';
+import { CONDITIONS, EXHAUSTION, MAX_EXHAUSTION, findCondition, activeConditions, conditionLevel } from '../logic/conditions.js';
+import { isDown, isDead, isStable, readDeathSaves } from '../logic/combatantRules.js';
 import { legacyMonsterKey } from '../logic/bestiary.js';
 import { effectsOn, concentrationOf, durationLabel, effectColor } from '../logic/effects.js';
 import { monsterKeys } from '../utils/monsterData.js';
 import { sessionGate } from '../logic/renderGate.js';
 
 let _prevSceneUrl = null;   // ultima scena vista da questo client (vedi renderScene)
-
-export const CONDITIONS = [
-  { name: 'Avvelenato',   color: 'var(--c-heading)' },
-  { name: 'Stordito',     color: '#d97706' },
-  { name: 'Spaventato',   color: '#dc2626' },
-  { name: 'Bloccato',     color: '#ea580c' },
-  { name: 'Accecato',     color: '#6b7280' },
-  { name: 'Assordato',    color: '#6b7280' },
-  { name: 'Prono',        color: '#9ca3af' },
-  { name: 'Invisibile',   color: '#0891b2' },
-  { name: 'Incapacitato', color: '#d97706' },
-  { name: 'Paralizzato',  color: 'var(--c-heading)' },
-  { name: 'Pietrificato', color: 'var(--c-heading)' },
-  { name: 'Affascinato',  color: '#ec4899' },
-  { name: 'Esausto',      color: '#dc2626' },
-  { name: 'Nascosto',     color: '#0891b2' },
-  { name: 'Concentrato',  color: '#e484ff' }
-];
 
 export function showView(viewId) {
   document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
@@ -153,6 +137,7 @@ export function showNotification(message, type = 'info', iconName = null, { acti
     btn.addEventListener('click', () => { dismiss(); action.onClick(); });
     notification.append(btn);
   }
+  notification.addEventListener('click', e => { if (!e.target.closest('button')) dismiss(); });   // un tocco la toglie: sul telefono copre la mappa
   notification._dismiss = dismiss;
   if (action) notification.dataset.keep = '1';
   stack.appendChild(notification);
@@ -398,6 +383,8 @@ const LOG_KINDS = {
   roll:   { icon: 'd20',    cls: 'log-entry--roll' },
   undo:   { icon: 'undo',   cls: '' },
   condition: { icon: 'condition', cls: 'log-entry--cond' },
+  conc:   { icon: 'concentration', cls: '' },
+  death:  { icon: 'skull',  cls: 'log-entry--dmg' },
   other:  { icon: 'scroll', cls: '' },
 };
 
@@ -437,8 +424,8 @@ function _drawLogs(logContainer, logsObj) {
 
     // Condizione: icona e nome nel colore della condizione (dalla tabella CONDITIONS, mai dal log: il nome
     // si accetta solo se è uno di quelli noti). Tolta = chip spenta.
-    const cond = log.type === 'condition' ? CONDITIONS.find(x => x.name === log.condition) : null;
-    const parts = cond ? splitOnCondition(log.message, cond.name, log.actor) : null;
+    const cond = log.type === 'condition' ? findCondition(log.condition) : null;
+    const parts = cond ? splitOnCondition(log.message, log.condition, log.actor) : null;
     if (cond && parts) {
       const off = / ha tolto $/.test(parts[0]) ? ' log-cond--off' : '';
       entry.innerHTML = `<time>${ts}</time><div style="--c:${cond.color};"><span class="log-ico">${icon(kind.icon, { size: 14 })}</span>${attr(parts[0])}<span class="chip log-cond${off}" style="--c:${cond.color};"><i></i>${attr(parts[1])}</span>${attr(parts[2])}</div>`;
@@ -542,7 +529,10 @@ export function updateActionDetail(input, box, subject, combatantId) {
   }
   const { opt, choices, slotLevel } = _resolveAction(input.value, subject, combatantId);
   box.textContent = '';
-  if (!opt) return;
+  if (!opt) {   // oggetto, capacità o attacco di una creatura scelti dalla barra: il loro testo, finché il nome resta quello
+    if (box._note?.text && normName(input.value) === normName(box._note.of)) { const n = document.createElement('small'); n.className = 'ad-notes'; n.textContent = box._note.text; box.append(n); }
+    return;
+  }
   const line = document.createElement('div');
   line.className = 'ad-line';
   const txt = document.createElement('span');
@@ -558,7 +548,7 @@ export function updateActionDetail(input, box, subject, combatantId) {
   const key = spellKeyLookup(state.sheetData)(opt.level, opt.id);
   const rec = key ? (allSpells() || []).find(r => r.key === key) : null;
   const base = opt.level === 0 ? 'Trucchetto' : `Livello ${opt.level}`;
-  txt.textContent = rec ? `${base} · ${spellDetail(rec)}` : base;
+  txt.textContent = rec ? `${base} · ${spellDetail(rec, state.sheetData, slotLevel)}` : base;
   line.append(txt);
   if (key) {
     const link = document.createElement('button');
@@ -648,7 +638,28 @@ export function effectsHtml(effects, c, fullList, myUid, isMaster) {
   return `<div class="fx"><span class="fx-head">Effetti</span><ul class="fx-list">${rows.join('')}</ul></div>`;
 }
 
-export function renderCombatantList(combatants, currentTurnId, myUid, masterUid, callbacks, acMap = {}, myDeathSaves = null, progressionData = {}, listId = 'combatant-list', emptyMsgId = 'empty-list-msg', allCombatants = null, selectedDockId = null) {
+// Condizioni attive di un combattente: nome (col livello, se ne ha) nel suo colore; il testo della regola nel suggerimento
+const condChips = (c) => activeConditions(c.conditions)
+  .map(x => `<span class="chip" style="--c:${x.color};" title="${attr(x.text)}">${attr(x.label)}</span>`).join('');
+
+// Tiri salvezza contro la morte di un giocatore a 0 PF: li vedono tutti, li segnano lui e il master.
+// Tre fallimenti = morto, tre successi = stabile; i pallini restano toccabili, per correggere un errore.
+function deathHtml(c, canEdit, { dock = false } = {}) {
+  if (!isDown(c)) return '';
+  const s = readDeathSaves(c), id = attr(c.id);
+  const pips = (type, n, word) => [1, 2, 3].map(i =>
+    `<button type="button" class="${i <= n ? 'on' : ''}" data-action="death-save" data-id="${id}" data-type="${type}" data-index="${i - 1}" aria-pressed="${i <= n}" aria-label="${word} ${i} di 3"${canEdit ? '' : ' disabled'}></button>`).join('');
+  const state = isDead(c) ? `<span class="death-state is-dead">${icon('skull', { size: 14 })} Morto</span>`
+    : isStable(c) ? `<span class="death-state">${icon('heal', { size: 14 })} Stabile</span>`
+    : canEdit ? `<button type="button" class="btn btn--sm death-roll" data-action="death-roll" data-id="${id}" title="Tiro salvezza contro la morte: 10 o più è un successo">${icon('d20', { size: 16 })}<span class="lbl">Tira</span></button>` : '';
+  return `<div class="death-pips" role="group" aria-label="Tiri salvezza contro la morte">
+    <div class="dp-grp"><span>${dock ? 'S' : 'Successi'}</span><div class="pips ok">${pips('successes', s.successes, 'Successo')}</div></div>
+    <div class="dp-grp"><span>${dock ? 'F' : 'Fallimenti'}</span><div class="pips ko">${pips('failures', s.failures, 'Fallimento')}</div></div>
+    ${state}
+  </div>`;
+}
+
+export function renderCombatantList(combatants, currentTurnId, myUid, masterUid, callbacks, acMap = {}, progressionData = {}, listId = 'combatant-list', emptyMsgId = 'empty-list-msg', allCombatants = null, selectedDockId = null) {
   sessionGate.forget('lists');   // disegno fuori dal listener: il prossimo snapshot non si salta
   const list     = document.getElementById(listId);
   const emptyMsg = document.getElementById(emptyMsgId);
@@ -694,12 +705,9 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
             showFullHp, showHint, canEditMaxHp, canEditAc, canEditConditions, ac, acVisible } = combatantView(c, myUid, masterUid, acMap);
     const cardMonsterKey = isMaster && isCreature ? legacyMonsterKey(c, monsterKeys()) : null;
     const hpPercent     = c.hpMax > 0 ? (c.hpCurrent / c.hpMax) * 100 : 0;
-    const conditions    = c.conditions ? Object.keys(c.conditions) : [];
+    const condHtml      = condChips(c);
     const hpClass       = hpPercent <= 25 ? 'hp-critical' : hpPercent <= 50 ? 'hp-low' : '';
     const tempHp        = c.tempHp ?? 0;
-    const successes     = isOwnCard && isKO ? (myDeathSaves?.successes ?? 0) : 0;
-    const failures      = isOwnCard && isKO ? (myDeathSaves?.failures  ?? 0) : 0;
-    const turnNumber    = fullList.findIndex(x => x.id === c.id) + 1;
 
     // Pulisce bersagli non più validi dalla selezione persistente
     const validIds = new Set(fullList.filter(x => x.hpCurrent > 0 || x.type === 'player' || x.type === 'pet').map(x => x.id));
@@ -768,17 +776,15 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
       }
 
       if (isMaster && mode === 'milestone' && !levelUpGranted[c.id]) {
-        xpSectionHtml += `<button class="btn btn--sm" data-id="${c.id}" data-action="grant-levelup">${icon('crown')}<span class="lbl">Concedi level-up</span></button>`;
+        xpSectionHtml += `<button class="btn btn--sm" data-id="${c.id}" data-action="grant-levelup">${icon('crown')}<span class="lbl">Concedi il livello</span></button>`;
       }
     }
 
     const subtitleParts = [
       isCreature ? 'Creatura' : isPet ? 'Famiglio' : 'PG',
       (c.type === 'player' && c.level) ? `Lv.${c.level}` : null,
-      (acVisible && ac !== null) ? (canEditAc
-        ? `<button class="ac-edit-btn" data-id="${c.id}" data-action="edit-ac" title="Modifica CA">CA ${ac}</button>`
-        : `CA ${ac}`)
-        : null,
+      canEditAc ? `<button class="ac-edit-btn" data-id="${c.id}" data-action="edit-ac" data-ac="${ac ?? ''}" title="Modifica la CA">${acLabel(ac)}</button>`
+        : (acVisible && ac !== null) ? acLabel(ac) : null,
     ].filter(Boolean).join(' · ');
 
     const portraitIcon     = isCreature ? icon('monster', { size: 20 }) : isPet ? icon('paw', { size: 20 }) : attr((c.name || '?').trim().charAt(0).toUpperCase());
@@ -819,29 +825,22 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
         </div>
         <div class="fc-hp">
           <span class="hp-text ${hpClass}">${c.hpCurrent} / ${canEditMaxHp
-            ? `<button class="hp-max-btn" data-id="${c.id}" data-action="edit-hp-max" title="Modifica HP max">${c.hpMax}</button>`
+            ? `<button class="hp-max-btn" data-id="${c.id}" data-action="edit-hp-max" title="Modifica i PF massimi">${c.hpMax}</button>`
             : c.hpMax}</span>
-          ${tempHp > 0 ? `<span class="chip chip--iron" style="font-size:9px;padding:1px 6px;">THP ${tempHp}</span>` : ''}
-          ${canEdit ? `<button class="btn btn--ghost btn--sm" data-id="${c.id}" data-action="edit-temp-hp" data-temp-hp="${tempHp}" style="margin-left:auto;font-size:9px;padding:2px 6px;">+THP</button>` : ''}
+          ${tempHp > 0 && !canEdit ? `<span class="chip chip--iron" style="font-size:11px;padding:1px 6px;">+${tempHp} temp.</span>` : ''}
+          ${canEdit ? `<button class="btn btn--ghost btn--sm temp-hp-btn${tempHp > 0 ? ' active' : ''}" data-id="${c.id}" data-action="edit-temp-hp" data-temp-hp="${tempHp}" title="Punti ferita temporanei">${tempHpLabel(tempHp)}</button>` : ''}
         </div>
         ${isMaster && isCreature ? `
           <div class="fc-controls" style="gap:5px;margin-top:1px;">
-            <button class="btn btn--ghost btn--sm ${c.showHealthHint ? 'hint-active' : ''}" data-id="${c.id}" data-action="toggle-health-hint" style="font-size:9px;">${icon('eye', { size: 14 })}<span class="lbl">Mostra HP</span></button>
-            ${ac !== null ? `<button class="btn btn--ghost btn--sm ${c.showAC === true ? 'hint-active' : ''}" data-id="${c.id}" data-action="toggle-show-ac" style="font-size:9px;">${icon('shield', { size: 14 })}<span class="lbl">Mostra CA</span></button>` : ''}
+            <button class="btn btn--ghost btn--sm ${c.showHealthHint ? 'hint-active' : ''}" data-id="${c.id}" data-action="toggle-health-hint">${icon('eye', { size: 14 })}<span class="lbl">Mostra PF</span></button>
+            ${ac !== null ? `<button class="btn btn--ghost btn--sm ${c.showAC === true ? 'hint-active' : ''}" data-id="${c.id}" data-action="toggle-show-ac">${icon('shield', { size: 14 })}<span class="lbl">Mostra CA</span></button>` : ''}
           </div>
         ` : ''}
       ` : showHint ? `
         <p class="fc-action-note hint-${healthHintKey(hpPercent)}">${healthHintText(hpPercent)}</p>
       ` : ''}
 
-      ${conditions.length > 0 ? `
-        <div class="fc-conds">
-          ${conditions.map(cond => {
-            const meta = CONDITIONS.find(x => x.name === cond);
-            return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${attr(cond)}</span>`;
-          }).join('')}
-        </div>
-      ` : ''}
+      ${condHtml ? `<div class="fc-conds">${condHtml}</div>` : ''}
 
       ${effectsHtml(state.effects, c, fullList, myUid, listIsMaster)}
 
@@ -868,24 +867,19 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
         <p class="fc-action-note">${icon('sword', { size: 13 })} ${attr(c.currentAction)}</p>
       ` : ''}
 
-      ${isOwnCard && isKO ? `
-        <div class="death-pips">
-          <div class="dp-grp"><span>Successi</span><div class="pips ok">${[0,1,2].map(i => `<button class="${i < successes ? 'on' : ''}" data-action="death-save" data-type="successes" data-index="${i}"></button>`).join('')}</div></div>
-          <div class="dp-grp"><span>Fallimenti</span><div class="pips ko">${[0,1,2].map(i => `<button class="${i < failures ? 'on' : ''}" data-action="death-save" data-type="failures" data-index="${i}"></button>`).join('')}</div></div>
-        </div>
-      ` : ''}
+      ${deathHtml(c, canEdit)}
 
       <div class="fc-controls">
         <button class="btn btn--ghost btn--sm insp-btn${c.inspiration ? ' active' : ''}" data-id="${c.id}" data-action="toggle-inspiration" title="${canEdit ? (c.inspiration ? 'Rimuovi ispirazione' : 'Concedi ispirazione') : (c.inspiration ? 'Ha ispirazione' : 'Nessuna ispirazione')}"${canEdit ? '' : ' disabled'}>${icon('star', { size: 14 })}<span class="lbl">Ispirazione</span></button>
-        ${canEditConditions ? `<button class="btn btn--ghost btn--sm" data-id="${c.id}" data-action="open-conditions" style="font-size:9.5px;">${icon(conditions.length > 0 ? 'edit' : 'plus', { size: 14 })}<span class="lbl">Condizioni</span></button>` : ''}
+        ${canEditConditions ? `<button class="btn btn--ghost btn--sm" data-id="${c.id}" data-action="open-conditions">${icon(condHtml ? 'edit' : 'plus', { size: 14 })}<span class="lbl">Condizioni</span></button>` : ''}
         ${isMaster && isCreature ? `
           <div class="faction-switch">
             <button class="faction-btn evil ${(c.faction || 'evil') === 'evil' ? 'active' : ''}" data-id="${c.id}" data-action="set-faction" data-faction="evil">Avv.</button>
             <button class="faction-btn good ${c.faction === 'good' ? 'active' : ''}" data-id="${c.id}" data-action="set-faction" data-faction="good">Alleato</button>
           </div>
         ` : ''}
-        ${isMaster && isCreature && cardMonsterKey ? `<button class="btn btn--ghost btn--sm" data-id="${attr(c.id)}" data-monster-key="${attr(cardMonsterKey)}" data-action="view-stat-block" style="font-size:9.5px;">${icon('monster', { size: 14 })}<span class="lbl">Scheda mostro</span></button>` : ''}
-        ${isOwnCard ? `<button class="btn btn--ghost btn--sm" data-id="${c.id}" data-action="open-sheet" style="font-size:9.5px;">${icon('scroll', { size: 14 })}<span class="lbl">Scheda</span></button>` : ''}
+        ${isMaster && isCreature && cardMonsterKey ? `<button class="btn btn--ghost btn--sm" data-id="${attr(c.id)}" data-monster-key="${attr(cardMonsterKey)}" data-action="view-stat-block">${icon('monster', { size: 14 })}<span class="lbl">Scheda mostro</span></button>` : ''}
+        ${isOwnCard ? `<button class="btn btn--ghost btn--sm" data-id="${c.id}" data-action="open-sheet">${icon('scroll', { size: 14 })}<span class="lbl">Scheda</span></button>` : ''}
         ${isActive && (isOwnCard || isOwnPet) ? `<button class="btn btn--primary btn--sm" data-id="${c.id}" data-action="end-turn" style="margin-left:auto;"><span class="lbl">Fine turno</span></button>` : ''}
       </div>
     `;
@@ -1019,12 +1013,12 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
     }
     if (action === 'end-turn')        { callbacks.onEndTurn?.(); return; }
     if (action === 'death-save') {
-      const type   = btn.dataset.type;
       const index  = parseInt(btn.dataset.index);
       const filled = btn.classList.contains('on');
-      callbacks.onDeathSave?.(type, filled ? index : index + 1);
+      callbacks.onDeathSave?.(id, btn.dataset.type, filled ? index : index + 1);
       return;
     }
+    if (action === 'death-roll')      { callbacks.onDeathRoll?.(id); return; }
     if (action === 'remove')          { callbacks.onRemove(id); return; }
     if (action === 'set-faction') {
       const faction = btn.dataset.faction;
@@ -1061,7 +1055,7 @@ function _flashError(btn, message) {
   _flashing.set(btn, f);
 }
 
-// Editor inline (iniziativa/HP max/HP temp/CA): tiene traccia di quale campo è
+// Editor inline (iniziativa/PF massimi/PF temporanei/CA): tiene traccia di quale campo è
 // in editing e col suo valore corrente, così un rebuild della lista (innescato
 // da un update Firebase non correlato, es. un altro giocatore che agisce)
 // può ricreare l'editor com'era invece di perderlo — vedi renderCombatantList.
@@ -1084,7 +1078,8 @@ function _openInlineNumberEdit(btn, id, field, initialValue, { min, max, placeho
   input.addEventListener('input', () => { _activeInlineEdit = { id, field, value: input.value }; });
 
   const confirm = () => {
-    const val = input.value === '' ? NaN : parseInt(input.value);
+    const n = parseInt(input.value);
+    const val = isNaN(n) ? NaN : Math.min(max ?? n, Math.max(min ?? n, n));   // min e max del campo valgono solo per le freccette
     _activeInlineEdit = null;
     beforeReplace(val, isNaN(val));
     input.replaceWith(btn);
@@ -1129,6 +1124,8 @@ function openHpMaxEdit(btn, id, onSetMaxHp, restoring = false) {
   }, restoring);
 }
 
+const tempHpLabel = (n) => (n > 0 ? `+${n} temp.` : '+ PF temp.');
+
 function openTempHpEdit(btn, id, onSetTempHp, restoring = false) {
   const original = parseInt(btn.dataset.tempHp ?? '0') || 0;
   return _openInlineNumberEdit(btn, id, 'tempHp', original, {
@@ -1136,42 +1133,84 @@ function openTempHpEdit(btn, id, onSetTempHp, restoring = false) {
     beforeReplace: (val, invalid) => {
       const v = invalid ? original : Math.max(0, val);
       btn.dataset.tempHp = v;
-      btn.textContent    = v > 0 ? `THP: ${v}` : '+ HP Temp.';
+      btn.textContent    = tempHpLabel(v);
       btn.classList.toggle('active', v > 0);
     },
     onConfirm: (val) => { const v = Math.max(0, val); if (v !== original) onSetTempHp(id, v); },
   }, restoring);
 }
 
+const acLabel = (ac) => `CA ${ac ?? '—'}`;
+
 function openAcEdit(btn, id, onSetAc, restoring = false) {
-  const original = parseInt(btn.textContent.replace('CA ', '').trim());
-  return _openInlineNumberEdit(btn, id, 'ac', original, {
-    min: 0, max: 30,
-    beforeReplace: (val, invalid) => { btn.textContent = invalid ? `CA ${original}` : `CA ${val}`; },
+  const original = btn.dataset.ac ? Number(btn.dataset.ac) : null;   // null: creatura aggiunta senza CA
+  return _openInlineNumberEdit(btn, id, 'ac', original ?? '', {
+    min: 0, max: 30, placeholder: 'CA',
+    beforeReplace: (val, invalid) => { btn.textContent = acLabel(invalid ? original : val); },
     onConfirm:     (val) => { if (val !== original) onSetAc(id, val); },
   }, restoring);
 }
 
-export function renderConditionModal(combatantId, activeConditions, onToggle) {
-  const modal         = document.getElementById('condition-modal');
-  const conditionList = document.getElementById('condition-list');
+// ─── Finestra Condizioni ─────────────────────────────────────────────────────
+// Chiunque le cambia a chiunque: si aggiorna da sola a ogni snapshot (refreshConditionModal). Un tocco mette o toglie;
+// l'indebolimento ha i livelli. Il riquadro in basso dice cosa fa la condizione sotto il mouse (o col fuoco da
+// tastiera), altrimenti quelle attive, l'ultima messa per prima. Ha un'altezza fissa: i bottoni non si muovono mai.
+let _cond = null;   // { id, onSet, hint, last } finché è aperta
 
-  conditionList.innerHTML = CONDITIONS.map(cond => `
-    <button
-      class="condition-option ${activeConditions.includes(cond.name) ? 'active' : ''}"
-      data-condition="${cond.name}"
-      style="--c:${cond.color}"
-    >${cond.name}</button>
-  `).join('');
-
-  conditionList.onclick = (e) => {
-    const btn = e.target.closest('[data-condition]');
-    if (!btn) return;
-    btn.classList.toggle('active');
-    onToggle(combatantId, btn.dataset.condition);
-  };
-
+export function openConditionModal(combatantId, onSet) {
+  const modal = document.getElementById('condition-modal'), list = document.getElementById('condition-list');
+  if (!modal || !list || !state.snapshot?.combatants?.[combatantId]) return;
+  _cond = { id: combatantId, onSet, hint: null, last: null };
+  const extra = activeConditions(state.snapshot.combatants[combatantId].conditions).filter(x => !findCondition(x.name));   // nomi sconosciuti: si possono togliere
+  list.innerHTML = [...CONDITIONS.filter(c => !c.levels), ...extra].map(c =>
+    `<button type="button" class="condition-option" data-condition="${attr(c.name)}" aria-pressed="false" style="--c:${c.color}">${attr(c.name)}</button>`).join('');
+  if (!modal._bound) {
+    modal._bound = true;
+    modal.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-condition]');
+      if (!btn || !_cond) return;
+      const name = btn.dataset.condition, step = Number(btn.dataset.step) || 0;
+      _cond.last = name;
+      _cond.onSet(_cond.id, name, step ? (lv) => Math.max(0, Math.min(MAX_EXHAUSTION, lv + step)) : (lv) => (lv ? 0 : 1));
+    });
+    const hint = (name) => { if (_cond && _cond.hint !== name) { _cond.hint = name; _drawConditions(); } };
+    const nameAt = (e) => e.target.closest?.('[data-condition]')?.dataset.condition ?? null;
+    modal.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') hint(nameAt(e)); });
+    modal.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) hint(nameAt(e)); });
+  }
+  _drawConditions();
   modal.classList.remove('hidden');
+}
+
+export function closeConditionModal() {
+  _cond = null;
+  document.getElementById('condition-modal')?.classList.add('hidden');
+}
+export const refreshConditionModal = () => { if (_cond) _drawConditions(); };
+
+function _drawConditions() {
+  const raw = state.snapshot?.combatants?.[_cond.id];
+  if (!raw) { closeConditionModal(); return; }   // non è più in sessione
+  document.getElementById('condition-modal-title').textContent = `Condizioni di ${shownName(state.snapshot, _cond.id, state.session?.isMaster) || 'una creatura'}`;
+  for (const b of document.querySelectorAll('#condition-list [data-condition]')) {
+    const on = conditionLevel(raw.conditions, b.dataset.condition) > 0;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  }
+  const lv = conditionLevel(raw.conditions, EXHAUSTION);
+  const row = document.getElementById('condition-exhaustion');
+  row.classList.toggle('active', lv > 0);
+  row.style.setProperty('--c', findCondition(EXHAUSTION).color);
+  row.querySelector('output').textContent = String(lv);
+  row.querySelector('[data-step="-1"]').disabled = lv === 0;
+  row.querySelector('[data-step="1"]').disabled = lv === MAX_EXHAUSTION;
+  const hint = findCondition(_cond.hint);
+  const on = activeConditions(raw.conditions);
+  const shown = hint ? [{ ...hint, label: hint.name }]
+    : [...on.filter(x => x.name === _cond.last), ...on.filter(x => x.name !== _cond.last)];
+  document.getElementById('condition-info').innerHTML = shown.length
+    ? shown.map(x => `<p><b>${attr(x.label)}</b>${x.text ? ` ${attr(x.text)}` : ''}</p>`).join('')
+    : '<p class="t-mut">Nessuna condizione attiva. Toccane una per metterla e leggere cosa fa.</p>';
 }
 
 // Progressione del ritratto del dock (anello XP): condivisa con la barra azioni
@@ -1209,24 +1248,16 @@ export function dockFrame(c, { levelUpReady, xpPct, xpText }) {
     </div>`;
 }
 
-export function renderPlayerDock(combatant, isActive, progressionData = {}, deathSaves = null) {
+export function renderPlayerDock(combatant, isActive, progressionData = {}) {
   const dock = document.getElementById('my-dock');
   if (!dock) return;
   if (!combatant) { dock.replaceChildren(); return; }
 
   const c      = combatant;
-  const isKO   = c.hpCurrent === 0;
   const tempHp = num(c.tempHp);
-  const conditions = c.conditions ? Object.keys(c.conditions) : [];
-  const condChips  = conditions.map(cond => {
-    const meta = CONDITIONS.find(x => x.name === cond);
-    return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${attr(cond)}</span>`;
-  }).join('');
+  const conds  = condChips(c);
 
   const { mode, level, levelUpReady, xpPct, xpText } = dockXp(c, progressionData);
-
-  const successes = isKO ? (deathSaves?.successes ?? 0) : 0;
-  const failures  = isKO ? (deathSaves?.failures  ?? 0) : 0;
 
   const dockAc = c.armorClass == null ? null : num(c.armorClass, null);
 
@@ -1242,14 +1273,12 @@ export function renderPlayerDock(combatant, isActive, progressionData = {}, deat
           ${hpBarInner(c)}
         </div>
         <span style="font-size:12px;font-weight:700;color:var(--c-text);font-variant-numeric:tabular-nums;">${num(c.hpCurrent)}<span style="color:var(--c-mute);font-weight:400">/${num(c.hpMax)}</span></span>
-        ${tempHp > 0 ? `<span class="chip chip--iron" style="font-size:9px;padding:1px 5px;">+${tempHp}</span>` : ''}
+        ${tempHp > 0 ? `<span class="chip chip--iron" style="font-size:11px;padding:1px 5px;">+${tempHp}</span>` : ''}
       </div>
       ${mode === 'xp' && level < 20 ? `<div class="xp-bar-track" style="margin-top:2px;"><div class="xp-bar-fill" style="width:${Math.round(xpPct * 100)}%"></div></div>` : ''}
       ${xpText ? `<span class="dock-xp">${xpText}</span>` : ''}
-      ${isKO ? `<div class="death-pips" style="margin-top:3px;">
-        <div class="dp-grp"><span>S</span><div class="pips ok">${[0,1,2].map(i => `<button class="${i < successes ? 'on' : ''}" data-action="death-save" data-type="successes" data-index="${i}" data-dock="1"></button>`).join('')}</div></div>
-        <div class="dp-grp"><span>F</span><div class="pips ko">${[0,1,2].map(i => `<button class="${i < failures ? 'on' : ''}" data-action="death-save" data-type="failures" data-index="${i}" data-dock="1"></button>`).join('')}</div></div>
-      </div>` : (conditions.length ? `<div class="dock-conds">${condChips}</div>` : '')}
+      ${deathHtml(c, true, { dock: true })}
+      ${conds ? `<div class="dock-conds">${conds}</div>` : ''}
     </div>
     <div class="dock-stat">${dockAc !== null ? `<b>${dockAc}</b><span>CA</span>` : ''}</div>
     <div class="dock-actions">
@@ -1268,7 +1297,7 @@ export function renderMasterDock(combatant) {
   const dock = document.getElementById('my-dock');
   if (!dock) return;
   if (!combatant) {
-    dock.innerHTML = `<span class="dock-hint">Seleziona un token sulla griglia per agire.</span>`;
+    dock.innerHTML = `<span class="dock-hint">Scegli chi agisce dall'iniziativa o dalla mappa.</span>`;
     return;
   }
 
@@ -1276,11 +1305,7 @@ export function renderMasterDock(combatant) {
   const cardMonsterKey = state.session?.isMaster && c.type === 'creature' ? legacyMonsterKey(c, monsterKeys()) : null;
   const isKO  = c.hpCurrent === 0;
   const tempHp = num(c.tempHp);
-  const conditions = c.conditions ? Object.keys(c.conditions) : [];
-  const condChips  = conditions.map(cond => {
-    const meta = CONDITIONS.find(x => x.name === cond);
-    return `<span class="chip" style="--c:${meta?.color ?? 'var(--c-mute)'};">${attr(cond)}</span>`;
-  }).join('');
+  const conds = condChips(c);
 
   const portraitFallback = c.type === 'pet' ? icon('paw', { size: 20 }) : c.type === 'creature' ? icon('monster', { size: 22 }) : attr((c.name || '?').trim().charAt(0).toUpperCase());
   const kind = c.type === 'creature' ? 'Creatura' : c.type === 'pet' ? 'Famiglio' : 'PG';
@@ -1303,9 +1328,10 @@ export function renderMasterDock(combatant) {
           ${hpBarInner(c)}
         </div>
         <span style="font-size:12px;font-weight:700;color:var(--c-text);font-variant-numeric:tabular-nums;">${num(c.hpCurrent)}<span style="color:var(--c-mute);font-weight:400">/${num(c.hpMax)}</span></span>
-        ${tempHp > 0 ? `<span class="chip chip--iron" style="font-size:9px;padding:1px 5px;">+${tempHp}</span>` : ''}
+        ${tempHp > 0 ? `<span class="chip chip--iron" style="font-size:11px;padding:1px 5px;">+${tempHp}</span>` : ''}
       </div>
-      ${conditions.length ? `<div class="dock-conds">${condChips}</div>` : ''}
+      ${deathHtml(c, true, { dock: true })}
+      ${conds ? `<div class="dock-conds">${conds}</div>` : ''}
     </div>
     <div class="dock-stat">${c.armorClass ? `<b>${num(c.armorClass)}</b><span>CA</span>` : ''}</div>
     <div class="dock-actions">
@@ -1354,8 +1380,9 @@ function _setDockMode(mode) {
   }
 }
 
-// preset (barra azioni): { text, targets, slotLevel, spent, itemId, statLabel, docked, switchable }. Con `docked` la
+// preset (barra azioni): { text, note, targets, slotLevel, spent, itemId, statLabel, pool, docked, switchable }. Con `docked` la
 // finestra sta sopra la barra senza velo: la mappa resta cliccabile (clic su un segnalino = bersaglio).
+// pool: riserva di punti (Imposizione delle mani), si spende tanto quanto si cura a ogni bersaglio.
 export function openDockActionModal(mode, myId, combatants, callbacks, preset = null) {
   const modal = document.getElementById('dock-action-modal');
   if (!modal) return;
@@ -1389,7 +1416,9 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
   for (const t of preset?.targets ?? []) toggleDockTarget(t);
   document.getElementById('dock-action-text').value   = preset ? (preset.text ?? '') : (me?.currentAction || '');
   if (preset?.slotLevel) _slotPick.set('dock', preset.slotLevel);
-  document.getElementById('dock-action-amount').value = preset?.amount ?? '';   // creature: danno medio
+  const amountEl = document.getElementById('dock-action-amount');
+  amountEl.value = preset?.amount ?? '';   // creature: danno medio
+  amountEl.placeholder = preset?.pool != null ? `Quantità (nella riserva: ${preset.pool})` : 'Quantità';
   const dockInput = document.getElementById('dock-action-text');
   const dockBox   = document.getElementById('dock-action-detail');
   ActionPicker.close();
@@ -1402,6 +1431,7 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
       document.getElementById('dock-action-amount')?.focus();   // il passo successivo
     },
   });
+  dockBox._note = { of: dockInput.value, text: preset?.note ?? '' };
   updateActionDetail(dockInput, dockBox, 'dock', myId);
 
   if (!modal._bound) {
@@ -1419,6 +1449,7 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
       if (b) _setDockMode(b.dataset.mode);
     });
     document.getElementById('btn-dock-action-cancel').addEventListener('click', closeDockAction);
+    amountEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); confirmBtn.click(); } });
     modal.addEventListener('click', (e) => { if (e.target === modal) closeDockAction(); });
     // Esc chiude (anche dal campo: il selettore dell'azione, se aperto, si prende Esc prima e si ferma lì)
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isDockActionOpen() && !state.ui.plotOpen) closeDockAction(); });
@@ -1433,10 +1464,12 @@ export function openDockActionModal(mode, myId, combatants, callbacks, preset = 
       }
       if (_dockActionSel.size === 0) { _flashError(confirmBtn, 'Scegli un bersaglio'); return; }
       if (!amt || amt <= 0)          { _flashError(confirmBtn, 'Inserisci una quantità'); return; }
+      const points = p.pool !== undefined ? amt * _dockActionSel.size : 1;
+      if (p.pool != null && points > p.pool) { _flashError(confirmBtn, `Nella riserva: ${p.pool}`); return; }
       const delta = _dockActionMode === 'damage' ? -amt : amt;
       _dockActionCb?.onApplyToTargets(_dockActionMyId, [..._dockActionSel], delta, actionText, {
         slotLevel: selectedSlotLevel(actionText, 'dock', _dockActionMyId),
-        spent: p.spent ?? null, itemId: p.itemId ?? null, statLabel: p.statLabel ?? null, effect: p.effect ?? null,
+        spent: p.spent ?? null, itemId: p.itemId ?? null, statLabel: p.statLabel ?? null, statAmount: points, effect: p.effect ?? null,
       });
       closeDockAction();
     });

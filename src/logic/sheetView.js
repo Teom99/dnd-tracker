@@ -2,6 +2,8 @@
 // sottotitolo, scheda scelta, e la regola dell'XP unica tra scheda e combattimento.
 // Si testa in test/sheetView.html.
 
+import { className, classKey } from './classes.js';
+
 export const XP_THRESHOLDS = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000,
                               85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
 
@@ -27,9 +29,27 @@ export function levelUpReady({ level, xp, mode, granted } = {}) {
 // Il livello da solo non basta: ha senso accanto a una classe.
 export function sheetSubtitle(d) {
   const t = (v) => String(v ?? '').trim();
-  const cls = t(d?.class) ? [t(d.class), d.level ? `Lv.${d.level}` : null].filter(Boolean).join(' ') : '';
+  const cls = t(d?.class) ? [className(t(d.class)), d.level ? `Lv.${d.level}` : null].filter(Boolean).join(' ') : '';
   const bits = [d?.race, cls, d?.subclass, d?.background, d?.alignment].map(t).filter(Boolean);
   return bits.length ? bits.join(' · ') : '—';
+}
+
+// CA senza armatura (regole 2024): 10 + Destrezza; il barbaro somma Costituzione, il monaco Saggezza, lo stregone draconico Carisma
+export function unarmoredAc(d) {
+  const mod = (k) => Math.floor(((Number(d?.abilities?.[k]) || 10) - 10) / 2);
+  const key = classKey(d?.class);
+  const extra = key === 'Barbarian' ? 'con' : key === 'Monk' ? 'wis'
+    : key === 'Sorcerer' && /dracon/i.test(String(d.subclass ?? '')) && levelOf(d.level) >= 3 ? 'cha' : null;
+  return 10 + mod('dex') + (extra ? mod(extra) : 0);
+}
+
+// Campo numerico della scheda: resta tra min e max del campo. Vuoto = null se c'è una regola che dice quanto vale
+// (`auto`: CA senza armatura, competenza dal livello, caratteristica 10…), altrimenti 0, o il minimo se è più alto (livello 1).
+export function fieldNumber(text, { min = '', max = '', auto = false, decimal = false } = {}) {
+  const n = decimal ? parseFloat(String(text).replace(',', '.')) : parseInt(text, 10);
+  const lo = min === '' ? -Infinity : Number(min), hi = max === '' ? Infinity : Number(max);
+  if (!Number.isFinite(n)) return auto ? null : Math.max(0, lo);
+  return Math.min(hi, Math.max(lo, n));
 }
 
 // UN SOLO XP corrente per scheda e combattimento: in sessione vale quello assegnato dal master
@@ -80,9 +100,9 @@ export function tempHpSource({ inSession = false, combatantCharId, sheetCharId }
   return inSession && sheetMatchesCombatant({ combatantCharId, sheetCharId }) ? 'combatant' : 'sheet';
 }
 
-// Nome accessibile del segnalino di competenza di un'abilità (0 niente, 1 competenza, 2 expertise).
+// Nome accessibile del segnalino di competenza di un'abilità (0 niente, 1 competenza, 2 maestria).
 export function skillPipLabel(name, level) {
-  return `${name}: ${level >= 2 ? 'expertise' : level === 1 ? 'competente' : 'nessuna competenza'}`;
+  return `${name}: ${level >= 2 ? 'maestria' : level === 1 ? 'competente' : 'nessuna competenza'}`;
 }
 
 // Riposo lungo (updater della transazione su spellSlots): ogni livello torna con used 0, il massimo resta.

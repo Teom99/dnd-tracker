@@ -26,7 +26,8 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { findFeature, findItem, weaponIcon, attacksPerAction, catalogIconNames, BASE_ACTIONS, FEATURES, ITEMS, WEAPON_ICONS } from "../src/logic/actionCatalog.js";
+import { findFeature, findItem, weaponIcon, attacksPerAction, effectDC, catalogIconNames, BASE_ACTIONS, FEATURES, ITEMS, WEAPON_ICONS } from "../src/logic/actionCatalog.js";
+import { resourceId, RESOURCES } from "../src/logic/resources.js";
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -60,7 +61,8 @@ try {
   check("L'Ira del barbaro non è Ira", findFeature("L'Ira del barbaro"), null);
   check('passiva fuori', findFeature('Difesa senza armatura'), null);
   check('Raffica di colpi: bonus', findFeature('Raffica di colpi')?.cost, 'bonus');
-  check('Raffica: Ki e Punti focus', ['Ki', 'Punti focus'].every(s => findFeature('Raffica di colpi').stat.includes(s)), true);
+  check('Raffica: spende i Punti concentrazione, anche se si chiamano Ki', [findFeature('Raffica di colpi').stat, resourceId('Ki'), resourceId('Punti focus')], ['focus', 'focus', 'focus']);
+  check('ogni risorsa del catalogo esiste', FEATURES.filter(f => f.stat && !RESOURCES[f.stat]).map(f => f.id), []);
   check('Azione impetuosa: senza costo', findFeature('Azione impetuosa')?.cost, null);
   check('con suffisso tra parentesi', findFeature('Colpo stordente (1 Ki)')?.id, 'stunning-strike');
   check('articolo iniziale', findFeature("L'Ispirazione bardica")?.id, 'bardic-inspiration');
@@ -84,9 +86,16 @@ try {
   check('multiclasse non somma', attacksPerAction({ class: 'Monaco / Guerriero', level: 10, classFeatures: { a: { name: 'Attacco extra' }, b: { name: 'Attacco extra' } } }), 2);
   check('vuota', attacksPerAction({}), 1);
   check('null', attacksPerAction(null), 1);
+  check('Tre attacchi extra scritto sulla scheda', attacksPerAction({ classFeatures: { a: { name: 'Attacco extra' }, b: { name: 'Tre attacchi extra' } } }), 4);
+  group('CD degli effetti');
+  const mk = (o) => ({ abilities: { str: 16, dex: 18, wis: 12 }, proficiencyBonus: 3, ...o });
+  check('8 + modificatore + competenza', [effectDC(mk(), 'str'), effectDC(mk(), 'dex')], [14, 15]);
+  check('monaco: Destrezza al posto di Forza se conviene', [effectDC(mk({ class: 'Monk' }), 'str'), effectDC(mk({ class: 'Monaco', abilities: { str: 18, dex: 10 } }), 'str')], [15, 15]);
+  check('senza scheda', effectDC(null, 'str'), null);
   group('Catalogo');
-  check('8 azioni base', BASE_ACTIONS.length, 8);
+  check('le 12 azioni del manuale, con Attacco diviso in Spinta e Presa', BASE_ACTIONS.length, 13);
   const all = [...BASE_ACTIONS, ...FEATURES, ...ITEMS];
+  check('pozioni: tutte e quattro, con la loro cura', ['Pozione di guarigione', 'Pozione di guarigione maggiore', 'Pozione di guarigione (superiore)', 'Potion of Supreme Healing'].map(n => /(\d+d4 \+ \d+)/.exec(findItem(n).text)[1]), ['2d4 + 2', '4d4 + 4', '8d4 + 8', '10d4 + 20']);
   check('id unici', new Set(all.map(x => x.id)).size, all.length);
   const names = catalogIconNames();
   check('icone kebab-case', names.every(n => /^[a-z0-9-]+$/.test(n)), true);

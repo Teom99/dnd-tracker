@@ -198,7 +198,7 @@ try {
   const logs = [];
   state.snapshot = d; state.myCombatantId = null; state.myUid = 'm'; state.sheet = null;
   state.session = { isMaster: true, reveal: async () => {}, addActionLog: async (o) => logs.push(o.using ?? null), addLogEvent: async (m) => logs.push(m), addEffect: async () => 'e1', removeEffect: async () => true };
-  state.combatantManager = { updateHp: async () => null, setTurnUse: async () => {}, setAction: async () => {} };
+  state.combatantManager = { updateHp: async () => ({ change: null }), setTurnUse: async () => {}, setAction: async () => {} };
   const cb = makeCallbacks();
   await cb.onApplyToTargets('g', ['h'], -5, 'Fire Breath');
   check('danno: niente "con …"', logs.at(-1), null);
@@ -229,6 +229,15 @@ try {
   check('casella libera: si muove', draw(d, 'h').click(0, 1), [1, 0]);
   draw(d, null);
   check('con qualcosa in vista: niente nota', hint.textContent.includes('Nebbia'), false);
+  const near = (over) => map({ combatants: { g: { ...foe(), name: 'Goblin' } }, grid: { g: { col: 1, row: 1 } }, fog: null, ...over });
+  draw(near(), 'g');
+  check('creatura del master scelta da un giocatore: raggio, senza invito a spostarla', [hint.textContent.includes('Goblin — raggio'), hint.textContent.includes('tocca la destinazione')], [true, false]);
+  draw(near({ grid: { g: null } }), 'g');
+  check('non ancora sulla mappa: non gli chiede di posizionarla', hint.textContent, 'Goblin — non è sulla mappa');
+  draw(near(), 'h');
+  check('il proprio personaggio: tocca la destinazione', hint.textContent.includes('tocca la destinazione'), true);
+  draw(near({ grid: { g: null } }), 'g', true);
+  check('il master la posiziona', hint.textContent, 'Goblin — tocca una casella per posizionarlo');
   draw(map({ grid: { h: { col: null, row: null } } }), null);
   check('niente in vista: nota', hint.textContent, 'Nebbia attiva: nessun personaggio in vista');
   box.remove(); hint.remove();

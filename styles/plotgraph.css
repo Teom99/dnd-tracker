@@ -12,7 +12,6 @@
   container-type: inline-size;
 }
 :root[data-theme="night"] .plot-editor { --pg-path: var(--c-gold); }
-.plot-editor[hidden] { display: none; }
 
 /* barra */
 .pg-bar {
@@ -31,7 +30,7 @@
 .plot-editor .pg-title-input::placeholder { color: var(--c-mute); font-style: italic; }
 .pg-toggles { display: flex; gap: 14px; }
 .pg-check { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--c-mute); cursor: pointer; white-space: nowrap; min-height: 34px; }
-.pg-check input { accent-color: var(--c-accent); width: 16px; height: 16px; }
+.pg-check input { width: 16px; height: 16px; }
 .pg-zoom { display: flex; }
 .pg-bar .btn--icon { min-height: 40px; min-width: 40px; }
 
@@ -65,7 +64,7 @@
 .pg-node:focus { outline: none; }
 .pg-box { fill: var(--c-paper-hi); stroke: var(--c-rule); stroke-width: 1.5; transition: stroke .2s; }
 .pg-inner { fill: none; stroke: var(--c-rule-soft); stroke-width: 1; }
-.pg-kind { font: 600 10.5px var(--f-body); letter-spacing: .12em; text-transform: uppercase; fill: var(--c-mute); }
+.pg-kind { font: 600 11px var(--f-body); letter-spacing: .1em; text-transform: uppercase; fill: var(--c-mute); }
 .pg-title { font: 700 15.5px var(--f-display); fill: var(--c-text); letter-spacing: .02em; }
 .pg-sum { font: 500 12px var(--f-body); fill: var(--c-mute); }
 .pg-node.untitled .pg-title { font-style: italic; fill: var(--c-mute); }
@@ -110,12 +109,11 @@
   background: var(--c-paper-hi); border: 1px solid var(--c-foe); border-left-width: 4px; border-radius: var(--r);
   box-shadow: 0 4px 14px var(--c-shadow);
 }
-.pg-msg[hidden] { display: none; }
 .pg-empty {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; max-width: 80%;
   text-align: center; font: italic 500 18px var(--f-body); color: var(--c-mute); pointer-events: none;
 }
-.pg-empty[hidden], .pg-panel[hidden], .plot-editor[data-pick] .pg-panel { display: none; }
+.plot-editor[data-pick] .pg-panel { display: none; }
 
 
 /* pannello del nodo: a destra della tela; su telefono foglio dal basso */
@@ -145,7 +143,6 @@
 .pg-panel .btn--sm.btn--icon { min-width: 34px; min-height: 34px; padding: 6px; }
 .pn-list li.pn-none, .pn-results .pn-none { border: 0; padding-left: 0; color: var(--c-mute); font-style: italic; font-size: 14px; }
 .pn-results { border: 1px solid var(--c-rule); border-radius: var(--r); background: var(--c-paper-hi); padding: 4px; }
-.pn-results[hidden] { display: none; }
 .pn-result {
   display: flex; width: 100%; justify-content: space-between; gap: 8px; min-height: 36px; padding: 6px 8px;
   background: none; border: 0; color: var(--c-text); font: inherit; text-align: left; cursor: pointer; border-radius: var(--r);
@@ -154,7 +151,6 @@
 .pn-result small { color: var(--c-mute); }
 .pn-addrow { display: flex; gap: 6px; }
 .pn-addrow .input { flex: 1; min-width: 0; }
-.pn-enc-btn[hidden] { display: none; }
 .pn-enc { display: grid; gap: 8px; margin: 4px 0 12px; }
 .pn-enc label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .pn-enc .input { width: 80px; }
@@ -177,7 +173,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) { .pg-node, .pg-box, .pg-edge-line, .pg-handle { transition: none; } }
-.pg-panel [hidden] { display: none; }
 
 /* Foglio "Trame" del menu del master: elenco dei grafi */
 .plot-pick { display: flex; flex-direction: column; gap: 4px; max-height: min(50vh, 420px); overflow-y: auto; margin: 4px 0 12px; }

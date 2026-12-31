@@ -417,6 +417,22 @@
   "monster-wing": "lorc/bat-wing",
   "monster-melee": "lorc/crossed-swords",
   "monster-ranged": "delapouite/bow-arrow",
-  "monster-save": "lorc/hazard-sign"
+  "monster-save": "lorc/hazard-sign",
+  "search": "lorc/magnifying-glass",
+  "study": "delapouite/book-cover",
+  "influence": "lorc/conversation",
+  "utilize": "lorc/swap-bag",
+  "magic": "lorc/magic-swirl",
+  "divine-spark": "lorc/candlebright",
+  "preserve-life": "sbed/health-increase",
+  "lands-aid": "lorc/leaf-swirl",
+  "countercharm": "delapouite/harp",
+  "divine-intervention": "delapouite/hand-of-god",
+  "abjure-foes": "lorc/screaming",
+  "sacred-weapon": "lorc/sword-spin",
+  "innate-sorcery": "lorc/aura",
+  "steady-aim": "skoll/bullseye",
+  "fast-hands": "skoll/open-palm",
+  "tactical-mind": "lorc/brain"
  }
 }

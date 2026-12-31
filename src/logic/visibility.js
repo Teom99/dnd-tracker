@@ -19,7 +19,8 @@ export function combatantView(c, myUid, masterUid, acMap = {}) {
     showHint:     !isOwnCard && !isMaster && isCreature && !!c.showHealthHint,
     canEditMaxHp: isOwnCard || isOwnPet || (isMaster && (isCreature || isPet)),
     canEditAc:    isOwnPet || (isMaster && isCreature),
-    ac:           isPet ? (c.armorClass ?? null) : (acMap[c.ownerUid] ?? c.armorClass ?? null),
+    // acMap = la CA delle schede, per proprietario: vale per i personaggi, non per le creature dello stesso master
+    ac:           (c.type === 'player' ? acMap[c.ownerUid] : null) ?? c.armorClass ?? null,
     acVisible:    !isCreature || isMaster || (c.showAC === true),
   };
 }
@@ -35,20 +36,15 @@ export function hpBarSegments(hpCurrent, hpMax, tempHp) {
   return { hp: Math.min(1, hp / scale), temp: temp / scale };
 }
 
-export function healthHintKey(percent) {
-  if (percent === 100) return 'full';
-  if (percent >= 75)   return 'good';
-  if (percent >= 50)   return 'hurt';
-  if (percent >= 25)   return 'bad';
-  if (percent > 0)     return 'critical';
-  return 'ko';
-}
-
-export function healthHintText(percent) {
-  if (percent === 100) return 'Nel pieno delle forze';
-  if (percent >= 75)   return 'Leggermente ferito';
-  if (percent >= 50)   return 'Ferito';
-  if (percent >= 20)   return 'Gravemente ferito';
-  if (percent > 0)     return 'In fin di vita';
-  return 'A terra';
-}
+// Accenno alla salute di una creatura per i giocatori: soglia minima esclusa → [chiave del colore, testo].
+// Da metà vita in giù è "Sanguinante", il termine delle regole 2024 (alcune capacità dipendono da questo).
+const HEALTH_HINTS = [
+  [99.99, 'full', 'Nel pieno delle forze'],
+  [75,    'good', 'Leggermente ferito'],
+  [50,    'hurt', 'Ferito'],
+  [25,    'bad',  'Sanguinante'],
+  [0,     'critical', 'In fin di vita'],
+];
+const hintAt = (percent) => HEALTH_HINTS.find(([over]) => percent > over) ?? [0, 'ko', 'A terra'];
+export const healthHintKey  = (percent) => hintAt(percent)[1];
+export const healthHintText = (percent) => hintAt(percent)[2];

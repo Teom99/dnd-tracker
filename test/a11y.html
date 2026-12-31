@@ -61,6 +61,16 @@ const loose = abCss.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map(r => r.split
   .map(s => s.trim()).filter(s => /^\.ab(?![-\w])/.test(s));
 check('regole .ab di actionbar.css limitate alla barra', loose.length === 0, loose.join(' | '));
 
+// L'attributo hidden deve nascondere: "Togli dalla scheda" si vedeva sempre, perché .btn ha un display suo
+const sheets = [...doc.querySelectorAll('link[rel="stylesheet"][href^="styles/"]')].map(l => l.getAttribute('href'));
+const frame = Object.assign(document.createElement('iframe'), { srcdoc: `<base href="${new URL('../', location.href)}">${sheets.map(h => `<link rel="stylesheet" href="${h}">`).join('')}
+  <div class="row"><button class="btn" hidden>a</button><button class="btn btn--sm btn--icon" hidden>b</button><span class="sb-chip" hidden>c</span><div class="modal-frame" hidden>d</div></div>` });
+frame.style.cssText = 'position:absolute;width:10px;height:10px;opacity:0';
+await new Promise((r) => { frame.onload = r; document.body.append(frame); });
+const shown = [...frame.contentDocument.querySelectorAll('.row > [hidden]')].filter(e => frame.contentWindow.getComputedStyle(e).display !== 'none');
+check('[hidden] nasconde anche ciò che ha un display suo', sheets.length > 5 && shown.length === 0, `${sheets.length} fogli, si vedono: ${shown.map(e => e.className).join(' | ')}`);
+frame.remove();
+
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
 document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';

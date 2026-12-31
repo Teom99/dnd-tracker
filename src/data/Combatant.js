@@ -1,7 +1,8 @@
 import {
   ref, set, get, push, remove, update, runTransaction, query, orderByChild, equalTo
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
-import { applyMaxHp, applyFields, applyHpDelta, hpChange, applyHpRevert, applyTurnUse } from '../logic/combatantRules.js';
+import { applyMaxHp, applyFields, applyHpDelta, hpChange, applyHpRevert, applyTurnUse, applyDeathSave, applyDeathRoll, restFields } from '../logic/combatantRules.js';
+import { withCondition, conditionLevel } from '../logic/conditions.js';
 
 // Queste transazioni partono dalla sincronizzazione della scheda, spesso PRIMA che il
 // listener di sessione abbia il combattente in cache: la prima esecuzione vede null e
@@ -76,22 +77,33 @@ export class Combatant {
     return keys;
   }
 
-  // Restituisce il cambio reale ({hp, temp} di hpChange, null se nulla è cambiato): serve ad "Annulla".
-  // before/after vengono dall'ultima esecuzione dell'updater, cioè quella che la transazione ha confermato.
+  // Restituisce { change, before, after }: change = il cambio reale (hpChange, null se nulla è cambiato), serve ad
+  // "Annulla"; before/after = PF e tiri contro la morte (null se il combattente non c'è più). Vengono dall'ultima
+  // esecuzione dell'updater, cioè quella che la transazione ha confermato.
   async updateHp(id, delta) {
     let before = null, after = null;
+    const view = (c) => ({ type: c.type, hpCurrent: c.hpCurrent, tempHp: c.tempHp, deathSaves: c.deathSaves ?? null });
     const { committed } = await runTransaction(
       ref(this._db, `sessions/${this._code}/combatants/${id}`),
       (current) => {
         if (current == null) { before = after = null; return current; }
-        before = { hpCurrent: current.hpCurrent, tempHp: current.tempHp };
+        before = view(current);
         applyHpDelta(current, delta);
-        after  = { hpCurrent: current.hpCurrent, tempHp: current.tempHp };
+        after  = view(current);
         return current;
       }
     );
-    return committed ? hpChange(before, after) : null;
+    return committed ? { change: hpChange(before, after), before, after } : { change: null, before: null, after: null };
   }
+
+  // Tiri salvezza contro la morte: pallino toccato a mano, o tiro del d20. Ritornano il combattente com'è dopo
+  // (null = non a 0 PF, morto, stabile o non più in sessione: niente scritto).
+  async _deathTx(id, updater) {
+    const { committed, snapshot } = await runTransaction(this._ref(id), updater, NO_OPTIMISTIC);
+    return committed ? snapshot.val() : null;
+  }
+  setDeathSave(id, type, count) { return this._deathTx(id, (c) => applyDeathSave(c, type, count)); }
+  rollDeathSave(id, d20)        { return this._deathTx(id, (c) => applyDeathRoll(c, d20)); }
 
   // Annulla un cambio restituito da updateHp (relativo: i colpi di altri arrivati dopo restano).
   // false se il combattente non esiste più.
@@ -109,14 +121,19 @@ export class Combatant {
     await set(ref(this._db, `sessions/${this._code}/combatants/${id}/initiative`), parseInt(initiative) || 0);
   }
 
-  // true = messa, false = tolta (dal valore finale della transazione: giusto anche con due clic
-  // concorrenti), null = transazione non andata
-  async toggleCondition(id, condition) {
-    const r = await runTransaction(
-      ref(this._db, `sessions/${this._code}/combatants/${id}/conditions/${condition}`),
-      (current) => (current ? null : true)
-    );
-    return r.committed ? r.snapshot.val() === true : null;
+  // Condizioni: `levelOf(livello attuale)` dà il livello nuovo (0 = tolta). Ritorna { before, after }, dall'ultima
+  // esecuzione dell'updater (giusto anche con due clic concorrenti); null = combattente rimosso o transazione non andata.
+  async setCondition(id, condition, levelOf) {
+    let out = null;
+    const { committed } = await runTransaction(this._ref(id), (current) => {
+      out = null;
+      if (current == null) return current;
+      const before = conditionLevel(current.conditions, condition);
+      current.conditions = withCondition(current.conditions, condition, levelOf(before));
+      out = { before, after: conditionLevel(current.conditions, condition) };
+      return current;
+    });
+    return committed ? out : null;
   }
 
   async setHealthHint(id, visible) {
@@ -132,7 +149,8 @@ export class Combatant {
   }
 
   async setArmorClass(id, ac) {
-    await this._patch(id, { armorClass: parseInt(ac) || 0 });
+    const n = parseInt(ac);
+    await this._patch(id, { armorClass: Number.isNaN(n) ? null : n });
   }
 
   async setSize(id, size) {
@@ -146,7 +164,8 @@ export class Combatant {
   }
 
   async setSpeed(id, speed) {
-    await this._patch(id, { speed: Math.max(0, parseInt(speed) || 0) });
+    const n = parseFloat(speed);   // 7,5 m esistono; null = quella di partenza (9 m)
+    await this._patch(id, { speed: Number.isNaN(n) ? null : Math.max(0, n) });
   }
 
   async setCharId(id, charId) {
@@ -190,20 +209,12 @@ export class Combatant {
     );
   }
 
-  // Riposo breve: cura tutti i PG/famigli di metà del loro hpMax (cap all'hpMax).
-  // Riposo lungo: li porta a piena vita. Scrittura multi-path in un'unica chiamata.
+  // Riposo di giocatori e famigli (regole in restFields). Scrittura multi-path in un'unica chiamata.
   async restParty(kind) {
     const snap = await get(this._ref());
-    const all  = snap.val() || {};
     const updates = {};
-    for (const [id, c] of Object.entries(all)) {
-      if (c.type !== 'player' && c.type !== 'pet') continue;
-      const hpMax = c.hpMax ?? 0;
-      if (hpMax <= 0) continue;
-      const current = c.hpCurrent ?? hpMax;
-      const newHp = kind === 'long' ? hpMax : Math.min(hpMax, current + Math.floor(hpMax / 2));
-      if (newHp !== current) updates[`${id}/hpCurrent`] = newHp;
-      if (kind === 'long' && (c.tempHp ?? 0) > 0) updates[`${id}/tempHp`] = 0;
+    for (const [id, c] of Object.entries(snap.val() || {})) {
+      for (const [k, v] of Object.entries(restFields(c, kind))) updates[`${id}/${k}`] = v;
     }
     if (Object.keys(updates).length > 0) await update(this._ref(), updates);
   }

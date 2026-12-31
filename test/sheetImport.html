@@ -138,6 +138,7 @@ const mk = (cells, merges = []) => parseCharacterSheet({ cells, merges });
   check('classe con livello nell\'identità', [r.data.class, r.data.level, r.data.race], ['Wizard', 3, 'Elfa']);
   check('piedi → metri', r.data.speed, 9);
   check('PF ostili limitati', r.data.hpMax, 999);
+  check('dado vita non scritto: quello della classe', r.data.hitDiceType, 'd6');
   check('due pallini = maestria', r.data.skills, { arcana: 2 });
 }
 {
@@ -145,6 +146,11 @@ const mk = (cells, merges = []) => parseCharacterSheet({ cells, merges });
                  B8: 'ABILITÀ', B9: 'Atletica', C9: 5, B10: 'Percezione', C10: 2 });
   check('senza pallini: competenza dedotta dal valore', r.data.skills, { athletics: 1 });
   check('PF mancanti → avviso', r.warnings.includes('PF massimi non trovati nel foglio.'), true);
+}
+{
+  const r = mk({ B1: 'Nia', C1: 'Umana · Ladro 9', B3: 'CARATTERISTICHE', C4: 'Punteggio', B5: 'Destrezza', C5: 18, B7: 'ABILITÀ', B8: 'Furtività', C8: 12, B9: 'Acrobazia', C9: 8 });
+  check('competenza non scritta: quella del livello, e da lì le abilità', [r.data.level, r.data.proficiencyBonus, r.data.skills], [9, 4, { stealth: 2, acrobatics: 1 }]);
+  check('e nessun avviso sulla competenza', r.warnings.some(w => /competenza/.test(w)), false);
 }
 {
   const r = mk({ B1: 'Zed', B3: 'DIARIO DI VIAGGIO', B4: 'Giorno 1', C4: 'Partiti da Waterdeep', B5: 'Una frase sola' });

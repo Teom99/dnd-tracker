@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>conditions.js — condizioni e indebolimento</title>
+<style>
+  body { background: #16120e; color: #e8dcc4; font: 14px/1.5 system-ui; padding: 24px; }
+  h1 { font-size: 18px; } h2 { font-size: 14px; margin: 18px 0 6px; color: #c9b88f; }
+  .t { padding: 2px 0; } .ok::before { content: "✓ "; color: #7cc78a; } .ko::before { content: "✗ "; color: #e0685c; }
+  .detail { margin-left: 18px; color: #e0685c; font-size: 12px; } #summary { margin-top: 18px; font-weight: 700; }
+  .sub { color: #a08d70; }
+</style>
+</head>
+<body>
+<h1>conditions.js — condizioni e indebolimento</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/conditions.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { CONDITIONS, EXHAUSTION, MAX_EXHAUSTION, INCAPACITATING, findCondition, activeConditions, conditionLevel, withCondition, restConditions, moveOf } from '../src/logic/conditions.js';
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+
+try {
+  group('elenco');
+  check('le 15 condizioni del manuale, più Nascosto e Concentrato', CONDITIONS.length, 17);
+  check('nomi unici', new Set(CONDITIONS.map(c => c.name)).size, CONDITIONS.length);
+  check('ognuna ha colore e spiegazione', CONDITIONS.filter(c => !c.color || c.text.length < 20).map(c => c.name), []);
+  check('quelle che incapacitano esistono', [...INCAPACITATING].filter(n => !findCondition(n)), []);
+  check('solo l\'indebolimento ha livelli', CONDITIONS.filter(c => c.levels).map(c => [c.name, c.levels]), [[EXHAUSTION, MAX_EXHAUSTION]]);
+  check('nomi di prima: riconosciuti', ['Bloccato', 'Esausto', 'Assordata'].map(n => findCondition(n)?.name), ['Trattenuto', 'Indebolimento', 'Assordato']);
+  check('nome sconosciuto (anche ereditato)', [findCondition('Boh'), findCondition('constructor')], [null, null]);
+
+  group('condizioni addosso');
+  const names = (raw) => activeConditions(raw).map(c => c.label);
+  check('nessuna', [names(null), names({}), names({ Prono: false })], [[], [], []]);
+  check('più condizioni, col livello solo dove serve', names({ Prono: true, Indebolimento: 3 }), ['Prono', 'Indebolimento 3']);
+  check('dati di prima: nome nuovo, livello 1', names({ Esausto: true, Bloccato: true }), ['Indebolimento 1', 'Trattenuto']);
+  check('nome vecchio e nuovo insieme: uno solo, il livello più alto', names({ Esausto: true, Indebolimento: 4 }), ['Indebolimento 4']);
+  check('livelli fuori misura', [names({ Indebolimento: 99 }), names({ Indebolimento: -2 }), names({ Indebolimento: 'x' })], [['Indebolimento 6'], ['Indebolimento 1'], ['Indebolimento 1']]);
+  check('nome sconosciuto: resta, senza spiegazione', activeConditions({ Maledetto: true }), [{ name: 'Maledetto', level: 1, label: 'Maledetto', color: 'var(--c-mute)', text: '' }]);
+  check('conditionLevel', [conditionLevel({ Prono: true }, 'Prono'), conditionLevel({ Indebolimento: 2 }, EXHAUSTION), conditionLevel(null, 'Prono')], [1, 2, 0]);
+
+  group('mettere e togliere');
+  check('metti', withCondition({ Prono: true }, 'Stordito', 1), { Prono: true, Stordito: true });
+  check('togli', withCondition({ Prono: true, Stordito: true }, 'Prono', 0), { Stordito: true });
+  check('indebolimento a livelli', [withCondition(null, EXHAUSTION, 1), withCondition({ Indebolimento: 1 }, EXHAUSTION, 2), withCondition({ Indebolimento: 6 }, EXHAUSTION, 7)], [{ Indebolimento: 1 }, { Indebolimento: 2 }, { Indebolimento: 6 }]);
+  check('il nome di prima sparisce', withCondition({ Esausto: true, Prono: true }, EXHAUSTION, 0), { Prono: true });
+  check('riposo lungo: un livello in meno', [restConditions({ Indebolimento: 3 }), restConditions({ Indebolimento: 1, Prono: true }), restConditions({ Prono: true }), restConditions(null)], [{ Indebolimento: 2 }, { Prono: true }, null, null]);
+
+  group('movimento');
+  const mv = (conditions, speed = 9) => moveOf({ speed, conditions });
+  check('velocità della scheda, 9 m se manca', [mv(null).speed, moveOf({}).speed, moveOf(null).speed, mv(null, 7.5).speed], [9, 9, 9, 7.5]);
+  check('afferrato, trattenuto, paralizzato, pietrificato, privo di sensi: 0', ['Afferrato', 'Trattenuto', 'Paralizzato', 'Pietrificato', 'Privo di sensi'].map(n => mv({ [n]: true })), ['Afferrato', 'Trattenuto', 'Paralizzato', 'Pietrificato', 'Privo di sensi'].map(stuck => ({ speed: 0, crawl: false, stuck })));
+  check('stordito e incapacitato non fermano (regole 2024)', [mv({ Stordito: true }).speed, mv({ Incapacitato: true }).speed], [9, 9]);
+  check('prono: si striscia', mv({ Prono: true }), { speed: 9, crawl: true, stuck: null });
+  check('indebolimento: 1,5 m in meno per livello, mai sotto 0', [mv({ Indebolimento: 1 }).speed, mv({ Indebolimento: 4 }).speed, mv({ Indebolimento: 6 }, 7.5).speed], [7.5, 3, 0]);
+} catch (err) {
+  check('eccezione: ' + err.message, false, true);
+}
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+</script>
+</body>
+</html>

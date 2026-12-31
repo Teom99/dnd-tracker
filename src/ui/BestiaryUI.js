@@ -17,11 +17,11 @@ const CC = 'https://creativecommons.org/licenses/by/4.0/', SRD = 'https://www.dn
 const ATTRIBUTION = `Contiene materiale del ${LINK(SRD, 'System Reference Document 5.2.1')} di Wizards of the Coast LLC, licenza ${LINK(CC, 'CC-BY-4.0')}, tramite ${LINK(OPEN5E, 'open5e')}.`;
 
 const T = {
-  title: 'Bestiario', search: 'Cerca un mostro', searchPh: 'Cerca (premi /)', filters: 'Filtri',
+  title: 'Bestiario', search: 'Cerca un mostro', searchPh: matchMedia('(hover: hover)').matches ? 'Cerca (premi /)' : 'Cerca', filters: 'Filtri',
   cr: 'Grado di sfida', from: 'Da', to: 'A', types: 'Tipo', sizes: 'Taglia', reset: 'Azzera filtri',
   none: 'Nessun mostro corrisponde', failed: 'Impossibile caricare il bestiario.', retry: 'Riprova',
   loading: 'Apertura del bestiario…', pick: 'Scegli un mostro dalla lista.', back: 'Indietro', close: 'Chiudi',
-  addTitle: 'Aggiungi allo scontro', addName: 'Nome', addHp: 'PV', addQty: 'Quantità', addGo: 'Aggiungi allo scontro',
+  addTitle: 'Aggiungi allo scontro', addName: 'Nome', addHp: 'PF', addQty: 'Quantità', addGo: 'Aggiungi allo scontro',
   less: 'Una in meno', more: 'Una in più', addFail: 'Impossibile aggiungere al combattimento.',
   showN: (n) => `Mostra ${n} mostri`, n: (n) => (n === 1 ? '1 mostro' : `${n} mostri`),
 };

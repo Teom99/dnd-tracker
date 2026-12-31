@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { xpProgress, levelUpReady, sheetSubtitle, effectiveXp, xpSyncAction, sheetMatchesCombatant, tempHpSource, readSheetTab, saveSheetTab, SHEET_TABS, XP_THRESHOLDS, skillPipLabel, applyLongRestSlots } from '../src/logic/sheetView.js';
+import { xpProgress, fieldNumber, levelUpReady, sheetSubtitle, effectiveXp, xpSyncAction, sheetMatchesCombatant, tempHpSource, readSheetTab, saveSheetTab, SHEET_TABS, XP_THRESHOLDS, skillPipLabel, applyLongRestSlots, unarmoredAc } from '../src/logic/sheetView.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -124,10 +124,18 @@ check('storage bloccato: non lancia', threw, false);
 check('storage bloccato: legge combattimento', got, 'combat');
 if (real) Object.defineProperty(window, 'localStorage', real); else delete window.localStorage;
 
+group('campi numerici della scheda');
+check('livello tra 1 e 20, vuoto = 1', ['99', '0', '-5', '7', ''].map(v => fieldNumber(v, { min: '1', max: '20' })), [20, 1, 1, 7, 1]);
+check('caratteristica tra 1 e 30, vuota = da regole (10)', ['999', '0', '18', ''].map(v => fieldNumber(v, { min: '1', max: '30', auto: true })), [30, 1, 18, null]);
+check('CA svuotata: non scritta, non 0', [fieldNumber('', { min: '0', max: '30', auto: true }), fieldNumber('0', { min: '0', max: '30', auto: true })], [null, 0]);
+check('velocità con la virgola', ['10,5', '7.5', '-3'].map(v => fieldNumber(v, { min: '0', max: '300', auto: true, decimal: true })), [10.5, 7.5, 0]);
+check('monete: vuoto = 0; negativi solo dove il campo li ammette', [fieldNumber('', { min: '0' }), fieldNumber('-4', { min: '0' }), fieldNumber('-4', { min: '-10', max: '20', auto: true })], [0, 0, -4]);
+
 group('nome del segnalino abilità');
 check('nessuna', skillPipLabel('Furtività', 0), 'Furtività: nessuna competenza');
 check('competenza', skillPipLabel('Furtività', 1), 'Furtività: competente');
-check('expertise', skillPipLabel('Furtività', 2), 'Furtività: expertise');
+check('CA senza armatura: 10 + Destrezza, e chi somma altro', [{}, { abilities: { dex: 14 } }, { class: 'Barbarian', abilities: { dex: 14, con: 16 } }, { class: 'Monaco', abilities: { dex: 16, wis: 14 } }, { class: 'Sorcerer', subclass: 'Stregoneria Draconica', level: 3, abilities: { dex: 12, cha: 16 } }, { class: 'Sorcerer', level: 3, abilities: { dex: 12, cha: 16 } }, null].map(unarmoredAc), [10, 12, 15, 15, 14, 11, 10]);
+check('maestria', skillPipLabel('Furtività', 2), 'Furtività: maestria');
 
 // Riposo lungo: tutti gli slot tornano liberi, il massimo resta
 check('riposo lungo: used a 0', applyLongRestSlots({ 1: { max: 4, used: 3 }, 2: { max: 2, used: 2 }, 3: { max: 1 } }),

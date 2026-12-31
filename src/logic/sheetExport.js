@@ -6,12 +6,10 @@
 //   exportFileName(d)   → "Theomir.xlsx"
 
 import { attackNumbers } from './actionLink.js';
-import { ABILITY_LABEL, SKILL_LABEL, SKILL_ABILITY, CLASS_OF, isHeading } from './sheetImport.js';
+import { ABILITY_LABEL, SKILL_LABEL, SKILL_ABILITY, isHeading } from './sheetImport.js';
+import { className } from './classes.js';
 
 const ABILITY_IT = { str: 'Forza', dex: 'Destrezza', con: 'Costituzione', int: 'Intelligenza', wis: 'Saggezza', cha: 'Carisma' };
-// Nome italiano della classe (la scheda salva quello inglese di json/classes.json)
-const CLASS_IT = {};
-for (const [it, en] of Object.entries(CLASS_OF)) if (it !== en.toLowerCase() || !CLASS_IT[en]) CLASS_IT[en] = it[0].toUpperCase() + it.slice(1);
 const SKILL_ORDER = Object.keys(SKILL_LABEL).sort((a, b) => SKILL_LABEL[a].localeCompare(SKILL_LABEL[b], 'it'));
 const COIN_IT = [['cp', 'mr'], ['sp', 'ma'], ['ep', 'me'], ['gp', 'mo'], ['pp', 'mp']];
 
@@ -43,7 +41,7 @@ export function characterToSheet(d) {
 
   // ── Riga 1–2: nome, identità, livello ──
   put('B1', d.characterName || 'Senza nome', 'title'); merge('B1', 'F1');
-  const cls = d.class ? (CLASS_IT[d.class] || d.class) : '';
+  const cls = className(d.class);
   const identity = [d.race, cls && (d.subclass ? `${cls} (${d.subclass})` : cls)].filter(Boolean).join(' · ');
   put('H1', identity, 'bold'); merge('H1', 'L1');
   put('B2', 'Livello'); put('C2', d.level);

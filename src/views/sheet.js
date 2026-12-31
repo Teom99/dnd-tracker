@@ -6,7 +6,7 @@ import { CharacterSheet } from '../data/CharacterSheet.js';
 import { nameFor, castTargetName, isHidden } from '../logic/fog.js';
 import { state }          from '../utils/state.js';
 import { resizeToBase64 } from '../utils/imageUtils.js';
-import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn, spendResources, createEffect } from './core.js';
+import { openConditionModal, removeCombatant, rememberHpAction, advanceTurn, spendResources, createEffect, checkConcentration } from './core.js';
 import { castLogText } from '../logic/effects.js';
 import { askConfirm, openSheet } from '../ui/dialogs.js';
 import { validBar } from '../logic/actionBar.js';
@@ -15,19 +15,35 @@ import { preloadSpellData } from '../utils/spellData.js';
 import { keepInView } from '../utils/domPreserve.js';
 import { spellBookUI, sheetImportView, levelUpUI, iconPicker } from '../utils/lazy.js';
 import { pickFile } from '../utils/pickFile.js';
-import { ROMAN } from '../logic/actionLink.js';
-import { LevelUp }   from '../logic/LevelUp.js';
-import { readSheetTab, saveSheetTab, SHEET_TABS, xpSyncAction, sheetMatchesCombatant, tempHpSource } from '../logic/sheetView.js';
+import { ROMAN, mod } from '../logic/actionLink.js';
+import { loadClasses, classOptions, levelChanges, missingStats } from '../logic/LevelUp.js';
+import { classKey, className } from '../logic/classes.js';
+import { readDeathSaves, isDown, isDead, isStable, deathRollMod } from '../logic/combatantRules.js';
+import { restsFromLogs, REST_LABELS, RESOURCES, restRule, statUses } from '../logic/resources.js';
+import { rollPool, myDiceColor } from '../logic/dice.js';
+import * as DiceUI from '../ui/DiceUI.js';
+import { readSheetTab, saveSheetTab, SHEET_TABS, xpSyncAction, sheetMatchesCombatant, tempHpSource, fieldNumber } from '../logic/sheetView.js';
 
-// Riposo lungo: gli slot stanno nella scheda privata di ciascuno (characters/{uid}, scrive solo il proprietario),
-// quindi chi preme il bottone non può ripristinarli agli altri: ogni client ripristina i propri personaggi in sessione.
-// Scrive solo fuori da sessions/ (nessuna transazione di sessione invalidata). Chi è offline al momento del riposo non li recupera.
-export function restoreMySpellSlots(combatants) {
-  const uid = state.session.currentUid;
+// Riposi: slot, Dadi Vita e risorse stanno nella scheda privata di ciascuno (characters/{uid}, scrive solo il proprietario),
+// quindi chi preme il bottone non può ripristinarli agli altri: ogni client applica alle proprie schede i riposi che legge
+// nel diario, anche quelli fatti mentre era via. Ognuno vale una volta sola: lo garantisce la transazione (applyRests).
+// È l'unica scrittura che parte dal listener di sessione, e scrive fuori da sessions/. live = id delle voci appena arrivate.
+const _restsDone = new Map();   // charId → ultimo riposo già passato di qui (evita una transazione a ogni snapshot)
+export function applyMyRests(data, live = new Set()) {
+  const uid = state.session?.currentUid;
   if (!uid) return;
-  for (const c of Object.values(combatants || {})) {
-    if (c?.type !== 'player' || c.ownerUid !== uid || !c.charId) continue;
-    new CharacterSheet(state.db, uid, c.charId).restoreSpellSlots().catch((err) => console.warn('slot non ripristinati', err));
+  const rests = restsFromLogs(data?.logs, live);
+  const newest = rests.at(-1)?.id ?? '';
+  for (const [id, c] of Object.entries(data?.combatants || {})) {
+    if (c?.type !== 'player' || c.ownerUid !== uid || !c.charId || _restsDone.get(c.charId) === newest) continue;
+    _restsDone.set(c.charId, newest);
+    const run = (left) => new CharacterSheet(state.db, uid, c.charId).applyRests(rests, id).catch((err) => {
+      // un campo salvato nello stesso momento annulla la transazione: si riprova
+      if (left > 0) { setTimeout(() => run(left - 1), 1500); return; }
+      _restsDone.delete(c.charId);
+      console.warn('riposo non applicato alla scheda', err);
+    });
+    run(2);
   }
 }
 
@@ -92,15 +108,94 @@ async function editBar(kind, id) {
   } catch (err) { UI.showError('Errore salvataggio: ' + err.message); }
 }
 
-export async function onDeathSave(type, count) {
+// Risorsa della scheda (Ira, Punti concentrazione…): nome, rimasti, massimo e quando torna. `id` null = nuova.
+async function editResource(id) {
   if (!state.sheet) return;
-  await state.sheet.setField(`deathSaves/${type}`, count);
-  if (type === 'successes' && count >= 3) {
-    await state.combatantManager.updateHp(state.myCombatantId, 1);
-    revealFog();
-    await state.sheet.setField('deathSaves/successes', 0);
-    await state.sheet.setField('deathSaves/failures', 0);
-  }
+  const sheet = state.sheet, cur = id ? state.sheetData?.classStats?.[id] : null;
+  if (id && !cur) return;
+  const { left, max } = statUses(cur);
+  const auto = (label) => `Come da regole (${REST_LABELS[restRule({ label }, state.sheetData?.level)]})`;
+  let name, now, top, rest;
+  const r = await openSheet({
+    title: cur ? 'Modifica risorsa' : 'Nuova risorsa',
+    content: (done) => {
+      const wrap = document.createElement('div'); wrap.className = 'res-form';
+      wrap.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) { e.preventDefault(); done('ok'); } });
+      const field = (label, el) => { const lb = document.createElement('label'); lb.append(label, el); return lb; };
+      const input = (type, value, extra) => Object.assign(document.createElement('input'), { className: 'input', type, value, ...extra });
+      name = input('text', cur?.label ?? '', { maxLength: 60, placeholder: 'es. Ira' });
+      now  = input('text', cur ? String(left ?? cur.value ?? '') : '', { maxLength: 20, inputMode: 'numeric', placeholder: '—' });
+      top  = input('number', max ?? '', { min: 1, max: 999, inputMode: 'numeric', placeholder: '—' });
+      rest = document.createElement('select'); rest.className = 'select';
+      for (const [v, l] of [['', auto(cur?.label)], ...Object.entries(REST_LABELS)]) rest.append(new Option(l, v, false, v === (cur?.rest ?? '')));
+      name.addEventListener('input', () => { rest.options[0].textContent = auto(name.value); });
+      const names = document.createElement('datalist'); names.id = 'res-names';
+      for (const x of Object.values(RESOURCES)) names.append(new Option(x.names[0], x.names[0]));
+      name.setAttribute('list', 'res-names');
+      const pair = document.createElement('div'); pair.className = 'form-2';
+      pair.append(field('Rimasti', now), field('Massimo', top));
+      wrap.append(field('Nome', name), names, pair, field('Torna con', rest));
+      if (!cur) setTimeout(() => name.focus(), 60);
+      return wrap;
+    },
+    buttons: [{ id: 'ok', label: 'Salva', kind: 'primary' }, { id: 'no', label: 'Annulla', kind: 'plain' }],
+    cancelId: 'no',
+  });
+  if (r?.id !== 'ok' || state.sheet !== sheet) return;
+  const label = name.value.trim();
+  if (!label) { UI.showError('Scrivi il nome della risorsa.', 'error-message-combat'); return; }
+  const maxN = parseInt(top.value) > 0 ? Math.min(999, parseInt(top.value)) : null;
+  // Rimasti vuoto = piena. Un testo ("1d6") resta com'è: non è un conteggio
+  const value = now.value.trim() || String(maxN ?? 1);
+  const data = { label, value: /^\d+$/.test(value) && maxN ? String(Math.min(maxN, Number(value))) : value, max: maxN, rest: rest.value || null };
+  await (id ? sheet.updateClassStat(id, data) : sheet.addClassStat(data)).catch(_sheetError);
+}
+
+// ── Tiri salvezza contro la morte ──
+// Stanno sul combattente: li segnano (o li tirano) il giocatore e il master, li vedono tutti.
+const _saveError = (err) => UI.showError('Tiro contro la morte non salvato: ' + (err?.message ?? err), 'error-message-combat');
+
+// Nel diario solo ciò che cambia le cose: un colpo a terra, stabile, morto
+async function _logDeath(id, before, after, { hit = false } = {}) {
+  if (after?.type !== 'player' || !before) return;
+  const name = nameFor(state.snapshot, id) || 'Un personaggio';
+  const failures = readDeathSaves(after).failures;
+  const text = isDead(after) && !isDead(before) ? `${name} muore`
+    : isStable(after) && !isStable(before) ? `${name} è stabile`
+    : hit && isDown(before) && failures > readDeathSaves(before).failures ? `${name} è a terra: un tiro contro la morte fallito (${failures}/3)` : null;
+  if (text) await state.session.addLogEvent(text, 'death', { actor: name });
+}
+
+async function onDeathSave(id, type, count) {
+  try {
+    const before = structuredClone(state.snapshot?.combatants?.[id] ?? null);
+    await _logDeath(id, before, await state.combatantManager.setDeathSave(id, type, count));
+  } catch (err) { _saveError(err); }
+}
+
+let _rollingDeath = false;   // un secondo tocco mentre si scrive il primo tirerebbe due volte
+async function onDeathRoll(id) {
+  const c = state.snapshot?.combatants?.[id];
+  if (_rollingDeath || !isDown(c) || isDead(c) || isStable(c)) return;
+  _rollingDeath = true;
+  try {
+    const name = nameFor(state.snapshot, id) || 'Un personaggio';
+    const roll = rollPool({ 20: 1 }, deathRollMod(c));
+    const color = myDiceColor(state.snapshot?.diceColors, state.myUid);
+    if (color) roll.color = color;
+    DiceUI.play(roll, name);
+    const d20 = roll.dice[0].v;
+    const after = await state.combatantManager.rollDeathSave(id, d20);
+    if (!after) return;   // nel frattempo curato, stabile o morto: il tiro non conta
+    const s = readDeathSaves(after), ok = d20 !== 1 && roll.total >= 10;
+    const res = after.hpCurrent > 0 ? '20 naturale, si rialza con 1 PF'
+      : isStable(after) ? 'terzo successo, è stabile'
+      : isDead(after) ? `${d20 === 1 ? '1 naturale, ' : ''}terzo fallimento, muore`
+      : ok ? `successo (${s.successes}/3)` : d20 === 1 ? `1 naturale, due fallimenti (${s.failures}/3)` : `fallimento (${s.failures}/3)`;
+    await state.session.addRollLog(name, roll, `${name}, tiro contro la morte: ${roll.total} — ${res}`);
+    if (after.hpCurrent > 0) revealFog();
+  } catch (err) { _saveError(err); }
+  finally { _rollingDeath = false; }
 }
 
 export function setupSheetListener() {
@@ -129,7 +224,7 @@ export function setupSheetListener() {
 
     // Sincronizza AC al combattente solo se effettivamente cambiata
     const ac = state.sheetData.armorClass ?? null;
-    if (ac !== null && ac !== prevAc && state.myCombatantId) {
+    if (ac !== (prevAc ?? null) && state.myCombatantId) {   // svuotata sulla scheda: sparisce anche in combattimento
       prevAc = ac;
       state.acMap[state.myUid] = ac;
       state.combatantManager.setArmorClass(state.myCombatantId, ac);
@@ -144,7 +239,7 @@ export function setupSheetListener() {
 
     // Sincronizza velocità al combattente solo se cambiata (usata per il raggio di movimento)
     const speed = state.sheetData.speed ?? null;
-    if (speed !== null && speed > 0 && speed !== prevSpeed && state.myCombatantId) {
+    if (speed !== (prevSpeed ?? null) && (speed === null || speed > 0) && state.myCombatantId) {
       prevSpeed = speed;
       state.combatantManager.setSpeed(state.myCombatantId, speed);
     }
@@ -186,9 +281,10 @@ export function setupSheetListener() {
       const sheet = state.sheet;
       (async () => {
         // Senza l'elenco delle classi (rete caduta) la scheda si apre lo stesso, con la sua classe nel menu
-        const classesData = await LevelUp.load().catch((err) => { console.warn('classi non caricate', err); return null; });
+        _classes = await loadClasses().catch((err) => { console.warn('classi non caricate', err); return null; });
         if (state.sheet !== sheet) return;   // scheda cambiata nel frattempo
-        _populateClassSelect(classesData, state.sheetData?.class);
+        _populateClassSelect(state.sheetData?.class);
+        _drawMissingStats();
         SheetUI.populateSheet(state.sheetData);
         bindSheetEvents();
       })();
@@ -208,35 +304,60 @@ export function setupSheetListener() {
 function _drawSheetLists() {
   SheetUI.renderSaveChecks(state.sheetData.savingThrows);
   SheetUI.renderSkillProfs(state.sheetData.skills);
-  SheetUI.renderDeathSaves(state.sheetData.deathSaves);
+  _drawDeathSaves();
   SheetUI.renderSpellSlots(state.sheetData.spellSlots, (lvl, count) => state.sheet.setSpellSlotsUsed(lvl, count), (lvl, val) => state.sheet.setSpellSlotsMax(lvl, val));
   SheetUI.renderAttacks(state.sheetData.attacks, state.sheetData, (id) => state.sheet.removeAttack(id));
   SheetUI.renderCantrips(state.sheetData.cantrips, (id) => state.sheet.removeCantrip(id));
   SheetUI.renderSpellsByLevel(state.sheetData.spells, (lvl, id) => state.sheet.removeSpell(lvl, id), (lvl, id) => state.sheet.toggleSpellPrepared(lvl, id), (lvl, name) => state.sheet.addSpell(lvl, name));
   SheetUI.renderInventory(state.sheetData.inventory, editingInventoryId, inventoryCallbacks);
+  SheetUI.renderResources(state.sheetData.classStats, state.sheetData.level, {
+    onStep:   (id, delta) => state.sheet.stepClassStat(id, delta).catch(_sheetError),
+    onEdit:   (id) => editResource(id),
+    onRemove: async (id) => {
+      const s = state.sheetData?.classStats?.[id];
+      if (await askConfirm({ title: 'Rimuovere la risorsa?', text: s?.label ?? '', confirmLabel: 'Rimuovi', danger: true })) state.sheet.removeClassStat(id).catch(_sheetError);
+    },
+  });
+  _drawMissingStats();
   SheetUI.renderClassFeatures(
     state.sheetData.classFeatures,
-    state.sheetData.classStats,
     (id) => state.sheet.removeClassFeature(id),
-    (id) => state.sheet.removeClassStat(id),
     (id, name, desc) => state.sheet.updateClassFeature(id, name, desc),
     (id) => editBar('classFeatures', id),
   );
 }
+// Scheda senza nemmeno una risorsa della sua classe (Ira, Punti concentrazione…): si aggiungono con un tocco
+function _drawMissingStats() {
+  const btn = document.getElementById('btn-class-resources');
+  if (!btn) return;
+  const list = missingStats(_classes, state.sheetData);
+  btn.classList.toggle('hidden', !list.length);
+  if (!list.length) return;
+  btn.textContent = `Aggiungi quelle da ${className(state.sheetData.class).toLowerCase()} (${list.length})`;
+  btn.title = list.map(s => s.label).join(', ');
+  btn.onclick = () => { btn.classList.add('hidden'); state.sheet.addClassStats(list).catch(_sheetError); };
+}
 
-function _populateClassSelect(classesData, currentValue) {
+const _sheetError = (err) => UI.showError('Non salvato: ' + (err?.message ?? err), 'error-message-combat');
+
+// Tiri contro la morte nella scheda: quelli del combattente in sessione (toccabili solo a 0 PF), della scheda fuori
+function _drawDeathSaves() {
+  const c = _tempHpOnCombatant() ? state.snapshot.combatants[state.myCombatantId] : null;
+  if (!c) { SheetUI.renderDeathSaves(state.sheetData?.deathSaves); return; }
+  SheetUI.renderDeathSaves(readDeathSaves(c), { enabled: isDown(c), note: isDead(c) ? 'Morto' : isStable(c) ? 'Stabile' : isDown(c) ? '' : 'A 0 PF' });
+}
+
+// Classi 2024 (json/classes.json): null finché non arrivano, o senza rete
+let _classes = null;
+
+function _populateClassSelect(currentValue) {
   const sel = document.getElementById('class-select');
   if (!sel) return;
-  const add = (name) => {
-    if ([...sel.options].some(o => o.value === name)) return;
-    const opt = document.createElement('option');
-    opt.value = name;
-    opt.textContent = name;
-    sel.appendChild(opt);
+  const add = (key, name) => {
+    if (![...sel.options].some(o => o.value === key)) sel.add(new Option(name, key));
   };
-  if (classesData) LevelUp.classNames(classesData).forEach(add);
-  else if (currentValue) add(currentValue);
-  if (currentValue) sel.value = currentValue;
+  if (_classes) for (const [key, name] of classOptions(_classes)) add(key, name);
+  if (currentValue) { add(currentValue, className(currentValue)); sel.value = currentValue; }
 }
 
 function _updateLevelUpButton(data) {
@@ -257,7 +378,7 @@ function _updateLevelUpButton(data) {
 // Tutto ciò che nella scheda dipende dalla sessione: XP corrente, vita attuale, ispirazione,
 // pulsante di livello. Si richiama a ogni snapshot di sessione (evento dnd:session-update), a ogni
 // snapshot della scheda e all'apertura. Non scrive mai su Firebase.
-// Dove stanno i PV temporanei della scheda aperta: sul combattente in sessione, sulla scheda fuori
+// Dove stanno i PF temporanei (e i tiri contro la morte) della scheda aperta: sul combattente in sessione, sulla scheda fuori
 function _tempHpOnCombatant() {
   const snap = state.snapshot, id = state.myCombatantId;
   return tempHpSource({
@@ -278,12 +399,13 @@ export function refreshSessionDerived() {
   });
   SheetUI.updateComputedValues(state.sheetData);
   SheetUI.updateVitals(inSession ? snap.combatants?.[id] : null, { inSession });
-  // In sessione il campo "Temporanei" mostra i PV temporanei del combattente (mai mentre ci si scrive)
+  // In sessione il campo "Temporanei" mostra i PF temporanei del combattente (mai mentre ci si scrive)
   const tempInput = document.getElementById('sheet-temp-hp');
   if (tempInput && _tempHpOnCombatant() && tempInput !== document.activeElement) {
     const t = Math.max(0, parseInt(snap.combatants[id].tempHp) || 0);
     tempInput.value = t > 0 ? String(t) : '';
   }
+  _drawDeathSaves();
   _updateLevelUpButton(state.sheetData);
   // L'XP in sessione la assegna il master: il campo della scheda mostra quello e non si modifica
   const xpInput = document.querySelector('#view-character [data-path="xp"]');
@@ -329,55 +451,23 @@ document.addEventListener('dnd:session-update', () => {
 });
 
 async function _openLevelUpModal() {
-  const fromLevel = state.sheetData?.level ?? 1;
-  const className = state.sheetData?.class;
-  if (!className || fromLevel >= 20) return;
-  if (!await askConfirm({ title: 'Salire di livello?', text: `${state.sheetData?.characterName ?? 'Il personaggio'}: ${className} Lv.${fromLevel} → Lv.${fromLevel + 1}`, confirmLabel: 'Sali di livello' })) return;
+  const sheet = state.sheet, level = state.sheetData?.level ?? 1, cls = state.sheetData?.class;
+  if (!sheet || !cls || level >= 20) return;
+  if (!await askConfirm({ title: 'Salire di livello?', text: `${state.sheetData.characterName ?? 'Il personaggio'}: ${className(cls)}, livello ${level} → ${level + 1}`, confirmLabel: 'Avanti' })) return;
 
-  const classesData  = await LevelUp.load();
-  const resolvedName = LevelUp.resolveClassName(classesData, className);
-  if (!resolvedName) { UI.showError(`Classe "${className}" non trovata nel database. Usa il nome inglese (es. Barbarian, Wizard).`); return; }
-  const changes = LevelUp.getChanges(classesData, resolvedName, fromLevel, fromLevel + 1);
-
-  changes.conMod = Math.floor(((state.sheetData?.abilities?.con ?? 10) - 10) / 2);
-
-  const sheetAtClick = state.sheet;
-  const { LevelUpUI } = await levelUpUI();
-  if (state.sheet !== sheetAtClick) return;   // scheda cambiata mentre il modulo arrivava
-  LevelUpUI.openLevelUp(changes, fromLevel, className, async (confirmed) => {
-    const newHpMax = (state.sheetData?.hpMax ?? 0) + confirmed.hpGained;
-
-    // Aggiorna state.sheetData subito per il render immediato
-    state.sheetData = {
-      ...state.sheetData,
-      level:             fromLevel + 1,
-      proficiencyBonus:  confirmed.profBonus,
-      hpMax:             newHpMax,
-    };
-    for (const [slot, max] of Object.entries(confirmed.spellSlots ?? {})) {
-      state.sheetData.spellSlots = state.sheetData.spellSlots ?? {};
-      state.sheetData.spellSlots[slot] = { ...(state.sheetData.spellSlots[slot] ?? {}), max };
-    }
-
-    // Aggiorna subito la UI senza aspettare Firebase
-    SheetUI.populateSheet(state.sheetData);
-    SheetUI.renderSpellSlots(state.sheetData.spellSlots,
-      (lvl, count) => state.sheet.setSpellSlotsUsed(lvl, count),
-      (lvl, val)   => state.sheet.setSpellSlotsMax(lvl, val));
-    _updateLevelUpButton(state.sheetData);
-
-    // Scrivi su Firebase in background
-    state.sheet.setField('level', fromLevel + 1);
-    state.sheet.setField('proficiencyBonus', confirmed.profBonus);
-    state.sheet.setField('hpMax', newHpMax);
-    for (const [slot, max] of Object.entries(confirmed.spellSlots ?? {}))
-      state.sheet.setField(`spellSlots/${slot}/max`, max);
-    for (const { name, description } of confirmed.features ?? [])
-      state.sheet.addClassFeature(name, description, fromLevel + 1);
-
-    if (state.myCombatantId) state.session.clearLevelUpGrant(state.myCombatantId);
-
+  let LevelUpUI;
+  try { [_classes, { LevelUpUI }] = await Promise.all([loadClasses(), levelUpUI()]); }
+  catch (err) { UI.showError('Serve la connessione: ' + err.message, 'error-message-combat'); return; }
+  if (state.sheet !== sheet) return;   // scheda cambiata mentre arrivavano i dati
+  const key = classKey(cls);
+  if (!key) { UI.showError(`La classe «${cls}» non è nell'elenco: scegline una nella scheda, o cambia il livello a mano.`, 'error-message-combat'); return; }
+  LevelUpUI.openLevelUp((subclass) => levelChanges(_classes, key, level + 1, state.sheetData, subclass), mod(state.sheetData.abilities?.con), async (done) => {
     LevelUpUI.close();
+    try {
+      const hp = Number(state.sheetData?.hpMax) || 0;
+      await sheet.levelUp({ ...done, hpMax: hp ? hp + done.hpGained : null });   // mai scritti: quelli guadagnati da soli non sono il massimo
+      if (state.myCombatantId && state.snapshot?.levelUpGranted?.[state.myCombatantId]) await state.session.clearLevelUpGrant(state.myCombatantId);
+    } catch (err) { _sheetError(err); }
   });
 }
 
@@ -402,24 +492,24 @@ function _makeCallbacks() {
       await state.ship?.removeToken(id);
     },
     onInitiativeChange: (id, val)                         => state.combatantManager.setInitiative(id, val),
-    onOpenConditions:   (id)                              => openConditionModal(id, state.snapshot.combatants?.[id]?.conditions),
+    onOpenConditions:   (id)                              => openConditionModal(id),
     onRemoveEffect:       (effectId)           => canRemoveEffect(effectId) && state.session.removeEffect(effectId).catch(err => UI.showError('Effetto non tolto: ' + err.message)),
     onRemoveEffectTarget: (effectId, targetId) => canRemoveEffect(effectId) && state.session.removeEffectTarget(effectId, targetId).catch(err => UI.showError('Effetto non tolto: ' + err.message)),
     onSetAction:        (id, text)                        => state.combatantManager.setAction(id, text),
     // Un'applicazione = uno o più bersagli con la stessa quantità; diventa l'ultima azione annullabile.
-    onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null, spent = null, itemId = null, statLabel = null, effect = null } = {}) => {
+    onApplyToTargets:   async (sourceId, targetIds, delta, actionText, { slotLevel = null, spent = null, itemId = null, statLabel = null, statAmount = 1, effect = null } = {}) => {
       const actor  = nameFor(state.snapshot, sourceId) || 'Qualcuno';
       const unseen = isHidden(state.snapshot, sourceId);   // il nome dell'azione rivelerebbe la creatura
       let using    = actionText || state.snapshot.combatants?.[sourceId]?.currentAction || null;
       // Slot, quantità dell'oggetto, uso della capacità e segnalino si consumano qui, alla conferma
-      const used = await spendResources(sourceId, { slotLevel, itemId, itemName: actionText, statLabel, spent });
+      const used = await spendResources(sourceId, { slotLevel, itemId, itemName: actionText, statLabel, statAmount, spent });
       if (used.slot) using = `${using ?? 'Incantesimo'} (slot ${ROMAN[slotLevel - 1]})`;
       const amount = Math.abs(delta);
-      const entries = [];
+      const entries = [], conc = [];
       for (const targetId of targetIds) {
         const target = state.snapshot.combatants?.[targetId]?.name ?? 'bersaglio';
         const logTarget = nameFor(state.snapshot, targetId) || target;
-        const change = await state.combatantManager.updateHp(targetId, delta);
+        const { change, before, after } = await state.combatantManager.updateHp(targetId, delta);
         if (change) entries.push({ id: targetId, name: target, change });
         await state.session.addActionLog({
           actor,
@@ -429,17 +519,22 @@ function _makeCallbacks() {
           type: delta < 0 ? 'damage' : 'heal',
           using: unseen ? null : using
         });
+        if (delta < 0) {   // dopo la voce del danno: tiri contro la morte e concentrazione di chi l'ha subito
+          await _logDeath(targetId, before, after, { hit: true });
+          const ended = await checkConcentration(targetId, amount, after);
+          if (ended) conc.push(ended);
+        }
       }
       if (delta > 0) revealFog();
       // Incantesimo con durata: effetto sui bersagli (o su chi lancia, se è un'area o personale)
       const effectId = effect ? await createEffect(effect, sourceId, effect.onCaster ? [] : targetIds) : null;
       const me = state.session.isMaster ? 'Il master' : (state.snapshot.combatants?.[state.myCombatantId]?.name ?? actor);
-      rememberHpAction({ delta, actorName: me, entries, ...used, effectId });
+      rememberHpAction({ delta, actorName: me, entries, ...used, effectId, conc });
     },
     // Finestra "Lancia" (barra azioni, incantesimo senza danni): consumo, effetto sui bersagli spuntati, diario
     onCastBuff: async (sourceId, targetIds, p = {}) => {
       const name = p.effect?.name || p.text || 'Incantesimo';
-      const used = await spendResources(sourceId, { slotLevel: p.slotLevel ?? null, itemId: p.itemId ?? null, itemName: name, statLabel: p.statLabel ?? null, spent: p.spent ?? null });
+      const used = await spendResources(sourceId, { slotLevel: p.slotLevel ?? null, itemId: p.itemId ?? null, itemName: name, statLabel: p.statLabel ?? null, statAmount: p.statAmount ?? 1, spent: p.spent ?? null });
       const effectId = p.effect ? await createEffect(p.effect, sourceId, targetIds) : null;
       const nameOf = (id) => nameFor(state.snapshot, id) || 'qualcuno';
       const me = nameOf(sourceId);
@@ -457,7 +552,8 @@ function _makeCallbacks() {
     onSetTempHp:        (id, val)                         => state.combatantManager.setTempHp(id, val),
     onSetFaction:       (id, faction)                     => state.combatantManager.setFaction(id, faction),
     onOpenSheet:        ()                                => openCharacterSheet(),
-    onDeathSave:        async (type, count)               => onDeathSave(type, count),
+    onDeathSave,
+    onDeathRoll,
     onLevelUp:          ()                                => _openLevelUpModal(),
     onGrantLevelUp:     (id)                              => state.session.grantLevelUp(id),
     onUploadAvatar: async (combatantId, charId, ownerUid) => {
@@ -478,7 +574,7 @@ function _makeCallbacks() {
           const { thumb } = await sheet.uploadAvatar(file);
           await state.combatantManager.setAvatarThumb(combatantId, thumb);
         } catch (err) {
-          UI.showError('Errore upload avatar: ' + err.message);
+          UI.showError('Ritratto non caricato: ' + err.message);
         }
       };
       input.click();
@@ -547,6 +643,7 @@ export async function openLibrarySheet(charId) {
     applySheetTab(readSheetTab());
     refreshSessionDerived();
     UI.showView('view-combat');
+    document.getElementById('view-character').scrollTop = 0;   // un altro personaggio: si parte dall'alto
   } catch (err) {
     UI.showError('Errore apertura scheda: ' + err.message);
   }
@@ -566,8 +663,14 @@ export function applySheetTab(tab, { focus = false } = {}) {
     b.setAttribute('aria-selected', String(on));
     b.tabIndex = on ? 0 : -1;
     if (on && focus) b.focus();
-    if (on) b.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
+    if (on) _showTab(b);
   });
+}
+// Porta in vista la linguetta muovendo solo la sua fila: scrollIntoView muoverebbe anche la scheda (sul telefono si apriva a metà)
+function _showTab(b) {
+  const row = b.parentElement, r = b.getBoundingClientRect(), s = row.getBoundingClientRect();
+  if (r.left < s.left) row.scrollLeft += r.left - s.left;
+  else if (r.right > s.right) row.scrollLeft += r.right - s.right;
 }
 
 function _bindSheetTabs(view) {
@@ -610,7 +713,7 @@ export function bindSheetEvents() {
         try {
           await state.sheet.uploadAvatar(file);
         } catch (err) {
-          UI.showError('Errore upload avatar: ' + err.message);
+          UI.showError('Ritratto non caricato: ' + err.message);
         }
       };
       input.click();
@@ -625,8 +728,10 @@ export function bindSheetEvents() {
       if (!sheet || SheetUI.isPopulating()) return;
       const path  = el.dataset.path;
       // data-decimal: la velocità può essere 10,5 m (parseInt la troncava a ogni uscita dal campo)
-      const value = el.dataset.number === undefined ? el.value
-        : el.dataset.decimal !== undefined ? (parseFloat(el.value) || 0) : (parseInt(el.value) || 0);
+      const { number, decimal } = el.dataset;
+      const value = number === undefined ? el.value
+        : fieldNumber(el.value, { min: el.min, max: el.max, auto: number === 'auto', decimal: decimal !== undefined });
+      if (number !== undefined && el.value !== '' && el.value !== String(value)) el.value = value ?? '';   // min e max del campo valgono solo per le freccette
       if (path === 'tempHp' && _tempHpOnCombatant()) {
         // In sessione si scrivono sul combattente
         const cur = Math.max(0, parseInt(state.snapshot.combatants[state.myCombatantId]?.tempHp) || 0);
@@ -658,7 +763,8 @@ export function bindSheetEvents() {
   });
 
   SheetUI.bindDeathSaves((type, count) => {
-    state.sheet.setField(`deathSaves/${type}`, count);
+    if (_tempHpOnCombatant()) onDeathSave(state.myCombatantId, type, count);
+    else state.sheet.setField(`deathSaves/${type}`, count);
   });
 
   const importBtn = document.getElementById('btn-import-xlsx');
@@ -698,6 +804,12 @@ export function bindSheetEvents() {
         await state.sheet.addClassFeature(name, '', null, bar);
       } catch (err) { input.value ||= name; UI.showError('Errore salvataggio: ' + err.message); }
     });
+  }
+
+  const resBtn = document.getElementById('btn-add-resource');
+  if (resBtn && !resBtn._sheetBound) {
+    resBtn._sheetBound = true;
+    resBtn.addEventListener('click', () => editResource(null));
   }
 
   const attackForm = document.getElementById('form-add-attack');

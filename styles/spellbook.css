@@ -90,7 +90,7 @@
 .sb-ribbon[aria-expanded="true"] { padding-bottom: 27px; }
 .sb-ribbon:hover { background:
     linear-gradient(90deg, color-mix(in srgb, var(--c-binding-edge) 30%, transparent), transparent 24%, transparent 76%, color-mix(in srgb, var(--c-binding-edge) 30%, transparent)),
-    var(--c-heading); }
+    color-mix(in srgb, var(--c-accent) 82%, var(--c-binding-edge)); }
 .sb-ribbon:focus-visible { outline: 2px solid var(--c-on-accent); outline-offset: -5px; }
 
 /* pagina destra: preferiti, lingua, chiudi */
@@ -115,6 +115,7 @@
   flex: none; padding: 8px 0 0; border-top: 3px double var(--c-rule);
   font-size: 12px; color: var(--c-mute); text-align: center;
 }
+.sb-foot a { color: inherit; }
 
 /* striscia dei filtri: a scomparsa sopra la lista, la spinge giù senza coprirla */
 .sb-filters {
@@ -146,8 +147,7 @@
   border-color: var(--sb-school); font-weight: 700;
   background: color-mix(in srgb, var(--sb-school) 18%, transparent);
 }
-.sb-chip.is-empty { opacity: .45; }
-.sb-chip[hidden] { display: none; }
+.sb-chip.is-empty { opacity: .65; }
 .sb-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--c-rule); border-radius: var(--r); overflow: hidden; }
 .sb-seg button { font-size: 12px; padding: 4px 10px; }
 .sb-fact { display: grid; gap: 8px; margin-top: 6px; }
@@ -181,6 +181,7 @@
 .sb-ico { color: var(--sb-school); display: inline-flex; }
 .sb-name { display: flex; flex-direction: column; min-width: 0; }
 .sb-nm { font: 600 17px/1.15 var(--f-body); overflow-wrap: anywhere; }
+.sb-row[aria-current="true"] :is(.sb-sub, .sb-meta) { color: var(--c-text); }
 .sb-sub { font-size: 13px; font-style: italic; color: var(--c-mute); overflow-wrap: anywhere; }
 .sb-meta { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; color: var(--c-mute); text-align: right; line-height: 1.25; }
 .sb-lv { font-weight: 700; color: var(--c-text); }
@@ -227,7 +228,6 @@
 
 /* preferiti e "sulla scheda" */
 .sb-fslot { flex: 1 1 200px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.sb-fslot[hidden] { display: none; }
 .sb-favseg { display: inline-flex; max-width: 100%; }
 .sb-favseg button { min-width: 0; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .sb-favhint { margin: 0; font-size: 14px; line-height: 1.25; font-style: italic; color: var(--c-mute); }
@@ -244,7 +244,6 @@
 .sb-mark { display: none; color: var(--c-pc); }
 .sb-item[data-onsheet] .sb-mark { display: inline-flex; }
 .sb-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-.sb-actions[hidden] { display: none; }
 .sb-actions .btn .ic { display: inline-flex; }
 .sb-actions .btn[aria-disabled="true"] { cursor: default; color: var(--c-pc); }
 .sb-dstar[aria-pressed="true"] .ic { color: var(--c-gold); }
@@ -261,7 +260,7 @@
 .sb-form .sb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .sb-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .sb-check { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; cursor: pointer; }
-.sb-check input { width: 18px; height: 18px; accent-color: var(--c-accent); }
+.sb-check input { width: 18px; height: 18px; }
 .sb-formerr { margin: 0; min-height: 1.2em; color: var(--c-foe); font-size: 15px; }
 .sb-formact { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -324,6 +323,13 @@
   .sb-fact { position: sticky; bottom: -16px; padding: 10px 0 4px; background: var(--c-paper); }
   .sb-fapply { display: inline-flex; }
   .sb-chip { min-height: 38px; }
+}
+/* Telefoni stretti: il titolo finiva sotto IT | EN e il conteggio sotto "Aggiungi incantesimo" */
+@media (max-width: 380px) {
+  .sb-title { font-size: 14px; letter-spacing: .04em; gap: 7px; padding-right: 6px; }
+  .sb-count { padding-left: 14px; padding-right: 0; font-size: 11px; letter-spacing: .04em; }
+  .sb-listbar { padding-right: 8px; gap: 6px; }
+  .sb-listbar .btn { padding-inline: 8px; font-size: 13px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

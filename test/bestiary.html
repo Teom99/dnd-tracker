@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { MONSTER_TYPES, SIZES, crLabel, feetToMeters, speedText, filterMonsters, facetCounts, groupByCr, numberedNames, nextNumberedNames, maxSpeedFeet, SIZE_LABELS, rollInitiative, buildCreatureEntries, legacyMonsterKey, sanitizeMonster } from '../src/logic/bestiary.js';
+import { suggestMonsters, MONSTER_TYPES, SIZES, crLabel, feetToMeters, speedText, filterMonsters, facetCounts, groupByCr, numberedNames, nextNumberedNames, maxSpeedFeet, SIZE_LABELS, rollInitiative, buildCreatureEntries, legacyMonsterKey, sanitizeMonster } from '../src/logic/bestiary.js';
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -116,6 +116,14 @@ check('vuota', maxSpeedFeet({}), 0);
 check('undefined', maxSpeedFeet(undefined), 0);
 check('hover ignorato', maxSpeedFeet({ walk: 20, hover: true }), 20);
 check('taglie in italiano', SIZE_LABELS.large + SIZE_LABELS.tiny, 'GrandeMinuscola');
+
+group('ricerca in «Aggiungi creatura»');
+{
+  const all = ['Giant Rat', 'Pirate', 'Rat', 'Ratfolk', 'Swarm of Rats', 'Wererat', 'Wolf'].map((name) => ({ name }));
+  check('il nome uguale per primo, poi chi comincia così, poi le parole', suggestMonsters(all, 'rat').map((m) => m.name), ['Rat', 'Ratfolk', 'Giant Rat', 'Swarm of Rats', 'Pirate', 'Wererat']);
+  check('meno di due lettere: niente', suggestMonsters(all, ' r '), []);
+  check('non più di max', suggestMonsters(all, 'RAT', 2).map((m) => m.name), ['Rat', 'Ratfolk']);
+}
 
 group('buildCreatureEntries');
 {

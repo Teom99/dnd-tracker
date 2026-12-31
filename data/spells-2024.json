@@ -9074,7 +9074,7 @@
     "duration": "Concentrazione, fino a 10 minuti",
     "material": "",
     "desc": "L'incantatore genera una sfera di nebbia giallo-verdastra del raggio di 6 metri centrata su un punto entro gittata. La nebbia permane la durata dell'incantesimo o finché un vento forte (come quello creato da folata di vento) non la disperde, ponendo fine all'incantesimo. L'area della sfera è pesantemente oscurata.\n\nOgni creatura nella sfera effettua un tiro salvezza su Costituzione, subendo 5d8 danni da veleno in caso di fallimento, o la metà dei danni in caso di successo. Una creatura deve effettuare questo tiro salvezza anche quando la sfera si muove nel suo spazio e quando la creatura entra nella sfera o vi termina il suo turno. Una creatura effettua questo tiro salvezza solo una volta per turno.\n\nLa sfera si allontana di 3 metri dall'incantatore all'inizio di ogni suo turno.",
-    "higher": "I danni aumentano di 1d8 per ogni slot di livello superiore al 4º."
+    "higher": "I danni aumentano di 1d8 per ogni slot di livello superiore al 5º."
    },
    "area": {
     "shape": "sphere",
@@ -9238,7 +9238,7 @@
     "duration": "Concentrazione, fino a 10 minuti",
     "material": "",
     "desc": "L'incantatore può evocare uno spirito intangibile di taglia Grande dai Piani Elementali che appare in uno spazio libero entro gittata. L'incantatore sceglie l'elemento dello spirito, che ne determina il tipo di danno: aria (fulmine), terra (tuono), fuoco (fuoco) o acqua (freddo). Lo spirito permane per la durata dell'incantesimo.\n\nOgni volta che una creatura che l'incantatore è in grado di vedere entra nello spazio dello spirito o inizia il suo turno entro un raggio di 1,5 metri da esso, l'incantatore può costringerla a effettuare un tiro salvezza su Destrezza, a patto che lo spirito non stia trattenendo una creatura. In caso di fallimento, il bersaglio subisce 8d8 danni del tipo dello spirito, e il bersaglio è trattenuto fino al termine dell'incantesimo. All'inizio di ogni suo turno, il bersaglio trattenuto ripete il tiro. In caso di fallimento, il bersaglio subisce 4d8 danni del tipo determinato dallo spirito. In caso di successo, il bersaglio non è più trattenuto dallo spirito.",
-    "higher": "I danni aumentano di 1d8 per ogni slot di livello superiore al 4º."
+    "higher": "I danni aumentano di 1d8 per ogni slot di livello superiore al 5º."
    },
    "area": null
   },

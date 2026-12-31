@@ -1,4 +1,5 @@
 import { safeCombatant } from '../utils/sanitize.js';
+import { turnOrder } from './combatantRules.js';
 
 export class CombatTracker {
   constructor(session) {
@@ -16,12 +17,10 @@ export class CombatTracker {
       .sort((a, b) => b.initiative - a.initiative);
   }
 
-  // Avanza al turno successivo in modo atomico (runTransaction).
-  // I player KO restano nel turno per i tiri salvezza; le creature KO vengono saltate.
+  // Avanza al turno successivo in modo atomico (runTransaction). Chi ha un turno lo dice turnOrder (combatantRules.js).
   // `expectedTurnId`: il turno che chi clicca vedeva. Se è già cambiato non si avanza (ritorna false).
   async nextTurn(combatants, expectedTurnId) {
-    const active = combatants.filter(c => c.hpCurrent > 0 || c.type === 'player');
-    const advanced = await this._session.nextTurnAtomic(active.map(c => c.id), expectedTurnId);
+    const advanced = await this._session.nextTurnAtomic(turnOrder(combatants), expectedTurnId);
     if (!advanced) return false;
     // Le traiettorie durano un turno: si cancellano qui, da un'azione utente (mai dal listener)
     await this._session.clearAllTrajectories();
@@ -30,8 +29,7 @@ export class CombatTracker {
 
   // Speculare a nextTurn: le traiettorie erano del turno che si lascia, quindi si cancellano anche qui
   async prevTurn(combatants, expectedTurnId) {
-    const active = combatants.filter(c => c.hpCurrent > 0 || c.type === 'player');
-    const went = await this._session.prevTurnAtomic(active.map(c => c.id), expectedTurnId);
+    const went = await this._session.prevTurnAtomic(turnOrder(combatants), expectedTurnId);
     if (!went) return false;
     await this._session.clearAllTrajectories();
     return true;
@@ -39,8 +37,7 @@ export class CombatTracker {
 
   // Salto diretto a un combattente ("Il mio turno"): come gli altri cambi di turno, cancella le traiettorie
   async jumpTo(combatants, targetId, expectedTurnId) {
-    const active = combatants.filter(c => c.hpCurrent > 0 || c.type === 'player');
-    const went = await this._session.jumpTurnAtomic(active.map(c => c.id), targetId, expectedTurnId);
+    const went = await this._session.jumpTurnAtomic(turnOrder(combatants), targetId, expectedTurnId);
     if (!went) return false;
     await this._session.clearAllTrajectories();
     return true;

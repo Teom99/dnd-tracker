@@ -84,6 +84,11 @@ try {
   const seen = new Map(), dup = [];
   for (const k of spellKeys) { const id = icons[k].join('|'); if (seen.has(id)) dup.push([seen.get(id), k]); else seen.set(id, k); }
   check('nessuna icona ripetuta tra due incantesimi', dup, []);
+  const box = document.createElement('div'); document.body.append(box);
+  const odd = (d) => { const s = svgOf(d, '#fff'); s.setAttribute('width', 48); box.replaceChildren(s); const b = s.getBBox(), e = 4;
+    return Math.max(b.width, b.height) < 300 || b.x < -e || b.y < -e || b.x + b.width > 512 + e || b.y + b.height > 512 + e; };
+  check('ogni disegno riempie il suo riquadro di 512, senza uscirne', keys.filter(k => odd(icons[k])), []);
+  box.remove();
 
   // galleria: una tessera per incantesimo, per classe; poi le icone del catalogo
   const gal = document.getElementById('gallery'), marked = new Set();

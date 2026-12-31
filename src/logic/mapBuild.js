@@ -8,6 +8,7 @@ export const PROP_KINDS = { barrel: 'Barile', crate: 'Cassa', chest: 'Forziere',
 export const WALL_TINTS = { brick: '#9c4a34', wood: '#8a5a2b', cave: '#6d6a64' };
 export const PROP_COLORS = { barrel: '#8a5a2b', crate: '#a9793f', chest: '#7a4a22', table: '#96683a', pillar: '#a8a296', torch: '#e8862a', pine: '#2f5d3a', oak: '#4f7a34', bush: '#73964a', rock: '#8b877f', log: '#77502e' };
 export const PASSABLE_PROPS = new Set(['torch', 'bush']);
+const HARD_FLOORS = new Set(['forest', 'snow', 'water', 'lava']);
 
 const MAX_SIDE = 60;   // lato massimo della griglia (Session.setGridConfig)
 export const cellKey = (k) => /^\d+_\d+$/.test(k) && k.split('_').every((n) => Number(n) < MAX_SIDE);
@@ -90,6 +91,14 @@ function _findTorches(cols, rows, wall, doors) {
     }
   }
   return out;
+}
+
+// Terreno difficile (sottobosco, neve, acqua): ogni metro costa il doppio
+export function hardCells(build) {
+  const hard = {};
+  for (const [k, v] of Object.entries(build.floors)) if (HARD_FLOORS.has(v)) hard[k] = true;
+  for (const [k, p] of Object.entries(build.props)) if (p.kind === 'bush') hard[k] = true;
+  return hard;
 }
 
 // Caselle che non si attraversano: muri, porte chiuse, oggetti ingombranti

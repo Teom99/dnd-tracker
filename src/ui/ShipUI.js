@@ -2,7 +2,7 @@ import { num, attr } from '../utils/sanitize.js';
 
 const DAMSELFLY_CONFIG = {
   top: {
-    label: 'Top Deck',
+    label: 'Ponte superiore',
     cols: 12,
     rows: 4,
     rooms: [
@@ -10,7 +10,7 @@ const DAMSELFLY_CONFIG = {
     ],
   },
   main: {
-    label: 'Main Deck',
+    label: 'Ponte principale',
     cols: 12,
     rows: 7,
     rooms: [
@@ -22,7 +22,7 @@ const DAMSELFLY_CONFIG = {
     ],
   },
   forward: {
-    label: 'Forward Deck',
+    label: 'Ponte di prua',
     cols: 6,
     rows: 4,
     invertedGravity: true,
@@ -33,8 +33,8 @@ const DAMSELFLY_CONFIG = {
 };
 
 const WEAPONS = {
-  ballista: { label: 'Ballista', stats: '3d10 perforanti · gittata 36/144 m · equipaggio min 1' },
-  mangonel: { label: 'Mangonel', stats: '5d10 contundenti · gittata 60/240 m · equipaggio min 2' },
+  ballista: { label: 'Balista', stats: '3d10 perforanti · gittata 36/144 m · equipaggio min 1' },
+  mangonel: { label: 'Mangano', stats: '5d10 contundenti · gittata 60/240 m · equipaggio min 2' },
 };
 
 const WEAPON_STATES = {

@@ -201,3 +201,12 @@ export function sanitizeMonster(raw) {
     legendaryActions: entries(r.legendaryActions),
   };
 }
+
+// Ricerca veloce in "Aggiungi creatura" e nelle Trame: prima il nome uguale, poi chi comincia così, poi le parole che cominciano così
+export function suggestMonsters(all, text, max = 8) {
+  const q = String(text ?? '').trim().toLowerCase();
+  if (q.length < 2) return [];
+  const rank = (name) => (name === q ? 0 : name.startsWith(q) ? 1 : name.includes(' ' + q) ? 2 : 3);
+  return all.map((m) => ({ m, name: m.name.toLowerCase() })).filter((x) => x.name.includes(q))
+    .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name)).slice(0, max).map((x) => x.m);
+}

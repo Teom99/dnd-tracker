@@ -23,11 +23,11 @@ const attribution = (lang) => (lang === 'en'
 
 const T = {
   it: {
-    theChar: 'il personaggio', title: 'Libro degli incantesimi', search: 'Cerca un incantesimo', searchPh: 'Cerca (premi /)',
+    title: 'Libro degli incantesimi', search: 'Cerca un incantesimo', searchPh: 'Cerca', slash: ' (premi /)',
     filters: 'Filtri', cls: 'Classe', lvl: 'Livello', sch: 'Scuola', cast: 'Tempo di lancio', props: 'Proprietà',
     conc: 'Concentrazione', rit: 'Rituale', group: 'Raggruppa per', reset: 'Azzera filtri',
     gLevel: 'Livello', gSchool: 'Scuola', gClass: 'Classe', gNone: 'Nessuno',
-    none: 'Nessun incantesimo corrisponde', failed: 'Impossibile caricare il libro.', retry: 'Riprova',
+    none: 'Nessun incantesimo corrisponde', noFav: 'Nessun preferito: tocca la stella accanto a un incantesimo.', showAll: 'Mostra tutti', failed: 'Impossibile caricare il libro.', retry: 'Riprova',
     loading: 'Apertura del libro…', pick: 'Scegli un incantesimo dalla lista.', back: 'Indietro', close: 'Chiudi',
     showN: (n) => `Mostra ${n} incantesimi`, n: (n) => (n === 1 ? '1 incantesimo' : `${n} incantesimi`),
     castTime: 'Tempo di lancio', range: 'Gittata', comps: 'Componenti', dur: 'Durata', save: 'Tiro salvezza',
@@ -38,11 +38,11 @@ const T = {
     dmg: { acid: 'acido', bludgeoning: 'contundente', cold: 'freddo', fire: 'fuoco', force: 'forza', lightning: 'fulmine', necrotic: 'necrotico', piercing: 'perforante', poison: 'veleno', psychic: 'psichico', radiant: 'radioso', slashing: 'tagliente', thunder: 'tuono' },
     subtitle: (sch, lvl) => (lvl === 0 ? `Trucchetto di ${sch.toLowerCase()}` : `${sch} di ${lvl}° livello`),
     levelShort: (l) => (l === 0 ? 'Trucc.' : `${l}°`),
-    addTo: (n) => `Aggiungi alla scheda di ${n}`, onSheet: 'Sulla scheda', removeFrom: 'Togli dalla scheda',
-    chipSheet: 'Sulla mia scheda', favAll: 'Tutti', favOf: (n, c) => `Preferiti di ${n} (${c})`,
+    addTo: (n) => (n ? `Aggiungi alla scheda di ${n}` : 'Aggiungi alla scheda'), onSheet: 'Sulla scheda', removeFrom: 'Togli dalla scheda',
+    chipSheet: 'Sulla mia scheda', favAll: 'Tutti', favOf: (n, c) => `Preferiti${n ? ` di ${n}` : ''} (${c})`,
     favHint: 'Apri il libro dalla scheda di un personaggio per segnare i preferiti.', favGroup: 'Elenco',
     favAdd: 'Aggiungi ai preferiti', favDel: 'Togli dai preferiti',
-    rmTitle: 'Togliere dalla scheda?', rmText: (sp, n) => `${sp} non sarà più tra gli incantesimi di ${n}.`, rmOk: 'Togli',
+    rmTitle: 'Togliere dalla scheda?', rmText: (sp, n) => `${sp} non sarà più tra gli incantesimi ${n ? `di ${n}` : 'della scheda'}.`, rmOk: 'Togli',
     writeErr: 'Scrittura non riuscita. Riprova.',
     added: 'Aggiunti', addedBy: (n) => (n ? `Aggiunto da ${n}` : 'Aggiunto a mano'),
     byline: (a, u) => `${a ? `Aggiunto da ${a}` : 'Aggiunto a mano'}${u && u !== a ? ` · modificato da ${u}` : ''}`,
@@ -51,12 +51,11 @@ const T = {
     discTitle: 'Scartare le modifiche?', discText: 'Le modifiche non salvate andranno perse.', discOk: 'Scarta',
   },
   en: {
-    theChar: 'the character',
-    title: 'Spell Book', search: 'Search a spell', searchPh: 'Search (press /)',
+    title: 'Spell Book', search: 'Search a spell', searchPh: 'Search', slash: ' (press /)',
     filters: 'Filters', cls: 'Class', lvl: 'Level', sch: 'School', cast: 'Casting time', props: 'Properties',
     conc: 'Concentration', rit: 'Ritual', group: 'Group by', reset: 'Clear filters',
     gLevel: 'Level', gSchool: 'School', gClass: 'Class', gNone: 'None',
-    none: 'No spell matches', failed: 'The book could not be loaded.', retry: 'Retry',
+    none: 'No spell matches', noFav: 'No favorites yet: tap the star next to a spell.', showAll: 'Show all', failed: 'The book could not be loaded.', retry: 'Retry',
     loading: 'Opening the book…', pick: 'Choose a spell from the list.', back: 'Back', close: 'Close',
     showN: (n) => `Show ${n} spells`, n: (n) => (n === 1 ? '1 spell' : `${n} spells`),
     castTime: 'Casting time', range: 'Range', comps: 'Components', dur: 'Duration', save: 'Saving throw',
@@ -67,11 +66,11 @@ const T = {
     dmg: { acid: 'acid', bludgeoning: 'bludgeoning', cold: 'cold', fire: 'fire', force: 'force', lightning: 'lightning', necrotic: 'necrotic', piercing: 'piercing', poison: 'poison', psychic: 'psychic', radiant: 'radiant', slashing: 'slashing', thunder: 'thunder' },
     subtitle: (sch, lvl) => (lvl === 0 ? `${sch} cantrip` : `Level ${lvl} ${sch}`),
     levelShort: (l) => (l === 0 ? 'Cantrip' : `Lv ${l}`),
-    addTo: (n) => `Add to ${n}'s sheet`, onSheet: 'On the sheet', removeFrom: 'Remove from sheet',
-    chipSheet: 'On my sheet', favAll: 'All', favOf: (n, c) => `${n}'s favorites (${c})`,
+    addTo: (n) => `Add to ${n ? `${n}'s` : 'the'} sheet`, onSheet: 'On the sheet', removeFrom: 'Remove from sheet',
+    chipSheet: 'On my sheet', favAll: 'All', favOf: (n, c) => `${n ? `${n}'s favorites` : 'Favorites'} (${c})`,
     favHint: 'Open the book from a character sheet to mark favorites.', favGroup: 'List',
     favAdd: 'Add to favorites', favDel: 'Remove from favorites',
-    rmTitle: 'Remove from the sheet?', rmText: (sp, n) => `${sp} will no longer be among ${n}'s spells.`, rmOk: 'Remove',
+    rmTitle: 'Remove from the sheet?', rmText: (sp, n) => `${sp} will no longer be among ${n ? `${n}'s` : 'the character\'s'} spells.`, rmOk: 'Remove',
     writeErr: 'The write failed. Try again.',
     added: 'Added', addedBy: (n) => (n ? `Added by ${n}` : 'Added by hand'),
     byline: (a, u) => `${a ? `Added by ${a}` : 'Added by hand'}${u && u !== a ? ` · edited by ${u}` : ''}`,
@@ -131,7 +130,7 @@ function activeCharacter() {
     combatantCharId: state.snapshot?.combatants?.[state.myCombatantId]?.charId,
   })) return null;
   const data = state.sheetData || {};
-  return { sheet, data, name: data.characterName || t().theChar };
+  return { sheet, data, name: data.characterName || '' };
 }
 
 const inSession = SpellFormUI.inSession;
@@ -241,7 +240,8 @@ function applyLang() {
   const tt = t();
   $('sb-title-text').textContent = tt.title;
   const q = $('sb-q');
-  q.placeholder = tt.searchPh; q.setAttribute('aria-label', tt.search);
+  q.placeholder = tt.searchPh + (matchMedia('(hover: hover)').matches ? tt.slash : '');   // col tocco il tasto / non c'è
+  q.setAttribute('aria-label', tt.search);
   $('sb-lang').setAttribute('aria-label', tt.lang);
   $('sb-lang').querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === _lang)));
   $('sb-add-custom').querySelector('.lbl').textContent = tt.addSpell;
@@ -329,6 +329,8 @@ function renderList() {
   $('sb-count').textContent = _failed ? '' : tt.n(list.length);
   if (_failed) {
     rows.innerHTML = `<div class="sb-empty"><p>${tt.failed}</p><button type="button" class="btn btn--sm" data-act="retry">${tt.retry}</button></div>`;
+  } else if (!list.length && f.favorites && !f.q && !activeCount()) {   // "Preferiti" è una vista: Azzera non basta per uscirne
+    rows.innerHTML = `<div class="sb-empty"><p>${tt.noFav}</p><button type="button" class="btn btn--sm" data-fav="all">${tt.showAll}</button></div>`;
   } else if (!list.length) {
     rows.innerHTML = `<div class="sb-empty"><p>${tt.none}</p><button type="button" class="btn btn--sm" data-act="reset">${tt.reset}</button></div>`;
   } else {

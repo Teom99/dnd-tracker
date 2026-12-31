@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>resources.js — risorse della scheda e riposi</title>
+<style>
+  body { background: #16120e; color: #e8dcc4; font: 14px/1.5 system-ui; padding: 24px; }
+  h1 { font-size: 18px; } h2 { font-size: 14px; margin: 18px 0 6px; color: #c9b88f; }
+  .t { padding: 2px 0; } .ok::before { content: "✓ "; color: #7cc78a; } .ko::before { content: "✗ "; color: #e0685c; }
+  .detail { margin-left: 18px; color: #e0685c; font-size: 12px; } #summary { margin-top: 18px; font-weight: 700; }
+  .sub { color: #a08d70; }
+</style>
+</head>
+<body>
+<h1>resources.js — risorse della scheda e riposi</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/resources.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { RESOURCES, REST_LABELS, resourceId, resourceNames, restRule, statUses, useStat, applyStatUse, restStat, restSheet, restsFromLogs, applyRests } from '../src/logic/resources.js';
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+
+try {
+  group('nomi');
+  check('riconosciute in italiano, inglese e coi nomi di prima', ['Ire', 'RAGES', 'Punti Ki', 'Focus Points', 'Incanalare Divinita', 'Lay on Hands', 'Dadi di superiorità'].map(resourceId), ['rage', 'rage', 'focus', 'focus', 'channel', 'layOnHands', 'superiority']);
+  check('sconosciuta', [resourceId('Danni dell\'ira'), resourceId(''), resourceId(null), resourceNames('boh')], [null, null, null, []]);
+  check('ogni nome porta a una risorsa sola', Object.entries(RESOURCES).flatMap(([id, r]) => r.names.filter(n => resourceId(n) !== id)), []);
+  check('ogni regola ha la sua etichetta', Object.values(RESOURCES).filter(r => !REST_LABELS[r.rest]).length, 0);
+
+  group('quando tornano (regole 2024)');
+  const rule = (label, level, rest) => restRule({ label, rest }, level);
+  check('ira, incanalare divinità, forma selvatica, recuperare energie: una al breve, tutte al lungo', ['Ira', 'Incanalare divinità', 'Forma selvatica', 'Recuperare energie'].map(l => rule(l)), Array(4).fill('short1'));
+  check('azione impetuosa e punti concentrazione: tutte al breve', ['Azione impetuosa', 'Punti concentrazione', 'Dadi di superiorità'].map(l => rule(l)), Array(3).fill('short'));
+  check('indomabile, imposizione delle mani, punti stregoneria: al lungo', ['Indomabile', 'Imposizione delle mani', 'Punti stregoneria'].map(l => rule(l)), Array(3).fill('long'));
+  check('ispirazione bardica: dal 5° livello anche al breve', [rule('Ispirazione bardica', 4), rule('Ispirazione bardica', 5)], ['long', 'short']);
+  check('una risorsa qualunque: al lungo', rule('Cariche del bastone'), 'long');
+  check('scelta a mano: vince', [rule('Ira', 1, 'none'), rule('Cariche', 1, 'short'), rule('Ira', 1, 'constructor')], ['none', 'short', 'short1']);
+
+  group('quante ne restano');
+  const uses = (value, max) => { const u = statUses({ value, max }); return [u.left, u.max]; };
+  check('numero, coppia, numero con testo', [uses('3'), uses('2 / 4'), uses('2/4'), uses('3 livelli'), uses(3)], [[3, null], [2, 4], [2, 4], [3, null], [3, null]]);
+  check('col massimo ricordato', uses('1', 3), [1, 3]);
+  check('un dado o un bonus non sono un conteggio', ['1d6', '10d6', 'd8', 'Dado d8', '+2', '+4,5 m', '−1', 'tante', ''].map(v => uses(v)[0]), Array(9).fill(null));
+  check('col nome davanti sì', ['Usi: 3', 'dadi 4 (d8)', ' 12'].map(v => uses(v)[0]), [3, 4, 12]);
+  check('voce assente', statUses(null), { left: null, max: null });
+
+  group('usare e restituire');
+  const st = (value, max) => ({ label: 'X', value, ...(max ? { max } : {}) });
+  check('il primo uso ricorda quante erano', useStat(st('3'), -1), { label: 'X', value: '2', max: 3 });
+  check('coppia: resta scritta così', useStat(st('2 / 4'), -1), { label: 'X', value: '1 / 4' });
+  check('testo attorno al numero: resta', useStat(st('3 livelli'), -1).value, '2 livelli');
+  check('più punti insieme', useStat(st('25', 25), -12).value, '13');
+  check('finite, o più di quante ne restano: niente', [useStat(st('0', 3), -1), useStat(st('5', 25), -6)], [undefined, undefined]);
+  check('restituire non supera il massimo', [useStat(st('2', 3), 5).value, useStat(st('3', 3), 1)], ['3', undefined]);
+  check('oltre il massimo messo a mano: non scende', useStat(st('5', 3), 1), undefined);
+  check('per nome, senza maiuscole né accenti', applyStatUse({ a: { label: 'Incanalare divinità', value: '2' }, b: { label: 'Ira', value: '3' } }, 'INCANALARE DIVINITA', -1).a, { label: 'Incanalare divinità', value: '1', max: 2 });
+  check('voce sporca: si salta', applyStatUse({ a: null, b: 'x', c: { label: 'Ira', value: '1' } }, 'Ira', -1).c.value, '0');
+
+  group('riposi: una risorsa');
+  const R = (label, value, max, kind, level) => restStat({ label, value, max }, kind, level).value;
+  check('ira: +1 al breve, piena al lungo', [R('Ira', '0', 3, 'short'), R('Ira', '0', 3, 'long')], ['1', '3']);
+  check('punti concentrazione: pieni al breve', R('Punti Ki', '1', 5, 'short'), '5');
+  check('punti stregoneria: niente al breve', [R('Punti stregoneria', '1', 5, 'short'), R('Punti stregoneria', '1', 5, 'long')], ['1', '5']);
+  check('massimo ignoto: non si inventa', restStat({ label: 'Ira', value: '0' }, 'long').value, '0');
+  check('coppia', restStat({ label: 'Ki', value: '0 / 4' }, 'short').value, '4 / 4');
+  check('"non torna da sola"', restStat({ label: 'Cariche', value: '0', max: 3, rest: 'none' }, 'long').value, '0');
+
+  group('riposi: la scheda');
+  const sheet = { class: 'Monk', level: 5, hitDiceUsed: 3, tempHp: 6, deathSaves: { failures: 1 }, spellSlots: { 1: { max: 4, used: 3 } }, classStats: { k: { label: 'Ki', value: '1', max: 5 }, d: { label: 'Arti marziali', value: '1d8' } } };
+  const L = restSheet(sheet, 'long'), B = restSheet(sheet, 'short');
+  check('lungo: slot, Dadi Vita, temporanei, tiri contro la morte, risorse', [L.spellSlots[1].used ?? 0, L.hitDiceUsed, L.tempHp, L.deathSaves, L.classStats.k.value, L.classStats.d.value], [0, null, null, null, '5', '1d8']);
+  check('breve: solo le risorse che lo dicono', [B.spellSlots[1].used, B.hitDiceUsed, B.tempHp, B.classStats.k.value], [3, 3, 6, '5']);
+  check('warlock: gli slot tornano anche al breve', restSheet({ class: 'Warlock', spellSlots: { 3: { max: 2, used: 2 } } }, 'short').spellSlots[3].used ?? 0, 0);
+  check('l\'originale non cambia', [sheet.classStats.k.value, sheet.spellSlots[1].used], ['1', 3]);
+
+  group('riposi della sessione sulla scheda');
+  const logs = { '-c': { rest: 'long' }, '-a': { rest: 'short' }, '-b': { message: 'x' }, '-d': { rest: 'boh' } };
+  check('dal diario, in ordine', restsFromLogs(logs, new Set(['-c'])), [{ id: '-a', kind: 'short', live: false }, { id: '-c', kind: 'long', live: true }]);
+  const me = (o) => ({ classStats: { i: { label: 'Ira', value: '0', max: 3 } }, ...o });
+  const ira = (s) => [s?.classStats.i.value, s?.lastRest];
+  const rests = [{ id: '-a', kind: 'short', live: false }, { id: '-c', kind: 'short', live: true }];
+  check('scheda di prima: vale solo quello arrivato adesso', ira(applyRests(me(), rests)), ['1', '-c']);
+  check('chi era via li recupera tutti', ira(applyRests(me({ lastRest: '-0' }), rests)), ['2', '-c']);
+  check('già applicati: niente', applyRests(me({ lastRest: '-c' }), rests), undefined);
+  check('due dispositivi: il secondo non fa niente', applyRests(applyRests(me(), rests), rests), undefined);
+  check('quelli prima del mio ingresso non contano', ira(applyRests(me({ lastRest: '-0' }), rests, '-b')), ['1', '-c']);
+  check('nessun riposo: si segna da dove partire', ira(applyRests(me(), [], '-b')), ['0', '-b']);
+  check('scheda non ancora arrivata: resta null', applyRests(null, rests), null);
+} catch (err) {
+  check('eccezione: ' + err.message, false, true);
+}
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+</script>
+</body>
+</html>

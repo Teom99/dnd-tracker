@@ -1,5 +1,7 @@
 // Logica pura della home: ordine delle sessioni, filtro e sottotitolo della libreria, "ultimo accesso".
 
+import { className } from './classes.js';
+
 const seen = (s) => (typeof s?.lastSeen === 'number' && Number.isFinite(s.lastSeen) ? s.lastSeen : 0);
 
 // La sessione più recente va in primo piano ("Riprendi"), le altre in elenco.
@@ -24,7 +26,7 @@ export function libraryMeta(c) {
     const bits = ['Creatura', SIZES[c.size], t(c.armorClass) ? `CA ${t(c.armorClass)}` : ''].filter(Boolean);
     return bits.join(' · ');
   }
-  const bits = [t(c?.class), c?.class && c?.level ? `Livello ${c.level}` : '', t(c?.race)].filter(Boolean);
+  const bits = [className(t(c?.class)), c?.class && c?.level ? `Livello ${c.level}` : '', t(c?.race)].filter(Boolean);
   return bits.length ? bits.join(' · ') : 'Personaggio';
 }
 

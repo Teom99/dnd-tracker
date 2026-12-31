@@ -5,7 +5,7 @@
   <!-- Da dove possono arrivare script, stili, immagini e dati: un servizio esterno nuovo va aggiunto qui, o il browser lo blocca.
        Niente script né onclick in linea (vanno in boot.js o collegati da JS); sha256-… è l'impronta dell'importmap qui sotto,
        da rifare se cambia. Lo controlla test/csp.html, che scrive anche l'impronta giusta. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-seCLxFfQToKeWoPJAMxxTkPU81nIj/JsvrOdN9OtJwI=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.discordapp.com https://media.discordapp.net; connect-src 'self' blob: https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.europe-west1.firebasedatabase.app https://www.dnd5eapi.co; frame-src https://dnd-tracker-775a4.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-seCLxFfQToKeWoPJAMxxTkPU81nIj/JsvrOdN9OtJwI=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.discordapp.com https://media.discordapp.net; connect-src 'self' blob: https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.europe-west1.firebasedatabase.app; frame-src https://dnd-tracker-775a4.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'">
   <!-- three.js copiato nel repo, caricato solo aprendo la vista 3D -->
   <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
   <!-- Qui e non in fondo: parte con la pagina (la CSP ferma la lettura anticipata del browser) ma gira comunque a pagina letta.
@@ -226,7 +226,7 @@
 
       <footer class="home-foot">
         <span>Le schede sono sincronizzate in tempo reale su tutti i dispositivi.</span>
-        <span>Icone: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (CC BY 3.0) · Incantesimi: <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener">SRD 5.2.1</a> di Wizards of the Coast (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY-4.0</a>, testi riformattati) — autori in CREDITS.md</span>
+        <span>Icone: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (CC BY 3.0) · Incantesimi, mostri, classi e regole: <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener">SRD 5.2.1</a> di Wizards of the Coast (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY-4.0</a>, testi riformattati o riassunti) — autori in CREDITS.md</span>
       </footer>
     </section>
   </div>
@@ -346,11 +346,12 @@
           <div id="grid-initiative-list-container">
             <ol id="grid-initiative-list" class="grid-initiative-list"></ol>
           </div>
+          <!-- dentro lo scorrimento: fuori, nel foglio basso del telefono, toglievano il posto alle righe -->
+          <p id="empty-creatures-msg" class="empty-msg hidden">Nessuna creatura.</p>
+          <p id="empty-players-msg" class="empty-msg hidden">
+            In attesa dei giocatori…<br><small style="font-size:11px;">Usa il codice sessione per entrare.</small>
+          </p>
         </div>
-        <p id="empty-creatures-msg" class="empty-msg hidden">Nessuna creatura.</p>
-        <p id="empty-players-msg" class="empty-msg hidden">
-          In attesa dei giocatori…<br><small style="font-size:11px;">Usa il codice sessione per entrare.</small>
-        </p>
         <!-- Piè di pagina master -->
         <div id="master-controls-rail" class="rail-init-foot hidden"></div>
       </aside>
@@ -623,15 +624,15 @@
               <span class="v-lbl">Punti ferita</span>
               <div class="v-hp-row">
                 <b class="v-current hidden" id="sheet-hp-current">—</b><span class="v-of hidden" id="sheet-hp-of">/</span>
-                <input class="v-in" type="number" data-path="hpMax" data-number min="1" placeholder="0" aria-label="Punti ferita massimi" title="Punti ferita massimi">
+                <input class="v-in" type="number" data-path="hpMax" data-number="auto" min="1" max="999" placeholder="0" aria-label="Punti ferita massimi" title="Punti ferita massimi">
               </div>
-              <div class="v-temp"><label class="v-lbl" for="sheet-temp-hp">Temporanei</label><input id="sheet-temp-hp" class="v-in v-in--sm" type="number" data-path="tempHp" data-number min="0" placeholder="0"></div>
+              <div class="v-temp"><label class="v-lbl" for="sheet-temp-hp">Temporanei</label><input id="sheet-temp-hp" class="v-in v-in--sm" type="number" data-path="tempHp" data-number min="0" max="999" placeholder="0"></div>
               <div class="v-bar hidden" id="sheet-hp-bar"><i></i></div>
             </div>
-            <div class="v"><input class="v-in" type="number" data-path="armorClass" data-number min="0" max="30" placeholder="10" aria-label="Classe armatura"><span class="v-lbl">CA</span></div>
-            <div class="v"><input class="v-in" type="number" data-path="speed" data-number data-decimal min="0" step="0.5" placeholder="9" aria-label="Velocità in metri"><span class="v-lbl">Velocità (m)</span></div>
-            <div class="v"><input class="v-in" type="number" data-path="initiativeMod" data-number min="-10" max="20" placeholder="0" aria-label="Modificatore di iniziativa"><span class="v-lbl">Iniziativa</span></div>
-            <div class="v"><input class="v-in" type="number" data-path="proficiencyBonus" data-number min="2" max="6" placeholder="2" aria-label="Bonus competenza"><span class="v-lbl">Competenza</span></div>
+            <div class="v"><input class="v-in" type="number" data-path="armorClass" data-number="auto" min="0" max="30" placeholder="10" aria-label="Classe armatura"><span class="v-lbl">CA</span></div>
+            <div class="v"><input class="v-in" type="number" data-path="speed" data-number="auto" data-decimal min="0" max="300" step="0.5" placeholder="9" aria-label="Velocità in metri"><span class="v-lbl">Velocità (m)</span></div>
+            <div class="v"><input class="v-in" type="number" data-path="initiativeMod" data-number="auto" min="-10" max="20" placeholder="0" aria-label="Modificatore di iniziativa"><span class="v-lbl">Iniziativa</span></div>
+            <div class="v"><input class="v-in" type="number" data-path="proficiencyBonus" data-number="auto" min="2" max="6" placeholder="2" aria-label="Bonus competenza"><span class="v-lbl">Competenza</span></div>
             <div class="v v-insp hidden" id="sheet-insp-wrap"><span class="v-star" id="sheet-insp" data-icon="star" data-icon-size="24" title="Ispirazione"></span><span class="v-lbl">Ispirazione</span></div>
           </div>
 
@@ -642,12 +643,12 @@
               <section class="sheet-sec">
                 <h3 class="rule-head">Caratteristiche</h3>
                                 <div class="ability-grid">
-                                  <div class="ab"><label for="f-abilities-str">For</label><input type="number" data-path="abilities/str" data-number min="1" max="30" placeholder="10" aria-label="Forza" id="f-abilities-str"><div class="mod" id="mod-str">+0</div></div>
-                                  <div class="ab"><label for="f-abilities-dex">Des</label><input type="number" data-path="abilities/dex" data-number min="1" max="30" placeholder="10" aria-label="Destrezza" id="f-abilities-dex"><div class="mod" id="mod-dex">+0</div></div>
-                                  <div class="ab"><label for="f-abilities-con">Cos</label><input type="number" data-path="abilities/con" data-number min="1" max="30" placeholder="10" aria-label="Costituzione" id="f-abilities-con"><div class="mod" id="mod-con">+0</div></div>
-                                  <div class="ab"><label for="f-abilities-int">Int</label><input type="number" data-path="abilities/int" data-number min="1" max="30" placeholder="10" aria-label="Intelligenza" id="f-abilities-int"><div class="mod" id="mod-int">+0</div></div>
-                                  <div class="ab"><label for="f-abilities-wis">Sag</label><input type="number" data-path="abilities/wis" data-number min="1" max="30" placeholder="10" aria-label="Saggezza" id="f-abilities-wis"><div class="mod" id="mod-wis">+0</div></div>
-                                  <div class="ab"><label for="f-abilities-cha">Car</label><input type="number" data-path="abilities/cha" data-number min="1" max="30" placeholder="10" aria-label="Carisma" id="f-abilities-cha"><div class="mod" id="mod-cha">+0</div></div>
+                                  <div class="ab"><label for="f-abilities-str">For</label><input type="number" data-path="abilities/str" data-number="auto" min="1" max="30" placeholder="10" aria-label="Forza" id="f-abilities-str"><div class="mod" id="mod-str">+0</div></div>
+                                  <div class="ab"><label for="f-abilities-dex">Des</label><input type="number" data-path="abilities/dex" data-number="auto" min="1" max="30" placeholder="10" aria-label="Destrezza" id="f-abilities-dex"><div class="mod" id="mod-dex">+0</div></div>
+                                  <div class="ab"><label for="f-abilities-con">Cos</label><input type="number" data-path="abilities/con" data-number="auto" min="1" max="30" placeholder="10" aria-label="Costituzione" id="f-abilities-con"><div class="mod" id="mod-con">+0</div></div>
+                                  <div class="ab"><label for="f-abilities-int">Int</label><input type="number" data-path="abilities/int" data-number="auto" min="1" max="30" placeholder="10" aria-label="Intelligenza" id="f-abilities-int"><div class="mod" id="mod-int">+0</div></div>
+                                  <div class="ab"><label for="f-abilities-wis">Sag</label><input type="number" data-path="abilities/wis" data-number="auto" min="1" max="30" placeholder="10" aria-label="Saggezza" id="f-abilities-wis"><div class="mod" id="mod-wis">+0</div></div>
+                                  <div class="ab"><label for="f-abilities-cha">Car</label><input type="number" data-path="abilities/cha" data-number="auto" min="1" max="30" placeholder="10" aria-label="Carisma" id="f-abilities-cha"><div class="mod" id="mod-cha">+0</div></div>
                                 </div>
               
               </section>
@@ -664,7 +665,7 @@
               
               </section>
               <details class="sheet-fold">
-                <summary>Abilità <span class="sumnote">competenza: pallino pieno · expertise: mezzo</span></summary>
+                <summary>Abilità <span class="sumnote">competenza: pallino pieno · maestria: mezzo</span></summary>
                                 <div class="skill-list">
                                   <div class="skill-row"><button class="pip skill-prof" data-skill="acrobatics" aria-label="Competenza Acrobazia" title="Competenza Acrobazia" aria-pressed="false"></button><span class="sk-name">Acrobazia</span><span class="sk-ab">des</span><span class="sk-val" id="skill-acrobatics">+0</span></div>
                                   <div class="skill-row"><button class="pip skill-prof" data-skill="animalHandling" aria-label="Competenza Addestrare Animali" title="Competenza Addestrare Animali" aria-pressed="false"></button><span class="sk-name">Addestrare Animali</span><span class="sk-ab">sag</span><span class="sk-val" id="skill-animalHandling">+0</span></div>
@@ -674,7 +675,7 @@
                                   <div class="skill-row"><button class="pip skill-prof" data-skill="history" aria-label="Competenza Storia" title="Competenza Storia" aria-pressed="false"></button><span class="sk-name">Storia</span><span class="sk-ab">int</span><span class="sk-val" id="skill-history">+0</span></div>
                                   <div class="skill-row"><button class="pip skill-prof" data-skill="insight" aria-label="Competenza Intuizione" title="Competenza Intuizione" aria-pressed="false"></button><span class="sk-name">Intuizione</span><span class="sk-ab">sag</span><span class="sk-val" id="skill-insight">+0</span></div>
                                   <div class="skill-row"><button class="pip skill-prof" data-skill="intimidation" aria-label="Competenza Intimidire" title="Competenza Intimidire" aria-pressed="false"></button><span class="sk-name">Intimidire</span><span class="sk-ab">car</span><span class="sk-val" id="skill-intimidation">+0</span></div>
-                                  <div class="skill-row"><button class="pip skill-prof" data-skill="investigation" aria-label="Competenza Investigare" title="Competenza Investigare" aria-pressed="false"></button><span class="sk-name">Investigare</span><span class="sk-ab">int</span><span class="sk-val" id="skill-investigation">+0</span></div>
+                                  <div class="skill-row"><button class="pip skill-prof" data-skill="investigation" aria-label="Competenza Indagare" title="Competenza Indagare" aria-pressed="false"></button><span class="sk-name">Indagare</span><span class="sk-ab">int</span><span class="sk-val" id="skill-investigation">+0</span></div>
                                   <div class="skill-row"><button class="pip skill-prof" data-skill="medicine" aria-label="Competenza Medicina" title="Competenza Medicina" aria-pressed="false"></button><span class="sk-name">Medicina</span><span class="sk-ab">sag</span><span class="sk-val" id="skill-medicine">+0</span></div>
                                   <div class="skill-row"><button class="pip skill-prof" data-skill="nature" aria-label="Competenza Natura" title="Competenza Natura" aria-pressed="false"></button><span class="sk-name">Natura</span><span class="sk-ab">int</span><span class="sk-val" id="skill-nature">+0</span></div>
                                   <div class="skill-row"><button class="pip skill-prof" data-skill="perception" aria-label="Competenza Percezione" title="Competenza Percezione" aria-pressed="false"></button><span class="sk-name">Percezione</span><span class="sk-ab">sag</span><span class="sk-val" id="skill-perception">+0</span></div>
@@ -703,15 +704,16 @@
               <section class="sheet-pane" role="tabpanel" id="pane-combat" data-pane="combat" aria-labelledby="tab-combat">
                 <h3 class="rule-head">Dadi vita e morte</h3>
                                 <div class="combat-stats">
-                                  <div class="cstat"><input type="number" data-path="hitDiceUsed" data-number min="0" placeholder="0" aria-label="Dadi vita usati" id="f-hitDiceUsed"><label for="f-hitDiceUsed">Dadi vita usati</label></div>
+                                  <div class="cstat"><input type="number" data-path="hitDiceUsed" data-number min="0" max="20" placeholder="0" aria-label="Dadi vita usati" id="f-hitDiceUsed"><label for="f-hitDiceUsed">Dadi vita usati</label></div>
                                 </div>
                                 <div class="prof-row"><label class="t-label" for="f-hitDiceType">Tipo dado vita</label><select data-path="hitDiceType" id="f-hitDiceType" class="select" aria-label="Tipo dado vita"><option value="d6">d6</option><option value="d8">d8</option><option value="d10">d10</option><option value="d12">d12</option></select></div>
                                 <div class="death-saves-row">
-                                  <span class="t-label">TS morte</span>
+                                  <span class="t-label">TS contro la morte</span>
                                   <span class="death-pips">
                                     <span class="pips ok" id="death-successes"><button class="death-pip" data-type="successes" data-index="0" aria-label="Successo 1" title="Successo 1" aria-pressed="false"></button><button class="death-pip" data-type="successes" data-index="1" aria-label="Successo 2" title="Successo 2" aria-pressed="false"></button><button class="death-pip" data-type="successes" data-index="2" aria-label="Successo 3" title="Successo 3" aria-pressed="false"></button></span>
                                     <span class="pips ko" id="death-failures"><button class="death-pip" data-type="failures" data-index="0" aria-label="Fallimento 1" title="Fallimento 1" aria-pressed="false"></button><button class="death-pip" data-type="failures" data-index="1" aria-label="Fallimento 2" title="Fallimento 2" aria-pressed="false"></button><button class="death-pip" data-type="failures" data-index="2" aria-label="Fallimento 3" title="Fallimento 3" aria-pressed="false"></button></span>
                                   </span>
+                                  <span id="death-note" class="t-mut" role="status"></span>
                                 </div>
               
                 <h3 class="rule-head">Attacchi</h3>
@@ -725,7 +727,7 @@
                                   </div>
                                   <div class="form-2">
                                     <select id="attack-ability" class="select" aria-label="Caratteristica dell'attacco"><option value="str">FOR</option><option value="dex">DES</option><option value="con">COS</option><option value="int">INT</option><option value="wis">SAG</option><option value="cha">CAR</option><option value="manual">Manuale</option></select>
-                                    <label class="checkbox-label"><input type="checkbox" id="attack-proficient"> Competenza</label>
+                                    <label class="checkbox-label"><input type="checkbox" id="attack-proficient" checked> Competenza</label>
                                   </div>
                                   <div class="form-2">
                                     <input class="input" type="text" id="attack-bonus-override" placeholder="Bonus attacco (sovrascrivi)" maxlength="10" aria-label="Bonus attacco">
@@ -764,18 +766,18 @@
               <section class="sheet-pane" role="tabpanel" id="pane-bag" data-pane="bag" aria-labelledby="tab-bag">
                 <h3 class="rule-head">Inventario</h3>
                                 <div class="currency-grid">
-                                  <div class="cur"><input type="number" data-path="currency/pp" data-number min="0" placeholder="0" aria-label="MP" id="f-currency-pp"><label for="f-currency-pp">MP</label></div>
-                                  <div class="cur gold"><input type="number" data-path="currency/gp" data-number min="0" placeholder="0" aria-label="MO" id="f-currency-gp"><label for="f-currency-gp">MO</label></div>
-                                  <div class="cur"><input type="number" data-path="currency/ep" data-number min="0" placeholder="0" aria-label="ME" id="f-currency-ep"><label for="f-currency-ep">ME</label></div>
-                                  <div class="cur"><input type="number" data-path="currency/sp" data-number min="0" placeholder="0" aria-label="MA" id="f-currency-sp"><label for="f-currency-sp">MA</label></div>
-                                  <div class="cur"><input type="number" data-path="currency/cp" data-number min="0" placeholder="0" aria-label="MR" id="f-currency-cp"><label for="f-currency-cp">MR</label></div>
+                                  <div class="cur"><input type="number" data-path="currency/pp" data-number min="0" max="9999999" placeholder="0" aria-label="MP" id="f-currency-pp"><label for="f-currency-pp">MP</label></div>
+                                  <div class="cur gold"><input type="number" data-path="currency/gp" data-number min="0" max="9999999" placeholder="0" aria-label="MO" id="f-currency-gp"><label for="f-currency-gp">MO</label></div>
+                                  <div class="cur"><input type="number" data-path="currency/ep" data-number min="0" max="9999999" placeholder="0" aria-label="ME" id="f-currency-ep"><label for="f-currency-ep">ME</label></div>
+                                  <div class="cur"><input type="number" data-path="currency/sp" data-number min="0" max="9999999" placeholder="0" aria-label="MA" id="f-currency-sp"><label for="f-currency-sp">MA</label></div>
+                                  <div class="cur"><input type="number" data-path="currency/cp" data-number min="0" max="9999999" placeholder="0" aria-label="MR" id="f-currency-cp"><label for="f-currency-cp">MR</label></div>
                                 </div>
                                 <div id="inventory-list" class="inventory-list"></div>
                                 <form id="form-add-item" class="add-form" novalidate>
                                   <h4>Aggiungi oggetto</h4>
                                   <div class="form-2">
                                     <input class="input" type="text" id="item-name" placeholder="Nome oggetto" maxlength="40" aria-label="Nome oggetto">
-                                    <input class="input" type="number" id="item-qty" placeholder="Qtà" min="1" value="1" aria-label="Quantità">
+                                    <input class="input" type="number" id="item-qty" placeholder="Qtà" min="0" value="1" aria-label="Quantità">
                                   </div>
                                   <input class="input" type="text" id="item-notes" placeholder="Note (opz.)" maxlength="200" aria-label="Note dell'oggetto">
                                   <button type="submit" class="btn btn--sm">+ Aggiungi oggetto</button>
@@ -784,6 +786,14 @@
               </section>
 
               <section class="sheet-pane" role="tabpanel" id="pane-features" data-pane="features" aria-labelledby="tab-features">
+                <div id="section-resources">
+                  <h3 class="rule-head">Risorse</h3>
+                  <div id="resources-list" class="resources-list"></div>
+                  <div class="res-add">
+                    <button type="button" id="btn-class-resources" class="btn btn--sm hidden"></button>
+                    <button type="button" id="btn-add-resource" class="btn btn--sm">+ Aggiungi risorsa</button>
+                  </div>
+                </div>
                 <div id="section-reactions">
                   <h3 class="rule-head">Reazioni</h3>
                   <div id="reactions-list"></div>
@@ -801,7 +811,7 @@
                   </form>
                 </div>
                 <h3 class="rule-head">Capacità e note</h3>
-                                <div class="field"><label for="f-features">Capacità di classe e tratti</label><textarea class="input" data-path="features" rows="4" placeholder="Capacità di classe, tratti razziali, imprese..." aria-label="Capacità di classe e tratti" id="f-features"></textarea></div>
+                                <div class="field"><label for="f-features">Capacità di classe e tratti</label><textarea class="input" data-path="features" rows="4" placeholder="Capacità di classe, tratti della specie, talenti..." aria-label="Capacità di classe e tratti" id="f-features"></textarea></div>
                                 <div class="field"><label for="f-languages">Lingue</label><textarea class="input" data-path="languages" rows="2" placeholder="—" aria-label="Lingue" id="f-languages"></textarea></div>
                                 <div class="field"><label for="f-otherProficiencies">Altre competenze e strumenti</label><textarea class="input" data-path="otherProficiencies" rows="2" placeholder="—" aria-label="Altre competenze e strumenti" id="f-otherProficiencies"></textarea></div>
                                 <div class="field"><label for="f-notes">Note libere</label><textarea class="input" data-path="notes" rows="4" placeholder="Note libere..." aria-label="Note libere" id="f-notes"></textarea></div>
@@ -811,14 +821,14 @@
               <section class="sheet-pane" role="tabpanel" id="pane-character" data-pane="character" aria-labelledby="tab-character">
                 <h3 class="rule-head">Identità</h3>
                                 <div class="id-grid">
-                                  <div class="field"><label for="f-race">Razza</label><input class="input" type="text" data-path="race" maxlength="30" placeholder="—" aria-label="Razza" id="f-race"></div>
+                                  <div class="field"><label for="f-race">Specie</label><input class="input" type="text" data-path="race" maxlength="30" placeholder="—" aria-label="Specie" id="f-race"></div>
                                   <div class="field"><label for="class-select">Classe</label><select data-path="class" id="class-select" class="select" aria-label="Classe"><option value="">— Scegli —</option></select></div>
                                   <div class="field"><label for="f-subclass">Sottoclasse</label><input class="input" type="text" data-path="subclass" maxlength="30" placeholder="—" aria-label="Sottoclasse" id="f-subclass"></div>
                                   <div class="field"><label for="f-level">Livello</label><input class="input" type="number" data-path="level" data-number min="1" max="20" placeholder="1" aria-label="Livello" id="f-level"></div>
                                   <div class="field"><label for="f-background">Background</label><input class="input" type="text" data-path="background" maxlength="30" placeholder="—" aria-label="Background" id="f-background"></div>
                                   <div class="field"><label for="f-alignment">Allineamento</label><input class="input" type="text" data-path="alignment" maxlength="20" placeholder="—" aria-label="Allineamento" id="f-alignment"></div>
                                 </div>
-                                <div class="field"><label for="f-xp">Punti esperienza</label><input class="input" type="number" data-path="xp" data-number min="0" placeholder="0" aria-label="Punti esperienza" id="f-xp"></div>
+                                <div class="field"><label for="f-xp">Punti esperienza</label><input class="input" type="number" data-path="xp" data-number min="0" max="9999999" placeholder="0" aria-label="Punti esperienza" id="f-xp"></div>
               
                 <details class="sheet-fold" open>
                   <summary>Personalità e legami</summary>
@@ -845,10 +855,14 @@
   <div id="condition-modal" class="veil hidden" role="dialog" aria-modal="true" aria-label="Condizioni">
     <div class="modal-frame">
       <div class="ds-heading"><span id="condition-modal-title">Condizioni</span></div>
-      <p class="t-mut" style="margin:0 0 14px; font-size:12.5px;">Tocca per attivare o rimuovere.</p>
       <div class="row wrap" id="condition-list" style="gap:6px;"></div>
-      <p id="condition-api-desc" class="condition-api-desc" style="margin:12px 0 0;font-size:12px;color:var(--c-mute);font-style:italic;"></p>
-      <div class="ds-sep"><i></i></div>
+      <div id="condition-exhaustion" class="cond-exh" role="group" aria-label="Indebolimento">
+        <button type="button" class="btn btn--sm btn--icon" data-condition="Indebolimento" data-step="-1" aria-label="Un livello in meno di Indebolimento" data-icon="minus"></button>
+        <span>Indebolimento <output aria-live="polite">0</output></span>
+        <button type="button" class="btn btn--sm btn--icon" data-condition="Indebolimento" data-step="1" aria-label="Un livello in più di Indebolimento" data-icon="plus"></button>
+      </div>
+      <!-- Che cosa fanno: altezza fissa, i bottoni non si spostano quando cambia il testo -->
+      <div id="condition-info" class="cond-info" tabindex="0" role="region" aria-label="Che cosa fa" aria-live="polite"></div>
       <button id="btn-close-modal" class="btn btn--block">Chiudi</button>
     </div>
   </div>
@@ -866,7 +880,7 @@
   </div>
 
   <!-- ═══════════════════════════════════════════════
-       MODAL — Level Up / Creazione guidata
+       MODAL — Sali di livello / creazione guidata
   ═══════════════════════════════════════════════ -->
   <div id="levelup-modal" class="veil hidden" role="dialog" aria-modal="true">
     <div class="modal-frame">
@@ -971,9 +985,20 @@
         <form id="form-add-pet" novalidate>
           <input type="text" id="input-pet-name" class="input" placeholder="Nome compagno" maxlength="50" aria-label="Nome compagno">
           <div class="input-row">
-            <input type="number" id="input-pet-hp"         class="input" placeholder="HP" min="1" max="9999" aria-label="Punti ferita">
+            <input type="number" id="input-pet-hp"         class="input" placeholder="PF" min="1" max="9999" aria-label="Punti ferita">
             <input type="number" id="input-pet-initiative"  class="input" placeholder="Init" min="-10" max="30" aria-label="Iniziativa">
             <input type="number" id="input-pet-ac"          class="input" placeholder="CA (opz.)" min="0" max="30" aria-label="Classe armatura">
+          </div>
+          <div class="input-row">
+            <select id="input-pet-size" class="select" aria-label="Taglia del compagno">
+              <option value="tiny">Minuscola (1×1)</option>
+              <option value="small">Piccola (1×1)</option>
+              <option value="medium" selected>Media (1×1)</option>
+              <option value="large">Grande (2×2)</option>
+              <option value="huge">Enorme (3×3)</option>
+              <option value="gargantuan">Mastodontica (4×4)</option>
+            </select>
+            <input type="number" id="input-pet-speed" class="input" placeholder="Velocità (m)" min="0" max="60" step="0.5" aria-label="Velocità in metri">
           </div>
           <div class="row" style="margin-top:12px;">
             <button type="submit" class="btn btn--primary grow">Aggiungi</button>
@@ -998,22 +1023,26 @@
         </div>
         <div class="monster-api-search" id="monster-api-search" style="position:relative;">
           <input type="text" id="input-monster-search" class="input" placeholder="Cerca nel bestiario 2024…" autocomplete="off" aria-label="Cerca nel bestiario">
-          <ul id="monster-suggestions" class="api-suggestions hidden"></ul>
+          <ul id="monster-suggestions" class="api-suggestions hidden" role="listbox" aria-label="Mostri trovati"></ul>
         </div>
         <button type="button" id="btn-creature-browse" class="btn btn--ghost btn--sm" data-icon="dragon"><span class="lbl">Sfoglia il bestiario</span></button>
         <input type="text" id="input-creature-name" class="input" placeholder="Nome creatura" maxlength="50" aria-label="Nome creatura">
         <div class="input-row">
-          <input type="number" id="input-creature-hp"         class="input" placeholder="HP" min="1" max="9999" aria-label="Punti ferita">
+          <input type="number" id="input-creature-hp"         class="input" placeholder="PF" min="1" max="9999" aria-label="Punti ferita">
           <input type="number" id="input-creature-initiative"  class="input" placeholder="Init" min="-10" max="30" aria-label="Iniziativa">
           <input type="number" id="input-creature-ac"          class="input" placeholder="CA" min="0" max="30" aria-label="Classe armatura">
         </div>
-        <select id="input-creature-size" class="select" style="width:100%; min-height:34px;" aria-label="Taglia della creatura">
-          <option value="small">Piccola (1×1)</option>
-          <option value="medium" selected>Media (1×1)</option>
-          <option value="large">Grande (2×2)</option>
-          <option value="huge">Enorme (3×3)</option>
-          <option value="gargantuan">Mastodontica (4×4)</option>
-        </select>
+        <div class="input-row">
+          <select id="input-creature-size" class="select" aria-label="Taglia della creatura">
+            <option value="tiny">Minuscola (1×1)</option>
+            <option value="small">Piccola (1×1)</option>
+            <option value="medium" selected>Media (1×1)</option>
+            <option value="large">Grande (2×2)</option>
+            <option value="huge">Enorme (3×3)</option>
+            <option value="gargantuan">Mastodontica (4×4)</option>
+          </select>
+          <input type="number" id="input-creature-speed" class="input" placeholder="Velocità (m)" min="0" max="60" step="0.5" aria-label="Velocità in metri">
+        </div>
         <input type="hidden" id="input-creature-monster-key" value="">
         <div class="ds-sep"><i></i></div>
         <div class="row" style="gap:8px;">

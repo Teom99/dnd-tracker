@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { normName, attackNumbers, actionOptions, matchAction, slotChoices, applySlotUse, spellDetail, attackDetail, ROMAN, foldText, pickerGroups } from "../src/logic/actionLink.js";
+import { normName, attackNumbers, actionOptions, matchAction, slotChoices, applySlotUse, spellDetail, spellNumbers, attackDetail, ROMAN, foldText, pickerGroups, profBonus } from "../src/logic/actionLink.js";
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -106,8 +106,12 @@ try {
   check('manuale: colpire vuoto, solo formula', attackNumbers(sheet.attacks.a3, sheet), { hit: '', dmg: '2d6' });
   check('override', attackNumbers({ ability: 'str', attackBonusOverride: '+11', damageBonusOverride: '+9', damageFormula: '2d6' }, sheet), { hit: '+11', dmg: '2d6+9' });
   check('manuale con override', attackNumbers({ ability: 'manual', attackBonusOverride: '+5', damageBonusOverride: ' +1', damageFormula: '1d6' }, sheet), { hit: '+5', dmg: '1d6 +1' });
+  check('competenza non scritta: quella del livello', [1, 4, 5, 9, 17].map(level => profBonus({ level })), [2, 2, 3, 4, 6]);
+  check('competenza scritta a mano: vale quella', profBonus({ level: 5, proficiencyBonus: 4 }), 4);
+  check('attacco al 9° livello senza competenza scritta', attackNumbers({ ability: 'str', proficient: true, damageFormula: '1d8' }, { level: 9, abilities: { str: 18 } }), { hit: '+8', dmg: '1d8+4' });
   check('modificatore negativo', attackNumbers({ ability: 'wis', damageFormula: '1d6' }, sheet), { hit: '-1', dmg: '1d6-1' });
-  check('competenza di default 2', attackNumbers({ ability: 'str', proficient: true }, { abilities: { str: 10 } }), { hit: '+2', dmg: '+0' });
+  check('competenza di default 2', attackNumbers({ ability: 'str', proficient: true }, { abilities: { str: 10 } }), { hit: '+2', dmg: '' });
+  check('modificatore 0: niente "+0" nei danni', attackNumbers({ ability: 'str', damageFormula: '1d6' }, { abilities: { str: 11 } }).dmg, '1d6');
 
   group('dettagli');
   check('attacco', attackDetail(o[0]), '+7 colpire · 1d8+4 · contundente');
@@ -116,6 +120,21 @@ try {
   check('incantesimo con TS', spellDetail(rec), 'Azione · 45 metri · Istantanea · TS DES');
   check('concentrazione e attacco', spellDetail({ it: { castingTime: 'Azione' }, concentration: true, attack: true }), 'Azione · concentrazione · tiro per colpire');
   check('record assente o TS sconosciuto', [spellDetail(null), spellDetail({ it: {}, save: 'xxx' })], ['', '']);
+
+  // Coi numeri della scheda, sui testi veri del libro
+  const book = Object.fromEntries((await (await fetch('../data/spells-2024.json')).json()).spells.map(s => [s.key.slice(9), s]));
+  const mage = (level = 5, extra = {}) => ({ level, proficiencyBonus: level >= 5 ? 3 : 2, spellcastingAbility: 'int', abilities: { int: 18 }, ...extra });
+  const num = (key, slot, sheet = mage()) => spellNumbers(book[key], sheet, slot);
+  check('trucchetto: cresce col personaggio, non con lo slot', [num('fire-bolt', null, mage(4)), num('fire-bolt'), num('fire-bolt', null, mage(11)), num('fire-bolt', null, mage(17))], ['+6 colpire · 1d10', '+7 colpire · 2d10', '+7 colpire · 3d10', '+7 colpire · 4d10']);
+  check('tiro salvezza: CD, e un dado per ogni slot sopra il suo livello', [num('fireball', 3), num('fireball', 5), num('fireball')], ['TS DES CD 15 · 8d6', 'TS DES CD 15 · 10d6', 'TS DES CD 15 · 8d6']);
+  check('modificatore in più sulla scheda', num('fireball', 3, mage(5, { spellBonusModifier: 1 })), 'TS DES CD 16 · 8d6');
+  check('cura: più il modificatore', [num('cure-wounds', 1), num('cure-wounds', 2)], ['2d8+4', '4d8+4']);
+  check('più colpi: quanti e quanto fa ognuno', [num('magic-missile', 1), num('magic-missile', 3), num('scorching-ray', 2), num('eldritch-blast', null, mage(4)), num('eldritch-blast')], ["3 dardi: 1d4+1 l'uno", "5 dardi: 1d4+1 l'uno", "+7 colpire · 3 raggi: 2d6 l'uno", '+6 colpire · 1d10', "+7 colpire · 2 raggi: 1d10 l'uno"]);
+  check('due danni insieme', [num('flame-strike', 5), num('ice-storm', 5), num('ice-knife', 1)], ['TS DES CD 15 · 5d6 + 5d6', 'TS DES CD 15 · 3d10 + 4d6', '+7 colpire · TS DES CD 15 · 1d10, poi 2d6']);
+  check('danno fisso e testo del manuale italiano corretto', [num('disintegrate', 7), num('cloudkill', 5), num('conjure-elemental', 6)], ['TS DES CD 15 · 13d6+40', 'TS COS CD 15 · 5d8', 'TS DES CD 15 · 9d8']);
+  check('cresce in un altro modo, o dadi che non sono il danno: niente dadi', [num('false-life', 1), num('false-life', 2), num('teleport', 7), num('wish', 9), num('shield', 1)], ['2d4+4', '', '', '', '']);
+  check('senza caratteristica da incantatore o senza scheda: niente numeri inventati', [spellNumbers(book.fireball, { level: 5, abilities: {} }, 3), spellNumbers(book.fireball), spellNumbers(book['fire-bolt'], {}), spellNumbers(null, mage())], ['TS DES · 8d6', 'TS DES', 'tiro per colpire · 1d10', '']);
+  check('riga dei dettagli', spellDetail(book.fireball, mage(), 4), 'Azione · 45 metri · Istantanea · TS DES CD 15 · 9d6');
   check('numeri romani', [ROMAN[0], ROMAN[8]], ['I', 'IX']);
 
   group('foldText');

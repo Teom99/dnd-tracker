@@ -764,7 +764,9 @@ def parse_spell(prof, name, sub, body):
         'duration': cap(dur),
         'material': material,
         'desc': apply_fixes(prof, blocks_to_markdown(desc_blocks)),
-        'higher': apply_fixes(prof, blocks_to_markdown(higher_blocks)),
+        # refuso del PDF italiano (Nube mortale, Evoca elementale): "slot di livello superiore al 4º" per un incantesimo di 5º
+        'higher': re.sub(r'(per ogni slot (?:incantesimo )?di livello superiore al )\d(?=º)', r'\g<1>%d' % level,
+                         apply_fixes(prof, blocks_to_markdown(higher_blocks))),
     }
 
 

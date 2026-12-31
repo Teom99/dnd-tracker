@@ -68,6 +68,7 @@ check('CA di un giocatore sempre visibile', combatantView(lyra, P2, M).acVisible
 check('la CA del giocatore viene da acMap se presente', combatantView(lyra, P1, M, { [P1]: 17 }).ac, 17);
 check('altrimenti dal combattente', combatantView(lyra, P1, M, {}).ac, 15);
 check('il famiglio usa sempre la propria CA', combatantView(fiuto, P1, M, { [P1]: 99 }).ac, 13);
+check('una creatura non prende la CA della scheda del master', combatantView({ ...goblin, armorClass: 13 }, M, M, { [M]: 18 }).ac, 13);
 check('CA assente → null', combatantView({ type: 'creature', ownerUid: M }, M, M).ac, null);
 
 group('chi può modificare');

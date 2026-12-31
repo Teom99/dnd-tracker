@@ -1,4 +1,4 @@
-import { nameFor, shownName, fogView } from '../logic/fog.js';
+import { nameFor, shownName, fogView, isHidden } from '../logic/fog.js';
 import * as CombatChrome from '../ui/CombatChrome.js';
 import { revealFog, seesAll } from './fog.js';
 import { Combatant }    from '../data/Combatant.js';
@@ -15,6 +15,9 @@ import { spellBookUI, bestiaryUI, plotGraphUI, map3dUI } from '../utils/lazy.js'
 import * as ActionBarUI  from '../ui/ActionBarUI.js';
 import { state, defaultBuild } from '../utils/state.js';
 import { conditionLogMessage } from '../logic/conditionLog.js';
+import { INCAPACITATING, CONCENTRATING, conditionLevel } from '../logic/conditions.js';
+import { turnOrder, turnStep } from '../logic/combatantRules.js';
+import { concentrationOf, concentrationDC } from '../logic/effects.js';
 import { ROMAN }         from '../logic/actionLink.js';
 import { undoTurn, spendTurn, turnChanged } from '../logic/turnUse.js';
 import { attacksPerAction } from '../logic/actionCatalog.js';
@@ -119,24 +122,64 @@ export function setJoinBusy(busy) {
   if (lbl) lbl.textContent = busy ? 'Caricamento…' : 'Varca la soglia';
 }
 
-export function openConditionModal(combatantId, conditionsObj) {
-  const active = conditionsObj ? Object.keys(conditionsObj) : [];
-  UI.renderConditionModal(
-    combatantId,
-    active,
-    async (id, cond) => {
-      const added = await state.combatantManager.toggleCondition(id, cond);
-      if (added === null) return;
+export function openConditionModal(combatantId) {
+  UI.openConditionModal(combatantId, async (id, cond, levelOf) => {
+    try {
+      const r = await state.combatantManager.setCondition(id, cond, levelOf);
+      if (!r || r.before === r.after) return;
       // Chiunque cambia le condizioni di chiunque: il diario dice chi ha cambiato cosa (scritto qui, nell'azione,
       // mai nel listener). Il colore lo mette chi disegna il diario, dal nome della condizione.
       const actor  = state.session?.isMaster ? 'Il master' : (nameFor(state.snapshot, state.myCombatantId) || 'Qualcuno');
       const target = nameFor(state.snapshot, id) || 'qualcuno';
-      await state.session.addLogEvent(conditionLogMessage({ actor, target, condition: cond, added }), 'condition', { actor, target, condition: cond });
+      await state.session.addLogEvent(conditionLogMessage({ actor, target, condition: cond, ...r }), 'condition', { actor, target, condition: cond });
+      if (r.after && INCAPACITATING.has(cond)) await endConcentration(id);
+    } catch (err) {
+      UI.showError('Condizione non cambiata: ' + (err?.message ?? err), 'error-message-combat');
     }
-  );
+  });
+}
+
+// ── Concentrazione ──
+// Un effetto attivo che la richiede, o la condizione «Concentrato» segnata a mano: { e, marked }, null se non c'è
+function _concentration(id) {
+  const e = concentrationOf(state.effects || [], id), marked = conditionLevel(state.snapshot?.combatants?.[id]?.conditions, CONCENTRATING) > 0;
+  return e || marked ? { e, marked } : null;
+}
+
+// Finisce quando si è incapacitati o a 0 PF: si toglie e il diario lo dice. Ritorna ciò che si è tolto
+// ({ id, rec, who }: l'effetto, e chi aveva la condizione), per "Annulla", o null. Un errore non ferma chi sta applicando il danno.
+export async function endConcentration(id) {
+  const c = _concentration(id);
+  if (!c) return null;
+  const rec = c.e ? state.snapshot?.effects?.[c.e.id] ?? null : null;
+  try {
+    if (c.marked) await state.combatantManager.setCondition(id, CONCENTRATING, () => 0);
+    if (c.e && !await state.session.removeEffect(c.e.id)) return null;
+    const who = _turnName(id);
+    await state.session.addLogEvent(!c.e || isHidden(state.snapshot, id) ? `${who.name} perde la concentrazione` : `${who.name} perde la concentrazione su ${c.e.name}`, 'conc', who.meta);
+    return { id: c.e?.id, rec, who: c.marked ? id : null };
+  } catch (err) { console.warn('concentrazione non aggiornata', err); return null; }
+}
+
+// Dopo un danno: chi va a 0 PF perde la concentrazione, chi resta in piedi deve fare un TS su Costituzione. Il promemoria
+// va nel diario di tutti; di una creatura che il gruppo non vede solo a chi ha dato il danno.
+export async function checkConcentration(id, damage, after) {
+  const c = _concentration(id);
+  if (!c || !after || !(damage > 0)) return null;
+  if (!(after.hpCurrent > 0)) return endConcentration(id);
+  const text = (name) => `${name} mantiene ${c.e?.name ?? 'la concentrazione'}: TS su Costituzione, CD ${concentrationDC(damage)}`;
+  if (isHidden(state.snapshot, id)) { UI.showNotification(text(shownName(state.snapshot, id, seesAll()) || 'La creatura'), 'info', 'concentration'); return null; }
+  const who = _turnName(id);
+  await state.session.addLogEvent(text(who.name), 'conc', who.meta).catch((err) => console.warn('promemoria non scritto', err));
+  return null;
 }
 
 export async function removeCombatant(id) {
+  // Se è il suo turno passa prima al successivo: senza di lui in elenco si ripartirebbe dal primo
+  if (state.snapshot?.currentTurnId === id) {
+    const step = turnStep(turnOrder(state.tracker.sortedCombatants(state.snapshot.combatants)), id);
+    if (step && step.id !== id) await advanceTurn();
+  }
   await state.session.clearGridPosition(id);
   await state.combatantManager.remove(id);
   revealFog();
@@ -147,19 +190,18 @@ export async function removeCombatant(id) {
   await state.session.clearTrajectories(linked);
 }
 
-export function closeConditionModal() {
-  document.getElementById('condition-modal').classList.add('hidden');
-}
-
 // ── Annulla ultimo danno/cura ──────────────────────────────────────────────
 // Locale a ciascun client (come l'undo del disegno): si annulla solo l'ultima applicazione fatta da
 // sé, su tutti i bersagli che aveva colpito. L'annullamento è relativo (applyHpRevert): restituisce
 // il cambio reale e lascia intatti i colpi che altri hanno dato dopo. Un solo livello, niente redo.
 
+// "un uso di Ira", "5 punti di Imposizione delle mani"
+const statSpent = ({ label, n = 1 }) => (n === 1 ? `un uso di ${label}` : `${n} punti di ${label}`);
+
 function _hpActionSummary(a) {
   const names = a.entries.map(e => e.name).join(', ');
   const extra = [a.slot && `slot di livello ${ROMAN[a.slot.level - 1]}`, a.item && `1 ${a.item.name}`,
-    a.stat && `un uso di ${a.stat.label}`, a.effectId && 'effetto attivo'].filter(Boolean).join(' · ');
+    a.stat && statSpent(a.stat), a.effectId && 'effetto attivo'].filter(Boolean).join(' · ');
   if (!a.entries.length) return extra || a.label || 'azione';
   return `${Math.abs(a.delta)} ${a.delta < 0 ? 'danni a' : 'PF di cura a'} ${names}${extra ? ' · ' + extra : ''}`;
 }
@@ -167,7 +209,8 @@ function _hpActionSummary(a) {
 // Spende ciò che un'azione confermata consuma (barra azioni o finestra Attacca/Cura): slot, quantità
 // dell'oggetto, uso della capacità, segnalino del turno. Ogni voce è una transazione relativa; ritorna
 // ciò che è stato davvero speso, per l'annullamento. Un errore su una voce non ferma le altre.
-export async function spendResources(sourceId, { slotLevel = null, itemId = null, itemName = null, statLabel = null, spent = null } = {}) {
+// statAmount: quanti punti (riserve come Imposizione delle mani), di norma un uso.
+export async function spendResources(sourceId, { slotLevel = null, itemId = null, itemName = null, statLabel = null, statAmount = 1, spent = null } = {}) {
   const charId = state.myCurrentCharId;
   const out = { slot: null, item: null, stat: null, turn: null };
   const err = (what) => (e) => UI.showError(`${what}: ` + (e?.message ?? e), 'error-message-combat');
@@ -178,7 +221,8 @@ export async function spendResources(sourceId, { slotLevel = null, itemId = null
     await state.sheet.useItem(itemId, -1).then(ok => { if (ok) out.item = { id: itemId, name: itemName || 'oggetto', charId }; }, err('Oggetto non scalato'));
   }
   if (statLabel && state.sheet) {
-    await state.sheet.useStat(statLabel, -1).then(ok => { if (ok) out.stat = { label: statLabel, charId }; }, err('Uso non scalato'));
+    const n = Math.max(1, Math.floor(Number(statAmount)) || 1);
+    await state.sheet.useStat(statLabel, -n).then(ok => { if (ok) out.stat = { label: statLabel, charId, n }; }, err('Uso non scalato'));
   }
   // Il master spende anche per le creature (barra del master): attacksMax arriva col segnalino, non dalla scheda
   if (spent?.cost && sourceId && (sourceId === state.myCombatantId || state.session?.isMaster) && state.combatantManager) {
@@ -251,8 +295,13 @@ export async function undoLastHpAction() {
     const back = [];
     if (sameSheet(a.slot) && await state.sheet.useSpellSlot(a.slot.level, -1)) back.push(`lo slot di livello ${ROMAN[a.slot.level - 1]}`);
     if (sameSheet(a.item) && await state.sheet.useItem(a.item.id, +1)) back.push(`1 ${a.item.name}`);
-    if (sameSheet(a.stat) && await state.sheet.useStat(a.stat.label, +1)) back.push(`un uso di ${a.stat.label}`);
+    if (sameSheet(a.stat) && await state.sheet.useStat(a.stat.label, a.stat.n ?? 1)) back.push(statSpent(a.stat));
     if (a.effectId && await state.session.removeEffect(a.effectId)) back.push("l'effetto");
+    for (const c of a.conc ?? []) {
+      const marked = c.who && await state.combatantManager.setCondition(c.who, CONCENTRATING, () => 1);
+      if (c.rec && await state.session.putEffect(c.id, c.rec)) back.push(`la concentrazione su ${c.rec.name}`);
+      else if (marked) back.push('la concentrazione');
+    }
     const backTxt = back.length ? ` e restituito ${back.join(', ')}` : '';
     if (!done.length && !back.length && !a.turn && !a.effectId) { UI.showNotification('Niente da annullare: i bersagli non sono più in sessione.', 'info', 'undo'); return; }
     const what = a.entries.length ? (a.delta < 0 ? 'il danno' : 'la cura') : (a.label || "l'azione");
@@ -282,17 +331,15 @@ function _turnName(id) {
 export async function advanceTurn() {
   if (!state.snapshot || !state.tracker) return false;
   const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-  const active = sorted.filter(c => c.hpCurrent > 0 || c.type === 'player');
-  if (active.length === 0) return false;
-  const currentId  = state.snapshot.currentTurnId ?? null;
-  const currentIdx = active.findIndex(c => c.id === currentId);
-  const nextActive = currentIdx === -1 ? active[0] : active[(currentIdx + 1) % active.length];
+  const currentId = state.snapshot.currentTurnId ?? null;
+  const step = turnStep(turnOrder(sorted), currentId);
+  if (!step) return false;
   const advanced = await state.tracker.nextTurn(sorted, currentId);
-  if (advanced && nextActive) {
+  if (advanced) {
     // nuovo turno: segnalini pieni; se non va, il diario del turno si scrive comunque
-    try { await state.combatantManager?.setTurnUse(nextActive.id, () => null); } catch (err) { console.warn('turnUse non azzerato', err); }
-    try { await state.session.tickEffects(nextActive.id); } catch (err) { console.warn('effetti non aggiornati', err); }
-    const t = _turnName(nextActive.id);
+    try { await state.combatantManager?.setTurnUse(step.id, () => null); } catch (err) { console.warn('turnUse non azzerato', err); }
+    try { await state.session.tickEffects([...step.passed, step.id]); } catch (err) { console.warn('effetti non aggiornati', err); }
+    const t = _turnName(step.id);
     await state.session.addLogEvent(`È il turno di ${t.name}!`, 'turn', t.meta);
   }
   return advanced;
@@ -302,18 +349,20 @@ export async function advanceTurn() {
 export async function previousTurn() {
   if (!state.snapshot || !state.tracker) return false;
   const sorted = state.tracker.sortedCombatants(state.snapshot.combatants);
-  const active = sorted.filter(c => c.hpCurrent > 0 || c.type === 'player');
-  const currentId  = state.snapshot.currentTurnId ?? null;
-  const currentIdx = active.findIndex(c => c.id === currentId);
-  if (currentIdx === -1) return false;
-  if (currentIdx === 0 && (state.snapshot.round ?? 1) <= 1) {
+  const order = turnOrder(sorted);
+  const currentId = state.snapshot.currentTurnId ?? null;
+  if (!order.some(c => c.id === currentId)) return false;
+  const step = turnStep(order, currentId, -1);
+  if (!step) return false;
+  if (step.wrap && (state.snapshot.round ?? 1) <= 1) {
     UI.showNotification('Si è già al primo turno del combattimento.', 'info', 'back');
     return false;
   }
-  const prev = active[(currentIdx - 1 + active.length) % active.length];
   const went = await state.tracker.prevTurn(sorted, currentId);
-  if (went && prev) {
-    const t = _turnName(prev.id);
+  if (went) {
+    // il turno lasciato aveva scalato i suoi effetti (e quelli dei saltati): si restituisce
+    try { await state.session.untickEffects([...step.passed, currentId]); } catch (err) { console.warn('effetti non aggiornati', err); }
+    const t = _turnName(step.id);
     await state.session.addLogEvent(`Si torna al turno di ${t.name}`, 'turn', t.meta);
   }
   return went;

@@ -27,7 +27,8 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { spellKind, buildBar, featureCost, MOVE_AFTER, AREA_TO_TOOL, SPELL_KIND_EXCEPTIONS, activatePlan, applyItemUse, applyStatUse } from "../src/logic/actionBar.js";
+import { spellKind, buildBar, featureCost, MOVE_AFTER, AREA_TO_TOOL, SPELL_KIND_EXCEPTIONS, activatePlan, applyItemUse } from "../src/logic/actionBar.js";
+import { applyStatUse } from "../src/logic/resources.js";
 
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
@@ -135,6 +136,27 @@ try {
   check('oggetto a mano', hb({ i1: { name: 'Pietra strana', quantity: 2, bar: { cost: 'action', icon: 'rage' } } }, {}).find(x => x.id === 'items').items[0].cost, 'action');
   check('oggetto con bar non valido: assente', hb({ i1: { name: 'Pietra strana', bar: { cost: 'x', icon: 'rage' } } }, {}).some(x => x.id === 'items'), false);
 
+  group('risorse, riserve e CD');
+  const cls = (feature, stat, more = {}) => buildBar({ abilities: { str: 16, dex: 14, wis: 14 }, proficiencyBonus: 3, classFeatures: { f: { name: feature } }, classStats: stat ? { s: stat } : {}, ...more }, ctx).find(x => x.id === 'class').items[0];
+  const loh = cls('Imposizione delle mani', { label: 'Imposizione delle mani', value: '12', max: 25 });
+  check('riserva: quanti punti restano, cura chiunque', [loh.act.type, loh.act.pool, loh.act.self, loh.tip.big], ['heal', 12, undefined, '12 di 25']);
+  check('riserva: il piano la porta con sé', (({ pool, statLabel, targets }) => [pool, statLabel, targets])(activatePlan(loh, 'me').preset), [12, 'Imposizione delle mani', undefined]);
+  const pd = cls('Difesa paziente', { label: 'Ki', value: '0', max: 3 });
+  check('Difesa paziente senza punti: resta accesa (Disimpegno)', [pd.off, pd.act.free, pd.act.left, activatePlan(pd, 'me').preset.statLeft], [false, 'Solo Disimpegno', 0, 0]);
+  check('Raffica senza punti: spenta', cls('Raffica di colpi', { label: 'Punti concentrazione', value: '0', max: 3 }).off, true);
+  const ds = cls('Scintilla divina', { label: 'Incanalare divinità', value: '2', max: 2 });
+  check('Scintilla divina: ferisce o cura', [ds.act.type, ds.act.either, activatePlan(ds, 'me').preset.switchable], ['target', true, true]);
+  const lt = cls('Ausilio dalla terra', { label: 'Forma selvatica', value: '2', max: 2 });
+  check('Ausilio dalla terra: area di 3 m', [lt.act.type, lt.act.area, activatePlan(lt, 'me').preset.switchable], ['area', { tool: 'circle', meters: 3 }, true]);
+  check('senza la risorsa sulla scheda: niente da spendere', 'statLabel' in cls('Ira', null).act, false);
+  check('risorsa con lo stesso nome della capacità', cls('Metabolismo straordinario', { label: 'Metabolismo straordinario', value: '1', max: 1 }).act.statLabel, 'Metabolismo straordinario');
+  const push = (more) => buildBar({ abilities: { str: 10, dex: 18 }, proficiencyBonus: 2, ...more }, ctx)[0].items.find(i => i.name === 'Spinta');
+  check('Spinta: vale un attacco, CD con Forza', [push({}).act.attack, push({}).tip.big], [true, 'CD 10']);
+  check('Spinta del monaco: CD con Destrezza', push({ class: 'Monk' }).tip.big, 'CD 14');
+  const acid = buildBar({ abilities: { dex: 16 }, proficiencyBonus: 2, inventory: { i: { name: 'Acido' } } }, ctx).find(x => x.id === 'items').items[0];
+  check('fiala lanciata: al posto di un attacco, CD con Destrezza', [acid.act.attack, acid.tip.big, acid.tip.row], [true, '×1', 'CD 13']);
+  check('scheda senza caratteristiche: nessuna CD', buildBar({}, ctx)[0].items.find(i => i.name === 'Presa').tip.big, '');
+
   group('activatePlan');
   const sheet2 = { ...sheet,
     spells: { 1: { s2: { name: 'Scudo', prepared: true }, s4: { name: 'Cura ferite', prepared: true } }, 2: { s5: { name: 'Passo velato', prepared: true } }, 3: { s1: { name: 'Palla di fuoco', prepared: true } } },
@@ -160,7 +182,7 @@ try {
   const offSc = offBar.find(x => x.id === 'reactions').items.find(i => i.name === 'Scudo');
   const offPlan = activatePlan(offSc, 'me');
   check('icona spenta: stesso piano, slot null', [offSc.off, offPlan.open, offPlan.preset.slotLevel, offPlan.preset.spent], [true, 'confirm', null, { cost: 'reaction' }]);
-  check('Recuperare energie: cura su sé', activatePlan({ key: 'feature:second-wind', kind: 'feature', name: 'Recuperare energie', cost: 'bonus', off: false, act: { type: 'heal', name: 'Recuperare energie', featureId: 'second-wind', statLabel: 'Recuperare energie' } }, 'me'),
+  check('Recuperare energie: cura su sé', activatePlan({ key: 'feature:second-wind', kind: 'feature', name: 'Recuperare energie', cost: 'bonus', off: false, act: { type: 'heal', name: 'Recuperare energie', featureId: 'second-wind', self: true, statLabel: 'Recuperare energie' } }, 'me'),
     { open: 'heal', preset: { text: 'Recuperare energie', spent: { cost: 'bonus' }, docked: true, targets: ['me'], statLabel: 'Recuperare energie' } });
   check('costo assente: spent null', activatePlan({ key: 'feature:action-surge', kind: 'feature', name: 'Azione impetuosa', cost: null, off: false, act: { type: 'cast', name: 'Azione impetuosa' } }, 'me').preset.spent, null);
 
@@ -208,7 +230,7 @@ try {
   check('oggetto assente: annulla', applyItemUse(null, -1), undefined);
   check('oggetto +1 (annulla)', applyItemUse({ name: 'P', quantity: 0 }, 1), { name: 'P', quantity: 1 });
   const st = { a: { label: 'Ire', value: '3' }, b: { label: 'Ki', value: '2 / 4' } };
-  check('uso −1', applyStatUse(st, 'ire', -1), { a: { label: 'Ire', value: '2' }, b: { label: 'Ki', value: '2 / 4' } });
+  check('uso −1: il primo ricorda quante erano a pieno', applyStatUse(st, 'ire', -1), { a: { label: 'Ire', value: '2', max: 3 }, b: { label: 'Ki', value: '2 / 4' } });
   check('uso con massimo', applyStatUse(st, 'Ki', -1).b.value, '1 / 4');
   check('uso a 0: annulla', applyStatUse({ a: { label: 'Ire', value: '0' } }, 'Ire', -1), undefined);
   check('etichetta assente: annulla', applyStatUse(st, 'Altro', -1), undefined);
@@ -217,7 +239,7 @@ try {
 
   group('Reazioni');
   const rx = buildBar({ classFeatures: { a: { name: 'Sentinella' }, b: { name: 'Mia', bar: { cost: 'reaction', icon: 'fire' } }, c: { name: 'Ira' } }, inventory: { i: { name: 'Anello', bar: { cost: 'reaction', icon: 'fire' } } } }, ctx);
-  check('capacità e oggetti a reazione, gruppo svuotato sparito', rx.map(x => [x.id, x.items.length]), [['base', 8], ['class', 1], ['reactions', 4]]);
+  check('capacità e oggetti a reazione, gruppo svuotato sparito', rx.map(x => [x.id, x.items.length]), [['base', 13], ['class', 1], ['reactions', 4]]);
   check('opportunità: Attacca, spende la reazione', activatePlan(rx[2].items[0], 'me'), { open: 'damage', preset: { text: 'Attacco di opportunità', spent: { cost: 'reaction' }, docked: true } });
   check('featureCost', [{ name: 'Sentinella' }, { name: 'Ira', bar: { cost: 'reaction', icon: 'fire' } }, { name: 'Mia', bar: { cost: 'reaction', icon: 'fire' } }, { name: 'Mia' }, {}, null].map(f => featureCost(f)), ['reaction', 'bonus', 'reaction', null, null, null]);
   check('scheda vuota: opportunità comunque', buildBar({}, ctx).map(x => x.id), ['base', 'reactions']);
@@ -233,6 +255,35 @@ try {
   check('custom senza icon', [ci.icon, ci.initials], ['sch-illusion', 'MI']);
   const c3 = { ...c2, spellKeyOf: () => 'custom_b' };
   check('custom con icon', buildBar({ cantrips: { c: 'Mio' } }, c3).find(x => x.id === 'spells').items[0].icon, 'fire');
+
+  group('Riquadro descrittivo');
+  // un clic apre la finestra Attacca/Cura proprio sopra la barra: la descrizione non deve restarci davanti
+  const ui = await import('../src/ui/ActionBarUI.js');
+  const box = document.createElement('div'); box.className = 'action-bar';
+  const tip = Object.assign(document.createElement('div'), { id: 'ab-tip', hidden: true });
+  document.body.append(box, tip);
+  let used = 0;
+  ui.render(box, [{ id: 'weapons', label: 'Attacchi', items: ['a', 'b'].map(k => ({ key: k, name: k.toUpperCase(), icon: 'melee', color: 'text', tip: { text: 'testo ' + k } })) }], { action: false, bonus: false, reaction: false }, { onActivate: () => used++, slots: [] });
+  const at = (k) => box.querySelector(`.ab-ic[data-key="${k}"]`);
+  const over = (k) => at(k).dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+  const later = () => new Promise(r => setTimeout(r, 700));
+  over('a'); await later();
+  check('col mouse sopra: si vede', [tip.hidden, /testo a/.test(tip.textContent)], [false, true]);
+  at('a').click();
+  check('clic: usato una volta, descrizione via', [used, tip.hidden], [1, true]);
+  over('a'); await later();
+  check('puntatore fermo lì: non torna', tip.hidden, true);
+  over('b'); await later();
+  check('su un altro riquadro torna', [tip.hidden, /testo b/.test(tip.textContent)], [false, true]);
+  over('a'); await later();
+  check('e poi anche sul primo', /testo a/.test(tip.textContent), true);
+  // comandi con la sola etichetta (Condizioni, Dadi…): chiusa la finestra con Esc il fuoco torna lì, poi va altrove
+  const cmd = box.querySelector('button[data-tip]'), other = document.createElement('button'); document.body.append(other);
+  cmd.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); await later();
+  check('comando: etichetta', [tip.hidden, tip.textContent], [false, cmd.dataset.tip]);
+  cmd.focus(); other.focus();
+  check('fuoco altrove: l\'etichetta sparisce', tip.hidden, true);
+  box.remove(); tip.remove(); other.remove();
 } catch (e) {
   fail++;
   const d = document.createElement('div'); d.className = 't ko'; d.textContent = 'ECCEZIONE ' + e.message; out.append(d);

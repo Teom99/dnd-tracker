@@ -58,7 +58,7 @@ const callbacks = new Proxy({
 const me = 'uid-me';
 let hp = 30;
 const hero = () => [{ id: 'c1', name: 'Theoriel', type: 'player', ownerUid: me, charId: 'ch1', initiative: 12, hpMax: 40, hpCurrent: hp, tempHp: 0, armorClass: 14 }];
-const render = () => renderCombatantList(hero(), 'c1', me, 'uid-master', callbacks, {}, null, {}, 'player-list', 'empty-players-msg', null, null);
+const render = () => renderCombatantList(hero(), 'c1', me, 'uid-master', callbacks, {}, {}, 'player-list', 'empty-players-msg', null, null);
 const list = document.getElementById('player-list');
 const editor = (field) => list.querySelector(`input[data-edit-field="${field}"]`);
 

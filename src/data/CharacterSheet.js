@@ -4,8 +4,11 @@ import {
 import { resizeToBase64 } from '../utils/imageUtils.js';
 import { buildImportUpdate } from '../logic/sheetImport.js';
 import { applySlotUse } from '../logic/actionLink.js';
-import { applyItemUse, applyStatUse } from '../logic/actionBar.js';
-import { applyLongRestSlots } from '../logic/sheetView.js';
+import { applyItemUse } from '../logic/actionBar.js';
+import { applyStatUse, useStat, applyRests } from '../logic/resources.js';
+
+// Quantità di un oggetto: 0 è ammesso (finito, ma resta nello zaino); vuota o non un numero vale 1
+const quantity = (q) => { const n = parseInt(q); return Number.isInteger(n) && n >= 0 ? n : 1; };
 
 export class CharacterSheet {
   constructor(db, uid, charId) {
@@ -58,9 +61,10 @@ export class CharacterSheet {
     });
   }
 
-  // Riposo lungo: tutti gli slot liberi (transazione sull'intero nodo, il massimo resta)
-  async restoreSpellSlots() {
-    await runTransaction(this._ref('spellSlots'), applyLongRestSlots, { applyLocally: false });
+  // Riposi della sessione non ancora applicati a questa scheda (vedi applyRests): slot, Dadi Vita e risorse, una volta sola
+  // anche con due dispositivi aperti. Transazione sull'intero personaggio: null = scheda eliminata, resta com'è.
+  async applyRests(rests, joinedId) {
+    await runTransaction(this._ref(), (cur) => applyRests(cur, rests, joinedId), { applyLocally: false });
   }
 
   // Usa (+1) o restituisce (−1) uno slot in modo relativo; annulla se il livello non esiste. true = scritto
@@ -75,7 +79,7 @@ export class CharacterSheet {
     return r.committed;
   }
 
-  // Usi di una capacità in classStats, per etichetta: delta −1 ne spende uno, +1 lo restituisce
+  // Usi di una risorsa in classStats, per etichetta: delta −1 ne spende uno, +1 lo restituisce
   async useStat(label, delta) {
     const r = await runTransaction(this._ref('classStats'), (cur) => applyStatUse(cur, label, delta), { applyLocally: false });
     return r.committed;
@@ -119,7 +123,7 @@ export class CharacterSheet {
 
   async addInventoryItem(name, qty = 1, notes = '') {
     const newRef = push(this._ref('inventory'));
-    await set(newRef, { name: name.trim(), quantity: parseInt(qty) || 1, notes: notes.trim() });
+    await set(newRef, { name: name.trim(), quantity: quantity(qty), notes: notes.trim() });
     return newRef.key;
   }
 
@@ -131,7 +135,7 @@ export class CharacterSheet {
     // update dei soli campi del modulo: `bar` (icona/costo della barra azioni) resta
     await update(this._ref(`inventory/${id}`), {
       name: data.name.trim(),
-      quantity: parseInt(data.quantity) || 1,
+      quantity: quantity(data.quantity),
       notes: (data.notes || '').trim()
     });
   }
@@ -175,14 +179,42 @@ export class CharacterSheet {
     await remove(this._ref(`classFeatures/${id}`));
   }
 
-  async addClassStat(label, value) {
+  // Risorsa: { label, value, max, rest } (logic/resources.js). max e rest null = come dice la regola della risorsa
+  async addClassStat(data) {
     const newRef = push(this._ref('classStats'));
-    await set(newRef, { label: label.trim(), value: String(value ?? '') });
+    await set(newRef, data);
     return newRef.key;
+  }
+
+  async updateClassStat(id, data) {
+    await update(this._ref(`classStats/${id}`), data);
+  }
+
+  // − e + accanto alla risorsa: un uso in meno o in più, mai sotto 0 né sopra il massimo
+  async stepClassStat(id, delta) {
+    await runTransaction(this._ref(`classStats/${id}`), (cur) => (cur ? useStat(cur, delta) : cur), { applyLocally: false });
   }
 
   async removeClassStat(id) {
     await remove(this._ref(`classStats/${id}`));
+  }
+
+  // "Sali di livello" (levelChanges in logic/LevelUp.js + quello che si è scelto nella finestra): tutto in una scrittura
+  async levelUp({ changes, hpMax, features, subclass }) {
+    const key = () => push(this._ref('classStats')).key;
+    const paths = { level: changes.to, proficiencyBonus: changes.profBonus, hpMax, hitDiceType: changes.hitDie, ...(subclass ? { subclass } : {}) };
+    for (const [lv, max] of Object.entries(changes.spellSlots)) { paths[`spellSlots/${lv}/max`] = max; if (!max) paths[`spellSlots/${lv}/used`] = 0; }
+    for (const { id, data } of changes.stats) {
+      if (id) for (const [k, v] of Object.entries(data)) paths[`classStats/${id}/${k}`] = v;
+      else paths[`classStats/${key()}`] = data;
+    }
+    for (const f of features) paths[`classFeatures/${key()}`] = f;
+    await update(this._ref(), paths);
+  }
+
+  // Le risorse della classe che mancano (missingStats in logic/LevelUp.js)
+  async addClassStats(list) {
+    await update(this._ref('classStats'), Object.fromEntries(list.map(s => [push(this._ref('classStats')).key, s])));
   }
 
   // Import da Excel: sostituisce in UNA scrittura tutti i campi gestiti dall'import (buildImportUpdate in

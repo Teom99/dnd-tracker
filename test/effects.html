@@ -26,7 +26,7 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { effectDuration, EFFECT_NOTES, sanitizeEffect, listEffects, effectsOn, concentrationOf, addEffect, tickEffects, removeEffect, removeEffectTarget, dropCombatant, restEffects, durationLabel, castLogText, effectColor } from "../src/logic/effects.js";
+import { effectDuration, EFFECT_NOTES, sanitizeEffect, listEffects, effectsOn, concentrationOf, addEffect, tickEffects, removeEffect, removeEffectTarget, dropCombatant, restEffects, putEffect, concentrationDC, durationLabel, castLogText, effectColor } from "../src/logic/effects.js";
 import { findFeature } from "../src/logic/actionCatalog.js";
 import { effectsHtml } from "../src/ui/UI.js";
 const out = document.getElementById('out');
@@ -88,6 +88,13 @@ try {
   check('tick altro caster: invariato', tickEffects({ a: E({ turnsLeft: 3 }) }, 'c2'), undefined);
   check('tick null: invariato', tickEffects({ a: E() }, 'c1'), undefined);
   check('tick su null', tickEffects(null, 'c1'), undefined);
+  check('tick di più combattenti insieme (turni saltati)', Object.values(tickEffects({ a: E({ turnsLeft: 3 }), b: E({ turnsLeft: 5, casterId: 'c2' }), c: E({ turnsLeft: 7, casterId: 'c3' }) }, ['c1', 'c2'])).map(e => e.turnsLeft), [2, 4, 7]);
+  check('turno precedente: il turno torna', tickEffects({ a: E({ turnsLeft: 2 }) }, 'c1', -1).a.turnsLeft, 3);
+  const conc = E({ name: 'Bless', concentration: true });
+  check('Annulla rimette la concentrazione persa', putEffect(null, 'a', conc), { a: conc });
+  check('ma non sopra una nuova dello stesso lanciatore', putEffect({ b: E({ name: 'Haste', concentration: true }) }, 'a', conc), undefined);
+  check('né due volte', putEffect({ a: conc }, 'a', conc), undefined);
+  check('CD di concentrazione: 10, metà dei danni, al massimo 30', [1, 21, 22, 45, 80, 0, null].map(concentrationDC), [10, 10, 11, 22, 30, 10, 10]);
   check('removeEffect assente', removeEffect({ a: E() }, 'zz'), undefined);
   check('removeEffect', removeEffect({ a: E() }, 'a'), {});
   check('removeEffectTarget ultimo → voce via', removeEffectTarget({ a: E() }, 'a', 't1'), {});
@@ -96,9 +103,10 @@ try {
   const dc = dropCombatant({ a: E({ casterId: 'c9', targets: { t1: true, t2: true } }), b: E({ casterId: 't1' }), c: E({ casterId: 'c9', targets: { t1: true } }) }, 't1');
   check('dropCombatant', [Object.keys(dc), Object.keys(dc.a.targets)], [['a'], ['t2']]);
   check('dropCombatant: nulla da fare', dropCombatant({ a: E() }, 'zz'), undefined);
-  const R = { s: E({ turnsLeft: 5, durationText: '1 minuto' }), h: E({ durationText: '24 ore' }), d: E({ durationText: '10 giorni' }), u: E({ durationText: 'Finché non viene dissolto' }) };
-  check('riposo breve', Object.keys(restEffects(R, 'short')), ['h', 'd', 'u']);
-  check('riposo lungo', Object.keys(restEffects(R, 'long')), ['d', 'u']);
+  check('EFFECT_NOTES: ci stanno (80 caratteri)', Object.entries(EFFECT_NOTES).filter(([, n]) => n.length > 80).map(([k]) => k), []);
+  const R = { s: E({ turnsLeft: 5, durationText: '1 minuto' }), o: E({ durationText: 'Concentrazione, fino a 1 ora' }), m: E({ durationText: '8 ore' }), h: E({ durationText: '24 ore' }), d: E({ durationText: '10 giorni' }), u: E({ durationText: 'Finché non viene dissolto' }) };
+  check('riposo breve', Object.keys(restEffects(R, 'short')), ['m', 'h', 'd', 'u']);
+  check('riposo lungo', Object.keys(restEffects(R, 'long')), ['h', 'd', 'u']);
   check('riposo senza effetti', restEffects(null, 'long'), undefined);
 
   const dirty = { a: 'x', b: { targets: 'no' }, c: { name: 'X', targets: { t: true }, turnsLeft: -3, icon: '<svg' } };

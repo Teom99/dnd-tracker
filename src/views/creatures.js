@@ -5,7 +5,7 @@ import { revealFog } from './fog.js';
 import { state } from '../utils/state.js';
 import { bestiaryUI, whenStill } from '../utils/lazy.js';
 import { loadMonsterData, allMonsters } from '../utils/monsterData.js';
-import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet } from '../logic/bestiary.js';
+import { rollInitiative, crLabel, SIZE_LABELS, feetToMeters, maxSpeedFeet, suggestMonsters } from '../logic/bestiary.js';
 
 // ─── COMBAT: Aggiungi creatura (solo master) ──────────────────────────────────
 
@@ -29,6 +29,12 @@ export function openAddPet() {
   setTimeout(() => document.getElementById('input-pet-name')?.focus(), 50);
 }
 
+// Nome e PF servono: si dice quale manca, invece di un "Aggiungi" che non fa niente
+function _missing(prefix, name) {
+  UI.showNotification(name ? 'Mancano i punti ferita.' : 'Manca il nome.', 'error');
+  document.getElementById(`${prefix}-${name ? 'hp' : 'name'}`)?.focus();
+}
+
 let _bound = false;
 function _bind() {
   if (_bound) return;
@@ -48,8 +54,9 @@ function _bind() {
     const ac       = document.getElementById('input-creature-ac').value || null;
     const monsterKey = document.getElementById('input-creature-monster-key').value || null;
     const size     = document.getElementById('input-creature-size').value || 'medium';
+    const speed    = parseFloat(document.getElementById('input-creature-speed').value) || null;   // con un mostro scelto è la sua più alta
 
-    if (!name || !hp) return;
+    if (!name || !hp) { _missing('input-creature', name); return; }
 
     const charId = state.selectedCreatureCharId ?? null;
     const avatar = state.selectedCreatureAvatar ?? null;
@@ -60,12 +67,6 @@ function _bind() {
     document.querySelectorAll('#creature-library-list .char-pick-btn').forEach(b => b.classList.remove('selected'));
     e.target.reset();
     _closeAddCreatureModal();
-    // con un mostro scelto, la velocità è la sua più alta (come "Aggiungi allo scontro")
-    let speed = null;
-    if (monsterKey) {
-      const picked = await loadMonsterData().then(() => allMonsters().find((m) => m.key === monsterKey)).catch(() => null);
-      if (picked) speed = feetToMeters(maxSpeedFeet(picked.speed));
-    }
     try {
       const newKey = await state.combatantManager.add(name, initiative, hp, 'creature', state.myUid, charId, ac, monsterKey, size, speed);
       revealFog();
@@ -83,13 +84,15 @@ function _bind() {
     const hp         = document.getElementById('input-pet-hp').value;
     const initiative = document.getElementById('input-pet-initiative').value || '0';
     const ac         = document.getElementById('input-pet-ac').value || null;
+    const size       = document.getElementById('input-pet-size').value || 'medium';
+    const speed      = parseFloat(document.getElementById('input-pet-speed').value) || null;
 
-    if (!name || !hp) return;
+    if (!name || !hp) { _missing('input-pet', name); return; }
 
     e.target.reset();
     _closeAddPetModal();
     try {
-      await state.combatantManager.add(name, initiative, hp, 'pet', state.myUid, null, ac, null);
+      await state.combatantManager.add(name, initiative, hp, 'pet', state.myUid, null, ac, null, size, speed);
       revealFog();
     } catch (err) { UI.showNotification(`${name} non aggiunto: ${err.message}`, 'error'); }
   });
@@ -105,7 +108,6 @@ function _bind() {
     const searchInput   = document.getElementById('input-monster-search');
     const suggestionBox = document.getElementById('monster-suggestions');
     const keyInput      = document.getElementById('input-creature-monster-key');
-    const SIZE_OPTION   = { tiny: 'small' };   // il modulo non ha "Minuscola"
 
     searchInput.addEventListener('focus', () => loadMonsterData().catch(() => {}));
 
@@ -114,39 +116,55 @@ function _bind() {
       document.getElementById('input-creature-hp').value = m.hp;
       document.getElementById('input-creature-ac').value = m.ac;
       document.getElementById('input-creature-initiative').value = rollInitiative(m.initBonus || 0);
-      document.getElementById('input-creature-size').value = SIZE_OPTION[m.size] || m.size;
+      document.getElementById('input-creature-size').value = m.size;
+      document.getElementById('input-creature-speed').value = feetToMeters(maxSpeedFeet(m.speed)) || '';
       keyInput.value = m.key;
     }
 
+    let found = [], at = -1;
+    const hide = () => { suggestionBox.classList.add('hidden'); searchInput.removeAttribute('aria-activedescendant'); };
+    const mark = (i) => {
+      at = (i + found.length) % found.length;
+      [...suggestionBox.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === at)));
+      const li = suggestionBox.children[at], low = li.offsetTop + li.offsetHeight - suggestionBox.clientHeight;
+      suggestionBox.scrollTop = Math.max(low, Math.min(suggestionBox.scrollTop, li.offsetTop));   // solo l'elenco, non la finestra
+      searchInput.setAttribute('aria-activedescendant', suggestionBox.children[at].id);
+    };
+    const choose = (m) => { hide(); searchInput.value = m.name; pick(m); };
+
     searchInput.addEventListener('input', async () => {
-      const q = searchInput.value.trim().toLowerCase();
-      suggestionBox.replaceChildren();
+      const q = searchInput.value.trim();
       if (!q) keyInput.value = '';   // svuotare la ricerca scollega il mostro
-      if (q.length < 2) { suggestionBox.classList.add('hidden'); return; }
+      if (q.length < 2) { hide(); return; }
 
       await loadMonsterData().catch(() => {});
-      if (searchInput.value.trim().toLowerCase() !== q) return;   // risposta vecchia
-      const matches = allMonsters().filter(m => m.name.toLowerCase().includes(q))
-        .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 8);
-      if (!matches.length) { suggestionBox.classList.add('hidden'); return; }
-
-      matches.forEach(m => {
+      if (searchInput.value.trim() !== q) return;   // risposta vecchia
+      found = suggestMonsters(allMonsters(), q);
+      if (!found.length) { hide(); return; }
+      suggestionBox.replaceChildren(...found.map((m, i) => {
         const li       = document.createElement('li');
+        li.id          = `monster-suggestion-${i}`;
         li.className   = 'api-suggestion-item';
+        li.setAttribute('role', 'option');
         li.textContent = `${m.name} · GS ${crLabel(m.cr)} · ${SIZE_LABELS[m.size] || m.size}`;
-        li.addEventListener('mousedown', (ev) => {
-          ev.preventDefault();
-          suggestionBox.classList.add('hidden');
-          searchInput.value = m.name;
-          pick(m);
-        });
-        suggestionBox.appendChild(li);
-      });
+        return li;
+      }));
       suggestionBox.classList.remove('hidden');
+      mark(0);
     });
-
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('#monster-api-search')) suggestionBox.classList.add('hidden');
+    suggestionBox.addEventListener('mousedown', (e) => e.preventDefault());   // il campo tiene il fuoco
+    suggestionBox.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) choose(found[[...suggestionBox.children].indexOf(li)]); });
+    // Frecce, Invio (il mostro segnato, non ancora il modulo), Esc (l'elenco, non la finestra)
+    searchInput.addEventListener('keydown', (e) => {
+      if (suggestionBox.classList.contains('hidden') || e.isComposing) return;
+      if (e.key === 'ArrowDown') mark(at + 1);
+      else if (e.key === 'ArrowUp') mark(at - 1);
+      else if (e.key === 'Enter') choose(found[at]);
+      else if (e.key === 'Escape') hide();
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
     });
+    searchInput.addEventListener('blur', hide);
   }
 }

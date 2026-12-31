@@ -33,12 +33,16 @@ function check(label, got, want) {
 }
 
 group('conditionLogMessage');
-check('messa a un altro', conditionLogMessage({ actor: 'Lyra', target: 'Orco', condition: 'Prono', added: true }), 'Lyra ha messo Prono a Orco');
-check('tolta a un altro', conditionLogMessage({ actor: 'Lyra', target: 'Orco', condition: 'Prono', added: false }), 'Lyra ha tolto Prono a Orco');
-check('su se stessi, messa', conditionLogMessage({ actor: 'Lyra', target: 'Lyra', condition: 'Concentrato', added: true }), 'Lyra ha messo Concentrato a sé');
-check('su se stessi, tolta', conditionLogMessage({ actor: 'Lyra', target: 'Lyra', condition: 'Concentrato', added: false }), 'Lyra ha tolto Concentrato a sé');
-check('il master', conditionLogMessage({ actor: 'Il master', target: 'Lyra', condition: 'Avvelenato', added: true }), 'Il master ha messo Avvelenato a Lyra');
-check('nomi mancanti', conditionLogMessage({ condition: 'Prono', added: true }), 'Qualcuno ha messo Prono a qualcuno');
+check('messa a un altro', conditionLogMessage({ actor: 'Lyra', target: 'Orco', condition: 'Prono', before: 0, after: 1 }), 'Lyra ha messo Prono a Orco');
+check('tolta a un altro', conditionLogMessage({ actor: 'Lyra', target: 'Orco', condition: 'Prono', before: 1, after: 0 }), 'Lyra ha tolto Prono a Orco');
+check('su se stessi, messa', conditionLogMessage({ actor: 'Lyra', target: 'Lyra', condition: 'Concentrato', before: 0, after: 1 }), 'Lyra ha messo Concentrato a sé');
+check('su se stessi, tolta', conditionLogMessage({ actor: 'Lyra', target: 'Lyra', condition: 'Concentrato', before: 1, after: 0 }), 'Lyra ha tolto Concentrato a sé');
+check('il master', conditionLogMessage({ actor: 'Il master', target: 'Lyra', condition: 'Avvelenato', before: 0, after: 1 }), 'Il master ha messo Avvelenato a Lyra');
+check('nomi mancanti', conditionLogMessage({ condition: 'Prono', before: 0, after: 1 }), 'Qualcuno ha messo Prono a qualcuno');
+
+check('indebolimento: il livello', conditionLogMessage({ actor: 'Lyra', target: 'Orco', condition: 'Indebolimento', before: 1, after: 2 }), 'Lyra ha messo Indebolimento a Orco (livello 2)');
+check('indebolimento: un livello in meno', conditionLogMessage({ actor: 'Lyra', target: 'Lyra', condition: 'Indebolimento', before: 3, after: 2 }), 'Lyra ha tolto un livello di Indebolimento a sé (ora 2)');
+check('indebolimento: via del tutto', conditionLogMessage({ actor: 'Lyra', target: 'Orco', condition: 'Indebolimento', before: 1, after: 0 }), 'Lyra ha tolto Indebolimento a Orco');
 
 group('splitOnCondition');
 check('taglio semplice', splitOnCondition('Lyra ha messo Prono a Orco', 'Prono', 'Lyra'), ['Lyra ha messo ', 'Prono', ' a Orco']);

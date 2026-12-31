@@ -58,3 +58,9 @@ export const state = {
   effects:                [],   // effetti attivi già sanificati (listEffects); arrivano dal listener di sessione
   customSpells:           {},   // mappa grezza sessions/{code}/customSpells (la UI la sanifica); arriva dal listener di sessione
 };
+
+// Come mi vedono gli altri (cursore sulla mappa, «sta scrivendo» nelle cronache): il personaggio in gioco, per il master l'account
+export function shownAs() {
+  if (state.session?.isMaster) return state.session.displayName || 'Master';
+  return state.snapshot?.combatants?.[state.myCombatantId]?.name || state.sheetData?.characterName || state.session?.displayName || 'Giocatore';
+}

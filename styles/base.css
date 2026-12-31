@@ -58,7 +58,7 @@
   --c-paper-lo: #2e261d;
   --c-track:    #3a3024;
   --c-text:    #e9dcc0;
-  --c-mute:    #a08d6e;
+  --c-mute:    #ab9878;
   --c-rule:    #5a4a34;
   --c-heading: #d98a6a;
   --c-accent:  #b5452f;
@@ -89,6 +89,7 @@
   --c-dead: var(--c-mute);
   --c-heal: var(--c-pc);
   --c-dmg:  var(--c-foe);
+  accent-color: var(--c-accent);   /* spunte e scelte del browser */
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -123,7 +124,7 @@ body {
   max-width: none;
 }
 
-.hidden { display: none !important; }
+.hidden, [hidden] { display: none !important; }   /* anche l'attributo: "display: inline-flex" dei bottoni lo vinceva */
 
 /* ═══════════════════════════════════════════
    Tipografia
@@ -527,7 +528,6 @@ html[data-kb] .veil { padding-top: calc(8px + var(--vv-top, 0px)); padding-botto
 .col { display: flex; flex-direction: column; gap: 10px; }
 .wrap { flex-wrap: wrap; }
 .grow { flex: 1; min-width: 0; }
-.hidden { display: none !important; }
 
 .kbd {
   font-family: var(--font-mono); font-size: 11px;
@@ -587,7 +587,6 @@ html[data-restoring] .restore-veil {
 
 /* L'app non parte (boot.js): messaggio e Riprova al centro, sopra a tutto */
 .boot-help { position: fixed; inset: 0; z-index: 1100; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; background: var(--c-paper); color: var(--c-text); text-align: center; font-size: 17px; }
-.boot-help[hidden] { display: none; }
 .boot-help p { margin: 0; max-width: 36ch; }
 
 /* Connessione assente: una striscia in cima, che non copre i comandi (il dito ci passa attraverso) */

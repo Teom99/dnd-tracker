@@ -31,7 +31,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1327,
+    "all": 1352,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -64,7 +64,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1327,
+    "all": 1352,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -98,7 +98,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1327,
+    "all": 1352,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -132,7 +132,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1327,
+    "all": 1352,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -187,14 +187,14 @@
      "turn-banner"
     ],
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -250,14 +250,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -313,14 +313,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -360,14 +360,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -385,6 +385,7 @@
      "data-menu": "",
      "data-more": "",
      "data-notes": "",
+     "data-placing": "",
      "data-plot": "",
      "data-spells": "",
      "data-tool": "area"
@@ -396,14 +397,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -421,6 +422,7 @@
      "data-menu": "",
      "data-more": "",
      "data-notes": "",
+     "data-placing": "",
      "data-plot": "",
      "data-spells": "",
      "data-tool": "area"
@@ -430,14 +432,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -455,6 +457,7 @@
      "data-menu": "",
      "data-more": "",
      "data-notes": "",
+     "data-placing": "",
      "data-plot": "",
      "data-spells": "",
      "data-tool": "area"
@@ -464,14 +467,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -500,14 +503,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -547,14 +550,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -581,14 +584,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -635,14 +638,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -669,14 +672,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -703,14 +706,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -741,14 +744,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -778,14 +781,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -814,14 +817,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -848,14 +851,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -882,14 +885,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -922,14 +925,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -955,14 +958,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -989,14 +992,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1023,14 +1026,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1077,14 +1080,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1114,14 +1117,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1151,14 +1154,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1191,14 +1194,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1225,14 +1228,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1288,14 +1291,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1353,14 +1356,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": true,
     "focus": "input-monster-search"
@@ -1386,14 +1389,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": true,
     "focus": "input-monster-search"
@@ -1422,14 +1425,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1485,14 +1488,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -1550,14 +1553,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9402,
+    "all": 9429,
     "perf": "object",
     "modal": true,
     "focus": "bx-q"
@@ -1583,14 +1586,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9402,
+    "all": 9429,
     "perf": "object",
     "modal": true,
     "focus": "bx-q"
@@ -1616,14 +1619,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9402,
+    "all": 9429,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1679,14 +1682,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9402,
+    "all": 9429,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1744,14 +1747,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": true,
     "focus": "sb-q"
@@ -1777,14 +1780,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": true,
     "focus": "sb-q"
@@ -1810,14 +1813,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1873,14 +1876,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1936,14 +1939,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -1969,14 +1972,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -2005,14 +2008,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2068,14 +2071,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2133,14 +2136,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14680,
+    "all": 14707,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -2166,14 +2169,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14680,
+    "all": 14707,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -2202,14 +2205,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14680,
+    "all": 14707,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2243,14 +2246,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2276,14 +2279,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2310,14 +2313,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2344,14 +2347,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2378,14 +2381,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2412,14 +2415,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2446,14 +2449,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2480,14 +2483,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2514,14 +2517,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2548,14 +2551,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2611,14 +2614,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2676,14 +2679,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": true,
     "focus": "btn-scene-pick-file"
@@ -2709,14 +2712,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": true,
     "focus": "btn-scene-pick-file"
@@ -2745,14 +2748,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2808,14 +2811,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2881,6 +2884,7 @@
       "grid-tools",
       "init-density",
       "master-controls",
+      "my-dock",
       "panel-grid",
       "panel-init",
       "panel-side",
@@ -2900,14 +2904,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14878,
+    "all": 14905,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2933,14 +2937,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14878,
+    "all": 14905,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -2996,14 +3000,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14878,
+    "all": 14905,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3044,6 +3048,7 @@
       "grid-token-bar",
       "grid-tools",
       "init-density",
+      "my-dock",
       "panel-grid",
       "panel-init",
       "panel-side",
@@ -3088,14 +3093,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14878,
+    "all": 14905,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3121,14 +3126,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14878,
+    "all": 14905,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3183,13 +3188,13 @@
     ],
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5135,
+    "all": 5182,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3216,13 +3221,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5135,
+    "all": 5182,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3250,13 +3255,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5135,
+    "all": 5182,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3284,13 +3289,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5135,
+    "all": 5182,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3318,13 +3323,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5141,
+    "all": 5188,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3351,13 +3356,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5141,
+    "all": 5188,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3385,13 +3390,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5141,
+    "all": 5188,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3419,13 +3424,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5141,
+    "all": 5188,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3453,13 +3458,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5141,
+    "all": 5188,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3492,13 +3497,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3531,13 +3536,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3579,13 +3584,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3629,13 +3634,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": true,
     "focus": "input-pet-name"
@@ -3662,13 +3667,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": true,
     "focus": "input-pet-name"
@@ -3698,13 +3703,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3732,13 +3737,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3766,13 +3771,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3800,13 +3805,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3834,13 +3839,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3868,13 +3873,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -3900,7 +3905,7 @@
      "grid-initiative-list": -1
     },
     "nodes": 0,
-    "all": 656,
+    "all": 676,
     "perf": "undefined",
     "modal": true,
     "focus": ""
@@ -3923,7 +3928,7 @@
      "grid-initiative-list": -1
     },
     "nodes": 0,
-    "all": 656,
+    "all": 676,
     "perf": "undefined",
     "modal": true,
     "focus": ""
@@ -3949,7 +3954,7 @@
      "grid-initiative-list": -1
     },
     "nodes": 0,
-    "all": 656,
+    "all": 676,
     "perf": "undefined",
     "modal": true,
     "focus": ""
@@ -3972,7 +3977,7 @@
      "grid-initiative-list": -1
     },
     "nodes": 0,
-    "all": 656,
+    "all": 676,
     "perf": "undefined",
     "modal": true,
     "focus": ""
@@ -3998,7 +4003,7 @@
      "grid-initiative-list": -1
     },
     "nodes": 0,
-    "all": 656,
+    "all": 676,
     "perf": "undefined",
     "modal": true,
     "focus": ""
@@ -4021,7 +4026,7 @@
      "grid-initiative-list": -1
     },
     "nodes": 0,
-    "all": 656,
+    "all": 676,
     "perf": "undefined",
     "modal": true,
     "focus": ""
@@ -4058,7 +4063,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1327,
+    "all": 1352,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -4091,7 +4096,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1327,
+    "all": 1352,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -4125,7 +4130,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1327,
+    "all": 1352,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -4159,7 +4164,7 @@
      "grid-initiative-list": 0
     },
     "nodes": 0,
-    "all": 1327,
+    "all": 1352,
     "perf": "undefined",
     "modal": false,
     "focus": ""
@@ -4214,14 +4219,14 @@
      "turn-pill-next"
     ],
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4277,14 +4282,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4340,14 +4345,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4385,14 +4390,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4410,6 +4415,7 @@
      "data-menu": "",
      "data-more": "",
      "data-notes": "",
+     "data-placing": "",
      "data-plot": "",
      "data-spells": "",
      "data-tool": "area"
@@ -4418,17 +4424,23 @@
      "add": [
       "btn-area-cancel"
      ],
-     "del": []
+     "del": [
+      "area-hit",
+      "area-list",
+      "btn-area-clear-all",
+      "btn-template-cone",
+      "btn-template-line"
+     ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4446,23 +4458,28 @@
      "data-menu": "",
      "data-more": "",
      "data-notes": "",
+     "data-placing": "",
      "data-plot": "",
      "data-spells": "",
      "data-tool": "area"
     },
     "ids": {
-     "add": [],
-     "del": []
+     "add": [
+      "btn-template-cone"
+     ],
+     "del": [
+      "btn-template-circle"
+     ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4480,23 +4497,28 @@
      "data-menu": "",
      "data-more": "",
      "data-notes": "",
+     "data-placing": "",
      "data-plot": "",
      "data-spells": "",
      "data-tool": "area"
     },
     "ids": {
-     "add": [],
-     "del": []
+     "add": [
+      "btn-template-line"
+     ],
+     "del": [
+      "btn-template-cone"
+     ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4519,20 +4541,26 @@
      "data-tool": "area"
     },
     "ids": {
-     "add": [],
+     "add": [
+      "area-hit",
+      "area-list",
+      "btn-area-clear-all",
+      "btn-template-circle",
+      "btn-template-cone"
+     ],
      "del": [
       "btn-area-cancel"
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4572,14 +4600,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4606,14 +4634,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4660,14 +4688,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4694,14 +4722,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4728,14 +4756,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4766,14 +4794,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4803,14 +4831,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4839,14 +4867,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4873,14 +4901,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4907,14 +4935,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4947,14 +4975,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -4980,14 +5008,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5014,14 +5042,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5048,14 +5076,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5100,14 +5128,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5137,14 +5165,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5174,14 +5202,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5214,14 +5242,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5248,14 +5276,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5311,14 +5339,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5376,14 +5404,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": true,
     "focus": "input-monster-search"
@@ -5409,14 +5437,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": true,
     "focus": "input-monster-search"
@@ -5445,14 +5473,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5508,14 +5536,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 5164,
+    "all": 5191,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5573,14 +5601,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9402,
+    "all": 9429,
     "perf": "object",
     "modal": true,
     "focus": "bx-close"
@@ -5606,14 +5634,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9402,
+    "all": 9429,
     "perf": "object",
     "modal": true,
     "focus": "bx-close"
@@ -5641,14 +5669,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9402,
+    "all": 9429,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5704,14 +5732,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 9402,
+    "all": 9429,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5769,14 +5797,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": true,
     "focus": "sb-close"
@@ -5802,14 +5830,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": true,
     "focus": "sb-close"
@@ -5837,14 +5865,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5900,14 +5928,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5963,14 +5991,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -5996,14 +6024,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6035,14 +6063,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6098,14 +6126,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14650,
+    "all": 14677,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6163,14 +6191,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14680,
+    "all": 14707,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -6196,14 +6224,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14680,
+    "all": 14707,
     "perf": "object",
     "modal": true,
     "focus": ""
@@ -6232,14 +6260,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 43,
+     "my-dock": 48,
      "action-bar": 0,
      "grid-initiative-list": 1202
     },
     "nodes": 2193,
-    "all": 14680,
+    "all": 14707,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6273,14 +6301,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6306,14 +6334,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6340,14 +6368,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6374,14 +6402,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6408,14 +6436,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6442,14 +6470,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6476,14 +6504,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6510,14 +6538,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6544,14 +6572,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6578,14 +6606,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6641,14 +6669,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6706,14 +6734,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": true,
     "focus": "btn-scene-pick-file"
@@ -6739,14 +6767,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": true,
     "focus": "btn-scene-pick-file"
@@ -6775,14 +6803,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6838,14 +6866,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14721,
+    "all": 14748,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6910,6 +6938,7 @@
       "grid-tools",
       "init-density",
       "master-controls",
+      "my-dock",
       "panel-grid",
       "panel-init",
       "panel-side",
@@ -6932,14 +6961,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14878,
+    "all": 14905,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -6965,14 +6994,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14878,
+    "all": 14905,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7028,14 +7057,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14878,
+    "all": 14905,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7075,6 +7104,7 @@
       "grid-token-bar",
       "grid-tools",
       "init-density",
+      "my-dock",
       "panel-grid",
       "panel-init",
       "panel-side",
@@ -7122,14 +7152,14 @@
      ]
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14878,
+    "all": 14905,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7155,14 +7185,14 @@
      "del": []
     },
     "text": {
-     "creature-list": 5877,
+     "creature-list": 5937,
      "player-list": 2939,
-     "my-dock": 211,
+     "my-dock": 218,
      "action-bar": 0,
      "grid-initiative-list": 1243
     },
     "nodes": 2193,
-    "all": 14878,
+    "all": 14905,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7218,13 +7248,13 @@
     ],
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5135,
+    "all": 5182,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7251,13 +7281,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5135,
+    "all": 5182,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7285,13 +7315,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5135,
+    "all": 5182,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7319,13 +7349,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5135,
+    "all": 5182,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7353,13 +7383,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5141,
+    "all": 5188,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7386,13 +7416,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5141,
+    "all": 5188,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7420,13 +7450,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5141,
+    "all": 5188,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7456,13 +7486,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5141,
+    "all": 5188,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7492,13 +7522,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5141,
+    "all": 5188,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7531,13 +7561,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7570,13 +7600,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7618,13 +7648,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7668,13 +7698,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": true,
     "focus": "input-pet-name"
@@ -7701,13 +7731,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": true,
     "focus": "input-pet-name"
@@ -7737,13 +7767,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7771,13 +7801,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7805,13 +7835,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7839,13 +7869,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7873,13 +7903,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7907,13 +7937,13 @@
     },
     "text": {
      "creature-list": 2947,
-     "player-list": 3218,
-     "my-dock": 318,
+     "player-list": 3188,
+     "my-dock": 325,
      "action-bar": 224,
      "grid-initiative-list": 1193
     },
     "nodes": 2193,
-    "all": 5191,
+    "all": 5238,
     "perf": "object",
     "modal": false,
     "focus": ""
@@ -7938,7 +7968,7 @@
      "grid-initiative-list": -1
     },
     "nodes": 0,
-    "all": 656,
+    "all": 676,
     "perf": "undefined",
     "modal": true,
     "focus": ""
@@ -7961,7 +7991,7 @@
      "grid-initiative-list": -1
     },
     "nodes": 0,
-    "all": 656,
+    "all": 676,
     "perf": "undefined",
     "modal": true,
     "focus": ""
@@ -7986,7 +8016,7 @@
      "grid-initiative-list": -1
     },
     "nodes": 0,
-    "all": 656,
+    "all": 676,
     "perf": "undefined",
     "modal": true,
     "focus": ""
@@ -8009,7 +8039,7 @@
      "grid-initiative-list": -1
     },
     "nodes": 0,
-    "all": 656,
+    "all": 676,
     "perf": "undefined",
     "modal": true,
     "focus": ""
@@ -8034,7 +8064,7 @@
      "grid-initiative-list": -1
     },
     "nodes": 0,
-    "all": 656,
+    "all": 676,
     "perf": "undefined",
     "modal": true,
     "focus": ""
@@ -8057,7 +8087,7 @@
      "grid-initiative-list": -1
     },
     "nodes": 0,
-    "all": 656,
+    "all": 676,
     "perf": "undefined",
     "modal": true,
     "focus": ""

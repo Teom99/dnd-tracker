@@ -1,11 +1,12 @@
 import { findFeature, findItem } from '../logic/actionCatalog.js';
 import { validBar, featureCost } from '../logic/actionBar.js';
-import { skillPipLabel } from '../logic/sheetView.js';
+import { statUses, restRule, REST_LABELS } from '../logic/resources.js';
 import { captureFocusState, restoreFocusState, captureEdits, restoreEdits } from '../utils/domPreserve.js';
 import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 import { icon } from './icons.js';
 import { spellKeyLookup, preloadSpellData } from '../utils/spellData.js';
-import { attackNumbers } from '../logic/actionLink.js';
+import { attackNumbers, profBonus, proficiencyAt } from '../logic/actionLink.js';
+import { hitDie } from '../logic/classes.js';
 
 // ─── Calculation helpers ───────────────────────────────────────────────────
 
@@ -21,11 +22,10 @@ const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 const SPELL_LEVELS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 const ABILITY_LABELS = { str: 'FOR', dex: 'DES', con: 'COS', int: 'INT', wis: 'SAG', cha: 'CAR' };
-import { xpProgress, levelUpReady, sheetSubtitle, effectiveXp } from '../logic/sheetView.js';
+import { xpProgress, levelUpReady, sheetSubtitle, effectiveXp, skillPipLabel, unarmoredAc } from '../logic/sheetView.js';
 
 function abilityScore(data, ab) { return data?.abilities?.[ab] ?? 10; }
 function mod(score)              { return Math.floor((score - 10) / 2); }
-function profBonus(data)         { return data?.proficiencyBonus ?? 2; }
 function signed(n)               { return n >= 0 ? `+${n}` : `${n}`; }
 
 function abilityMod(data, ab)    { return mod(abilityScore(data, ab)); }
@@ -92,7 +92,6 @@ function _populate(data) {
   }
 
   updateComputedValues(data);
-  renderDeathSaves(d.deathSaves);
   renderSaveChecks(d.savingThrows);
   renderSkillProfs(d.skills);
 }
@@ -123,6 +122,14 @@ export function updateComputedValues(data) {
   // Passive perception
   const pp = document.getElementById('passive-perception');
   if (pp) pp.textContent = String(10 + skillTotal(d, 'perception'));
+
+  // Campi vuoti: in grigio quanto valgono da regole (CA senza armatura, iniziativa = Destrezza, competenza dal livello)
+  const hint = (path, v) => { const el = document.querySelector(`#view-character [data-path="${path}"]`); if (el) el.placeholder = v; };
+  hint('armorClass', String(unarmoredAc(d)));
+  hint('initiativeMod', signed(abilityMod(d, 'dex')));
+  hint('proficiencyBonus', String(proficiencyAt(d.level)));
+  const die = document.getElementById('f-hitDiceType');
+  if (die && !d.hitDiceType && die !== document.activeElement) die.value = hitDie(d.class) ?? '';
 
   // Spell stats
   const castMod  = spellcastingMod(d);
@@ -191,16 +198,18 @@ export function isLevelUpReady(d) {
 
 // ─── Death saves ────────────────────────────────────────────────────────────
 
-export function renderDeathSaves(deathSaves) {
-  const successes = deathSaves?.successes ?? 0;
-  const failures  = deathSaves?.failures  ?? 0;
-  ['successes', 'failures'].forEach(type => {
-    const count = type === 'successes' ? successes : failures;
-    document.querySelectorAll(`.death-pip[data-type="${type}"]`).forEach((btn, i) => {
+// enabled: in sessione si toccano solo a 0 PF; note: 'Stabile', 'Morto', o perché sono spenti
+export function renderDeathSaves(deathSaves, { enabled = true, note = '' } = {}) {
+  for (const type of ['successes', 'failures']) {
+    const count = num(deathSaves?.[type]);
+    document.querySelectorAll(`#view-character .death-pip[data-type="${type}"]`).forEach((btn, i) => {
       btn.classList.toggle('filled', i < count);
       btn.setAttribute('aria-pressed', String(i < count));
+      btn.disabled = !enabled;
     });
-  });
+  }
+  const el = document.getElementById('death-note');
+  if (el) el.textContent = note;
 }
 
 // ─── Saving throw checkmarks ────────────────────────────────────────────────
@@ -435,7 +444,7 @@ export function renderInventory(inventory, editingId, callbacks = {}) {
             <input class="input edit-name" type="text" value="${attr(item.name)}" placeholder="Nome">
             <input class="input edit-notes" type="text" value="${attr(item.notes || '')}" placeholder="Note (opz.)">
           </div>
-          <input class="input edit-qty" type="number" inputmode="numeric" value="${num(item.quantity, 1)}" min="1" aria-label="Quantità">
+          <input class="input edit-qty" type="number" inputmode="numeric" value="${num(item.quantity, 1)}" min="0" aria-label="Quantità">
           <span class="inv-actions">
             <button class="btn btn--sm btn--icon" data-action="save-item" data-id="${id}" title="Salva" aria-label="Salva">${icon('check', { size: 16 })}</button>
             <button class="btn btn--ghost btn--sm btn--icon" data-action="cancel-item" data-id="${id}" title="Annulla" aria-label="Annulla">${icon('close', { size: 16 })}</button>
@@ -472,6 +481,7 @@ export function renderInventory(inventory, editingId, callbacks = {}) {
         callbacks.onRemove?.(id);
       } else if (action === 'edit-item' || action === 'edit-qty') {
         callbacks.onEdit?.(id);
+        container.querySelector(`.editing .${action === 'edit-qty' ? 'edit-qty' : 'edit-name'}`)?.select();
       } else if (action === 'bar-item') {
         callbacks.onBar?.(id);
       } else if (action === 'cancel-item') {
@@ -479,10 +489,18 @@ export function renderInventory(inventory, editingId, callbacks = {}) {
       } else if (action === 'save-item') {
         const row = target.closest('.inventory-entry');
         const name = row.querySelector('.edit-name').value.trim();
-        const quantity = parseInt(row.querySelector('.edit-qty').value) || 1;
+        const quantity = row.querySelector('.edit-qty').value;   // 0 = finito, ma resta nello zaino
         const notes = row.querySelector('.edit-notes').value.trim();
         callbacks.onSave?.(id, { name, quantity, notes });
       }
+    });
+    // Riga in modifica: Invio salva, Esc annulla
+    container.addEventListener('keydown', (e) => {
+      const row = e.target.closest('.inventory-entry.editing');
+      const press = (action) => { e.preventDefault(); e.stopPropagation(); row.querySelector(`[data-action="${action}"]`).click(); };
+      if (!row || e.isComposing) return;
+      if (e.key === 'Enter' && e.target.matches('input')) press('save-item');
+      else if (e.key === 'Escape') press('cancel-item');
     });
   }
 }
@@ -502,29 +520,49 @@ export function bindDeathSaves(onSet) {
   });
 }
 
+// ─── Risorse (Ira, Punti concentrazione…): quante ne restano, − e +, quando tornano ───────────────────
+
+export function renderResources(stats, level, { onStep, onEdit, onRemove } = {}) {
+  const box = document.getElementById('resources-list');
+  if (!box) return;
+  const rows = Object.entries(stats || {}).filter(([, s]) => s && typeof s === 'object');
+  const focused = document.activeElement?.closest?.('#resources-list [data-res]');
+  const back = focused ? `[data-res="${CSS.escape(focused.dataset.res)}"][data-id="${CSS.escape(focused.dataset.id)}"]` : null;
+  const btn = (id, act, label, body, cls = 'btn--ghost', off = false) =>
+    `<button type="button" class="btn ${cls} btn--sm btn--icon" data-res="${act}" data-id="${attr(id)}" aria-label="${attr(label)}" title="${attr(label)}"${off ? ' disabled' : ''}>${body}</button>`;
+  box.innerHTML = rows.length ? rows.map(([id, s]) => {
+    const { left, max } = statUses(s), name = String(s.label ?? '');
+    const count = left == null ? attr(s.value ?? '') : max ? `${left}<small>/${max}</small>` : String(left);
+    return `<div class="res-row">
+      <div class="res-name"><b>${attr(name)}</b>${left == null ? '' : `<small>${REST_LABELS[restRule(s, level)]}</small>`}</div>
+      <span class="res-count">
+        ${left == null ? '' : btn(id, 'less', `Usa: ${name}`, icon('minus', { size: 16 }), '', left <= 0)}
+        <b aria-live="polite">${count}</b>
+        ${left == null ? '' : btn(id, 'more', `Restituisci: ${name}`, icon('plus', { size: 16 }), '', max != null && left >= max)}
+      </span>
+      <span class="res-acts">${btn(id, 'edit', `Modifica: ${name}`, icon('edit', { size: 16 }))}${btn(id, 'remove', `Rimuovi: ${name}`, icon('close', { size: 16 }))}</span>
+    </div>`;
+  }).join('') : '<p class="empty-hint">Nessuna risorsa. Aggiungi quelle che si consumano: Ira, Punti concentrazione, Incanalare divinità…</p>';
+  if (back) box.querySelector(back)?.focus();
+  box.onclick = (e) => {
+    const b = e.target.closest('[data-res]');
+    if (!b) return;
+    const { res, id } = b.dataset;
+    if (res === 'less') onStep?.(id, -1);
+    else if (res === 'more') onStep?.(id, +1);
+    else if (res === 'edit') onEdit?.(id);
+    else onRemove?.(id);
+  };
+}
+
 // ─── Class Features ──────────────────────────────────────────────────────────
 
-export function renderClassFeatures(classFeatures, classStats, onRemoveFeature, onRemoveStat, onEditFeature, onBar) {
+export function renderClassFeatures(classFeatures, onRemoveFeature, onEditFeature, onBar) {
   const container = document.getElementById('class-features-list');
   if (!container) return;
 
   const featureEntries = Object.entries(classFeatures || {});
-  const statEntries    = Object.entries(classStats    || {});
-
-  let html = '';
-
-  if (statEntries.length > 0) {
-    html += `<div class="class-stats-row">${
-      statEntries.map(([id, s]) =>
-        `<span class="class-stat-chip">${attr(s.label)}: <strong>${attr(s.value)}</strong>
-         <button class="btn-chip-remove" data-action="remove-stat" data-id="${id}" aria-label="Rimuovi">${icon('close', { size: 12 })}</button></span>`
-      ).join('')
-    }</div>`;
-  }
-
-  if (featureEntries.length === 0 && statEntries.length === 0) {
-    html += '<p class="empty-hint">Nessuna capacità di classe.</p>';
-  }
+  let html = featureEntries.length ? '' : '<p class="empty-hint">Nessuna capacità di classe.</p>';
 
   const card = ([id, f]) => `
     <details class="class-feature-card" data-id="${id}">
@@ -547,13 +585,13 @@ export function renderClassFeatures(classFeatures, classStats, onRemoveFeature, 
   html += featureEntries.filter(e => !isReaction(e)).map(card).join('');
   const reactions = featureEntries.filter(isReaction).map(card).join('');
 
-  const callbacks = { onRemoveFeature, onRemoveStat, onEditFeature, onBar };
+  const callbacks = { onRemoveFeature, onEditFeature, onBar };
   _fillFeatures(container, html, callbacks);
   _fillFeatures(document.getElementById('reactions-list'),
     reactions || '<p class="empty-hint">Nessuna reazione.</p>', callbacks);
 }
 
-function _fillFeatures(container, html, { onRemoveFeature, onRemoveStat, onEditFeature, onBar }) {
+function _fillFeatures(container, html, { onRemoveFeature, onEditFeature, onBar }) {
   if (!container) return;
   const focusSnap = captureFocusState(container);
   const edits = captureEdits(container, '.cf-name-input, .cf-desc-input');   // aperte e scritte a metà restano com'erano
@@ -568,8 +606,6 @@ function _fillFeatures(container, html, { onRemoveFeature, onRemoveStat, onEditF
       if (removeFeature) { onRemoveFeature?.(removeFeature.dataset.id); return; }
       const barBtn = e.target.closest('[data-action="bar-feature"]');
       if (barBtn) { e.preventDefault(); onBar?.(barBtn.dataset.id); return; }   // dentro <summary>: niente apri/chiudi
-      const removeStat = e.target.closest('[data-action="remove-stat"]');
-      if (removeStat)    { onRemoveStat?.(removeStat.dataset.id); return; }
       const saveBtn = e.target.closest('.cf-save-btn');
       if (saveBtn) {
         const card = saveBtn.closest('.class-feature-card');

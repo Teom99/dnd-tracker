@@ -10,7 +10,7 @@ import { icon } from './icons.js';
 import { askConfirm, openSheet } from './dialogs.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { KIND_LABELS, NODE_KINDS, LIMITS, encounterLogText } from '../logic/plotGraph.js';
-import { filterMonsters, buildCreatureEntries, crLabel } from '../logic/bestiary.js';
+import { suggestMonsters, buildCreatureEntries, crLabel } from '../logic/bestiary.js';
 import { loadMonsterData, allMonsters, monsterByKey } from '../utils/monsterData.js';
 import { isPermissionError, RULE_MSG } from '../data/PlotGraphStore.js';
 import * as PlotGraphUI from './PlotGraphUI.js';
@@ -152,8 +152,8 @@ function _list(sel, rows, row, empty) {
 function _renderResults() {
   const ul = q('.pn-results');
   const t = q('.pn-cq').value.trim();
-  if (!t) { ul.hidden = true; ul.replaceChildren(); return; }
-  const found = filterMonsters(allMonsters(), { q: t }).slice(0, 8);
+  if (t.length < 2) { ul.hidden = true; ul.replaceChildren(); return; }
+  const found = suggestMonsters(allMonsters(), t);   // Invio aggiunge il primo: deve essere quello col nome scritto
   ul.innerHTML = found.length
     ? found.map((m) => `<li><button type="button" class="pn-result" data-act="cadd" data-id="${esc(m.key)}">${esc(m.name)}<small>GS ${esc(crLabel(m.cr))}</small></button></li>`).join('')
     : `<li class="pn-none">${allMonsters().length ? 'Nessun mostro con questo nome.' : 'Apertura del bestiario…'}</li>`;
@@ -169,7 +169,7 @@ async function _encounter() {
   const inputs = [];
   const r = await openSheet({
     title: 'Aggiungi allo scontro',
-    text: 'Quante ne entrano adesso? Nomi numerati, PV medi, iniziativa tirata.',
+    text: 'Quante ne entrano adesso? Nomi numerati, PF medi, iniziativa tirata.',
     content: () => {
       const box = document.createElement('div');
       box.className = 'pn-enc';

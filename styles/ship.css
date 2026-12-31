@@ -1,6 +1,7 @@
 /* ── ship.css — pannello nave Damselfly: scafo, ponti a stanze, segnalini equipaggio, armi. Solo --c-*. ── */
 
 #ship-panel { position: absolute; inset: var(--topbar-h) 0 0 0; z-index: 15; background: var(--c-paper) var(--paper-grain); overflow-y: auto; }
+.combat-shell.hidden ~ #my-dock, .combat-shell.hidden ~ .action-bar { display: none !important; }   /* senza mappa salirebbero in cima, sopra il pannello */
 .ship-main { width: min(1100px, 100%); margin: 0 auto; padding: 24px 16px 90px; display: flex; flex-direction: column; gap: 18px; }
 .ship-panel-section { border: 1px solid var(--c-rule); border-radius: var(--r); padding: 16px; background: transparent; min-width: 0; }
 
@@ -25,7 +26,7 @@
 }
 .room:hover { border-color: var(--c-heading); }
 .room.droppable { border: 1px dashed var(--c-gold); box-shadow: inset 0 0 0 1px var(--c-gold); }
-.room .rl { font: 700 11px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--c-heading); }
+.room .rl { font: 700 11px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--c-heading) 50%, var(--c-text)); }
 .room .crew { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .crew-tok {
   width: 26px; height: 26px; border-radius: 50%; cursor: pointer;

@@ -36,6 +36,7 @@ let _lastHtml = '';
 let _bound = null;          // contenitore con i listener già legati
 let _preloaded = false;
 let _tipKey = null, _tipTimer = 0, _hideTimer = 0, _press = null, _swallowClick = false;
+let _used = null;   // riquadro appena usato: finché il puntatore non va altrove la sua descrizione non torna, o coprirebbe la finestra aperta
 let _rebuilding = false;   // il nostro innerHTML toglie il riquadro col focus: quel focusout non chiude il riquadro
 
 const tipEl = () => document.getElementById('ab-tip');
@@ -211,6 +212,8 @@ function bind(container) {
     if (e.pointerType === 'touch') return;
     const b = hoverOf(e);
     if (!b) return;
+    if (_used && b.dataset.key === _used) return;
+    _used = null;
     clearTimeout(_tipTimer);
     clearTimeout(_hideTimer);
     if (b.dataset.key && b.dataset.key === _tipKey) return;
@@ -220,12 +223,13 @@ function bind(container) {
     if (e.pointerType === 'touch') return;
     const b = hoverOf(e);
     if (!b || b.contains(e.relatedTarget)) return;
-    if (document.activeElement === b && b.matches(':focus-visible')) return;
+    if (b.dataset.key && document.activeElement === b && b.matches(':focus-visible')) return;   // con la tastiera resta, finché resta il fuoco
     if (!_tipKey) { hideTip(); return; }
     clearTimeout(_tipTimer);
     clearTimeout(_hideTimer);
     _hideTimer = setTimeout(hideTip, TIP_LEAVE);
   });
+  container.addEventListener('pointerleave', () => { _used = null; });
   // Sopra il riquadro resta aperto; uscendone si chiude (col tocco lo chiude un tocco altrove)
   const t = tipEl();
   t?.addEventListener('pointerenter', () => { clearTimeout(_tipTimer); clearTimeout(_hideTimer); });
@@ -254,7 +258,7 @@ function bind(container) {
   });
   container.addEventListener('focusout', (e) => {
     if (_rebuilding) return;
-    if (cellOf(e) && !container.contains(e.relatedTarget)) hideTip();
+    if (hoverOf(e)?.dataset.tip || !container.contains(e.relatedTarget)) hideTip();
   });
   // Tocco prolungato (400 ms) = riquadro; tocco breve = clic
   container.addEventListener('pointerdown', (e) => {
@@ -272,9 +276,9 @@ function bind(container) {
   container.addEventListener('pointerup', endPress);
   container.addEventListener('pointercancel', endPress);
   container.addEventListener('contextmenu', (e) => { if (cellOf(e)) e.preventDefault(); });
-  // un tocco altrove chiude il riquadro aperto col tocco prolungato
+  // Premere altrove chiude il riquadro o l'etichetta (aperti col tocco prolungato, o col mouse rimasto fermo sulla barra)
   document.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch' && _tipKey && !e.composedPath().some(n => n.matches?.('.ab-ic, #ab-tip'))) hideTip();
+    if (!e.composedPath().some(n => n.matches?.('.ab-ic, #ab-tip'))) hideTip();
   });
   container.addEventListener('click', (e) => {
     const path = e.composedPath();
@@ -283,6 +287,8 @@ function bind(container) {
     if (b) {
       if (_swallowClick) { _swallowClick = false; return; }
       const it = _items.get(b.dataset.key);
+      hideTip();
+      _used = b.dataset.key;
       if (it) _cbs.onActivate?.(it);
       return;
     }

@@ -31,7 +31,7 @@
 .ab-pips { display: flex; gap: 6px; align-items: flex-start; }
 .ab-pip { position: relative; display: grid; justify-items: center; gap: 1px; width: 24px; min-height: 24px; padding: 3px; background: none; border: 0; border-radius: var(--r); cursor: pointer; color: var(--c-mute); }
 .ab-pip i { display: block; width: 18px; height: 18px; }
-.ab-pip small { font-size: 10px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ab-pip small { font-size: 11px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ab-pip.used i { opacity: .22; }
 .ab-pip:focus-visible { outline: 2px solid var(--c-gold); outline-offset: 1px; }
 .ab-pip--action i, .ab-cost--action { border-radius: 50%; background: var(--c-cost-action); }
@@ -66,7 +66,7 @@
 .ab-ic.off { opacity: .35; filter: grayscale(1); }
 .ab-ic.fb .ico { opacity: .45; }
 .ab-ic .ab-cost { position: absolute; top: 3px; left: 3px; width: 9px; height: 9px; }
-.ab-lv { position: absolute; top: 1px; right: 4px; font: 700 11px var(--f-display); color: var(--c-gold); }
+.ab-lv { position: absolute; top: 1px; right: 4px; font: 700 11px var(--f-display); color: color-mix(in oklab, var(--c-gold) 50%, var(--c-text)); }
 .ab-n { position: absolute; bottom: 1px; right: 4px; font: 700 11px var(--f-body); color: var(--c-text); }
 .ab-ini { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font: 700 13px var(--f-display); color: var(--c-text); text-shadow: 0 0 3px var(--c-paper-hi), 0 0 3px var(--c-paper-hi); }
 
@@ -83,7 +83,6 @@
   padding: 12px 14px; background: var(--c-paper) var(--paper-grain);
   border: 1px solid var(--c-gold); border-radius: 8px; box-shadow: 0 10px 30px var(--c-shadow);
 }
-.ab-tip[hidden] { display: none; }
 .ab-tip--plain { pointer-events: none; width: auto; padding: 6px 10px; font-size: 14px; color: var(--c-text); }
 .ab-tip h4 { margin: 0; font: 700 18px var(--f-display); color: var(--c-heading); }
 .ab-tip-ty { display: flex; gap: 6px; align-items: center; margin: 2px 0 8px; font-size: 13px; color: var(--c-mute); }
@@ -162,6 +161,12 @@
 #dock-action-modal.is-docked > .modal-frame {
   pointer-events: auto; width: min(420px, 100%); max-height: min(60vh, 520px);
   box-shadow: 0 10px 30px var(--c-shadow);
+}
+/* finestra bassa: Conferma e Annulla restano in vista mentre il resto scorre */
+@media (max-width: 760px), (max-height: 480px) {
+  #dock-action-modal .ds-sep { display: none; }
+  #dock-action-modal > .modal-frame { padding-bottom: 0; }
+  #dock-action-modal > .modal-frame > .row { position: sticky; bottom: 0; padding: 10px 0 14px; background: var(--c-paper); }
 }
 
 /* Barra del master (creatura): in "Altro" niente Incantesimi né Scheda */

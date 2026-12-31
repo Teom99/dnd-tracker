@@ -1,6 +1,7 @@
 // Logica pura dell'interfaccia della schermata di combattimento: quale
 // strumento della mappa è attivo, cosa va annullato cambiandolo, densità
 // dell'iniziativa. Nessun accesso al DOM: si testa in test/combatChrome.html.
+import { turnOrder, turnStep } from './combatantRules.js';
 
 // Progressione dallo snapshot di sessione (modalità, XP assegnata, level-up concesso); regge anche null
 export function progressionOf(data) {
@@ -67,14 +68,12 @@ export function saveActionBarPref(v) {
   try { localStorage.setItem(ACTION_BAR_KEY, v); } catch { /* storage non disponibile */ }
 }
 
-// Chi viene dopo nell'ordine di turno, con le stesse regole di CombatTracker.nextTurn:
-// i giocatori KO restano (tiri salvezza), le creature KO sono saltate.
-// `sorted` è la lista ordinata per iniziativa. Null se non c'è un "poi".
+// Chi viene dopo nell'ordine di turno, con le stesse regole di CombatTracker.nextTurn (turnStep).
+// `sorted` è la lista ordinata per iniziativa. Null se non c'è un "poi" (nessun turno in corso, o uno solo in gioco).
 export function nextInTurnOrder(sorted, currentId) {
-  const active = (sorted || []).filter(c => c.hpCurrent > 0 || c.type === 'player');
-  const i = active.findIndex(c => c.id === currentId);
-  if (i === -1 || active.length < 2) return null;
-  return active[(i + 1) % active.length];
+  if (!(sorted || []).some(c => c.id === currentId)) return null;
+  const step = turnStep(turnOrder(sorted), currentId);
+  return step && step.id !== currentId ? sorted.find(c => c.id === step.id) : null;
 }
 
 // La nave c'è solo nelle campagne che la usano. Le sessioni create prima

@@ -19,8 +19,32 @@ def fetch(path):
         f.write_bytes(urllib.request.urlopen(URL % path, timeout=30).read())
     return f.read_text()
 
+def enlarge(d, k, move):
+    """Tracciato ingrandito k volte e spostato di `move`: i comandi relativi (minuscoli) solo ingranditi,
+    di un arco restano com'erano rotazione e i due segni."""
+    out, cmd, i, n = [], '', 0, 0
+    size = {'m': 2, 'l': 2, 'h': 1, 'v': 1, 'c': 6, 's': 4, 'q': 4, 't': 2, 'a': 7}
+    while i < len(d):
+        if d[i].isalpha():
+            cmd, n = d[i], 0
+            out.append(cmd)
+            i += 1
+        elif d[i] in ' ,\n\t':
+            i += 1
+        else:
+            at = n % size[cmd.lower()]
+            m = re.compile(r'[01]' if cmd in 'aA' and at in (3, 4) else r'-?(\d+\.?\d*|\.\d+)(e-?\d+)?').match(d, i)
+            v = float(m.group())
+            if not (cmd in 'aA' and at in (2, 3, 4)):
+                v = v * k + (move if cmd.isupper() and not (cmd == 'A' and at < 2) else 0)
+            out.append('%g' % round(v, 3))
+            i, n = m.end(), n + 1
+    return re.sub(r'(?<=[a-zA-Z]) | (?=[a-zA-Z-])', '', ' '.join(out))
+
 def paths(svg):
-    return [d for d in re.findall(r'<path[^>]*?\sd="([^"]+)"', svg) if d != BG]
+    ds = [d for d in re.findall(r'<path[^>]*?\sd="([^"]+)"', svg) if d != BG]
+    # la serie "badges" è su 256×256 dentro un tondo che qui non c'è: senza, il disegno si allarga a tutto il riquadro (512)
+    return [enlarge(d, 3, -128) for d in ds] if 'viewBox="0 0 256 256"' in svg else ds
 
 src = json.loads((ROOT / 'scripts' / 'action-icons-src.json').read_text())
 book = {s['key'] for s in json.loads((ROOT / 'data' / 'spells-2024.json').read_text())['spells']}

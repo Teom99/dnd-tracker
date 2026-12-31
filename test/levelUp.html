@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>LevelUp.js — classi 2024: livelli, creazione, risorse</title>
+<style>
+  body { background: #16120e; color: #e8dcc4; font: 14px/1.5 system-ui; padding: 24px; }
+  h1 { font-size: 18px; } h2 { font-size: 14px; margin: 18px 0 6px; color: #c9b88f; }
+  .t { padding: 2px 0; } .ok::before { content: "✓ "; color: #7cc78a; } .ko::before { content: "✗ "; color: #e0685c; }
+  .detail { margin-left: 18px; color: #e0685c; font-size: 12px; } #summary { margin-top: 18px; font-weight: 700; }
+  .sub { color: #a08d70; }
+</style>
+</head>
+<body>
+<h1>LevelUp.js — classi 2024: livelli, creazione, risorse</h1>
+<p class="sub">Aprila con un server statico: <code>python3 -m http.server</code> → <code>/test/levelUp.html</code></p>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+
+<script type="module">
+import { classOptions, slotsAt, dieAverage, levelChanges, creationData, missingStats } from '../src/logic/LevelUp.js';
+import { proficiencyAt } from '../src/logic/actionLink.js';
+import { CLASS_NAMES, className, classKey, hitDie } from '../src/logic/classes.js';
+import { findFeature, FEATURES } from '../src/logic/actionCatalog.js';
+import { resourceId } from '../src/logic/resources.js';
+import { LevelUpUI } from '../src/ui/LevelUpUI.js';
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+  if (!ok) {
+    const e = document.createElement('div');
+    e.className = 'detail';
+    e.textContent = `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`;
+    out.append(e);
+  }
+}
+
+try {
+  const data = await (await fetch('../json/classes.json', { cache: 'no-store' })).json();
+  const C = data.classes, KEYS = Object.keys(C);
+  const by = (key, label) => [...C[key].resources, ...C[key].stats, ...C[key].info].find(r => r.label === label)?.by;
+
+  group('nomi delle classi');
+  check('le 12 classi, tutte con nome italiano', [KEYS.length, KEYS.filter(k => CLASS_NAMES[k] !== C[k].name)], [12, []]);
+  check('italiano, inglese, maiuscole, femminile', ['Barbaro', 'BARBARIAN', 'Ladra', 'maga', 'Monaca', 'stregone'].map(classKey), ['Barbarian', 'Barbarian', 'Rogue', 'Wizard', 'Monk', 'Sorcerer']);
+  check('sconosciuta', [classKey('Artefice'), classKey(''), classKey(null)], [null, null, null]);
+  check('a schermo: nome italiano, o com\'è scritta', [className('Monk'), className('Artefice'), className(null), className('constructor')], ['Monaco', 'Artefice', '', 'constructor']);
+  check('dado vita di chi non l\'ha scritto: quello della classe', [KEYS.filter(k => hitDie(k) !== C[k].hitDie), hitDie('Guerriera'), hitDie('Artefice'), hitDie('')], [[], 'd10', null, null]);
+  check('elenco in ordine alfabetico', classOptions(C).map(o => o[1]), ['Barbaro', 'Bardo', 'Chierico', 'Druido', 'Guerriero', 'Ladro', 'Mago', 'Monaco', 'Paladino', 'Ranger', 'Stregone', 'Warlock']);
+
+  group('tabelle del manuale (SRD 5.2.1)');
+  check('ogni colonna ha 20 valori', KEYS.flatMap(k => [...C[k].resources, ...C[k].stats, ...C[k].info, ...(C[k].subclass.resources ?? [])].filter(r => r.by.length !== 20).map(r => `${k}: ${r.label}`)), []);
+  check('dadi vita', KEYS.map(k => `${k} ${C[k].hitDie}`), ['Barbarian d12', 'Bard d8', 'Cleric d8', 'Druid d8', 'Fighter d10', 'Rogue d8', 'Wizard d6', 'Monk d8', 'Paladin d10', 'Ranger d10', 'Sorcerer d6', 'Warlock d8']);
+  check('tiri salvezza competenti', KEYS.map(k => C[k].saves.join('+')), ['str+con', 'dex+cha', 'wis+cha', 'int+wis', 'str+con', 'dex+int', 'int+wis', 'str+dex', 'wis+cha', 'str+dex', 'con+cha', 'wis+cha']);
+  check('caratteristica da incantatore', KEYS.map(k => C[k].spellAbility ?? '—'), ['—', 'cha', 'wis', 'wis', '—', '—', 'int', '—', 'cha', 'wis', 'cha', 'cha']);
+  check('ire', by('Barbarian', 'Ira'), [2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6]);
+  check('attacco furtivo: metà livello per eccesso', by('Rogue', 'Attacco furtivo'), Array.from({ length: 20 }, (_, i) => `${Math.ceil((i + 1) / 2)}d6`));
+  check('imposizione delle mani: 5 per livello', by('Paladin', 'Imposizione delle mani'), Array.from({ length: 20 }, (_, i) => 5 * (i + 1)));
+  check('punti concentrazione e stregoneria: il livello, dal 2°', [by('Monk', 'Punti concentrazione'), by('Sorcerer', 'Punti stregoneria')].map(b => b.every((v, i) => v === (i ? i + 1 : null))), [true, true]);
+  check('sottoclasse sempre dal 3° livello', KEYS.filter(k => C[k].subclassLevels[0] !== 3), []);
+  check('aumenti: 4, 8, 12, 16 per tutti; guerriero anche 6 e 14, ladro anche 10', KEYS.map(k => C[k].asi.filter(l => ![4, 8, 12, 16].includes(l))).filter(a => a.length), [[6, 14], [10]]);
+  check('i privilegi della sottoclasse stanno ai suoi livelli', KEYS.filter(k => C[k].subclass.features.some(f => !C[k].subclassLevels.includes(f.level)) || C[k].subclassLevels.some(l => !C[k].subclass.features.some(f => f.level === l))), []);
+  check('ogni privilegio ha nome e spiegazione', KEYS.flatMap(k => [...C[k].features, ...C[k].subclass.features].filter(f => !f.name || (f.text ?? '').length < 15 || f.level < 1 || f.level > 20).map(f => `${k}: ${f.name}`)), []);
+
+  group('slot');
+  check('incantatori pieni', [slotsAt('full', 1), slotsAt('full', 5), slotsAt('full', 20)], [{ 1: 2 }, { 1: 4, 2: 3, 3: 2 }, { 1: 4, 2: 3, 3: 3, 4: 3, 5: 3, 6: 2, 7: 2, 8: 1, 9: 1 }]);
+  check('paladino e ranger: dal 1° livello', [slotsAt('half', 1), slotsAt('half', 2), slotsAt('half', 5), slotsAt('half', 19)], [{ 1: 2 }, { 1: 2 }, { 1: 4, 2: 2 }, { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2 }]);
+  check('warlock: tutti dello stesso livello', [1, 2, 3, 9, 11, 17].map(l => slotsAt('pact', l)), [{ 1: 1 }, { 1: 2 }, { 2: 2 }, { 5: 2 }, { 5: 3 }, { 5: 4 }]);
+  check('chi non lancia incantesimi', slotsAt(undefined, 20), {});
+  check('bonus di competenza', [1, 4, 5, 9, 13, 17, 20].map(proficiencyAt), [2, 2, 3, 4, 5, 6, 6]);
+  check('media del dado vita', ['d6', 'd8', 'd10', 'd12', null].map(dieAverage), [4, 5, 6, 7, 5]);
+
+  group('ogni livello di ogni classe');
+  const all = KEYS.flatMap(k => Array.from({ length: 19 }, (_, i) => levelChanges(C, k, i + 2, { abilities: {} }, C[k].subclass.name)));
+  check('nessun salto vuoto', all.filter(c => !c || !(c.features.length + c.rows.length + Object.keys(c.spellSlots).length)).length, 0);
+  check('con la sottoclasse del manuale niente voci da compilare', all.flatMap(c => c.features).filter(f => /^(Sottoclasse|Privilegio della sottoclasse)$/.test(f.name)).length, 0);
+  check('fuori misura', [levelChanges(C, 'Monk', 21), levelChanges(C, 'Monk', 1), levelChanges(C, 'Artefice', 2)], [null, null, null]);
+
+  group('salire di livello');
+  const up = (key, to, sheet, sub) => levelChanges(C, key, to, { level: to - 1, abilities: { con: 14, cha: 16 }, ...sheet }, sub);
+  const barb = up('Barbarian', 3, { classStats: { a: { label: 'Rages', value: '1' }, b: { label: 'Rage Damage', value: '+2' } } });
+  check('ire: massimo e rimaste salgono insieme (nome inglese)', barb.stats, [{ id: 'a', data: { value: '2', max: 3 } }]);
+  check('e la riga dice prima e dopo', barb.rows.map(r => [r.label, r.old, r.new]), [['Rages', '2', '3']]);
+  check('terzo livello senza sottoclasse: si sceglie', [barb.pickSubclass, barb.subclassName, barb.features.at(-1).name], [true, 'Cammino del Berserker', 'Sottoclasse']);
+  check('con la sottoclasse del manuale: il suo privilegio', up('Barbarian', 3, { subclass: 'Cammino del berserker' }).features.map(f => f.name), ['Conoscenza primordiale', 'Frenesia']);
+  check('con un\'altra: una voce da compilare', up('Barbarian', 3, { subclass: 'Cuore Selvaggio' }).features.at(-1), { name: 'Privilegio della sottoclasse', description: 'Cuore Selvaggio: scrivi qui che cosa ottieni.', level: 3 });
+  check('punti Ki scritti "2 / 4"', up('Monk', 5, { classStats: { k: { label: 'Ki', value: '2 / 4' } } }).stats.find(s => s.id === 'k').data, { value: '3/5', max: 5 });
+  check('risorsa nuova: aggiunta', up('Fighter', 9, { classStats: { x: { label: 'Recuperare energie', value: '3' } } }).stats, [{ id: null, data: { label: 'Indomabile', value: '1', max: 1 } }]);
+  check('ispirazione bardica: il modificatore di Carisma', creationData(C, 'Bard', 1, { abilities: { cha: 16 } }).stats[0], { label: 'Ispirazione bardica', value: '3', max: 3 });
+  check('mago 2 → 3: solo gli slot che cambiano', up('Wizard', 3, { spellSlots: { 1: { max: 3 } } }).spellSlots, { 1: 4, 2: 2 });
+  check('slot in più messi a mano: restano', up('Wizard', 3, { spellSlots: { 1: { max: 5 }, 2: { max: 3 } } }).spellSlots, {});
+  check('warlock 2 → 3: quelli di 1° passano al 2°', up('Warlock', 3, { spellSlots: { 1: { max: 2 } } }).spellSlots, { 1: 0, 2: 2 });
+  check('bonus di competenza al 5°', [up('Rogue', 5).profBonus, up('Rogue', 5).rows[0]], [3, { label: 'Bonus di competenza', old: '+2', new: '+3' }]);
+  check('stregone draconico: PF in più', [up('Sorcerer', 3, {}, 'Stregoneria Draconica').hpBonus, up('Sorcerer', 4, {}, 'Stregoneria Draconica').hpBonus, up('Sorcerer', 4, {}, 'Magia Selvaggia').hpBonus], [3, 1, 0]);
+
+  group('personaggio nuovo');
+  const mago = creationData(C, 'Wizard', 5, { subclass: '', abilities: { int: 16 } });
+  check('mago di 5°', [mago.profBonus, mago.hitDie, mago.saves, mago.spellAbility, mago.spellSlots, mago.stats], [3, 'd6', ['int', 'wis'], 'int', { 1: 4, 2: 3, 3: 2 }, [{ label: 'Recupero arcano', value: '1', max: 1 }]]);
+  check('privilegi in ordine di livello', mago.features.every((f, i, a) => !i || a[i - 1].level <= f.level), true);
+  check('trucchetti e incantesimi preparati', mago.info, [{ label: 'Trucchetti', value: 4 }, { label: 'Incantesimi preparati', value: 9 }]);
+  check('classe assente', creationData(C, 'Artefice', 1), null);
+
+  group('risorse che mancano a una scheda di prima');
+  check('nessuna della classe: tutte', missingStats(C, { class: 'Barbarian', level: 3, classStats: { x: { label: 'Fortuna', value: '3' } } }).map(s => s.label), ['Ira', 'Danni dell\'ira']);
+  check('almeno una: niente', missingStats(C, { class: 'Barbarian', level: 3, classStats: { x: { label: 'Rage', value: '0' } } }), []);
+  check('classe scritta in italiano', missingStats(C, { class: 'Monaco', level: 2 }).map(s => s.label), ['Punti concentrazione', 'Metabolismo straordinario', 'Arti marziali', 'Movimento senza armatura']);
+  check('senza classe o non tra queste', [missingStats(C, {}), missingStats(C, null), missingStats(C, { class: 'Artefice' })], [[], [], []]);
+
+  group('finestra: scrivere la sottoclasse');
+  {
+    const box = document.createElement('div');
+    box.innerHTML = '<div id="levelup-modal" class="hidden"><div class="modal-frame"><b id="levelup-modal-title"></b><div id="levelup-modal-body"></div><button id="btn-levelup-confirm"></button><button id="btn-levelup-cancel"></button></div></div>';
+    document.body.append(box);
+    const $ = (id) => document.getElementById(id), names = () => [...box.querySelectorAll('.lu-feature-name')].map(i => i.value);
+    const type = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+    const sheet = { level: 2, abilities: { con: 14, cha: 16 } }; let done = null;
+    LevelUpUI.bindConfirm();
+    LevelUpUI.openLevelUp((sub) => levelChanges(C, 'Sorcerer', 3, sheet, sub), 2, (d) => { done = d; });
+    const field = $('lu-subclass-input'), button = $('btn-levelup-confirm');
+    check('senza sottoclasse: la voce da scegliere, PF medi', [names().includes('Sottoclasse'), $('lu-hp-input').value], [true, '6']);
+    field.focus();
+    type(field, 'Stregoneria draconic');
+    check('mentre si scrive il campo resta lui, col fuoco', [$('lu-subclass-input') === field, document.activeElement === field], [true, true]);
+    type(field, 'Stregoneria Draconica');
+    const known = names(), first = box.querySelector('.lu-feature-card');
+    check('nome riconosciuto: privilegi suoi e PF in più, senza uscire dal campo', [known.includes('Sottoclasse'), known.length > 1, $('lu-hp-input').value], [false, true, '9']);
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    check('uscendo dal campo niente si ridisegna: il clic sul bottone arriva', box.querySelector('.lu-feature-card') === first, true);
+    type(field, 'Magia Selvaggia'); type($('lu-hp-input'), '4');
+    const desc = box.querySelector('.lu-feature-desc'); desc.value = 'Ondata di magia selvaggia';
+    type(field, 'Magia Selvaggia!');
+    check('scritto a mano: resta', [box.querySelector('.lu-feature-desc').value, $('lu-hp-input').value], ['Ondata di magia selvaggia', '4']);
+    button.click();
+    check('conferma', [done.subclass, done.hpGained, done.features.map(f => f.description)], ['Magia Selvaggia!', 4, ['Ondata di magia selvaggia']]);
+    box.remove();
+  }
+
+  group('classi e barra azioni vanno d\'accordo');
+  const feats = KEYS.flatMap(k => [...C[k].features, ...C[k].subclass.features].map(f => ({ k, f })));
+  check('chi spende una risorsa della classe la trova', feats.map(({ k, f }) => ({ k, f, c: findFeature(f.name) })).filter(({ k, c }) => c?.stat && ![...C[k].resources, ...(C[k].subclass.resources ?? [])].some(r => resourceId(r.label) === c.stat)).map(({ k, f }) => `${k}: ${f.name}`), []);
+  check('le capacità del catalogo che appartengono a una classe', FEATURES.filter(c => feats.some(({ f }) => findFeature(f.name)?.id === c.id)).length >= 40, true);
+} catch (err) {
+  check('eccezione: ' + err.message, false, true);
+}
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+</script>
+</body>
+</html>

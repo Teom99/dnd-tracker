@@ -15,6 +15,10 @@
 //
 // Il file è un dato non fidato: numeri limitati, testi accorciati; li stampa sempre chi li mostra con escape.
 
+import { classKey, className, hitDie } from './classes.js';
+import { statUses } from './resources.js';
+import { proficiencyAt } from './actionLink.js';
+
 // ─── Celle ──────────────────────────────────────────────────────────────────
 
 export function colIndex(letters) {
@@ -140,15 +144,6 @@ export const SKILL_LABEL = {
   stealth: 'Furtività', survival: 'Sopravvivenza',
 };
 
-// La tendina della scheda usa i nomi inglesi di json/classes.json
-export const CLASS_OF = {
-  barbaro: 'Barbarian', barbarian: 'Barbarian', bardo: 'Bard', bard: 'Bard',
-  chierico: 'Cleric', cleric: 'Cleric', druido: 'Druid', druid: 'Druid',
-  guerriero: 'Fighter', fighter: 'Fighter', monaco: 'Monk', monk: 'Monk',
-  paladino: 'Paladin', paladin: 'Paladin', ranger: 'Ranger', ladro: 'Rogue', rogue: 'Rogue',
-  stregone: 'Sorcerer', sorcerer: 'Sorcerer', warlock: 'Warlock', mago: 'Wizard', wizard: 'Wizard',
-};
-
 const BACKGROUNDS = ['accolito', 'artigiano', 'artigiano di gilda', 'ciarlatano', 'criminale', 'eremita',
   'eroe popolare', 'forestiero', 'intrattenitore', 'marinaio', 'monello', 'nobile', 'sapiente', 'saggio',
   'soldato', 'straniero', 'mercante', 'contadino', 'guardia', 'guida', 'scriba', 'viandante',
@@ -229,7 +224,7 @@ function rowPairs(cells) {
 
 export function emptyCharacter() {
   return {
-    characterName: '', race: '', class: '', subclass: '', background: '', level: 1, proficiencyBonus: 2,
+    characterName: '', race: '', class: '', subclass: '', background: '', level: 1, proficiencyBonus: null,
     abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     savingThrows: {}, skills: {},
     hpMax: null, tempHp: null, armorClass: null, speed: null, initiativeMod: null,
@@ -247,7 +242,7 @@ function parseIdentity(text, d, warnings) {
     const part = part0.trim();
     if (!part) continue;
     const words = norm(part.split('(')[0]).split(/[\s/]+/);
-    const cls = words.map(w => CLASS_OF[w]).find(Boolean);
+    const cls = words.map(classKey).find(Boolean);
     if (cls && !d.class) {
       d.class = cls;
       const sub = /\(([^)]+)\)/.exec(part);
@@ -497,7 +492,7 @@ export function parseCharacterSheet(sheet) {
             const q = /^(\d{1,4})\s*x?\s+(.+)$/i.exec(item);
             d.inventory.push({
               name: clip(q ? q[2] : item, 80),
-              quantity: q ? Math.max(1, parseInt(q[1], 10)) : 1,
+              quantity: q ? parseInt(q[1], 10) : 1,
               notes: clip(p.label, 60),
             });
           }
@@ -621,6 +616,9 @@ export function parseCharacterSheet(sheet) {
     }
   }
 
+  d.proficiencyBonus ??= proficiencyAt(d.level);   // non scritti nel foglio: quello del livello e quello della classe
+  d.hitDiceType ??= hitDie(d.class);
+
   // Competenze nelle abilità: dai pallini (●) se il foglio li usa, altrimenti dai valori
   if (!skillMarks) {
     for (const [key, v] of Object.entries(skillValues)) {
@@ -644,7 +642,7 @@ export function parseCharacterSheet(sheet) {
     const app = mod(d.abilities[SKILL_ABILITY[key]]) + (lvl === 1 ? d.proficiencyBonus : lvl === 2 ? 2 * d.proficiencyBonus : 0);
     if (app !== v) warnings.push(`${SKILL_LABEL[key]}: il foglio dice ${signed(v)}, la scheda calcolerà ${signed(app)}.`);
   }
-  const expectedPb = 2 + Math.floor((d.level - 1) / 4);
+  const expectedPb = proficiencyAt(d.level);
   if (d.proficiencyBonus !== expectedPb) warnings.push(`Bonus di competenza ${signed(d.proficiencyBonus)} per il livello ${d.level} (di norma ${signed(expectedPb)}).`);
   if (d.hpMax === null) warnings.push('PF massimi non trovati nel foglio.');
   if (!d.characterName) warnings.push('Nome non trovato nella prima riga del foglio.');
@@ -679,7 +677,7 @@ export function buildImportUpdate(d, newKey) {
     name: d.characterName || null,
     characterName: d.characterName || null,
     race: d.race, class: d.class, subclass: d.subclass, background: d.background,
-    level: d.level ?? 1, proficiencyBonus: d.proficiencyBonus ?? 2,
+    level: d.level ?? 1, proficiencyBonus: d.proficiencyBonus ?? proficiencyAt(d.level),
     abilities: { ...d.abilities },
     savingThrows: d.savingThrows, skills: d.skills,
     hpMax: d.hpMax, tempHp: d.tempHp || null, armorClass: d.armorClass, speed: d.speed, initiativeMod: d.initiativeMod,
@@ -709,6 +707,9 @@ export function buildImportUpdate(d, newKey) {
 
 // ─── Anteprima ──────────────────────────────────────────────────────────────
 
+// Una risorsa col suo massimo si scrive "2 / 4": così resta anche nel foglio, e statUses la rilegge
+const statText = (x) => { const { left, max } = statUses(x); return left != null && max != null ? `${left} / ${max}` : String(x.value ?? ''); };
+
 // Dalla scheda salvata su Firebase (characters/{uid}/{charId}) alla stessa forma che produce il parser:
 // serve all'anteprima ("adesso → diventa") e all'export. Anche questi dati vanno trattati con sospetto.
 export function characterFromSheetData(src) {
@@ -719,7 +720,7 @@ export function characterFromSheetData(src) {
   d.characterName = txt(s.characterName || s.name, 40);
   for (const [k, n] of [['race', 60], ['class', 40], ['subclass', 60], ['background', 40], ['alignment', 40]]) d[k] = txt(s[k], n);
   d.level = clampInt(s.level, 1, 20) ?? 1;
-  d.proficiencyBonus = clampInt(s.proficiencyBonus, 2, 6) ?? 2;
+  d.proficiencyBonus = clampInt(s.proficiencyBonus, 2, 6) ?? proficiencyAt(d.level);
   for (const k of Object.keys(d.abilities)) d.abilities[k] = clampInt(s.abilities?.[k], 1, 30) ?? 10;
   for (const k of Object.keys(ABILITY_LABEL)) if (s.savingThrows?.[k]) d.savingThrows[k] = true;
   for (const k of Object.keys(SKILL_ABILITY)) { const l = clampInt(s.skills?.[k], 0, 2); if (l) d.skills[k] = l; }
@@ -728,7 +729,7 @@ export function characterFromSheetData(src) {
   d.armorClass = clampInt(s.armorClass, 0, 30);
   const sp = toNumber(s.speed); d.speed = sp === null ? null : Math.max(0, Math.min(60, sp));
   d.initiativeMod = clampInt(s.initiativeMod, -10, 20);
-  d.hitDiceType = /^d(4|6|8|10|12|20)$/.test(s.hitDiceType) ? s.hitDiceType : null;
+  d.hitDiceType = /^d(4|6|8|10|12|20)$/.test(s.hitDiceType) ? s.hitDiceType : hitDie(d.class);
   d.hitDiceUsed = clampInt(s.hitDiceUsed, 0, 20);
   d.deathSaves = { successes: clampInt(s.deathSaves?.successes, 0, 3) ?? 0, failures: clampInt(s.deathSaves?.failures, 0, 3) ?? 0 };
   d.attacks = list(s.attacks).filter(a => typeof a === 'object').map(a => ({
@@ -739,9 +740,9 @@ export function characterFromSheetData(src) {
   }));
   d.classFeatures = list(s.classFeatures).filter(f => typeof f === 'object')
     .map(f => ({ name: txt(f.name, 60), description: txt(f.description, 2000), level: clampInt(f.level, 1, 20) }));
-  d.classStats = list(s.classStats).filter(x => typeof x === 'object').map(x => ({ label: txt(x.label, 60), value: clip(String(x.value ?? ''), 200) }));
+  d.classStats = list(s.classStats).filter(x => typeof x === 'object').map(x => ({ label: txt(x.label, 60), value: clip(statText(x), 200) }));
   d.inventory = list(s.inventory).filter(x => typeof x === 'object')
-    .map(x => ({ name: txt(x.name, 80), quantity: clampInt(x.quantity, 1, 9999) ?? 1, notes: txt(x.notes, 60) }));
+    .map(x => ({ name: txt(x.name, 80), quantity: clampInt(x.quantity, 0, 9999) ?? 1, notes: txt(x.notes, 60) }));
   for (const k of ['cp', 'sp', 'ep', 'gp', 'pp']) { const v = clampInt(s.currency?.[k], 0, 9999999); if (v) d.currency[k] = v; }
   for (const [k, n] of [['languages', 1000], ['otherProficiencies', 2000], ['features', 5000], ['notes', 8000],
     ['personalityTraits', 2000], ['ideals', 2000], ['bonds', 2000], ['flaws', 2000]]) d[k] = txt(s[k], n);
@@ -783,7 +784,7 @@ function _summaryRows(d) {
   const saves = Object.keys(d.savingThrows).map(k => ABILITY_LABEL[k]).join(', ') || '—';
   const skills = Object.entries(d.skills).map(([k, l]) => SKILL_LABEL[k] + (l === 2 ? ' (×2)' : '')).join(', ') || '—';
   const fmtSpeed = d.speed === null ? '—' : `${String(d.speed).replace('.', ',')} m`;
-  const who = [d.race, [d.class, d.subclass && `(${d.subclass})`].filter(Boolean).join(' '), `livello ${d.level}`].filter(Boolean).join(' · ');
+  const who = [d.race, [className(d.class), d.subclass && `(${d.subclass})`].filter(Boolean).join(' '), `livello ${d.level}`].filter(Boolean).join(' · ');
   const n = (k, one, many) => (k === 1 ? `1 ${one}` : `${k} ${many}`);
   return [
     { label: 'Personaggio', value: [d.characterName || '—', who].join(' — ') },

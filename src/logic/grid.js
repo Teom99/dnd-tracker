@@ -1,5 +1,5 @@
 import * as GridUI from '../ui/GridUI.js';
-import { state }   from '../utils/state.js';
+import { state, shownAs } from '../utils/state.js';
 import { playerColor } from '../utils/presence.js';
 import { myDiceColor } from './dice.js';
 import { findSameTrajectory, trajectoriesToDrop } from './trajectory.js';
@@ -130,13 +130,14 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
     currentTurnId,
     isMaster,
     (id) => {
-      if (id && UI.isDockActionOpen()) { UI.toggleDockTarget(id); return; }
-      // Comportamento di sempre (master: soggetto del dock; giocatore: selezione/movimento)...
-      if (isMaster) document.dispatchEvent(new CustomEvent('dnd:dock-select', { detail: { id } }));
-      else selectToken(id);
-      // ...e in più si apre (o si chiude) il dettaglio del combattente
-      if (id) CombatChrome.set({ drawer: 'detail', detailId: id });
-      else CombatChrome.set({ drawer: state.ui.drawer === 'detail' ? null : state.ui.drawer, detailId: null });
+      if (UI.isDockActionOpen()) { UI.toggleDockTarget(id); return; }
+      // Un tocco sceglie la riga (master: soggetto del dock; giocatore: selezione/movimento) e apre il dettaglio, uno sulla
+      // riga già aperta chiude. Scelta ma chiusa (il turno è passato a lei, o si è chiuso con la X): si apre.
+      const chosen = isMaster ? state.selectedDockId : state.selectedGridTokenId;
+      const close  = id === chosen && state.ui.drawer === 'detail' && state.ui.detailId === id;
+      if (isMaster) document.dispatchEvent(new CustomEvent('dnd:dock-select', { detail: { id: close ? null : id } }));
+      else selectToken(close ? null : id);
+      CombatChrome.set(close ? { drawer: null, detailId: null } : { drawer: 'detail', detailId: id });
     },
     comb,
     {
@@ -144,7 +145,6 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
       myUid:        state.myUid,
       masterUid:    state.session.masterUid,
       acMap:        state.acMap,
-      myDeathSaves: state.sheetData?.deathSaves ?? null,
     }
   );
 
@@ -197,10 +197,7 @@ export function renderGrid(gridPos, combatants, currentTurnId, sortedCombatants,
         state.session.clearCursorPosition(state.myUid).catch(() => {});
         return;
       }
-      const myName = isMaster
-        ? (state.session.displayName || 'Master')
-        : (state.sheetData?.characterName || state.session.displayName || 'Giocatore');
-      state.session.setCursorPosition(state.myUid, col, row, myName,
+      state.session.setCursorPosition(state.myUid, col, row, shownAs(),
         myDiceColor(state.snapshot?.diceColors, state.myUid) || playerColor(state.myUid)).catch(() => {});
     },
     state.drawTool,
@@ -248,22 +245,20 @@ export function commitArea(shape, originCol, originRow, size, angleDeg) {
   const mine = { shape, originCol, originRow, size, angleDeg };
   state.session.addArea(state.myUid, mine, areasToDrop(listAreas(state.snapshot), state.myUid));
   const pending = state.pendingAreaAction;
-  if (pending) {
-    state.pendingAreaAction = null;
-    state.templatePreset = null;
-    state.templatePlacingShape = null;
-    const cfg = state.snapshot?.gridConfig;
-    const off = veil()?.offMap;   // fuori vista non si preseleziona (né si nomina)
-    const targets = GridUI.combatantsInArea(mine, state.snapshot?.grid, state.snapshot?.combatants, cfg?.cols, cfg?.rows)
-      .filter((id) => !off?.has(id));
-    document.dispatchEvent(new CustomEvent('dnd:area-placed', { detail: { item: pending, targets } }));
-  }
-  // La forma resta selezionata: si può piazzare subito un'altra area (Annulla o un'altra forma per cambiare)
+  // La forma resta selezionata: si può piazzare subito un'altra area (Annulla o un'altra forma per cambiare).
+  // Quella di un'azione della barra invece è una sola.
   state.templateOrigin = null;
+  if (pending) { state.pendingAreaAction = null; state.templatePreset = null; state.templatePlacingShape = null; }
   rerenderGridFromSnapshot();
   // La guida a passi e i bottoni dell'area si riallineano subito (il listener di sessione
   // scatta prima che queste righe azzerino lo stato)
   document.dispatchEvent(new CustomEvent('dnd:grid-mode-changed'));
+  if (!pending) return;
+  const cfg = state.snapshot?.gridConfig;
+  const off = veil()?.offMap;   // fuori vista non si preseleziona (né si nomina)
+  const targets = GridUI.combatantsInArea(mine, state.snapshot?.grid, state.snapshot?.combatants, cfg?.cols, cfg?.rows)
+    .filter((id) => !off?.has(id));
+  document.dispatchEvent(new CustomEvent('dnd:area-placed', { detail: { item: pending, targets } }));   // per ultimo: la finestra si mette sopra la barra già tornata
 }
 
 // Attiva/disattiva la modalità di piazzamento di un template ad area.

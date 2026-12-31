@@ -4,7 +4,7 @@ import { nameFor, listable, isHidden } from '../logic/fog.js';
 import { state } from '../utils/state.js';
 import * as UI from '../ui/UI.js';
 import * as CombatChrome from '../ui/CombatChrome.js';
-import { askConfirm } from '../ui/dialogs.js';
+import { askConfirm, askChoice, askText } from '../ui/dialogs.js';
 import { activatePlan } from '../logic/actionBar.js';
 import { toolTransition } from '../logic/combatChrome.js';
 import { ROMAN } from '../logic/actionLink.js';
@@ -29,22 +29,44 @@ function setTool(next) {
   CombatChrome.set({ tool: next });
 }
 
+// Che cosa fa un oggetto, una capacità o l'attacco di una creatura (dadi, CD): nella finestra, perché al tocco il riquadro
+// della barra non si vede. Armi e incantesimi del personaggio hanno già la loro riga (updateActionDetail).
+const noteOf = (item) => (['spell', 'weapon'].includes(item.kind) || !item.tip ? '' : [item.kind === 'monster' && item.tip.big, item.tip.row, item.tip.text].filter(Boolean).join(' · '));
+
 function openWindow(mode, myId, preset) {
   // La mappa resta cliccabile: un segnalino selezionato si sposterebbe al clic su una casella vuota
   if (state.selectedGridTokenId) { state.selectedGridTokenId = null; grid('dnd:rerender-grid'); }
   UI.openDockActionModal(mode, myId, combatantList(), makeCallbacks(), preset);
 }
 
+// Che cosa si spende, chiesto prima di spenderlo: null = annullato, altrimenti ciò che cambia nel preset
+async function askSpend(item, preset) {
+  const spell = item.kind === 'spell', title = `${spell ? 'Lancia' : 'Usa'} ${item.name}`;
+  const left = preset.statLeft ?? preset.pool ?? item.uses;
+  // Di una capacità o un oggetto si legge che cosa fa; un incantesimo ha la sua pagina nel libro
+  const text = [spell ? null : item.tip?.text, preset.slotLevel ? `Slot di livello ${ROMAN[preset.slotLevel - 1]}.` : null,
+    item.off ? `${item.offReason}.` : preset.statLabel && left != null ? `${preset.statLabel}: ne restano ${left}.` : null].filter(Boolean).join(' ') || item.tip?.type || '';
+  if (preset.free) {   // si usa anche senza spendere (Difesa paziente, Passo del vento)
+    if (preset.statLeft === 0) return await askConfirm({ title, text, confirmLabel: preset.free }) ? { statLabel: null } : null;
+    const r = await askChoice({ title, text, primaryLabel: 'Usa 1 punto', secondaryLabel: preset.free });
+    return r ? (r === 'primary' ? {} : { statLabel: null }) : null;
+  }
+  if (preset.pool > 0) {   // riserva: quanti punti (Punti stregoneria, Metamagia)
+    const v = await askText({ title, label: `${text} Quanti punti spendi?`, value: '1', maxLength: 3, confirmLabel: 'Usa' });
+    if (v == null) return null;
+    const n = Math.floor(Number(v));
+    if (n >= 1 && n <= preset.pool) return { statAmount: n };
+    UI.showError(`Scrivi un numero da 1 a ${preset.pool}.`, 'error-message-combat');
+    return null;
+  }
+  return await askConfirm({ title, text, confirmLabel: spell ? 'Lancia' : 'Usa' }) ? {} : null;
+}
+
 async function confirmCast(item, preset, myId) {
   const spell = item.kind === 'spell';
-  const ok = await askConfirm({
-    title: `${spell ? 'Lancia' : 'Usa'} ${item.name}`,
-    text: [preset.slotLevel ? `Slot di livello ${ROMAN[preset.slotLevel - 1]}` : null, item.off ? item.offReason : null].filter(Boolean).join(' · ')
-      || item.tip?.type || '',
-    confirmLabel: spell ? 'Lancia' : 'Usa',
-  });
-  if (!ok) return;
-  const used = await spendResources(myId, { ...preset, itemName: item.name });
+  const spend = await askSpend(item, preset);
+  if (!spend) return;
+  const used = await spendResources(myId, { ...preset, ...spend, itemName: item.name });
   const effectId = preset.effect ? await createEffect(preset.effect, myId, []) : null;   // personale o capacità: su chi lancia
   const me = myName(myId);
   const slot = used.slot ? ` (slot ${ROMAN[used.slot.level - 1]})` : '';
@@ -83,7 +105,7 @@ export async function activate(item, actorId = state.myCombatantId) {
   if (!item || !myId || !state.snapshot) return;
   const { open, preset } = planFor(item, myId);
   try {
-    if (open === 'damage' || open === 'heal' || open === 'buff') return openWindow(open, myId, preset);
+    if (open === 'damage' || open === 'heal' || open === 'buff') return openWindow(open, myId, { ...preset, note: noteOf(item) });
     if (open === 'area') {
       if (areaFromSelf(item, myId, preset.area)) return;
       setTool('area');
@@ -120,5 +142,5 @@ document.addEventListener('dnd:area-placed', (e) => {
   const { preset } = planFor(item, myId);
   // l'emanazione non colpisce chi la emana
   const hit = preset.area?.fromSelf ? (targets || []).filter(t => t !== myId) : targets;
-  openWindow(preset.heal ? 'heal' : 'damage', myId, { ...preset, targets: hit });
+  openWindow(preset.heal ? 'heal' : 'damage', myId, { ...preset, targets: hit, note: noteOf(item) });
 });

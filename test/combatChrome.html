@@ -105,7 +105,8 @@ check('un giocatore KO resta nel turno (tiri salvezza)', nextInTurnOrder([lyra, 
 check('una creatura KO viene saltata', nextInTurnOrder([lyra, orc, gob], 'l')?.id, 'g');
 check('da solo non c\'è un "poi"', nextInTurnOrder([lyra], 'l'), null);
 check('nessun turno corrente → null', nextInTurnOrder([lyra, gob], null), null);
-check('turno corrente di una creatura KO (non in ordine) → null', nextInTurnOrder([lyra, orc], 'o'), null);
+check('la creatura di turno è appena morta: c\'è comunque un "poi"', nextInTurnOrder([lyra, orc, gob], 'o')?.id, 'g');
+check('chi è di turno non c\'è più → null', nextInTurnOrder([lyra, gob], 'z'), null);
 check('lista vuota → null', nextInTurnOrder([], 'l'), null);
 
 group('tokenTapMode (tocco su un segnalino)');

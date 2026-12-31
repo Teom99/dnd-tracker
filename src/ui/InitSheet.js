@@ -7,6 +7,7 @@ import { set } from './CombatChrome.js';
 import { holdInert } from '../utils/inertHold.js';
 
 const HANDLE_PX = 59;   // maniglia 56px + filetto superiore 3px
+const HALF_MIN_PX = 290;   // "metà" mostra almeno questo (lo stesso numero in combat.css)
 let _safe = 0;          // area sicura in basso, solo se manca il dock (altrimenti la gestisce il dock)
 const VELOCITY_WINDOW_MS = 80;
 const PHONE = '(max-width: 560px), (max-width: 760px) and (min-height: 481px)';   // la stessa condizione di combat.css
@@ -17,7 +18,8 @@ let _drag = null;       // { from, startY, startFrac, total, samples, target, ac
 let _suppressClick = false;
 
 const $ = (id) => document.getElementById(id);
-const frac = (s) => (s === 'full' ? 1 : s === 'half' ? 0.5 : 0);
+const half = (total) => Math.min(1, Math.max(0.5, HALF_MIN_PX / total));
+const frac = (s, total) => (s === 'full' ? 1 : s === 'half' ? half(total) : 0);
 
 // Velocità verticale (px/ms, positiva = verso l'alto: il foglio sale) sugli ultimi ~80 ms
 function _velocity(samples) {
@@ -31,10 +33,10 @@ function _velocity(samples) {
 function _begin(e, handle, fromList) {
   _suppressClick = false;
   const panel = $('panel-init');
+  const total = panel.getBoundingClientRect().height, start = frac(state.ui.initSheet, total);
   _drag = {
-    from: state.ui.initSheet, startY: e.clientY, startFrac: frac(state.ui.initSheet),
-    total: panel.getBoundingClientRect().height, samples: [{ y: e.clientY, t: e.timeStamp }],
-    active: false, fromList, handle, id: e.pointerId, visible: frac(state.ui.initSheet),
+    from: state.ui.initSheet, startY: e.clientY, startFrac: start, total, samples: [{ y: e.clientY, t: e.timeStamp }],
+    active: false, fromList, handle, id: e.pointerId, visible: start,
   };
 }
 
@@ -72,9 +74,10 @@ function _end(e, cancelled) {
   panel.style.transform = '';
   panel.style.paddingBottom = '';
   if (cancelled) return;
-  // snapSheet ragiona su 0 (chiuso) / 0,5 / 1: la maniglia da sola (chiuso) conta 0
-  const minVis = (HANDLE_PX + _safe) / d.total;
-  set({ initSheet: snapSheet(d.from, d.visible <= minVis ? 0 : d.visible, _velocity(d.samples)) });
+  // snapSheet ragiona su 0 (chiuso) / 0,5 / 1: la maniglia da sola (chiuso) conta 0, la "metà" vera conta 0,5
+  const minVis = (HANDLE_PX + _safe) / d.total, h = half(d.total), v = d.visible;
+  const part = v <= minVis ? 0 : v <= h ? v / h / 2 : 0.5 + (v - h) / (1 - h) / 2;
+  set({ initSheet: snapSheet(d.from, part, _velocity(d.samples)) });
 }
 
 // Foglio chiuso (solo telefono): il contenuto dopo la maniglia non è raggiungibile da tastiera né da screen reader

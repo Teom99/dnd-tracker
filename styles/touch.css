@@ -74,7 +74,17 @@
    2. SCHERMI STRETTISSIMI
 ═══════════════════════════════════════════ */
 /* sette cose nella barra in alto: a 375px ci stanno tutte se il drago lascia il posto al codice */
-@media (max-width: 480px) { .lu-ability-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 480px) {
+  .lu-ability-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* le finestre usano tutta l'altezza dello schermo, non quattro quinti */
+  .veil { padding-block: calc(8px + var(--vv-top, 0px)) calc(8px + var(--kb, 0px)); }
+  .modal-frame:not(.scene-frame) { max-height: calc(100dvh - var(--vv-top, 0px) - var(--kb, 0px) - 16px); }
+  /* condizioni in colonne: ci stanno tutte, insieme a che cosa fanno */
+  #condition-modal .modal-frame { padding: 16px 18px; }
+  #condition-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .condition-option { justify-content: center; padding-inline: 2px; letter-spacing: .02em; text-align: center; }
+}
+@media (max-width: 350px) { #condition-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 430px) {
   .combat-topbar { gap: 6px; padding-inline: 8px; }
   .topbar-brand { display: none; }
@@ -167,7 +177,6 @@
   #view-character .spell-row .prep::after { content: ""; position: absolute; inset: -14px; }
   #view-character .sheet-name-input { min-height: 44px; }
   .inv-row .qty { display: grid; place-items: center; min-height: 44px; }
-  #view-character .btn-chip-remove { min-width: 44px; min-height: 44px; margin: -6px -10px -6px -4px; }
   .ap-wrap:has(.ap-toggle:not([hidden])) .input { padding-right: 50px; }
   .ap-toggle { width: 44px; }
 

@@ -3,16 +3,15 @@ import { getDatabase, forceWebSockets, ref, get, remove } from 'https://www.gsta
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 
 import { FIREBASE_CONFIG } from './config.js';
-import { getConditionDescriptions } from './src/utils/DndApi.js';
 import { initSpellSuggest } from './src/ui/spellSuggest.js';
 import { Session }           from './src/data/Session.js';
 import * as UI               from './src/ui/UI.js';
 import * as GridUI           from './src/ui/GridUI.js';
-import { state }             from './src/utils/state.js';
-import { initCombatManagers, exitToHome, closeConditionModal, detachSessionListeners, setJoinBusy, undoLastHpAction, advanceTurn, previousTurn, takeMyTurn, refreshMyTurnButton } from './src/views/core.js';
+import { state, shownAs }    from './src/utils/state.js';
+import { initCombatManagers, exitToHome, detachSessionListeners, setJoinBusy, undoLastHpAction, advanceTurn, previousTurn, takeMyTurn, refreshMyTurnButton } from './src/views/core.js';
 import { renderGrid, rerenderGridFromSnapshot, toggleTemplatePlacement, toggleDrawMode, setDrawColor, clearPaint, setDrawTool, toggleDrawFill, setDrawSize, setDrawShape, undoPaint, redoPaint, undoBuild, redoBuild } from './src/logic/grid.js';
-import { initSheet, makeCallbacks, refreshSpellLinks, restoreMySpellSlots } from './src/views/sheet.js';
-import { LevelUp }   from './src/logic/LevelUp.js';
+import { initSheet, makeCallbacks, refreshSpellLinks, applyMyRests } from './src/views/sheet.js';
+import { loadClasses } from './src/logic/LevelUp.js';
 import { Ship }    from './src/data/Ship.js';
 import { playerColor } from './src/utils/presence.js';
 import { initTheme, toggleTheme } from './src/utils/theme.js';
@@ -39,6 +38,7 @@ import { buildMonsterBar, monsterAttacksMax } from './src/logic/monsterBar.js';
 import { legacyMonsterKey } from './src/logic/bestiary.js';
 import { startWhispers, refreshWhispers, openWhisperPicker } from './src/views/whispers.js';
 import { rollPool, rollMessage, sanitizeRoll, myDiceColor, diceColorMap } from './src/logic/dice.js';
+import { hpNotice } from './src/logic/combatantRules.js';
 import { toolTransition, toolFromState, nextInTurnOrder, isShipEnabled, readActionBarPref, saveActionBarPref, turnAnnouncement, readDensity, progressionOf } from './src/logic/combatChrome.js';
 import { sessionGate, gateKey } from './src/logic/renderGate.js';
 import { readFog, listable, shownName } from './src/logic/fog.js';
@@ -208,13 +208,15 @@ document.getElementById('btn-upgrade-google').addEventListener('click', async ()
 
 document.getElementById('btn-create-player').addEventListener('click', async () => {
   if (!state.library) return;
-  const [classesData, { LevelUpUI }] = await Promise.all([LevelUp.load(), levelUpUI()]);
-  LevelUpUI.openCreation(classesData, async (confirmed) => {
+  let classes, LevelUpUI;
+  try { [classes, { LevelUpUI }] = await Promise.all([loadClasses(), levelUpUI()]); }
+  catch (err) { UI.showNotification('Serve la connessione: ' + err.message, 'error'); return; }
+  LevelUpUI.openCreation(classes, async (confirmed) => {
     const btn = document.getElementById('btn-levelup-confirm');
     if (btn.disabled) return;
     btn.disabled = true;   // un secondo tocco mentre si salva creerebbe due personaggi
     try {
-      await state.library.createWithData(confirmed.name, 'player', confirmed);
+      await state.library.createWithData(confirmed);
       LevelUpUI.close();
     } catch (err) {
       UI.showNotification('Personaggio non creato: ' + err.message, 'error');
@@ -345,9 +347,10 @@ function _onDockClick(e) {
     const type  = btn.dataset.type;
     const index = parseInt(btn.dataset.index);
     const on    = btn.classList.contains('on');
-    cb.onDeathSave?.(type, on ? index : index + 1);
+    cb.onDeathSave?.(subjectId, type, on ? index : index + 1);
     return;
   }
+  if (action === 'death-roll') { cb.onDeathRoll?.(subjectId); return; }
 }
 document.getElementById('my-dock')?.addEventListener('click', _onDockClick);
 document.getElementById('action-bar')?.addEventListener('click', _onDockClick);
@@ -434,35 +437,6 @@ document.addEventListener('dnd:monsters-loaded', () => {
 
 initSpellSuggest();
 
-// ─── Descrizioni delle condizioni (dnd5eapi.co) ──────────────────────────────
-
-{
-  const condList = document.getElementById('condition-list');
-  const descEl   = document.getElementById('condition-api-desc');
-  let descriptions = null, hovered = null;   // scaricate la prima volta che servono, non a ogni avvio
-
-  condList.addEventListener('mouseover', async (e) => {
-    const btn = hovered = e.target.closest('[data-condition]');
-    if (!btn || !descEl) return;
-    const map = await (descriptions ??= getConditionDescriptions());
-    if (!map.size) descriptions = null;   // rete assente: si riprova
-    if (hovered !== btn) return;
-    const desc = map.get(btn.dataset.condition) ?? '';
-    descEl.textContent  = desc;
-    descEl.style.opacity = desc ? '1' : '0';
-  });
-
-  condList.addEventListener('mouseleave', (e) => {
-    if (descEl?.contains(e.relatedTarget)) return;
-    if (descEl) descEl.style.opacity = '0';
-  });
-
-  descEl?.addEventListener('mouseleave', (e) => {
-    if (condList.contains(e.relatedTarget)) return;
-    if (descEl) descEl.style.opacity = '0';
-  });
-}
-
 // ─── COMBAT: Turno, Reset, Copia, Esci ───────────────────────────────────────
 
 document.getElementById('btn-next-turn').addEventListener('click', () => advanceTurn());
@@ -487,20 +461,20 @@ document.getElementById('btn-reset').addEventListener('click', async () => {
 
 document.getElementById('btn-undo-hp').addEventListener('click', () => undoLastHpAction());
 
-// Riposo breve/lungo: conferma, cura del gruppo, effetti a scadenza, diario
+// Riposo breve/lungo: conferma, cura del gruppo, effetti a scadenza, diario. Slot e risorse li rimette ciascuno sulla
+// propria scheda quando legge la voce del diario (applyMyRests), anche chi ha premuto il bottone.
 async function _rest(kind, { title, text, log }) {
   if (!await askConfirm({ title, text, confirmLabel: title })) return;
   await state.combatantManager.restParty(kind);
   revealFog();   // un eroe rialzato torna a vedere
   try { await state.session.restEffects(kind); } catch (err) { console.warn('effetti non aggiornati dal riposo', err); }
   await state.session.addLogEvent(log, 'heal', { rest: kind });
-  if (kind === 'long') restoreMySpellSlots(state.snapshot?.combatants);   // gli altri lo fanno quando vedono la voce del diario
 }
 document.getElementById('btn-rest-short').addEventListener('click', () => _rest('short', {
-  title: 'Riposo breve', text: 'Tutti i giocatori (e i famigli) recuperano metà della loro vita massima.',
+  title: 'Riposo breve', text: 'Giocatori e famigli recuperano metà dei PF massimi. Tornano le risorse da riposo breve (Punti concentrazione, Azione impetuosa, slot del warlock, un\'Ira…).',
   log: 'Riposo breve — il gruppo recupera metà della vita massima' }));
 document.getElementById('btn-rest-long').addEventListener('click', () => _rest('long', {
-  title: 'Riposo lungo', text: 'Tutti i giocatori (e i famigli) recuperano tutta la vita e perdono gli HP temporanei.',
+  title: 'Riposo lungo', text: 'Giocatori e famigli recuperano tutti i PF, gli slot, i Dadi Vita e le risorse; perdono i PF temporanei e un livello di indebolimento.',
   log: 'Riposo lungo — il gruppo recupera tutta la vita' }));
 
 document.getElementById('btn-copy-code').addEventListener('click', () => {
@@ -741,8 +715,7 @@ document.getElementById('session-notes-list').addEventListener('focusin', (e) =>
   const noteId = el.dataset.noteId;
   const lock = _noteLocks[noteId];
   if (lock && lock.uid !== state.myUid) return;
-  const name  = state.sheetData?.characterName || state.session.displayName || 'Giocatore';
-  state.session.acquireNoteLock(noteId, state.myUid, name, playerColor(state.myUid));
+  state.session.acquireNoteLock(noteId, state.myUid, shownAs(), playerColor(state.myUid));
 });
 
 document.getElementById('session-notes-list').addEventListener('focusout', (e) => {
@@ -791,9 +764,9 @@ document.getElementById('btn-back-to-combat').addEventListener('click', () => {
 
 // ─── MODAL Condizioni ─────────────────────────────────────────────────────────
 
-document.getElementById('btn-close-modal').addEventListener('click', closeConditionModal);
+document.getElementById('btn-close-modal').addEventListener('click', UI.closeConditionModal);
 document.getElementById('condition-modal').addEventListener('click', (e) => {
-  if (e.target === document.getElementById('condition-modal')) closeConditionModal();
+  if (e.target === document.getElementById('condition-modal')) UI.closeConditionModal();
 });
 
 // ─── Rejoin via evento custom da home.js ─────────────────────────────────────
@@ -1049,6 +1022,7 @@ function _applyTemplateControlsUI() {
   const step = !state.templatePlacingShape ? 1 : !state.templateOrigin ? 2 : 3;
   const steps = document.getElementById('area-steps');
   if (steps) steps.dataset.step = String(step);
+  document.getElementById('view-combat').toggleAttribute('data-placing', !!state.templatePlacingShape);   // sul telefono: più spazio alla mappa
   const cancel = document.getElementById('btn-area-cancel');
   if (cancel) cancel.style.display = state.templatePlacingShape ? '' : 'none';
   _renderAreaList();
@@ -1231,15 +1205,9 @@ document.getElementById('grid-draw-palette')?.addEventListener('click', async (e
     redoPaint();
     return;
   }
-  if (e.target.closest('#btn-build-undo')) {
-    undoBuild();
-    return;
-  }
-  if (e.target.closest('#btn-build-redo')) {
-    redoBuild();
-    return;
-  }
 });
+document.getElementById('btn-build-undo')?.addEventListener('click', undoBuild);   // "Costruisci" non sta nella tavolozza del disegno
+document.getElementById('btn-build-redo')?.addEventListener('click', redoBuild);
 
 document.getElementById('input-draw-custom')?.addEventListener('focus', () => {
   _customColorPicking = true;
@@ -1262,7 +1230,7 @@ document.getElementById('select-draw-size')?.addEventListener('change', (e) => {
 });
 
 // Il dock (proprio personaggio o soggetto del master). Va ridisegnato anche quando cambia la
-// scheda, non solo a ogni snapshot di sessione: i tiri salvezza contro la morte vivono nella scheda.
+// scheda, non solo a ogni snapshot di sessione: gli incantesimi e le risorse della barra vivono lì.
 // ── Dadi ──
 // Chi tira vede il lancio subito (niente attesa del giro su Firebase); gli altri lo vedono
 // arrivare come voce 'roll' del diario, rianimata dal listener di sessione.
@@ -1383,7 +1351,7 @@ function _renderMyDock() {
   const progressionData = progressionOf(data);
   const myRaw = data.combatants?.[state.myCombatantId];
   const myC   = myRaw ? { ...myRaw, id: state.myCombatantId } : null;
-  UI.renderPlayerDock(myC, state.myCombatantId === data.currentTurnId, progressionData, state.sheetData?.deathSaves ?? null);
+  UI.renderPlayerDock(myC, state.myCombatantId === data.currentTurnId, progressionData);
 }
 // Dalla scheda (src/views/sheet.js): ridisegna card, dock e riga dell'iniziativa con i dati nuovi
 document.addEventListener('dnd:sheet-changed', () => {
@@ -1405,8 +1373,8 @@ function _renderCombatLists() {
   const callbacks = makeCallbacks();
   const progressionData = progressionOf(data);
   keepInView(document.getElementById('cards-scroll'), () => {
-    UI.renderCombatantList(creatures, data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, null,                               progressionData, 'creature-list', 'empty-creatures-msg', sorted, state.selectedDockId);
-    UI.renderCombatantList(players,   data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, state.sheetData?.deathSaves ?? null, progressionData, 'player-list',   'empty-players-msg', sorted, state.selectedDockId);
+    UI.renderCombatantList(creatures, data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, progressionData, 'creature-list', 'empty-creatures-msg', sorted, state.selectedDockId);
+    UI.renderCombatantList(players,   data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, progressionData, 'player-list',   'empty-players-msg', sorted, state.selectedDockId);
   });
 }
 
@@ -1492,9 +1460,12 @@ function _onSessionData(data) {
   if (state.seenLogIds === null) {
     // Primo snapshot visto da questo client: registra lo storico senza notificare
     state.seenLogIds = new Set(Object.keys(logs));
+    if (!_PERF) applyMyRests(data);   // riposi fatti mentre ero via (?perf: niente Firebase)
   } else {
-    for (const [logId, entry] of Object.entries(logs)) {
-      if (state.seenLogIds.has(logId)) continue;
+    const fresh = new Set(Object.keys(logs).filter(id => !state.seenLogIds.has(id)));
+    if ([...fresh].some(id => logs[id]?.rest)) applyMyRests(data, fresh);
+    for (const logId of fresh) {
+      const entry = logs[logId];
       state.seenLogIds.add(logId);
       // Tiro di un altro: si rianima qui; il proprio è già partito al clic (_rollDice)
       if (entry.type === 'roll' && entry.createdByUid !== state.myUid) {
@@ -1507,9 +1478,10 @@ function _onSessionData(data) {
         UI.showNotification(entry.message, 'info', 'undo');
         continue;
       }
-      // Riposo lungo di un altro: ripristino dei propri slot (unica scrittura dal listener, fuori da sessions/)
-      if (entry.rest === 'long' && entry.createdByUid !== state.myUid) restoreMySpellSlots(data.combatants);
-      if ((entry.type === 'damage' || entry.type === 'heal') && entry.actor && entry.target) {
+      // Tiro salvezza per mantenere la concentrazione, o concentrazione persa: lo sanno tutti
+      if (entry.type === 'conc') { UI.showNotification(entry.message, 'info', 'concentration'); continue; }
+      // Il proprio colpo ha già la notifica con "Annulla"
+      if ((entry.type === 'damage' || entry.type === 'heal') && entry.actor && entry.target && entry.createdByUid !== state.myUid) {
         UI.showNotification(entry.message, entry.type, entry.type === 'damage' ? 'sword' : 'heal');
       }
     }
@@ -1522,21 +1494,15 @@ function _onSessionData(data) {
   }
 
   if (state.myCombatantId && combatants[state.myCombatantId]) {
-    const currentHp = combatants[state.myCombatantId].hpCurrent;
-    if (state.lastKnownHp !== null && state.lastKnownHp !== currentHp) {
-      const delta  = currentHp - state.lastKnownHp;
-      const amount = Math.abs(delta);
-      if (delta < 0) {
-        UI.showNotification(`Hai ricevuto ${amount} danni!`, 'damage', 'sword');
-      } else if (delta > 0) {
-        UI.showNotification(`Hai ricevuto ${amount} punti vita!`, 'heal', 'heal');
-      }
-    }
-    state.lastKnownHp = currentHp;
+    const me = combatants[state.myCombatantId], delta = hpNotice(state.lastKnownHp, me);
+    if (delta < 0) UI.showNotification(`Hai ricevuto ${-delta} ${delta === -1 ? 'danno' : 'danni'}!`, 'damage', 'sword');
+    else if (delta > 0) UI.showNotification(`Hai recuperato ${delta} PF!`, 'heal', 'heal');
+    state.lastKnownHp = { hp: me.hpCurrent, max: me.hpMax };
   }
 
   const sorted   = state.tracker.sortedCombatants(data.combatants);
   _part('turno', () => _renderTurnTitle(data, sorted));
+  UI.refreshConditionModal();   // aperta: le condizioni le cambia chiunque
   _part('schede', () => sessionGate.run('lists', gateKey('lists', data, state), _renderCombatLists));
 
   _part('dock', () => sessionGate.run('dock', gateKey('dock', data, state, [readActionBarPref()]), _renderMyDock));   // misurato: ~3 ms a snapshot per il giocatore
