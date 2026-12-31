@@ -34,6 +34,11 @@ const csp = Object.fromEntries(page.querySelector('meta[http-equiv="Content-Secu
 check('la CSP viene prima di ogni script e stile', html.indexOf('Content-Security-Policy') < html.search(/<(script|link|style)\b/));
 check('niente script in linea consentiti in blocco', !csp['script-src'].some((v) => /unsafe|^\*$|^https:$|data:|blob:/.test(v)));
 
+// L'ordine nella testata conta: l'importmap prima di ogni modulo (dopo, i browser la ignorano), boot.js dopo gli stili (vedi index.html)
+const at = (sel) => [...page.head.querySelectorAll('*')].indexOf(page.head.querySelector(sel));
+check('l\'importmap viene prima dei moduli', at('script[type="importmap"]') < at('link[rel="modulepreload"]'));
+check('boot.js viene dopo l\'ultimo foglio di stile', page.querySelector('link[href="styles/touch.css"]').compareDocumentPosition(page.querySelector('script[src="boot.js"]')) & 4);
+
 // Script in linea: solo l'importmap, con la sua impronta
 const inline = [...page.querySelectorAll('script:not([src])')];
 check('un solo script in linea: l\'importmap', inline.length === 1 && inline[0].type === 'importmap');
@@ -55,7 +60,7 @@ while (queue.length) {
 }
 check(`letti ${files.size} moduli`, files.size > 90);
 const all = [...files].filter(([f]) => !f.startsWith('vendor/'));
-const sdk = new Set(all.flatMap(([, s]) => [...s.matchAll(/https:\/\/www\.gstatic\.com\/firebasejs\/([\d.]+)\//g)].map((m) => m[1])));
+const sdk = new Set([...all, ['index.html', html]].flatMap(([, s]) => [...s.matchAll(/https:\/\/www\.gstatic\.com\/firebasejs\/([\d.]+)\//g)].map((m) => m[1])));
 check(`una sola versione dell'SDK di Firebase: ${[...sdk].join(', ')}`, sdk.size === 1);
 check('nessun import da altri siti', !all.some(([, s]) => /(?:from|import)\s*\(?\s*['"]https?:\/\/(?!www\.gstatic\.com\/firebasejs\/)/.test(s)));
 check('niente eval né new Function', !all.some(([, s]) => /\beval\(|new Function\(/.test(s)));

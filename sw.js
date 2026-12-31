@@ -16,6 +16,23 @@ const PAGE_WAIT = 4000, FILE_WAIT = 10000, COPY_FOR = 30000;
 const HOME = new URL('./', self.registration.scope).href;
 let copyUntil = 0;   // fino a quando servire la copia senza provare prima la rete
 
+// I moduli si scoprono uno dopo l'altro (app.js ne importa uno, che ne importa un altro…) e ogni gradino costa un giro di
+// rete: sul telefono, secondi. Dalla visita prima si sa già quali servono (START, vedi warm): appena parte la pagina si
+// chiedono tutti insieme, e quando lei li vuole stanno già arrivando. Sempre dalla rete, quindi sempre l'ultima versione.
+const START = HOME + '__start';
+const early = new Map();   // indirizzo → risposta in arrivo
+
+async function askAll(cache) {
+  const list = await cache.match(START).then((r) => r?.json()).catch(() => null);
+  early.clear();
+  for (const url of Array.isArray(list) ? list : []) {
+    const net = fetch(url, { cache: 'no-cache' });
+    net.catch(() => {});
+    early.set(url, net);
+  }
+  setTimeout(() => early.clear(), FILE_WAIT);
+}
+
 const wait = (ms) => new Promise((r) => setTimeout(r, ms, null));
 
 async function fromLibs(event, req) {
@@ -35,7 +52,10 @@ async function fromApp(event, req) {
 
   if (!page && Date.now() < copyUntil) { const hit = await copy(); if (hit) return hit; }
 
-  const net = fetch(req, { cache: 'no-cache' }).then((res) => {
+  if (page) event.waitUntil(askAll(cache));
+  const ready = early.get(req.url);
+  early.delete(req.url);   // una risposta si può usare una volta sola
+  const net = (ready ?? fetch(req, { cache: 'no-cache' })).then((res) => {
     if (res.ok) event.waitUntil(cache.put(req, res.clone()).catch(() => {}));
     return res;
   });
@@ -95,6 +115,8 @@ async function warm(urls) {
   // SDK di una versione che la pagina non usa più
   const sdk = urls.filter((u) => u.includes('/firebasejs/'));
   if (sdk.length) for (const r of await libs.keys()) if (r.url.includes('/firebasejs/') && !sdk.includes(r.url)) await libs.delete(r);
+  const start = [...new Set(urls)].filter((u) => u.startsWith(HOME) && /\.(js|css)$/.test(u));
+  if (start.length) await app.put(START, new Response(JSON.stringify(start)));
   await Promise.all([...new Set(urls)].map(async (u) => {
     const lib = STATIC_HOSTS.has(new URL(u).hostname), cache = lib ? libs : app;
     if (!lib && !u.startsWith(HOME)) return;

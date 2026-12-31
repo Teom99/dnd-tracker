@@ -6,6 +6,13 @@
        Niente script né onclick in linea (vanno in boot.js o collegati da JS); sha256-… è l'impronta dell'importmap qui sotto,
        da rifare se cambia. Lo controlla test/csp.html, che scrive anche l'impronta giusta. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-seCLxFfQToKeWoPJAMxxTkPU81nIj/JsvrOdN9OtJwI=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.discordapp.com https://media.discordapp.net; connect-src 'self' blob: https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.europe-west1.firebasedatabase.app https://www.dnd5eapi.co; frame-src https://dnd-tracker-775a4.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <!-- three.js copiato nel repo, caricato solo aprendo la vista 3D -->
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+  <!-- Partono subito, insieme alla pagina: gli altri moduli si scoprono leggendo questi -->
+  <link rel="modulepreload" href="app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>D&D Combat Tracker</title>
   <!-- App installabile (PWA): manifest, colore della barra, icona e nome su iPhone/iPad -->
@@ -18,14 +25,12 @@
   <meta name="apple-mobile-web-app-title" content="Combat Tracker">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <script src="boot.js"></script>
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,600;0,700;1,500&family=Alegreya+SC:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/home.css">
   <link rel="stylesheet" href="styles/combat.css">
@@ -40,8 +45,8 @@
   <link rel="stylesheet" href="styles/whispers.css">
   <link rel="stylesheet" href="styles/map3d.css">
   <link rel="stylesheet" href="styles/touch.css">
-  <!-- three.js copiato nel repo, caricato solo aprendo la vista 3D -->
-  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+  <!-- Dopo gli stili: la CSP ferma la lettura anticipata del browser, e uno script più in alto li farebbe partire in ritardo -->
+  <script src="boot.js"></script>
   <style>
     /* ── Reset conflitti style.css ── */
     body { display: block; align-items: unset; font-family: var(--f-body); background: var(--c-paper) var(--paper-grain); color: var(--c-text); min-height: 100vh; min-height: 100dvh; }

@@ -16,6 +16,14 @@
   document.querySelectorAll('meta[name="theme-color"][data-scheme]').forEach(function (m) { m.media = m.dataset.scheme === scheme ? 'all' : 'not all'; });
 })();
 
+// Caratteri: aggiunti da qui non fermano la pagina. Se Google non risponde si vedono quelli del sistema, non uno schermo vuoto.
+(function () {
+  var link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,600;0,700;1,500&family=Alegreya+SC:wght@500;700&display=swap';
+  document.head.appendChild(link);
+})();
+
 // Rientro all'avvio: se c'è una sessione salvata la home resta nascosta finché app.js non ha deciso
 // (entra nella sessione o, se non è più valida, toglie data-restoring e la home compare). Niente lampo.
 try { if (localStorage.getItem('dnd_session_code')) document.documentElement.dataset.restoring = '1'; } catch (e) {}

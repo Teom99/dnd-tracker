@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — ridisegnare senza perdere niente</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2; margin:0; padding:24px 20px 60px; }
+  h2 { font-size:13px; color:#c9a24a; margin:22px 0 6px; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; }
+  .ko { color:#e0685c; }
+  .detail { color:#8f8f82; font-size:12px; padding-left:22px; white-space:pre-wrap; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#161b19; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>domPreserve.js — fuoco, testi a metà e punto di lettura restano</h1>
+<div id="box" style="height:200px; overflow-y:auto; position:relative"><div id="list"></div></div>
+<div id="form"></div>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+<script type="module">
+import { captureFocusState, restoreFocusState, captureEdits, restoreEdits, keepInView } from '../src/utils/domPreserve.js';
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const add = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; out.append(e); };
+const group = (name) => add('h2', '', name);
+function check(label, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  add('div', 't ' + (ok ? 'ok' : 'ko'), label);
+  if (!ok) add('div', 'detail', `atteso ${JSON.stringify(want)} · ottenuto ${JSON.stringify(got)}`);
+}
+
+const box = document.getElementById('box'), list = document.getElementById('list');
+const rows = (ids, h = 40) => ids.map((i) => `<div class="row" data-id="${i}" style="height:${h}px">${i}</div>`).join('');
+const top = (id) => Math.round(list.querySelector(`[data-id="${id}"]`).getBoundingClientRect().top - box.getBoundingClientRect().top);
+const seq = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const draw = (html) => keepInView(list, () => { list.innerHTML = html; });
+const start = (ids, y) => { list.innerHTML = rows(ids); box.scrollTop = y; };
+
+group('keepInView: la riga che stai guardando non si sposta');
+start(seq(1, 30), 400); let y = top(12);
+draw(rows([0, ...seq(1, 30)])); check('arriva una riga più in alto', top(12), y);
+draw(rows(seq(1, 30))); check('se ne va', top(12), y);
+draw(rows([...seq(1, 30), 31, 32])); check('ne arrivano in fondo: niente da fare', [top(12), box.scrollTop], [y, 400]);
+draw(rows(seq(1, 30).reverse())); check('elenco riordinato: resta fermo il riquadro', box.scrollTop, 400);
+start(seq(1, 30), 0); draw(rows([0, ...seq(1, 30)])); check('in cima: la riga nuova si vede', [box.scrollTop, top(0)], [0, 0]);
+start(seq(1, 30), 400); draw(rows(seq(1, 5))); check('resta poco o niente: nessun errore', box.scrollTop, 0);
+start(seq(1, 30), 400); document.body.click(); y = box.scrollTop; draw(rows([0, ...seq(1, 30)])); check('dopo un tocco: resta fermo il riquadro, non la riga', box.scrollTop, y);
+
+group('campi');
+const form = document.getElementById('form');
+const html = (v) => `<input class="input a" data-id="1" value="${v}"><input class="input b" data-id="1" value="x"><details data-id="d"><summary>s</summary></details>`;
+form.innerHTML = html('uno');
+form.querySelector('.a').value = 'scritto a metà'; form.querySelector('details').open = true;
+form.querySelector('.a').focus(); form.querySelector('.a').setSelectionRange(3, 5);
+let edits = captureEdits(form, '.input'), focus = captureFocusState(form);
+form.innerHTML = html('due'); restoreEdits(form, edits); restoreFocusState(form, focus);
+const a = form.querySelector('.a');
+check('il testo a metà resta, con cursore e fuoco', [a.value, document.activeElement === a, a.selectionStart, a.selectionEnd], ['scritto a metà', true, 3, 5]);
+check('il riquadro aperto resta aperto', form.querySelector('details').open, true);
+check('un campo non toccato prende il valore nuovo', form.querySelector('.b').value, 'x');
+form.innerHTML = html('due'); edits = captureEdits(form, '.input'); form.innerHTML = html('tre'); restoreEdits(form, edits);
+check('niente di scritto: vale il dato nuovo', form.querySelector('.a').value, 'tre');
+check('contenitore assente: nessun errore', [captureEdits(null, '.input'), captureFocusState(null)], [null, null]);
+
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+</script>
+</body>
+</html>
