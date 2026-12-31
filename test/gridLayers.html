@@ -2,7 +2,10 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta name="run" content="tempo-reale">
 <title>Test — mappa a strati</title>
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/grid.css">
 <style>
   body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2;
          margin:0; padding:24px 20px 60px; }
@@ -47,11 +50,11 @@ function render(o = {}) {
   const d = {
     pos: { a: { col: 1, row: 1 }, b: { col: 4, row: 4 } },
     comb: { a: { name: 'Orco', type: 'creature', hpCurrent: 10, hpMax: 10 }, b: { name: 'Lyra', type: 'player', hpCurrent: 8, hpMax: 8 } },
-    cfg: { cols: 8, rows: 8 }, walls: {}, paint: {}, selectedId: null, tag: 'v1', ...o,
+    cfg: { cols: 8, rows: 8 }, walls: {}, paint: {}, selectedId: null, tag: 'v1', areas: [], ...o,
   };
   const cb = (name) => (...args) => calls.push({ name, tag: d.tag, args });
   GridUI.renderGrid(container, d.pos, d.comb, null, new Set(), true, d.selectedId, null, d.cfg, d.walls, false,
-    cb('select'), cb('move'), cb('wall'), [], null, null, cb('origin'), cb('commit'), d.paint, false, null, cb('paint'),
+    cb('select'), cb('move'), cb('wall'), d.areas, null, null, cb('origin'), cb('commit'), d.paint, false, null, cb('paint'),
     null, 'brush', cb('cells'), 1, 'square', cb('stroke'), 'outline', {}, null, false, cb('traj'), null, []);
 }
 const svg = () => container.querySelector('svg');
@@ -124,6 +127,29 @@ hit(2, 2).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));   // ev
 hit(2, 2).dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
 render({ tag: 'h2', paint: { '0_0': '#00ff01' } });
 check('dopo un tocco e un disegno: niente .sq-hover, tooltip o anteprima', !hov() && !svg().querySelector('.sq-tooltip-name') && !svg().querySelector('[class*="ghost"]'));
+
+// Scritte: misure vere sullo schermo, con 20×20 caselle in 320px (una casella = 15px)
+const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 30))));
+const text = (cls, t) => [...svg().querySelectorAll(cls)].find(e => e.textContent === t);
+const size = (e) => parseFloat(getComputedStyle(e).fontSize) * e.getScreenCTM().a;
+const box = (e) => e.getBoundingClientRect();
+const foe = (name) => ({ name, type: 'creature', hpCurrent: 10, hpMax: 10 });
+container.style.width = container.style.height = '320px';
+const crowd = { tag: 's1', cfg: { cols: 20, rows: 20 }, selectedId: 'e',
+  pos: { a: { col: 4, row: 4 }, b: { col: 5, row: 4 }, c: { col: 12, row: 9 }, d: { col: 10, row: 19 }, e: { col: 12, row: 0 } },
+  comb: { a: foe('Goblin 1'), b: foe('Goblin 2'), c: foe('Orco'), d: foe('Lupo'), e: foe('Capo') },
+  areas: [{ key: 'x', area: { shape: 'circle', originCol: 19, originRow: 0, size: 2, ownerUid: 'u' } }] };
+render(crowd); await frame(); render({ ...crowd, tag: 's2' });
+check('mappa tutta in vista: un nome isolato è di 11px veri, non di 3', Math.abs(size(text('.sq-nm', 'ORCO')) - 11) < 0.2);
+check('la distanza dal selezionato si legge', size(text('.sq-dist', '20m')) > 11);
+const map = box(svg()), inside = (e) => { const r = box(e); return r.left >= map.left - 1 && r.right <= map.right + 1 && r.top >= map.top - 1 && r.bottom <= map.bottom + 1; };
+check('ultima riga: il nome resta nella mappa', inside(text('.sq-nm', 'LUPO')));
+check('area nell\'angolo in alto a destra: il cartellino resta nella mappa', inside(svg().querySelector('.sq-tag rect')) && size(svg().querySelector('.sq-tag text')) >= 11);
+check('mostri numerati: la sigla li distingue', !!text('.sq-name', 'G1') && !!text('.sq-name', 'G2'));
+GridUI.setView({ zoom: 4, panX: 100, panY: 100 }); await frame();
+const [g1, g2] = ['GOBLIN 1', 'GOBLIN 2'].map(n => text('.sq-nm', n));
+// Qui c'è il carattere di riserva, più largo di Alegreya di circa un decimo: per questo 8px di margine
+check('ingrandita: due nomi vicini si stringono senza coprirsi, e si leggono', box(g1).right - box(g2).left < 8 && size(g1) >= 11);
 
 } catch (err) { check('eccezione: ' + (err?.message || err), false); }
 const s = document.getElementById('summary');

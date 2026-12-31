@@ -176,7 +176,8 @@
 
 /* Testi sulla mappa: inchiostro con alone color carta per restare leggibili sopra muri, colore e segnalini.
    --px = unità della mappa in un pixel dello schermo (GridUI): le misure in px qui sono unità, quelle per --px pixel veri.
-   Da lontano restano di 11px, se --fit (il posto che c'è accanto) lo permette; da vicino crescono con la mappa */
+   Da lontano restano di 11px veri, da vicino crescono con la mappa; se accanto c'è poco posto (--fit) si stringono, ma da
+   vicino mai sotto gli 11px */
 .sq-name {
   fill: var(--c-text);
   font-size: clamp(var(--fs, 15px), calc(var(--px, 1) * 11px), var(--top, 20px));
@@ -188,7 +189,8 @@
 
 .sq-nm {
   fill: var(--c-text);
-  font: 700 clamp(8.5px, calc(var(--px, 1) * 11px), var(--fit, 99px)) var(--f-body);
+  --real: calc(var(--px, 1) * 11px);
+  font: 700 clamp(min(8.5px, var(--real)), max(8.5px, var(--real)), var(--fit, 99px)) var(--f-body);
   letter-spacing: .08em;
   paint-order: stroke;
   stroke: var(--c-map);
@@ -199,7 +201,8 @@
 .sq-dist {
   fill: var(--c-heading);
   font-family: var(--f-display);
-  font-size: clamp(11px, calc(var(--px, 1) * 12px), var(--fit, 99px));
+  --real: calc(var(--px, 1) * 12px);
+  font-size: clamp(min(11px, var(--real)), max(11px, var(--real)), var(--fit, 99px));
   font-weight: 700;
   paint-order: stroke;
   stroke: var(--c-map);

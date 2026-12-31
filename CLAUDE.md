@@ -597,7 +597,7 @@ Nessuno al momento.
 - **Luci**: solo di notte e con almeno una torcia (quelle a mano prima delle automatiche), al massimo 4 col dito e 8 col mouse, senza ombre (attraversano i muri); gli shader illuminati si compilano di giorno (`_warmLights`)
 - **Muri**: tutti alti (niente muri abbassati: con pavimento tutto attorno lo erano quasi sempre), un `InstancedMesh` per materiale; lo strumento "Costruisci" (solo master, `#tool-walls`) è la stessa modalità muri del menu
 - **Prestazioni** (il prototipo scaldava il telefono): si disegna **solo su richiesta** (`invalidate`, nessun ciclo continuo: da ferma zero fotogrammi), col dito (`pointer: coarse`) al massimo 30 fps, `pixelRatio` ≤ 2, nessuna ombra calcolata (se si aggiungono, solo quando cambia la geometria), un `InstancedMesh` per tipo di casella. `Map3D.stats()` dà draw call, muri e fotogrammi
-- **Test con WebGL**: la pagina dichiara `<meta name="run" content="tempo-reale">` e `test/run.sh` la apre con `test/realtime.mjs` (Chrome headless, WebGL via SwiftShader, tempo vero)
+- **Test con WebGL** (e `gridLayers`, che misura le scritte sullo schermo): la pagina dichiara `<meta name="run" content="tempo-reale">` e `test/run.sh` la apre con `test/realtime.mjs` (Chrome headless, WebGL via SwiftShader, tempo vero)
 
 ---
 
