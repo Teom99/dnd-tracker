@@ -5,7 +5,6 @@
 - FEAT: Integrare un db di creature da DnD 5e 2024
 - FEAT: Creare un'interfaccia lato master per creare combattimenti in base alla CR delle creature nemiche e al livello dei giocatori e/o NPC. L'interfaccia calcola il grado di difficoltà automaticamente e lo mostra al DM.
 - FEAT: Mettere un'impostazione attivabile opzionalmente lato master per non vedere la salute precisa dei giocatori. I giocatori possono vedere la salute di ciascuno di loro, il master vede solo quella delle creature ostili e degli NPC (e una stima di quelle dei giocatori).
-- FEAT: Tiro salvezza concentrazione automatico — quando un PG con la condizione "Concentrato" subisce danno, promemoria con la CD calcolata (max(10, danno/2))
 - FEAT: Dado integrato sulla card (d20+mod per iniziativa/attacco/salvezza) col risultato nel log condiviso
 - FEAT: Note private del master su un combattente (tattiche, HP reali), non visibili ai giocatori
 - FEAT: Notifica/vibrazione quando tocca il proprio turno (utile su mobile)
@@ -13,6 +12,7 @@
 
 ## Fatto
 
+- FEAT: Tiro salvezza concentrazione — quando chi mantiene un incantesimo (o ha la condizione "Concentrato") subisce danno, il diario ricorda il TS con la CD; a 0 PF la concentrazione finisce
 - FEAT: Note personali del personaggio — bottone "Note" nel dock accanto a Incantesimi/Condizioni/Scheda: blocco di testo libero con salvataggio automatico, è lo stesso campo "Note libere" della scheda (privato, solo il proprietario lo legge)
 - FEAT: PV temporanei nella barra della vita — segmento azzurro all'estremità destra, lungo quanto i PV temporanei, su card, dock e riga dell'iniziativa; se vita + temporanei superano gli HP max la barra si allarga, così l'azzurro non copre mai la vita (hpBarSegments)
 - BUG concorrenza: gli editor in linea della card (PV temporanei, HP max, iniziativa, CA) si chiudevano mentre si scriveva se un altro giocatore agiva, salvando la cifra scritta a metà — Chrome emette blur quando list.innerHTML = '' rimuove l'input col focus, e quel blur faceva da conferma. Ora il blur durante il ridisegno è ignorato e l'editor viene ricreato col valore e il cursore (test/inlineEdit.html)

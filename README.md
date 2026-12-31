@@ -72,7 +72,7 @@ Un tracker di combattimento interattivo per Dungeons & Dragons 5e, progettato pe
 ### Combattimento
 - Turni automatici ordinati per iniziativa
 - HP con notifiche popup per danni/cure ricevuti
-- Player KO restano nel turno per i death saves (3 successi = revive a 1 HP)
+- Player KO restano nel turno per i death saves (regole 2024: 3 successi = stabile, 20 naturale = 1 PF)
 - Creature KO saltate automaticamente nel turno
 - Condizioni applicabili a ogni combattente (avvelenato, stordito, ecc.)
 - Azioni dichiarate visibili a tutti in real-time

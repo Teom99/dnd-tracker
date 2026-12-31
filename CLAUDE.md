@@ -28,7 +28,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `app.js` | Entry point: event listeners top-level, `_enterCombatView`, `_startListening`, `_rejoinSession` |
 | `src/utils/state.js` | Singleton `state` con tutto lo stato globale (`db`, `auth`, `session`, `myUid`, `myCombatantId`, `snapshot`, ecc.) |
 | `src/data/Session.js` | Create/join/restore sessione, auth, `nextTurnAtomic` (runTransaction), log eventi (`addLogEvent`, `addActionLog`, `clearLogs`) |
-| `src/data/Combatant.js` | CRUD combattenti: add/updateHp/setMaxHp/toggleCondition/remove |
+| `src/data/Combatant.js` | CRUD combattenti: add/updateHp/setMaxHp/setCondition/setDeathSave/rollDeathSave/remove |
 | `src/data/CharacterLibrary.js` | CRUD libreria personaggi/creature per utente (`characters/{uid}/{charId}/`) |
 | `src/data/CharacterSheet.js` | Scheda PG: lettura/scrittura su `characters/{uid}/{charId}/` |
 | `src/data/Ship.js` | CRUD nave (`sessions/{code}/ship`): hp, armi, equipaggio, posizioni token |
@@ -71,14 +71,16 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/views/actionBar.js` | `activate(item, actorId)`: esegue il piano (finestra Attacca/Cura docked, strumento Area, conferma, dichiarazione); ascolta `dnd:area-placed` |
 | `src/ui/IconPicker.js` | Scelta dell'icona (griglia con ricerca) per capacità, oggetti e incantesimi aggiunti |
 | `styles/actionbar.css` | Barra azioni, riquadro `#ab-tip`, finestra Attacca/Cura docked (`.is-docked`), layout telefono; solo variabili (`--c-cost-action/bonus/reaction` in `base.css`) |
-| `data/action-icons.json` | 416 icone (game-icons.net, tracciati SVG) per incantesimi SRD, catalogo e azioni dei mostri (13 `monster-*`); artefatto committato |
+| `data/action-icons.json` | 432 icone (game-icons.net, tracciati SVG) per incantesimi SRD, catalogo e azioni dei mostri (13 `monster-*`); artefatto committato |
 | `src/logic/monsterBar.js` | Barra del master (pura): `buildMonsterBar(monster, {iconExists})` (gruppi base, attacks, other, bonus, reactions, legendary con Item `kind:'monster'`), `monsterAction` (tipo, costo, danno medio, area), `multiattackCount`, `monsterAttacksMax`, `monsterIconNames` — test in `test/monsterBar.html` (anche un giro sui 331 mostri) |
 | `scripts/build-action-icons.py` | Rigenera `data/action-icons.json` da `scripts/action-icons-src.json` (nome → autore/icona; rete, cache in `scripts/.icon-cache` ignorata) e i crediti in `CREDITS.md` |
 | `scripts/add-spell-areas.py` | Aggiunge `area` (`{shape, feet}` o null) a ogni incantesimo di `data/spells-2024.json` (regex + `AREA_OVERRIDES`; la stessa logica è in `build-spells.py`) |
 | `test/run.sh` | (dopo ogni modifica anche `node scripts/smoke.mjs`) Esegue le pagine di test in Chrome headless (senza argomenti: tutte tranne componenti), con un profilo temporaneo pulito a ogni lancio: col profilo predefinito Chrome teneva in cache moduli vecchi e dava "modulo non caricato" a intermittenza |
-| `src/logic/LevelUp.js` | Logica XP/milestone, calcolo livello, feature di classe disponibili |
+| `src/logic/LevelUp.js` | Classi 2024 da `json/classes.json` (riassunto in italiano dell'SRD 5.2.1): `levelChanges`, `creationData`, `missingStats`, `slotsAt` — test in `test/levelUp.html` |
 | `src/logic/grid.js` | `renderGrid`, `renderTokenBar` — orchestrazione render griglia |
-| `src/utils/DndApi.js` | Descrizioni delle condizioni da dnd5eapi.co, scaricate al primo passaggio del mouse su una condizione; mostri e incantesimi non passano da qui (vedi Bestiario e Libro) |
+| `src/logic/conditions.js` | Condizioni (pure): nomi ufficiali italiani, testo delle regole 2024, livelli di Indebolimento, nomi vecchi ancora letti (`findCondition`), `moveOf` (velocità e strisciare) — test in `test/conditions.html` |
+| `src/logic/resources.js` | Risorse della scheda (`classStats`: `{label, value, max?, rest?}`): `RESOURCES` (quando tornano), `statUses`, `useStat`, `applyRests` — test in `test/resources.html` |
+| `src/logic/classes.js` | Nomi delle classi: la scheda salva la chiave inglese, a schermo `className`; `classKey`, `hitDie` |
 | `src/utils/imageUtils.js` | Immagini ridotte nel browser prima di salvarle: `resizeToBase64` (ritratti, quadrati), `fitToBase64` (scene, intere), `dataUrlToBlob` |
 | `src/utils/domPreserve.js` | `captureFocusState`/`restoreFocusState` — preserva focus, valore, cursore e scroll di un input durante un rebuild `innerHTML`; `captureEdits`/`restoreEdits` — testi a metà e riquadri aperti; `keepInView` — le righe che stai guardando non si spostano — test in `test/domPreserve.html` |
 | `src/utils/theme.js` | Tema chiaro/notte: `resolveTheme`, `initTheme`, `toggleTheme` — `<html data-theme>` + `localStorage['dnd-theme']` |
@@ -137,7 +139,7 @@ Combat tracker real-time per D&D 5e, condiviso tra master e giocatori durante un
 | `src/utils/lazy.js` | Moduli caricati con `import()` al primo uso: `x()` → Promise del modulo, `x.loaded()` → modulo o null — test in `test/lazy.html` |
 | `scripts/cdp.mjs` | Base comune di `perf.mjs` e `smoke.mjs`: server statico con gzip, Chrome headless e helper CDP |
 | `scripts/smoke.mjs` | Prova a fumo della partita in Chrome headless (≈50 s): `node scripts/smoke.mjs --record` scrive `docs/perf/smoke-baseline.json`, senza opzioni confronta (exit 1 se la firma cambia o ci sono errori nuovi). Va rilanciata dopo ogni modifica |
-| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `areas`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook`, `sheetImport`, `bestiary`, `whispers`, `touchGestures`, `actionBar`, `actionCatalog`, `actionIcons`, `turnUse`, `effects`, `monsterBar`, `plotGraph`, `encounters`, `a11y`, `toast`, `lazy`, `gridLayers`, `renderGate`, `sessionNotes`, `domPreserve`, `csp` (testata di `index.html`, versione dell'SDK, niente segreti in `config.js`) + campionario `componenti.html` (`?bar` / `?bar=390`: solo la barra del master con un Goblin Boss vero, per gli screenshot); servire con `python3 -m http.server` |
+| `test/*.html` | Test in pagina (niente Node): `shapes`, `theme`, `icons`, `combatantRules`, `combatChrome`, `visibility`, `trajectory`, `areas`, `sheetView`, `homeView`, `dialogs`, `sceneView`, `dice`, `inlineEdit`, `spellBook`, `sheetImport`, `bestiary`, `whispers`, `touchGestures`, `actionBar`, `actionCatalog`, `actionIcons`, `turnUse`, `effects`, `monsterBar`, `plotGraph`, `encounters`, `a11y`, `toast`, `lazy`, `gridLayers`, `renderGate`, `sessionNotes`, `domPreserve`, `conditions`, `resources`, `levelUp`, `keyboard` (tastiera e aperture, coi pezzi veri di `index.html`), `csp` (testata di `index.html`, versione dell'SDK, niente segreti in `config.js`) + campionario `componenti.html` (`?bar` / `?bar=390`: solo la barra del master con un Goblin Boss vero, per gli screenshot); servire con `python3 -m http.server` |
 | `database.rules.json`, `firebase.json`, `test/rules.mjs` | Regole del database e loro prove sugli emulatori (vedi "Security Rules"); `firebase.json` serve solo a questo, il sito sta su GitHub Pages |
 | `src/utils/xlsx.js` | `readXlsx(arrayBuffer)` — lettore .xlsx senza librerie (indice dello zip + `DecompressionStream`), valori salvati delle formule, celle unite |
 | `src/logic/sheetImport.js` | Import da Excel, puro: `parseCharacterSheet` (per etichette, non celle fisse), `buildImportUpdate` (`IMPORT_FIELDS`), `importSummary` — test in `test/sheetImport.html` sul file vero `docs/examples/DND_SCHEDA_THEOMIR.xlsx` |
@@ -193,7 +195,7 @@ sessions/{code}/
     message, type, actor, target, amount, createdByUid,
     roll (solo type 'roll': dice[{s, v, drop?}], mod, adv, total, color?),
     condition (solo type 'condition': nome della condizione messa/tolta; il colore NON è nel log),
-    rest ('long'|'short', solo voce del riposo: al 'long' ogni client ripristina gli slot dei propri personaggi, `restoreMySpellSlots`),
+    rest ('long'|'short', solo voce del riposo: ogni client lo applica alle proprie schede, `applyMyRests`),
     timestamp (serverTimestamp), clientTimestamp
 
 presence/{code}/                           (presenza volatile — NON sotto sessions/, vedi sotto)
@@ -267,7 +269,7 @@ Note: `.indexOn: ["ownerUid"]` serve a `Combatant.findByOwner`. `.read`/`.write`
 - Token rotondi a sfondo opaco con un unico bordo che è anche la barra HP (arco proporzionale, traccia al 25% di opacità): colore per tipo (verde = giocatori, azzurro = creatura alleata, rosso = nemica, grigio = morto); master vede la frazione HP di tutti, i player vedono il bordo pieno sulle creature (HP nascosti); dentro al token solo la prima lettera del nome, nome completo in maiuscoletto sotto; alone oro per attivo/selezionato; movimento valida bordi, muri e sovrapposizioni sull'intero footprint; preview di spostamento al passaggio del mouse (ghost del footprint colorato come il token, grigio se la destinazione non è piazzabile); la cella cliccata è ~il centro del footprint per i token grandi (offset `floor((n-1)/2)`, 1×1 e 2×2 invariati)
 - Token morti grigi con teschio
 - Tasto "Fine Turno" sulla card del giocatore attivo
-- Death saves inline nella card quando KO: 3 successi = revive a 1 HP
+- Tiri contro la morte nella card e nel dock a 0 PF: 3 successi = stabile
 - `nextTurn` atomico con `runTransaction` (no race condition)
 - `updateHp` atomico su nodo intero combattente (legge `hpMax` e aggiorna `hpCurrent` in un solo transaction)
 - I player KO restano nel turno per death saves; creature KO saltate
@@ -378,6 +380,7 @@ Nessuno al momento.
 - **Due temi, una identità**: chiaro (default) e notte, scelti da `<html data-theme="light|night">`. Lo imposta `boot.js` prima del primo paint (niente lampo), che **duplica** `resolveTheme` di `src/utils/theme.js`: vanno tenuti allineati (lo prova `test/theme.html`). Scelta salvata in `localStorage['dnd-theme']`; senza scelta si segue il sistema. I vecchi temi (viola, `theme-old`) e il pannello "Aspetto" (palette/decorazioni/font) non esistono più.
 - **Solo variabili nei componenti**: i colori stanno in `styles/base.css` come `--c-*` (carta `--c-paper*`, testo `--c-text`/`--c-mute`, filetti `--c-rule`, titoli `--c-heading`, azione principale `--c-accent`, oro `--c-gold`, significato `--c-pc`/`--c-foe`/`--c-ally`, mappa `--c-map*`/`--c-wall`/`--c-reach`/`--c-fog`, copertina del libro `--c-binding`/`--c-binding-edge`), i caratteri come `--f-display` (Alegreya SC) e `--f-body` (Alegreya). **Nessun colore letterale** in CSS o negli stili scritti dal JS: un letterale è leggibile in un tema solo. Negli attributi SVG generati dal JS `var(--c-…)` funziona (vedi i segnalini in `GridUI.renderGrid`).
 - **Nessun alias**: i vocabolari vecchi (`--gold`, `--bone`, `--bg0`, `--line`…) non esistono più. Una variabile non definita vale "nessun valore" in silenzio: se ne aggiungi una nuova, definiscila in `:root` e nel tema notte di `base.css`.
+- **Leggibilità**: nessun testo sotto 11px, contrasto almeno 4,5:1 nei due temi
 - **Un solo `.btn--primary` per schermata**; titoli di sezione con `.rule-head`, testate e dock con `.rule-double` / `.rule-double--top`. Campionario in `test/componenti.html`.
 - **Icone**: sempre `icon('nome')` da `src/ui/icons.js`, mai emoji. Nessuna emoji nel progetto (`grep` dei blocchi Unicode emoji = 0 fuori dai commenti). Ogni bottone solo-icona ha `aria-label` e `title`.
 - **Eccezioni note ai letterali**: colori delle condizioni (`CONDITIONS` in `UI.js`), stanze della nave (`ShipUI.js`), palette del disegno sulla mappa e dei dadi (`DICE_COLORS` in `src/logic/dice.js`), colori delle scuole di magia (`SCHOOLS` in `src/logic/spellBook.js`), terreni (`terrainPainter.js`), materiali e oggetti della mappa (`WALL_TINTS`/`PROP_COLORS` in `mapBuild.js`, forme di `Map3DProps.js`) (sono dati, non tema) e logo Google.
@@ -392,7 +395,7 @@ Nessuno al momento.
 
 **Aggiungere un campo alla scheda personaggio:**
 1. Aggiungere `<input data-path="fieldName" data-number>` in `index.html` dentro `#view-character`
-2. `SheetUI.populateSheet` lo popola automaticamente tramite `data-path`
+2. `SheetUI.populateSheet` lo popola automaticamente tramite `data-path`. I numeri passano da `fieldNumber` (valgono `min` e `max` del campo); `data-number="auto"` = vuoto vale null, cioè la regola (CA senza armatura, competenza dal livello…)
 3. `CharacterSheet.setField` lo scrive su Firebase tramite l'event listener in `bindSheetEvents` (`src/views/sheet.js`)
 4. Se serve sync al combattente: aggiungere logica in `setupSheetListener` in `src/views/sheet.js`
 
@@ -481,10 +484,12 @@ Nessuno al momento.
 - Ritratti delle creature senza scheda in libreria: vivono solo sul combattente (`avatarThumb`), caricati dal master dalla card; le creature di libreria portano il proprio ritratto quando vengono aggiunte
 - Player KO restano nel turno per death saves; creature KO vengono saltate
 - Visibilità HP: master vede tutto · player vede tutti i PG · creature mostrano solo hint opzionale
-- Death saves inline: 3 successi = revive a 1 HP (scritto via `Combatant.updateHp`)
+- **Tiri contro la morte (regole 2024)**: stanno sul combattente (`combatants/{id}/deathSaves = {successes, failures, stable}`), nella stessa transazione dei PF (`applyHpDelta`, `applyDeathRoll`): 3 successi = stabile a 0 PF, 3 fallimenti = morto (non ha più turni), 20 naturale = 1 PF, 1 naturale = due fallimenti, un colpo a 0 PF = un fallimento. Li segnano o tirano il giocatore e il master, li vedono tutti
+- **Ordine dei turni**: sempre `turnOrder`/`turnStep` (`combatantRules.js`), sull'elenco intero: se chi è di turno muore si passa a chi viene dopo, non al primo
+- **Concentrazione**: dopo un danno `checkConcentration` (`core.js`) scrive il promemoria del TS con la CD; a 0 PF o incapacitati finisce (`endConcentration`). Vale per gli effetti attivi e per la condizione «Concentrato» messa a mano
 - **Annulla ultimo danno/cura** (`undoLastHpAction` in `src/views/core.js`): locale a ciascun client, mai su Firebase (`state.lastHpAction`, azzerato in `exitToHome`), un solo livello, niente redo. Un'applicazione (`onApplyToTargets`, anche multi-bersaglio) registra per ogni bersaglio il cambio **reale** restituito da `Combatant.updateHp` (`hpChange`: 10 danni su 4 HP valgono −4; HP temporanei inclusi). `Combatant.revertHp` lo annulla in modo **relativo** (`applyHpRevert`, testato): i colpi dati da altri nel frattempo restano, limiti 0..max, combattente rimosso non rinasce, death saves non toccati. Scrive una voce di log `type: 'undo'` (gli altri la vedono come notifica). Copre solo danno/cura applicati a bersagli, non riposi, death saves o modifiche inline degli HP
 - **Azione collegata alla scheda** (`src/logic/actionLink.js`, `UI.updateActionDetail`): nessun dato nuovo su Firebase, `currentAction` resta una stringa; il collegamento è per nome (senza maiuscole/spazi) e si ricalcola a ogni render, dal VALORE dell'input. Vale solo per il proprio combattente (non master) con la scheda giusta (`isLinkedAction`, `sheetMatchesCombatant`); per master, famigli e creature l'input resta libero. Lo slot si consuma solo alla conferma (Danno/Cura o Conferma del dock) con `CharacterSheet.useSpellSlot` (transazione relativa, `applySlotUse`, annulla se il livello non esiste) e il log dice "(slot III)"; `Annulla` lo restituisce se la scheda aperta è ancora quella (`slot: {level, charId}` in `lastHpAction`). Senza slot liberi l'azione si applica comunque, senza consumo
-- `Combatant.restParty(kind)`: `'short'` cura PG+famigli di metà `hpMax` (cap al massimo, additivo); `'long'` li porta a piena vita e azzera `tempHp` (regola 5e: gli HP temporanei si perdono al riposo lungo); scrittura multi-path in un'unica `update()`, non tocca creature/NPC né `deathSaves` (coerente con le cure normali). **Slot incantesimo al riposo lungo**: stanno in `characters/{uid}` (scrive solo il proprietario), quindi chi preme il bottone ripristina solo i propri; la voce del diario porta `rest: 'long'` e ogni altro client, vedendola nel diff dei log, chiama `restoreMySpellSlots` (`src/views/sheet.js`: transazione `CharacterSheet.restoreSpellSlots` con l'updater puro `applyLongRestSlots` di `sheetView.js`) per i propri personaggi in sessione. È l'unica scrittura avviata dal listener di sessione, ammessa perché va fuori da `sessions/`. Limite: chi non è connesso al momento del riposo non li recupera (si ripristinano a mano)
+- `Combatant.restParty(kind)`: `'short'` cura PG+famigli di metà `hpMax` (cap al massimo, additivo); `'long'` li porta a piena vita e azzera `tempHp` (regola 5e: gli HP temporanei si perdono al riposo lungo); scrittura multi-path in un'unica `update()`, non tocca creature/NPC né `deathSaves` (coerente con le cure normali). **Slot, Dadi Vita e risorse** stanno in `characters/{uid}` (scrive solo il proprietario): ogni client applica alle proprie schede i riposi che legge nel diario (`applyMyRests` → `CharacterSheet.applyRests`), anche quelli fatti mentre era via, ognuno una volta sola (`lastRest`). È l'unica scrittura avviata dal listener di sessione, ammessa perché va fuori da `sessions/`
 
 ---
 
@@ -544,7 +549,7 @@ Nessuno al momento.
 - Reset (solo master) svuota `grid/`, `walls/`, `wallMat/`, `floors/`, `doors/`, `props/` e le traiettorie (non tocca `templates/`/`template/` né `paint/`, che hanno i loro controlli dedicati)
 - **Chi cancella combattenti deve cancellare anche le loro voci in `grid/`.** `grid/{id}` e `combatants/{id}` sono due sottoalberi separati che vanno tenuti consistenti a mano: `removeCombatant` (`src/views/core.js`) lo fa già per la rimozione singola, e "Resetta incontro" (`btn-reset` in `app.js`) ora chiama `Session.clearAllGridPositions()` dopo `removeAll()`. Una voce orfana in `grid/` non viene disegnata (il loop dei token fa `if (!occ) return`) ma **occupava** celle: il risultato era una casella occupata invisibile che bloccava per sempre movimento e muri. Il loop di `occCell` in `GridUI.renderGrid` ha ora lo stesso bail, come seconda linea di difesa
 - Piazzamento template: clic-clic (origine poi conferma), non drag; mutuamente esclusivo con la modalità modifica muri e col disegno (`state.gridEditMode`, `state.drawMode`)
-- Geometria template: cerchio = raggio; cono = 90° totali (±45° dall'angolo); linea = larghezza fissa 1.5m — celle incluse per centro-cella, non footprint esatto
+- Geometria template: cerchio = raggio; cono largo quanto la distanza dall'origine (regola 5e); linea = larghezza fissa 1.5m — celle incluse per centro-cella, non footprint esatto
 - Aree (`src/logic/areas.js`): chi le ha piazzate le toglie dai chip di `#area-list` (`removableAreas`), il master tutte (e "Rimuovi tutte" con 2+ aree: `Session.clearAllAreas`); piazzarne una nuova non toglie le altre, salvo la più vecchia dello stesso giocatore oltre le 4 (`areasToDrop` + `Session.addArea`). Non si cancellano al cambio turno. Dopo la conferma la forma resta selezionata per piazzarne subito un'altra. Celle evidenziate = unione, ogni area ha origine ed etichetta (sfalsate se hanno la stessa origine), `#area-hit` una riga per area
 - Disegno sulla mappa: chiunque (non master-only) colora con drag-to-paint, mutuamente esclusivo con modifica muri e template (`state.drawMode`); nessun owner per cella — "Pulisci tutto" (chiunque, con conferma) è l'unico modo per una cancellazione di massa; il colore letto da Firebase è validato con un regex hex prima di finire nell'SVG (`HEX_COLOR_RE` in `GridUI.js`), perché le security rules permettono a qualunque utente autenticato di scrivere direttamente su `sessions/{code}`
 - Secchiello (`state.drawTool: 'brush' | 'bucket'`): flusso select-tool-poi-colore — si attiva il bottone 🪣, poi si sceglie il colore dalla palette (il pallino `#bucket-color-dot` di fianco al bottone riflette il colore corrente, con pattern a righe se è impostata la gomma), infine un click sulla griglia riempie l'area. BFS a 4 direzioni (`_floodFillKeys` in `GridUI.js`) a partire dalla cella cliccata attraverso celle dello stesso colore di partenza: si ferma su muri, bordo griglia e celle di colore diverso — i token non bloccano il riempimento (il colore è puramente cosmetico). Click singolo, non drag (un drag con il secchiello attivo non ripete il fill). Scrittura batch con `Session.setPaintCells` (un solo `update()` multi-path per tutte le celle riempite, invece di una scrittura per cella)
@@ -625,7 +630,7 @@ Nessuno al momento.
 
 **Invarianti:**
 - Il sistema usa milestone XP (soglie fisse per livello), non XP liberi
-- `LevelUpUI` viene iniettato nel DOM solo quando `LevelUp.isReady()` restituisce true
+- Il livello nuovo è una sola `update()` (`CharacterSheet.levelUp`); la finestra ridisegna solo `#lu-changes`, mentre si scrive
 
 ---
 
@@ -641,7 +646,7 @@ Nessuno al momento.
 **Invarianti:**
 - Scrivere log solo nelle azioni utente (mai nel listener Firebase) per evitare duplicati multi-client
 - Nel listener fare solo `UI.renderLogs(snapshot)`, mai `addLogEvent`
-- **Condizioni** (`type: 'condition'`): la voce la scrive `openConditionModal` (`src/views/core.js`) dopo `Combatant.toggleCondition`, che ritorna messa/tolta dal valore finale della transazione. Il colore viene da `CONDITIONS` (`UI.js`) cercando il nome salvato nel log: un nome sconosciuto (scritto a mano su Firebase) si mostra come testo normale, mai come chip
+- **Condizioni** (`type: 'condition'`): la voce la scrive `openConditionModal` (`src/views/core.js`) dopo `Combatant.setCondition`, che ritorna il livello prima e dopo (0 = tolta) dal valore finale della transazione. Il colore viene da `findCondition` (`src/logic/conditions.js`) cercando il nome salvato nel log: un nome sconosciuto (scritto a mano su Firebase) si mostra come testo normale, mai come chip
 - `clientTimestamp` è usato per ordinamento locale quando il server timestamp non è ancora disponibile
 
 ---
@@ -698,7 +703,7 @@ Nessuno al momento.
 - I dati si caricano su richiesta (`loadMonsterData`: aprire il bestiario, cercare nel modulo creatura, Riprova); il caricamento automatico (`preloadMonsterData`) parte una volta per pagina, solo per il master e solo se qualche creatura ha `monsterKey`/`monsterApiIndex`; un fallimento non si ritenta da solo. `monsterKeys()` ritorna sempre lo stesso `Set` (sola lettura). La velocità di partenza è la modalità di movimento più alta (`maxSpeedFeet`); i nomi numerati continuano dopo quelli già in sessione (`nextNumberedNames`); le taglie in italiano stanno in `SIZE_LABELS`. Dopo il caricamento `dnd:monsters-loaded` ridisegna card, dock e titolo. "Scheda mostro" compare solo se `legacyMonsterKey(c, monsterKeys())` non è null.
 - Ogni testo dei dati passa da escape/`textContent` (`sanitizeMonster` in lettura).
 - `addMany` scrive tutte le copie in una sola `update()` multi-path; iniziativa = d20 + `initBonus` tirata in silenzio; velocità in metri (piedi × 0,3 al mezzo metro); nomi numerati solo con più di una copia. Un errore del diario dopo l'aggiunta non annulla né segnala fallita l'aggiunta.
-- I vecchi mostri 2014 (dnd5eapi, `getMonster`/`getMonsterList`, modal `#monster-stat-block-modal`) non esistono più; `DndApi.js` serve solo alle descrizioni delle condizioni.
+- I vecchi mostri 2014 (dnd5eapi, `getMonster`/`getMonsterList`, modal `#monster-stat-block-modal`) non esistono più; anche i testi delle condizioni sono nell'app (`src/logic/conditions.js`).
 
 ---
 
@@ -760,7 +765,7 @@ Nessuno al momento.
 - **Area dagli incantesimi**: `area` `{shape: sphere|cube|emanation|cylinder|cone|line, feet}` nel JSON (`scripts/add-spell-areas.py`, con `AREA_OVERRIDES` per i falsi positivi); il cerchio si piazza con un solo clic (`templatePreset`), poi `dnd:area-placed` apre Attacca/Cura (Cura se `act.heal`). I `customSpells` non hanno `area`
 - `bar` di capacità/oggetti passa sempre da `validBar` (costo con `hasOwnProperty`, icona `^[a-z0-9-]{1,40}$` esistente o `sch-<scuola>`); config non valida = voce assente. Le voci riconosciute dal catalogo (`actionCatalog.js`) hanno costo/icona automatici e nella scheda mostrano solo un segno in sola lettura. L'import Excel scrive le note `barLostNotes` perché sovrascrive e perde i `bar`
 - **Icone**: tracciati SVG da game-icons.net (crediti in `CREDITS.md`) letti da `data/action-icons.json`, mai fetch a runtime e passano da un controllo di caratteri prima dell'SVG. Per cambiarne una: modifica la voce in `scripts/action-icons-src.json` (`nome: "autore/icona"`) e rilancia `python3 scripts/build-action-icons.py` (rete; rigenera JSON e CREDITS); la galleria `test/actionIcons.html` serve a controllare/segnare le dubbie. Le icone scelte a mano da una scheda stanno in `bar.icon`
-- **Limiti noti**: gli usi in `classStats` non si recuperano con i riposi (si ripristinano a mano dalla scheda); "Annulla" di un uso/oggetto/slot ha +1 senza tetto (non confronta col massimo). Non provato su Firebase reale con due client (transazioni su `inventory/{id}` e `classStats`)
+- **Limiti noti**: "Annulla" di un oggetto o di uno slot ha +1 senza tetto (non confronta col massimo). Non provato su Firebase reale con due client (transazioni su `inventory/{id}` e `classStats`)
 
 ### Effetti attivi
 
@@ -774,7 +779,7 @@ Nessuno al momento.
 - In lettura sempre `listEffects(data.effects, actionIconExists)` → `state.effects`; i bersagli che non esistono più si ignorano (`effectsOn` con gli id vivi). Quando arriva `data/action-icons.json` (`dnd:action-icons-loaded`) `state.effects` si ricalcola dallo snapshot (prima l'icona sconosciuta era quella di riserva) e si ridisegnano card, dock e mappa: nessuna scrittura
 - Nessuna scrittura nel listener: la scadenza (`tickEffects`, un turno di chi lancia) gira solo in `advanceTurn`/`takeMyTurn`
 - **Chi toglie**: la X compare a chi ha creato l'effetto (`ownerUid`) e al master. Sulla card di un bersaglio toglie solo quel bersaglio (`removeEffectTarget`; l'ultimo cancella la voce); sulla riga "Concentrazione" del lanciatore cancella l'intera voce (`removeEffect`). Una nuova concentrazione dello stesso lanciatore sostituisce la precedente (`addEffect`)
-- Pulizia: `removeCombatant` lo toglie dai bersagli e cancella i suoi effetti; "Resetta incontro" svuota `effects/`; riposo breve toglie gli effetti a turni, riposo lungo tutti tranne giorni/"finché non viene dissolto"
+- Pulizia: `removeCombatant` lo toglie dai bersagli e cancella i suoi effetti; "Resetta incontro" svuota `effects/`; riposo breve toglie gli effetti a turni e quelli di un'ora, riposo lungo tutti tranne quelli oltre le 8 ore, giorni o "finché non viene dissolto"
 - `rememberHpAction` va chiamata **prima** della voce di diario (`onCastBuff`, `confirmCast`): un diario fallito non deve lasciare un effetto che "Annulla" non toglie
 - I cerchietti sul segnalino hanno `pointer-events="none"` (i clic sulla mappa passano dalle celle `[data-c]`): niente tooltip, i dettagli sono nella card. Campionario in `test/componenti.html` ("Effetti: segnalini e card", `?theme=night` per il tema notte)
 
