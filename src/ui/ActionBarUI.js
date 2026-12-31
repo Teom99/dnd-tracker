@@ -262,6 +262,7 @@ function bind(container) {
     const b = cellOf(e);
     if (!b) return;
     _swallowClick = false;
+    hideTip();   // un tocco nuovo chiude il riquadro aperto da quello di prima, o coprirebbe la finestra che si apre
     _press = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { _swallowClick = true; showTip(b); }, LONG_PRESS) };
   });
   const endPress = () => { if (_press) clearTimeout(_press.timer); _press = null; };
@@ -323,10 +324,15 @@ export function render(container, groups, turn, o = {}) {
   }
   const keep = focusSelector(container);
   const tipKey = _tipKey;
+  // azioni e slot scorrono di lato: a ogni colpo ricevuto la barra si ridisegna, e tornavano all'inizio
+  const was = container.querySelector('.ab')?.dataset.tab;
+  const side = ['.ab-res', '.ab-groups'].map(s => [s, container.querySelector(s)?.scrollLeft || 0]);
   _rebuilding = true;
   try {
     container.innerHTML = html;
     _lastHtml = html;
+    const tab = container.querySelector('.ab')?.dataset.tab;
+    for (const [s, x] of side) if (x && (tab === was || s === '.ab-res')) { const el = container.querySelector(s); if (el) el.scrollLeft = x; }
     if (keep) {
       const [k, v, visible] = keep;
       // solo i bottoni: anche la radice .ab ha data-tab

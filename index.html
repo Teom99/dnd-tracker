@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="styles/plotgraph.css">
   <link rel="stylesheet" href="styles/whispers.css">
   <link rel="stylesheet" href="styles/map3d.css">
+  <link rel="stylesheet" href="styles/touch.css">
   <!-- three.js copiato nel repo, caricato solo aprendo la vista 3D -->
   <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
   <script>
@@ -250,12 +251,12 @@
       <!-- Avanza turno: chiunque nella sessione può (è l'azione primaria solo per il master, vedi _enterCombatView) -->
       <button id="btn-prev-turn" class="btn btn--sm btn--icon" data-icon="chevron-left" aria-label="Turno precedente" title="Torna al turno precedente"></button>
       <button id="btn-my-turn" class="btn btn--sm btn--icon" data-icon="crown" aria-label="Il mio turno" title="Porta il turno sul mio personaggio" hidden></button>
-      <button id="btn-next-turn" class="btn btn--sm" data-icon="chevron" title="Passa al turno successivo"><span class="lbl">Turno successivo</span></button>
+      <button id="btn-next-turn" class="btn btn--sm" data-icon="chevron" title="Passa al turno successivo" aria-label="Turno successivo"><span class="lbl">Turno successivo</span></button>
 
       <button id="btn-dice" class="btn btn--sm" aria-haspopup="dialog" aria-expanded="false" title="Tira i dadi" aria-label="Dadi" data-icon="d20"><span class="lbl">Dadi</span></button>
 
       <div class="menu-anchor">
-        <button id="btn-menu" class="btn btn--sm" aria-haspopup="true" aria-expanded="false" data-icon="menu"><span class="lbl">Menu</span></button>
+        <button id="btn-menu" class="btn btn--sm" aria-haspopup="true" aria-expanded="false" aria-label="Menu" data-icon="menu"><span class="lbl">Menu</span></button>
         <!-- Menu: qui sta tutto ciò che non serve a ogni turno. Ogni voce è il bottone di sempre, solo spostato -->
         <div id="topbar-more" class="topbar-more" role="menu">
           <div class="menu-group">Sessione</div>
@@ -317,7 +318,7 @@
       </div>
     </header>
 
-    <div id="error-message-combat" role="alert" class="error-banner" style="margin:0 12px;"></div>
+    <div id="error-message-combat" role="alert"></div>
 
     <!-- ── 3-COLONNE SHELL ── -->
     <div class="combat-shell shell-wrap">
@@ -593,7 +594,7 @@
         <button id="btn-back-to-combat" class="btn btn--ghost btn--sm sheet-back-btn" data-icon="back"><span class="lbl">Indietro</span></button>
         <span class="t-label">Scheda personaggio</span>
       </div>
-      <div id="error-message-sheet" role="alert" style="margin:8px 16px;"></div>
+      <div id="error-message-sheet" role="alert"></div>
       <div class="sheet-body" style="flex: 1;">
         <div class="sheet-main">
 

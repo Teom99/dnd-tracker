@@ -229,7 +229,7 @@
 .sb-fslot { flex: 1 1 200px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .sb-fslot[hidden] { display: none; }
 .sb-favseg { display: inline-flex; max-width: 100%; }
-.sb-favseg button { min-width: 0; line-height: 1.2; text-align: center; }
+.sb-favseg button { min-width: 0; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .sb-favhint { margin: 0; font-size: 14px; line-height: 1.25; font-style: italic; color: var(--c-mute); }
 .sb-item { position: relative; }
 .sb-item.has-star .sb-row { padding-right: 56px; }

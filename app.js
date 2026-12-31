@@ -22,6 +22,8 @@ import * as CombatChrome from './src/ui/CombatChrome.js';
 import { outsideKeys, droppedTokens, TERRAINS, WALL_MATS, PROP_KINDS } from './src/logic/mapBuild.js';
 import { initKbdModality } from './src/ui/kbdModality.js';
 import { initVeilFocus } from './src/ui/veilFocus.js';
+import { watchKeyboard } from './src/utils/viewport.js';
+import { keepInView } from './src/utils/domPreserve.js';
 import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
 import * as DiceUI from './src/ui/DiceUI.js';
@@ -72,6 +74,7 @@ initTheme();
 CombatChrome.init();
 initKbdModality();
 initVeilFocus();
+watchKeyboard();
 InitSheet.init();
 // data-theme cambia anche senza click (cambio tema di sistema): si osserva l'attributo
 new MutationObserver(_syncThemeButtons).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -186,8 +189,15 @@ document.getElementById('btn-create-player').addEventListener('click', async () 
   if (!state.library) return;
   const [classesData, { LevelUpUI }] = await Promise.all([LevelUp.load(), levelUpUI()]);
   LevelUpUI.openCreation(classesData, async (confirmed) => {
-    await state.library.createWithData(confirmed.name, 'player', confirmed);
-    LevelUpUI.close();
+    const btn = document.getElementById('btn-levelup-confirm');
+    if (btn.disabled) return;
+    btn.disabled = true;   // un secondo tocco mentre si salva creerebbe due personaggi
+    try {
+      await state.library.createWithData(confirmed.name, 'player', confirmed);
+      LevelUpUI.close();
+    } catch (err) {
+      UI.showNotification('Personaggio non creato: ' + err.message, 'error');
+    } finally { btn.disabled = false; }
     loadCharacterLibrary();
     populateJoinPicker();
   });
@@ -208,7 +218,9 @@ document.getElementById('btn-create-creature').addEventListener('click', async (
 
 // ─── HOME: Crea sessione (master) ─────────────────────────────────────────────
 
-document.getElementById('btn-create-session').addEventListener('click', async () => {
+document.getElementById('btn-create-session').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;   // un secondo tocco mentre si aspetta la rete aprirebbe due sessioni
   try {
     const progressionMode = document.getElementById('select-progression-mode')?.value ?? 'xp';
     const code = await state.session.create({ progressionMode });
@@ -218,6 +230,8 @@ document.getElementById('btn-create-session').addEventListener('click', async ()
     _enterCombatView(code, true);
   } catch (err) {
     UI.showError('Errore nella creazione della sessione: ' + err.message);
+  } finally {
+    btn.disabled = false;
   }
 });
 
@@ -542,12 +556,13 @@ document.getElementById('btn-rest-long').addEventListener('click', () => _rest('
   log: 'Riposo lungo — il gruppo recupera tutta la vita' }));
 
 document.getElementById('btn-copy-code').addEventListener('click', () => {
-  navigator.clipboard.writeText(state.session.code).then(() => {
+  const code = state.session.code;
+  Promise.resolve().then(() => navigator.clipboard.writeText(code)).then(() => {   // appunti assenti (http, browser interni): stesso avviso del rifiuto
     const lbl = document.querySelector('#btn-copy-code .lbl');
     if (!lbl) return;
     lbl.textContent = 'Codice copiato';
     setTimeout(() => (lbl.textContent = 'Copia codice'), 2000);
-  });
+  }).catch(() => UI.showNotification(`Copia non riuscita: il codice è ${code}`, 'info', 'copy', { duration: 6000 }));
 });
 
 document.getElementById('btn-whisper').addEventListener('click', openWhisperPicker);
@@ -1441,8 +1456,10 @@ function _renderCombatLists() {
   const players   = sorted.filter(c => c.type === 'player' || c.type === 'pet');
   const callbacks = makeCallbacks();
   const progressionData = progressionOf(data);
-  UI.renderCombatantList(creatures, data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, null,                               progressionData, 'creature-list', 'empty-creatures-msg', sorted, state.selectedDockId);
-  UI.renderCombatantList(players,   data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, state.sheetData?.deathSaves ?? null, progressionData, 'player-list',   'empty-players-msg', sorted, state.selectedDockId);
+  keepInView(document.getElementById('cards-scroll'), () => {
+    UI.renderCombatantList(creatures, data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, null,                               progressionData, 'creature-list', 'empty-creatures-msg', sorted, state.selectedDockId);
+    UI.renderCombatantList(players,   data.currentTurnId ?? null, state.myUid, state.session.masterUid, callbacks, state.acMap, state.sheetData?.deathSaves ?? null, progressionData, 'player-list',   'empty-players-msg', sorted, state.selectedDockId);
+  });
 }
 
 // solo in locale: il sito pubblicato ignora ?perf

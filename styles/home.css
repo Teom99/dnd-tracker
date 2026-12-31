@@ -122,7 +122,7 @@ img.lib-avatar { object-fit: cover; }
 .archive-note-header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .archive-note-title { font: 700 16px var(--f-display); color: var(--c-heading); overflow-wrap: anywhere; }
 .archive-note-date  { font-size: 13px; color: var(--c-mute); white-space: nowrap; flex-shrink: 0; }
-.archive-note-content { font-size: 15px; color: var(--c-mute); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+.archive-note-content { overflow-wrap: anywhere; font-size: 15px; color: var(--c-mute); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
 .archive-note-empty { font-size: 14px; color: var(--c-mute); font-style: italic; }
 .empty-msg { color: var(--c-mute); font-style: italic; }
 

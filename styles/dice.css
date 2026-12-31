@@ -4,7 +4,7 @@
 ═══════════════════════════════════════════ */
 
 /* ── Vassoio: stesso foglio dei popover del dock, ancorato sotto la topbar ── */
-.dice-pop { top: 62px; bottom: auto; left: auto; right: 14px; width: min(340px, calc(100vw - 28px)); max-height: calc(100vh - 90px); }
+.dice-pop { top: calc(var(--topbar-h) + 6px); bottom: auto; left: auto; right: 14px; width: min(340px, calc(100vw - 28px)); max-height: calc(100dvh - var(--topbar-h) - 34px); }
 
 #view-combat[data-dice="open"] .dice-pop { display: block; }
 
@@ -138,7 +138,7 @@
 .log-entry--roll .log-ico { color: var(--c-gold); }
 
 @media (max-width: 600px) {
-  .dice-pop { top: 56px; left: 10px; right: 10px; width: auto; }
+  .dice-pop { top: var(--topbar-h); left: 10px; right: 10px; width: auto; z-index: 58; max-height: calc(100dvh - var(--topbar-h) - 16px); }   /* sopra maniglia, dock e barra azioni, o "Tira" ci finiva sotto */
   .dice-total { top: 62%; }
   .dice-sum { font-size: 38px; }
 }

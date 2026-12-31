@@ -92,5 +92,8 @@ export function init() {
   ta.addEventListener('blur', _save);
   // Chiudere (X, clic fuori, Esc dal pannello) non deve perdere l'ultimo pezzo scritto
   document.addEventListener('click', () => { if (!state.ui.notesOpen && _dirty) _save(); });
-  window.addEventListener('beforeunload', () => { if (_dirty) _save(); });
+  // Chiusura della pagina o app messa da parte: su iPhone 'beforeunload' non arriva
+  const saveNow = () => { if (_dirty) _save(); };
+  window.addEventListener('pagehide', saveNow);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
 }

@@ -1,4 +1,4 @@
-// Foglio dell'iniziativa (telefono, ≤760px): maniglia #turn-pill dentro #panel-init, trascinabile
+// Foglio dell'iniziativa (telefono in verticale, ≤760px): maniglia #turn-pill dentro #panel-init, trascinabile
 // a tre altezze (chiuso, metà, pieno). Locale: nessuna scrittura su Firebase. Le decisioni
 // (aggancio, soglia, tocco) stanno in logic/touchGestures.js; qui solo pointer events e DOM.
 import { state } from '../utils/state.js';
@@ -9,7 +9,7 @@ import { holdInert } from '../utils/inertHold.js';
 const HANDLE_PX = 59;   // maniglia 56px + filetto superiore 3px
 let _safe = 0;          // area sicura in basso, solo se manca il dock (altrimenti la gestisce il dock)
 const VELOCITY_WINDOW_MS = 80;
-const PHONE = '(max-width: 760px)';
+const PHONE = '(max-width: 560px), (max-width: 760px) and (min-height: 481px)';   // la stessa condizione di combat.css
 
 let _inited = false;
 let _prev = 'closed';

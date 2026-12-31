@@ -1,0 +1,189 @@
+/* ── touch.css — telefono e tablet: dito, orizzontale, campi. Caricato per ultimo. ──
+   1. Telefono in orizzontale (basso e largo)
+   2. Schermi strettissimi
+   3. Col dito (pointer: coarse): bersagli da 44px e campi da 16px
+   Dove l'aspetto deve restare compatto, l'area di tocco si allarga con un ::after trasparente. */
+
+/* ═══════════════════════════════════════════
+   1. TELEFONO IN ORIZZONTALE
+   Vale lo schema a due colonne (mappa e iniziativa); qui si stringe in altezza: barra in alto da 50px,
+   strumenti in colonna a sinistra della mappa, barra azioni o dock in una fila sola.
+═══════════════════════════════════════════ */
+@media (max-height: 480px) and (min-width: 561px) {
+  :root { --topbar-h: 50px; }
+  .combat-topbar { padding-block: 1px; }
+  .session-tag .t-label, #btn-dice .lbl, #btn-menu .lbl { display: none; }   /* resta il posto per il nome di chi tocca */
+  .combat-shell { gap: 8px; padding: 6px 10px; }
+
+  #panel-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  .grid-toolbar { display: contents; }
+  .grid-toolbar .tools { grid-area: 1 / 1 / -1 / 2; flex-direction: column; flex-wrap: nowrap; gap: 4px; padding: 4px; overflow-y: auto; scrollbar-width: none; }
+  .grid-toolbar .tools .btn { flex: none; width: 44px; padding: 4px; }
+  .grid-toolbar .tools .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .grid-hint { grid-area: 1 / 2; padding: 4px 8px 0; }
+  .grid-hint:not(.is-alert) { display: none; }
+  .grid-options { grid-area: 2 / 2; min-width: 0; padding: 4px 4px 4px 0; }
+  /* opzioni su una riga che scorre di lato: a capo si prendevano tutta la mappa */
+  .opt { overflow-x: auto; scrollbar-width: none; }
+  .opt, .opt .grp, .draw-palette, .draw-palette .grp, .steps, .area-list, #grid-token-bar { flex-wrap: nowrap; }
+  .opt > *, .opt .grp > *, .draw-palette > *, .area-list > *, .steps > * { flex: none; white-space: nowrap; }
+  .area-hit { flex-basis: auto; }
+  #grid-container { grid-area: 3 / 2; }
+  .grid-zoom { position: relative; inset: auto; grid-area: 3 / 2; place-self: end; margin: 6px; flex-direction: row; }
+
+  .init-head { margin-bottom: 4px; }
+  #init-density { display: none; }
+
+  /* barra azioni: ritratto, segnalini e slot, riquadri che scorrono, comandi, Fine turno */
+  #view-combat[data-action-bar="on"] .action-bar { padding: 4px 8px calc(env(safe-area-inset-bottom, 0px) + 4px); }
+  :where(.action-bar) .ab { align-items: center; width: 100%; }
+  .ab-portrait { width: auto; gap: 1px; padding-right: 6px; }
+  .ab-portrait .dock-pframe { width: 32px; height: 32px; }
+  .ab-portrait .dock-portrait { font-size: 15px; }
+  .ab-hp, .ab-gl { display: none; }
+  .ab-hpn { font-size: 11px; }
+  .ab-res { flex-direction: row; align-items: center; justify-content: flex-start; max-width: 30vw; padding: 0 6px; overflow-x: auto; scrollbar-width: none; }
+  .ab-slots { grid-template-rows: repeat(2, auto); }
+  .ab-groups { flex: 1; }
+  .ab-grid { grid-template-rows: 48px; }
+  .ab-service { gap: 6px; padding-left: 6px; }
+  .ab-svc-grid { grid-template-rows: 44px; grid-auto-columns: 40px; gap: 2px; }
+  .ab-svc { width: 100%; height: 100%; min-width: 0; }
+  .ab-svc--desk { display: none; }
+  .ab-svc--phone { display: inline-flex; }
+  .ab-end { padding: 8px 10px; font-size: 14px; }
+
+  /* dock classico, con le azioni meno frequenti in "Altro" come in verticale */
+  .my-dock { min-height: 0; padding: 4px 10px; gap: 8px; grid-template-columns: 40px minmax(80px, 160px) minmax(100px, 1fr) auto auto; }
+  .dock-actions { flex-wrap: nowrap; }
+  .dock-actions .btn { padding-inline: 8px; }
+  .dock-extra { display: none; }
+  .dock-more-btn { display: inline-flex; }
+  .dock-more { position: fixed; z-index: 56; left: auto; right: 10px; bottom: calc(var(--dock-h, 0px) + 8px); width: 230px; flex-direction: column; padding: 8px; }
+  #view-combat[data-more="open"] .dock-more { display: flex; }
+  .spells-pop:not(.dice-pop) { max-height: calc(100dvh - var(--dock-h, 0px) - 16px); }
+  .dice-pop { top: 6px; max-height: calc(100dvh - 12px); z-index: 58; }
+  .notes-pop-text { min-height: 100px; }
+
+  .modal-frame { padding: 14px 18px; max-height: calc(100dvh - var(--vv-top, 0px) - var(--kb, 0px) - 16px); }
+  .veil { padding-block: calc(8px + var(--vv-top, 0px)) calc(8px + var(--kb, 0px)); }
+  #dock-action-modal.is-docked > .modal-frame { max-height: calc(100dvh - var(--dock-bottom, 0px) - 8px); }
+}
+
+/* ═══════════════════════════════════════════
+   2. SCHERMI STRETTISSIMI
+═══════════════════════════════════════════ */
+/* sette cose nella barra in alto: a 375px ci stanno tutte se il drago lascia il posto al codice */
+@media (max-width: 480px) { .lu-ability-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 430px) {
+  .combat-topbar { gap: 6px; padding-inline: 8px; }
+  .topbar-brand { display: none; }
+  .session-tag .code { font-size: 18px; letter-spacing: .1em; }
+}
+@media (max-width: 350px) {
+  .combat-topbar { gap: 4px; padding-inline: 6px; }
+  .session-tag .code { font-size: 14px; letter-spacing: .04em; }
+  .modal-frame { padding: 18px 14px; }
+  .modal-frame .row > .btn { padding-inline: 10px; white-space: normal; }
+}
+
+/* ═══════════════════════════════════════════
+   3. COL DITO
+═══════════════════════════════════════════ */
+@media (pointer: coarse) {
+  /* la mappa e la maniglia hanno già il loro pizzico: quello della pagina non serve */
+  #view-combat { touch-action: pan-x pan-y; }
+
+  .topbar { padding-block: 4px; }
+  .btn, .btn--sm, .menu-item, .opt .btn, .dock-actions .btn, .sheet-head-actions .btn, .pg-bar .btn--icon { min-height: 44px; }
+  .btn--icon:not(.ab-svc) { min-width: 44px; }
+  .btn-secondary, .char-pick-btn, .area-chip, button.chip, .condition-option, .pick-chip, .lib-tab, .sheet-tab,
+  .seg button, .seg-btn, .grid-token-chip, .sb-chip, .sb-lang button, .sb-seg button, .sb-ribbon, .sb-check, .pg-check,
+  .slot-pick, .wh-more, .dock-more .btn, .xp-target, .checkbox-label, .bar-opts label, .sheet-fold > summary,
+  #view-character .class-feature-summary, .opt .opt-check, .ap-row { min-height: 44px; }
+  .api-suggestions li, .api-suggestion-item { min-height: 44px; display: flex; align-items: center; }
+  .slot-pick, .grid-token-chip, .sb-lang button, .fc-hp > .btn, .hp-max-btn, .spell-link { min-width: 44px; }
+  .ac-edit-btn { min-width: 44px; min-height: 44px; margin-block: -3px; }
+  .init-whisper { min-width: 40px; min-height: 44px; }
+
+  /* campi: sotto i 16px Safari su iPhone ingrandisce la pagina appena ci scrivi, e poi resta ingrandita */
+  .opt .select, .opt .input, .menu-select .select, .w-state, .bx-crrange select, .bx-add-f input,
+  .dice-row .input--num, .fc-controls .attack-amount, .hp-max-edit-input, .action-input, .notes-pop-text,
+  .note-title-input, .note-date-input, .lu-ability-input, .lu-hp-input, .cf-name-input, .slot-max-input,
+  #view-character .slot-max-input, #view-character .vitals .v-in--sm, #view-character .cur input,
+  #view-character .checkbox-label select, #view-character .input--sm, .pn-field, .wh-reply .input { font-size: 16px; }
+  .opt .select, .opt .input, .menu-select .select, .w-state, .bx-crrange select, .bx-add-f input,
+  .dice-row .input--num, .fc-controls .attack-amount, .hp-max-edit-input, .note-title-input, .note-date-input,
+  #view-character .vitals .v-in, #view-character .ab input, #view-character .cstat input, #view-character .cur input { min-height: 44px; }
+  .opt .input--num, .dice-row .input--num { width: 72px; height: auto; }
+  .slot-max-input, #view-character .slot-max-input { min-height: 44px !important; }
+
+  /* mappa: una riga di opzioni deve restare una riga */
+  .opt { padding: 4px 8px; }
+  .menu-check input, .opt-check input { width: 22px; height: 22px; }
+  .draw-swatch { position: relative; width: 28px; height: 28px; }
+  .draw-swatch::after { content: ""; position: absolute; inset: -10px -4px; }
+  .grp-color { min-height: 44px; }
+  #input-draw-custom { width: 36px; height: 44px; }
+
+  /* iniziativa e carte dei combattenti */
+  .fc-init-b, .init-insp, button.init-num { position: relative; }
+  .fc-init-b::after { content: ""; position: absolute; inset: -14px -10px; }
+  .init-insp::after, button.init-num::after { content: ""; position: absolute; inset: -12px -10px; }
+  .btn-remove-sm { min-width: 44px; min-height: 44px; }
+
+  /* finestre con la tastiera aperta: ogni riga conta */
+  html[data-kb] .modal-frame { padding: 14px 18px; }
+  html[data-kb] .modal-frame .ds-sep { margin-block: 6px; }
+
+  /* dadi */
+  .dice-colors { gap: 14px 10px; }
+  .dice-swatch { position: relative; width: 34px; height: 34px; }
+  .dice-swatch::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
+
+  /* slot a rombi: più grandi e più distanti, o si usa quello accanto */
+  .spells-pop .slot { min-height: 44px; padding: 0; }
+  .spells-pop .dias { gap: 8px 22px; padding: 8px 4px; }
+  .spells-pop .dia, .slot-dias .dia { position: relative; width: 18px; height: 18px; }
+  .spells-pop .dia::after { content: ""; position: absolute; inset: -11px; }
+  .slot-dias { gap: 4px; }
+  .slot-dias .dia { margin: 13px 10px; }
+  .slot-dias .dia::after { inset: -12px; }
+  .spells-pop .sp-it { align-items: center; min-height: 44px; }
+  .ab-slots { gap: 4px 14px; }
+  .ab-slot { gap: 13px; min-height: 24px; }
+  .ab-dia { width: 13px; height: 13px; }
+  .ab-dia::after { inset: -6px; }
+  .ab-pip { width: 32px; min-height: 44px; align-content: center; }
+
+  /* nomi che aprono il Libro: tutta l'altezza della riga */
+  .spell-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+  /* scheda */
+  #view-character .save-row, #view-character .skill-row, #view-character .spell-row, .inv-row { min-height: 46px; }
+  #view-character .pip { position: relative; }
+  #view-character .pip::after { content: ""; position: absolute; inset: -11px; }
+  #view-character .spell-row .prep { position: relative; width: 16px; height: 16px; margin: 0 8px; }
+  #view-character .spell-row .prep::after { content: ""; position: absolute; inset: -14px; }
+  #view-character .sheet-name-input { min-height: 44px; }
+  .inv-row .qty { display: grid; place-items: center; min-height: 44px; }
+  #view-character .btn-chip-remove { min-width: 44px; min-height: 44px; margin: -6px -10px -6px -4px; }
+  .ap-wrap:has(.ap-toggle:not([hidden])) .input { padding-right: 50px; }
+  .ap-toggle { width: 44px; }
+
+  /* libro e bestiario */
+  .sb-star, .sb-row { min-height: 48px; }
+  .sb-dhead .btn { flex: none; }
+}
+
+/* Barra azioni del telefono in verticale: la fila in fondo e i segnalini alti quanto un dito */
+@media (pointer: coarse) and (max-width: 560px), (pointer: coarse) and (max-width: 760px) and (min-height: 481px) {
+  .action-bar { --ab-cell-h: 44px; }
+}
+/* Disegno a sole icone (il nome resta per chi ascolta lo schermo): col testo gli strumenti occupavano mezza mappa */
+@media (pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 480px) {
+  .opt-draw .btn .lbl, .opt-draw .opt-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .opt-draw .btn { position: relative; min-width: 44px; }
+  .opt-draw, .opt-draw .draw-palette { gap: 6px 10px; }
+  .opt-draw .grp { gap: 4px; }
+}

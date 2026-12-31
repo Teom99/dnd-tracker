@@ -11,7 +11,7 @@
   background: var(--c-paper) var(--paper-grain);
 }
 /* i popover del dock stanno sopra la barra, più alta del dock */
-@media (min-width: 761px) {
+@media (min-width: 761px), (min-width: 561px) and (max-height: 480px) {
   #view-combat[data-action-bar="on"] .spells-pop:not(.dice-pop) { bottom: calc(var(--dock-h, 0px) + 8px); }
 }
 
@@ -99,14 +99,29 @@
 
 .ab-svc--phone { display: none; }
 
+/* Tablet e finestre strette: ritratto, slot e comandi occupano già tutta la fila e i riquadri sparivano.
+   Se c'è altezza vanno su una fila loro; se no si stringono gli slot (che scorrono) e il libro grande. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .ab-res { flex: 0 1 auto; min-width: 0; max-width: 34vw; overflow-x: auto; scrollbar-width: none; }
+  .ab-groups { flex: 1 0 160px; }
+}
+@media (min-width: 761px) and (max-width: 1000px) and (min-height: 700px) {
+  :where(.action-bar) .ab { display: grid; width: 100%; row-gap: 6px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "portrait res service" "groups groups groups"; }
+  .ab-portrait { grid-area: portrait; }
+  .ab-res { grid-area: res; max-width: none; }
+  .ab-service { grid-area: service; }
+  :where(.action-bar) .ab > .ab-groups { grid-area: groups; contain: inline-size; padding-top: 6px; border-left: 0; border-top: 1px solid var(--c-rule); }
+}
+
 /* Telefono: in alto ritratto, segnalini, slot e Fine turno; poi i riquadri su due file;
    in fondo una sola fila di linguette a sinistra e i comandi a destra (Condizioni, Scheda e Note in "Altro") */
-@media (max-width: 760px) {
+@media (max-width: 560px), (max-width: 760px) and (min-height: 481px) {   /* la stessa condizione di combat.css */
   #view-combat[data-action-bar="on"] .action-bar { padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 6px); }
   :where(.action-bar) .ab {
-    display: grid; width: 100%; row-gap: 6px;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    grid-template-areas: "portrait res res end" "groups groups groups groups" "tabs tabs svc svc";
+    display: grid; width: 100%; row-gap: 4px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "portrait res end" "groups groups groups" "low low low";
+    --ab-cell: min(44px, calc((100vw - 38px) / 10));   /* sei linguette e quattro comandi in una fila, anche a 320px */
   }
   :where(.action-bar) .ab > * + * { border-left: 0; }
   .ab-portrait { grid-area: portrait; width: auto; gap: 2px; padding-right: 6px; }
@@ -114,21 +129,21 @@
   .ab-portrait .dock-portrait { font-size: 16px; }
   .ab-hpn { font-size: 11px; }
   .ab-hp { display: none; }
-  .ab-res { grid-area: res; flex-direction: row; align-items: center; gap: 6px; padding: 0 6px; border-left: 1px solid var(--c-rule); overflow-x: auto; scrollbar-width: none; }
+  .ab-res { grid-area: res; flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; padding: 0 6px; border-left: 1px solid var(--c-rule); overflow-x: auto; scrollbar-width: none; }
   .ab-slots { grid-template-rows: repeat(2, auto); gap: 6px 12px; padding: 4px 4px 4px 0; }
   .ab-service { display: contents; }
-  .ab-svc-grid { grid-area: svc; justify-self: end; grid-template-rows: 36px; grid-auto-columns: 36px; }
-  .ab-svc { width: 36px; height: 36px; }
+  .ab-svc-grid { grid-area: low; justify-self: end; grid-template-rows: var(--ab-cell-h, 36px); grid-auto-columns: var(--ab-cell); gap: 2px; }
+  .ab-svc { width: 100%; height: 100%; min-width: 0; }
   .ab-svc--desk { display: none; }
   .ab-svc--phone { display: inline-flex; }
   .ab-end { grid-area: end; padding: 8px 10px; font-size: 14px; }
   .ab-pips { gap: 2px; }
-  .ab-tabs { grid-area: tabs; display: flex; gap: 2px; align-items: center; }
-  .ab-tab { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; background: none; border: 1px solid transparent; border-radius: 6px; color: var(--c-mute); cursor: pointer; }
+  .ab-tabs { grid-area: low; justify-self: start; display: flex; gap: 2px; align-items: center; }
+  .ab-tab { display: grid; place-items: center; width: var(--ab-cell); height: var(--ab-cell-h, 36px); padding: 0; background: none; border: 1px solid transparent; border-radius: 6px; color: var(--c-mute); cursor: pointer; }
   .ab-tab[aria-pressed="true"] { color: var(--c-heading); border-color: var(--c-rule); background: var(--c-paper-hi); }
   .ab-tab:disabled { opacity: .35; cursor: default; }
   .ab-tab:focus-visible { outline: 2px solid var(--c-gold); outline-offset: 1px; }
-  .ab-groups { grid-area: groups; contain: inline-size; border-top: 1px solid var(--c-rule); border-bottom: 1px solid var(--c-rule); padding: 6px 0; }
+  .ab-groups { grid-area: groups; contain: inline-size; border-top: 1px solid var(--c-rule); border-bottom: 1px solid var(--c-rule); padding: 4px 0; }
   .ab-group { padding: 0 6px; }
   :where(.action-bar) .ab[data-tab="base"] .ab-group:not([data-tabid="base"]),
   :where(.action-bar) .ab[data-tab="weapons"] .ab-group:not([data-tabid="weapons"]),

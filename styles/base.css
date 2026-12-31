@@ -48,6 +48,7 @@
   --font-mono: 'Courier New', monospace;
   --r:   3px;
   --tap: 44px;               /* target minimo touch */
+  --topbar-h: 56px;          /* barra in alto: da qui partono scheda, nave, pannelli e menu */
 
   color-scheme: light;
 }
@@ -205,19 +206,6 @@ input::placeholder { color: var(--c-mute); }
 }
 
 .input-row input { flex: 1; }
-
-/* ═══════════════════════════════════════════
-   Errori
-═══════════════════════════════════════════ */
-.error-banner {
-  background: var(--c-paper-hi);
-  border: 1px solid var(--c-foe);
-  color: var(--c-foe);
-  padding: 0.65rem 0.9rem;
-  border-radius: var(--r);
-  font-size: 0.95rem;
-  text-align: center;
-}
 
 /* ═══════════════════════════════════════════
    Responsive — schermi più larghi
@@ -482,12 +470,14 @@ button.chip[aria-pressed="true"] {
   position: fixed; inset: 0; z-index: 60;
   background: var(--c-veil);
   display: grid; place-items: center;
-  padding: 18px;
+  /* con la tastiera del telefono aperta (--kb, --vv-top: viewport.js) la finestra si centra nello spazio che resta */
+  padding: calc(18px + var(--vv-top, 0px)) 18px calc(18px + var(--kb, 0px));
 }
+html[data-kb] .veil { padding-top: calc(8px + var(--vv-top, 0px)); padding-bottom: calc(8px + var(--kb, 0px)); }
 .modal-frame {
   position: relative;
   width: min(560px, 100%);
-  max-height: min(82vh, 720px);
+  max-height: min(82vh, 720px, calc(100dvh - var(--vv-top, 0px) - var(--kb, 0px) - 16px));
   display: flex; flex-direction: column;
   background: var(--c-paper) var(--paper-grain);
   border: 1px solid var(--c-rule);
@@ -496,12 +486,13 @@ button.chip[aria-pressed="true"] {
   overflow: auto;
 }
 .modal-frame > .ds-heading { margin-top: 2px; }
+.modal-frame > .ds-heading > span { min-width: 0; white-space: normal; overflow-wrap: anywhere; }   /* titolo con un nome lungo */
 
 /* ── 14. BARRE DI NAVIGAZIONE ──────────────────────────────── */
 .topbar {
   position: sticky; top: 0; z-index: 40;
   display: flex; align-items: center; gap: 14px;
-  min-height: 56px; padding: 8px 18px;
+  min-height: var(--topbar-h); padding: 8px 18px;
   background: var(--c-paper) var(--paper-grain);
   border-bottom: 3px double var(--c-rule);
 }

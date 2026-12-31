@@ -623,8 +623,11 @@
 
 /* ═══ Spostato da index.html (scheda personaggio) ═══ */
 /* Sheet overlay */
-#view-character { display: none; position: absolute; inset: 56px 0 0 0; z-index: 20; background: var(--c-paper); overflow-y: auto; flex-direction: column; }
+#view-character { display: none; position: absolute; inset: var(--topbar-h) 0 var(--sheet-bottom, 0px) 0; z-index: 20; background: var(--c-paper); overflow-y: auto; flex-direction: column; }
 body.sheet-only #view-character { display: flex; }
+/* in combattimento la scheda finisce dove comincia il dock o la barra azioni: prima l'ultima parte ci restava sotto */
+body.in-combat #view-character { --sheet-bottom: max(var(--dock-h, 0px), var(--kb, 0px)); }
+body:not(.in-combat) #view-character { --sheet-bottom: var(--kb, 0px); }
 body.sheet-only .combat-shell { visibility: hidden; }
 body.sheet-only:not(.in-combat) .combat-topbar { display: none; }
 .sheet-overlay-header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--c-rule-soft); background: var(--c-paper); position: sticky; top: 0; z-index: 5; flex-shrink: 0; }
@@ -717,7 +720,7 @@ body.sheet-only .sheet-back-btn { display: inline-flex; }
 /* attacchi */
 #view-character .attacks-list { display: flex; flex-direction: column; gap: 8px; }
 #view-character .atk-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto auto; gap: 10px; align-items: center; padding: 9px 10px; background: var(--c-paper-hi); border: 1px solid var(--c-rule-soft); border-radius: var(--r); }
-#view-character .atk-row b { font-family: var(--f-display); font-size: 16px; color: var(--c-text); }
+#view-character .atk-row b { font-family: var(--f-display); font-size: 16px; color: var(--c-text); overflow-wrap: anywhere; }
 #view-character .atk-row .t-mono { font-size: 11px; }
 #view-character .atk-row .atk-notes { display: block; margin-top: 2px; color: var(--c-mute); font-size: 13px; line-height: 1.35; }
 .atk-pill { font-size: 12px; font-weight: 700; color: var(--c-heading); border: 1px solid var(--c-rule); border-radius: 1px; padding: 3px 8px; white-space: nowrap; }
@@ -735,7 +738,7 @@ body.sheet-only .sheet-back-btn { display: inline-flex; }
 #view-character .spell-row:last-child { border-bottom: 0; }
 #view-character .spell-row .prep { appearance: none; width: 11px; height: 11px; padding: 0; transform: rotate(45deg); border: 1px solid var(--c-rule); background: transparent; flex: none; cursor: pointer; }
 #view-character .spell-row .prep.on { background: var(--c-heading); box-shadow: 0 0 8px color-mix(in srgb, var(--c-gold) 40%, transparent); }
-#view-character .spell-row .nm { flex: 1; min-width: 0; font-size: 14.5px; color: var(--c-text); }
+#view-character .spell-row .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14.5px; color: var(--c-text); }
 #view-character .spell-row .lv { font-size: 10px; letter-spacing: .12em; color: var(--c-mute); text-transform: uppercase; }
 .spell-level-block { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
 
@@ -750,6 +753,7 @@ body.sheet-only .sheet-back-btn { display: inline-flex; }
 .inv-row { display: grid; grid-template-columns: minmax(0,1fr) 44px auto; gap: 10px; align-items: center; min-height: 38px; padding: 2px 4px; border-bottom: 1px solid var(--c-rule-soft); }
 .inv-row:last-child { border-bottom: 0; }
 .inv-row .qty { text-align: center; font-variant-numeric: tabular-nums; color: var(--c-mute); cursor: pointer; }
+.inv-row > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .inv-row small { display: block; color: var(--c-mute); font-size: 11.5px; }
 .inv-row .inv-actions { display: flex; gap: 4px; }
 .inv-row.editing { grid-template-columns: minmax(0,1fr) 64px auto; align-items: start; padding: 8px 4px; }
@@ -773,8 +777,8 @@ body.sheet-only .sheet-back-btn { display: inline-flex; }
 #view-character .class-feature-card { background: var(--c-paper-hi); border: 1px solid var(--c-rule-soft); border-radius: var(--r); margin-top: 6px; }
 #view-character .class-feature-summary { display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; list-style: none; }
 #view-character .class-feature-summary::-webkit-details-marker { display: none; }
-#view-character .class-feature-name { flex: 1; min-width: 0; font-family: var(--f-display); font-size: 15px; color: var(--c-text); }
-#view-character .class-feature-level-badge { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-heading); }
+#view-character .class-feature-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: var(--f-display); font-size: 15px; color: var(--c-text); }
+#view-character .class-feature-level-badge { flex: none; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-heading); }
 #view-character .class-feature-body { display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; }
 
 

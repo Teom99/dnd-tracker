@@ -5,7 +5,7 @@ import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 import { readBuild, solidCells, cellUpdates, PASSABLE_PROPS, WALL_TINTS, PROP_COLORS, autoTorches } from '../logic/mapBuild.js';
 import { areaCells, areaOutline, areaGeometryTo, idsInCells, reachSpeedOf, reachCells, tokenViews, trajectoryArrows, doorVertical } from '../logic/mapScene.js';
 import { combatantView, healthHintText, hpBarSegments } from '../logic/visibility.js';
-import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
+import { captureFocusState, restoreFocusState, keepInView } from '../utils/domPreserve.js';
 import { inkFor } from '../logic/dice.js';
 import { pinchView, clampView, touchIntent, TOUCH_HOLD_MS, scrollThumb, panFromThumb, zoomAround, wheelZoomFactor, tapSlop } from '../logic/touchGestures.js';
 import { effectColor } from '../logic/effects.js';
@@ -1753,7 +1753,7 @@ export function renderInitiativeList(container, sortedCombatants, gridPos, myCom
       </li>`;
   }
 
-  container.innerHTML = html;
+  keepInView(container, () => { container.innerHTML = html; });
   restoreFocusState(container, snap);
 
   container.onclick = (e) => {
@@ -1881,13 +1881,19 @@ export function initGridControls(onGridReset) {
     settle();
   }, { passive: false });
 
-  // Safari (macOS): eventi di gesto proprietari, e.scale è relativo all'inizio del pizzico
+  // Safari: eventi di gesto proprietari, e.scale è relativo all'inizio del pizzico. Su iPhone e iPad arrivano anche
+  // per le due dita, che hanno già il loro gesto (pointer events): lì vanno solo fermati, o lo zoom si farebbe due volte.
   let safariStartZoom = null;
-  container.addEventListener('gesturestart', (e) => { e.preventDefault(); if (!_surface) safariStartZoom = _zoom; });
+  container.addEventListener('gesturestart', (e) => { e.preventDefault(); safariStartZoom = _surface || _touch.size ? null : _zoom; });
   container.addEventListener('gesturechange', (e) => {
     if (safariStartZoom == null) return;
     e.preventDefault();
     zoomAt(safariStartZoom * e.scale, e.clientX, e.clientY);
   });
-  container.addEventListener('gestureend', (e) => { e.preventDefault(); safariStartZoom = null; settle(); });
+  container.addEventListener('gestureend', (e) => {
+    e.preventDefault();
+    if (safariStartZoom == null) return;
+    safariStartZoom = null;
+    settle();
+  });
 }

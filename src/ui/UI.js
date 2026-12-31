@@ -1,5 +1,5 @@
 import { fogView } from '../logic/fog.js';
-import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
+import { captureFocusState, restoreFocusState, keepInView } from '../utils/domPreserve.js';
 import { combatantView, healthHintKey, healthHintText, hpBarSegments } from '../logic/visibility.js';
 import { icon } from './icons.js';
 import { actionIconSvg } from '../utils/actionIcons.js';
@@ -43,13 +43,23 @@ export function showView(viewId) {
   document.getElementById(viewId)?.classList.remove('hidden');
 }
 
-export function showError(message, targetId = 'error-message', ms = 4000) {
+// Il riquadro degli errori della schermata che si vede: quello della home in partita è nascosto (e l'errore non si leggeva mai).
+function _errorBox(targetId) {
   const el = document.getElementById(targetId);
+  if (el && !el.closest('.hidden') && !(targetId !== 'error-message-sheet' && document.body.classList.contains('sheet-only'))) return el;
+  const id = document.body.classList.contains('sheet-only') ? 'error-message-sheet' : document.body.classList.contains('in-combat') ? 'error-message-combat' : 'error-message';
+  return document.getElementById(id) ?? el;
+}
+
+export function showError(message, targetId = 'error-message', ms = 4000) {
+  const el = _errorBox(targetId);
   if (!el) return;
   el.textContent = message;   // role="alert": il testo che compare viene letto; vuoto = nascosto (:empty)
   if (el.closest('[inert]')) announce(message);   // sotto una finestra la regione è inert e tace
   clearTimeout(el._hideTimer);
-  el._hideTimer = setTimeout(() => { el.textContent = ''; }, ms);
+  const hide = () => { el.textContent = ''; };
+  el._hideTimer = setTimeout(hide, ms);
+  el.onclick = hide;   // sta sopra ai comandi: un tocco lo toglie subito
 }
 
 // Container fisso che impila le notifiche verticalmente (flex): creato una
@@ -92,6 +102,9 @@ export function announce(text) {
 }
 
 const NOTIFICATION_RESUME_MS = 2500;
+// Un telefono che torna dal blocco riceve in un colpo tutto ciò che è successo: oltre queste, le più vecchie
+// lasciano il posto (ogni evento resta comunque nel Diario). Quelle con un bottone o sotto il dito restano.
+const notificationMax = () => window.innerHeight < 480 ? 2 : 3;   // telefono in orizzontale: due, o coprono tutto
 
 // action = { label, onClick }: un bottone nella notifica (es. "Annulla"); duration in ms.
 export function showNotification(message, type = 'info', iconName = null, { action = null, duration = 3000, resume = NOTIFICATION_RESUME_MS } = {}) {
@@ -139,7 +152,13 @@ export function showNotification(message, type = 'info', iconName = null, { acti
     btn.addEventListener('click', () => { dismiss(); action.onClick(); });
     notification.append(btn);
   }
+  notification._dismiss = dismiss;
+  if (action) notification.dataset.keep = '1';
   stack.appendChild(notification);
+  const live = [...stack.children].filter(n => !n.dataset.closing);
+  live.slice(0, Math.max(0, live.length - notificationMax()))
+    .filter(n => !n.dataset.keep && !n.matches(':hover, :focus-within'))
+    .forEach(n => { n._dismiss(); n.remove(); });
   announce(action ? `${message}. Azioni disponibili` : message);
   arm(duration);
   return dismiss;
@@ -353,8 +372,10 @@ const LOG_KINDS = {
 
 export function renderLogs(logsObj) {
   const logContainer = document.getElementById('event-log');
-  if (!logContainer) return;
-  
+  if (logContainer) keepInView(logContainer, () => _drawLogs(logContainer, logsObj));
+}
+
+function _drawLogs(logContainer, logsObj) {
   // Rendi vuoto il container per riscriverlo
   logContainer.replaceChildren();
   
@@ -378,6 +399,7 @@ export function renderLogs(logsObj) {
     
     const kind = LOG_KINDS[log.type] ?? LOG_KINDS.other;
     entry.className = `log-entry ${kind.cls}${isNew ? ' anim-in' : ''}`;
+    entry.dataset.log = logId;
 
     const d  = new Date(log.timestamp);
     const ts = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
@@ -991,11 +1013,21 @@ export function renderCombatantList(combatants, currentTurnId, myUid, masterUid,
   };
 }
 
+// L'avviso prende per un attimo il posto dell'etichetta, poi torna il bottone di prima (icona compresa).
+// Un secondo tocco nel frattempo rinnova l'avviso: l'etichetta da rimettere resta quella vera.
+const _flashing = new WeakMap();   // bottone → { label: nodi originali, timer }
 function _flashError(btn, message) {
-  const original = btn.textContent;
-  btn.textContent = message;
+  const f = _flashing.get(btn) ?? { label: [...btn.childNodes] };
+  clearTimeout(f.timer);
+  btn.replaceChildren(message);
   btn.style.opacity = '0.7';
-  setTimeout(() => { btn.textContent = original; btn.style.opacity = ''; }, 2000);
+  announce(message);
+  f.timer = setTimeout(() => {
+    _flashing.delete(btn);
+    btn.style.opacity = '';
+    if (btn.textContent === message) btn.replaceChildren(...f.label);   // cambiato da altri nel frattempo: resta il nuovo
+  }, 2000);
+  _flashing.set(btn, f);
 }
 
 // Editor inline (iniziativa/HP max/HP temp/CA): tiene traccia di quale campo è

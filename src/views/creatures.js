@@ -1,5 +1,6 @@
 // Finestre "Aggiungi creatura" (master, con la ricerca nel bestiario 2024) e "Aggiungi compagno" (giocatore):
 // caricate al primo uso (lazy.js). I gestori delle due finestre si legano alla prima apertura (_bind).
+import * as UI from '../ui/UI.js';
 import { revealFog } from './fog.js';
 import { state } from '../utils/state.js';
 import { bestiaryUI, whenStill } from '../utils/lazy.js';
@@ -51,22 +52,25 @@ function _bind() {
     if (!name || !hp) return;
 
     const charId = state.selectedCreatureCharId ?? null;
-    // con un mostro scelto, la velocità è la sua più alta (come "Aggiungi allo scontro")
-    let speed = null;
-    if (monsterKey) {
-      const picked = await loadMonsterData().then(() => allMonsters().find((m) => m.key === monsterKey)).catch(() => null);
-      if (picked) speed = feetToMeters(maxSpeedFeet(picked.speed));
-    }
     const avatar = state.selectedCreatureAvatar ?? null;
-    const newKey = await state.combatantManager.add(name, initiative, hp, 'creature', state.myUid, charId, ac, monsterKey, size, speed);
-    revealFog();
-    if (avatar && newKey) await state.combatantManager.setAvatarThumb(newKey, avatar);
+    // Letti i campi si chiude subito: un secondo tocco mentre si salva aggiungerebbe un'altra creatura
     document.getElementById('input-creature-monster-key').value = '';
     state.selectedCreatureCharId = null;
     state.selectedCreatureAvatar = null;
     document.querySelectorAll('#creature-library-list .char-pick-btn').forEach(b => b.classList.remove('selected'));
     e.target.reset();
     _closeAddCreatureModal();
+    // con un mostro scelto, la velocità è la sua più alta (come "Aggiungi allo scontro")
+    let speed = null;
+    if (monsterKey) {
+      const picked = await loadMonsterData().then(() => allMonsters().find((m) => m.key === monsterKey)).catch(() => null);
+      if (picked) speed = feetToMeters(maxSpeedFeet(picked.speed));
+    }
+    try {
+      const newKey = await state.combatantManager.add(name, initiative, hp, 'creature', state.myUid, charId, ac, monsterKey, size, speed);
+      revealFog();
+      if (avatar && newKey) await state.combatantManager.setAvatarThumb(newKey, avatar);
+    } catch (err) { UI.showNotification(`${name} non aggiunta: ${err.message}`, 'error'); }
   });
 
   document.getElementById('btn-add-pet-cancel').addEventListener('click', _closeAddPetModal);
@@ -82,10 +86,12 @@ function _bind() {
 
     if (!name || !hp) return;
 
-    await state.combatantManager.add(name, initiative, hp, 'pet', state.myUid, null, ac, null);
-    revealFog();
     e.target.reset();
     _closeAddPetModal();
+    try {
+      await state.combatantManager.add(name, initiative, hp, 'pet', state.myUid, null, ac, null);
+      revealFog();
+    } catch (err) { UI.showNotification(`${name} non aggiunto: ${err.message}`, 'error'); }
   });
 
   // ─── Aggiungi creatura: ricerca nel bestiario 2024 ────────────────────────────

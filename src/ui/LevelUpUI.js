@@ -129,7 +129,9 @@ export class LevelUpUI {
   static #openCreationStep2({ name, cls, subclass, level, abilities, data, onConfirm }) {
     const dieSize = parseInt(data.hitDie.replace('d','')) || 8;
     const avgPerLevel = Math.floor(dieSize / 2) + 1;
-    const hpSugg  = dieSize + (avgPerLevel * (level - 1));
+    const conMod  = Math.floor((abilities.con - 10) / 2);   // la Costituzione conta a ogni livello, come in "Sali di livello"
+    const hpSugg  = Math.max(1, dieSize + conMod) + Math.max(1, avgPerLevel + conMod) * (level - 1);
+    const conText = conMod ? ` ${conMod > 0 ? '+' : '−'} COS (${Math.abs(conMod)} a livello)` : '';
 
     const slotsHtml = Object.keys(data.spellSlots).length > 0
       ? `<div class="lu-section">
@@ -170,7 +172,7 @@ export class LevelUpUI {
       <div class="lu-section">
         <h4 class="lu-section-title">HP Massimi</h4>
         <div class="lu-hp-row">
-          <span class="lu-hint">${data.hitDie} (lv1 max) + media lv2+ (suggerito: ${hpSugg})</span>
+          <span class="lu-hint">${data.hitDie} (lv1 max) + media lv2+${conText} (suggerito: ${hpSugg})</span>
           <input type="number" id="lu-hp-input" class="lu-hp-input" min="1" value="${hpSugg}">
         </div>
       </div>

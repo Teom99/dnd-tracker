@@ -18,6 +18,7 @@ import { icon } from './icons.js';
 import { actionOptions, matchAction, pickerGroups, slotChoices, ROMAN } from '../logic/actionLink.js';
 import { SCHOOLS } from '../logic/spellBook.js';
 import { allSpells, preloadSpellData, spellKeyLookup } from '../utils/spellData.js';
+import { visibleBand, onViewportChange } from '../utils/viewport.js';
 
 const PLACEHOLDER = 'Scegli dalla scheda o scrivi…';
 const LIST_ID = 'action-picker-list';
@@ -154,6 +155,7 @@ function _ensurePanel() {
     close();
   }, true);
   window.addEventListener('resize', _schedule);
+  onViewportChange(_schedule);   // tastiera del telefono che si apre o si chiude
   window.addEventListener('scroll', (e) => { if (_open && !inPath(e, _panel)) _schedule(); }, true);
   document.addEventListener('dnd:spells-loaded', () => { if (_open) _render(); });
 }
@@ -365,19 +367,20 @@ function _position() {
   const input = _open.input;
   const r = input.getBoundingClientRect();
   // Input sparito o fuori vista (finestra chiusa, card scorsa via): niente pannello orfano
-  if (!input.isConnected || !input.getClientRects().length || r.bottom < 0 || r.top > innerHeight) { close(); return; }
+  const seen = visibleBand();   // con la tastiera aperta "sotto il campo" finisce dove cominciano i tasti
+  if (!input.isConnected || !input.getClientRects().length || r.bottom < 0 || r.top > seen.full) { close(); return; }
   const vw = document.documentElement.clientWidth;
   const narrow = vw <= 480;
   const width = narrow ? vw - 2 * EDGE : Math.min(MAX_W, Math.max(MIN_W, r.width));
   const left = narrow ? EDGE : Math.max(EDGE, Math.min(r.left, vw - width - EDGE));
-  const below = innerHeight - r.bottom - EDGE - GAP;
-  const above = r.top - EDGE - GAP;
+  const below = seen.bottom - r.bottom - EDGE - GAP;
+  const above = r.top - seen.top - EDGE - GAP;
   const up = below < FLIP_BELOW && above > below;
   const s = _panel.style;
   s.left = `${left}px`;
   s.width = `${width}px`;
   s.maxHeight = `${Math.max(120, Math.min(MAX_H, up ? above : below))}px`;
-  if (up) { s.top = 'auto'; s.bottom = `${innerHeight - r.top + GAP}px`; }
+  if (up) { s.top = 'auto'; s.bottom = `${seen.full - r.top + GAP}px`; }
   else { s.bottom = 'auto'; s.top = `${r.bottom + GAP}px`; }
   _panel.classList.toggle('ap-up', up);
 }

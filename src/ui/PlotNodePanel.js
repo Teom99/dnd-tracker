@@ -349,7 +349,10 @@ function _build() {
     e.target.value = '';
     if (name) _write({ [`people/${uid()}`]: { name, note: '', charId } });
   });
-  window.addEventListener('beforeunload', () => { if (_notesDirty) _saveNotes(); });
+  // Chiusura della pagina o app messa da parte: su iPhone 'beforeunload' non arriva
+  const saveNow = () => { if (_notesDirty) _saveNotes(); };
+  window.addEventListener('pagehide', saveNow);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
 }
 
 document.addEventListener('dnd:plot-node-select', _onSelect);

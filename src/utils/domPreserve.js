@@ -54,6 +54,49 @@ export function restoreEdits(root, snapshot) {
   for (const [sel, value] of snapshot.edits) { const el = root.querySelector(sel); if (el) el.value = value; }
 }
 
+// Ridisegnare lasciando fermo ciò che si sta guardando: se più in alto arriva o se ne va una riga (un colpo nel diario,
+// una creatura nell'elenco, un oggetto aggiunto dall'altro telefono) quelle in vista non scappano. Safari da sé non lo fa.
+// root = ciò che si ridisegna; si regola il riquadro che lo fa scorrere. Le righe si riconoscono dai data-* loro.
+const ROWS = '[data-id], [data-combatant-id], [data-note-id], [data-log]';
+let _lastTap = 0;
+document.addEventListener('click', () => { _lastTap = Date.now(); }, true);
+
+export function keepInView(root, change) {
+  let box = root;
+  while (box && !(box.scrollTop > 0 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+  if (!box) { change(); return; }   // niente è stato fatto scorrere: non c'è un punto da tenere
+  const y = box.scrollTop, before = _rowTops(root, box.getBoundingClientRect());
+  change();
+  // hai appena toccato qualcosa: le righe si spostano per tua scelta, resta fermo il riquadro
+  const shift = Date.now() - _lastTap < 400 ? 0 : _commonShift(before, _rowTops(root));
+  if (Math.abs(box.scrollTop - y - shift) >= 1) box.scrollTop = y + shift;
+}
+
+// Chiave → posizione delle righe (con `seen` solo quelle in vista); due uguali non dicono niente
+function _rowTops(root, seen = null) {
+  const m = new Map();
+  for (const e of root.querySelectorAll(ROWS)) {
+    const r = e.getBoundingClientRect();
+    if (!r.height || (seen && (r.bottom <= seen.top || r.top >= seen.bottom))) continue;
+    const k = e.localName + e.className + JSON.stringify(e.dataset);
+    m.set(k, m.has(k) ? null : r.top);
+  }
+  return m;
+}
+
+// Di quanto si sono spostate insieme le righe in vista; 0 se non è la maggior parte (elenco riordinato)
+function _commonShift(before, after) {
+  const n = new Map();
+  let all = 0;
+  for (const [k, top] of before) {
+    if (top == null || after.get(k) == null) continue;
+    const d = Math.round(after.get(k) - top);
+    n.set(d, (n.get(d) || 0) + 1); all++;
+  }
+  const [d, many] = [...n].sort((a, b) => b[1] - a[1])[0] || [0, 0];
+  return many * 2 > all ? d : 0;
+}
+
 function _buildSelector(el) {
   if (!el || el.nodeType !== 1) return null;
   const tag  = el.tagName.toLowerCase();

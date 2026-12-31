@@ -12,6 +12,7 @@ import { askConfirm, openSheet } from '../ui/dialogs.js';
 import { validBar } from '../logic/actionBar.js';
 import { findFeature } from '../logic/actionCatalog.js';
 import { preloadSpellData } from '../utils/spellData.js';
+import { keepInView } from '../utils/domPreserve.js';
 import { spellBookUI, sheetImportView, levelUpUI, iconPicker } from '../utils/lazy.js';
 import { pickFile } from '../utils/pickFile.js';
 import { ROMAN } from '../logic/actionLink.js';
@@ -200,23 +201,27 @@ export function setupSheetListener() {
     spellBookUI.loaded()?.refreshMarks();
     refreshSessionDerived();
     syncXpWithSession();
-    SheetUI.renderSaveChecks(state.sheetData.savingThrows);
-    SheetUI.renderSkillProfs(state.sheetData.skills);
-    SheetUI.renderDeathSaves(state.sheetData.deathSaves);
-    SheetUI.renderSpellSlots(state.sheetData.spellSlots, (lvl, count) => state.sheet.setSpellSlotsUsed(lvl, count), (lvl, val) => state.sheet.setSpellSlotsMax(lvl, val));
-    SheetUI.renderAttacks(state.sheetData.attacks, state.sheetData, (id) => state.sheet.removeAttack(id));
-    SheetUI.renderCantrips(state.sheetData.cantrips, (id) => state.sheet.removeCantrip(id));
-    SheetUI.renderSpellsByLevel(state.sheetData.spells, (lvl, id) => state.sheet.removeSpell(lvl, id), (lvl, id) => state.sheet.toggleSpellPrepared(lvl, id), (lvl, name) => state.sheet.addSpell(lvl, name));
-    SheetUI.renderInventory(state.sheetData.inventory, editingInventoryId, inventoryCallbacks);
-    SheetUI.renderClassFeatures(
-      state.sheetData.classFeatures,
-      state.sheetData.classStats,
-      (id) => state.sheet.removeClassFeature(id),
-      (id) => state.sheet.removeClassStat(id),
-      (id, name, desc) => state.sheet.updateClassFeature(id, name, desc),
-      (id) => editBar('classFeatures', id),
-    );
+    keepInView(document.getElementById('view-character'), _drawSheetLists);
   });
+}
+
+function _drawSheetLists() {
+  SheetUI.renderSaveChecks(state.sheetData.savingThrows);
+  SheetUI.renderSkillProfs(state.sheetData.skills);
+  SheetUI.renderDeathSaves(state.sheetData.deathSaves);
+  SheetUI.renderSpellSlots(state.sheetData.spellSlots, (lvl, count) => state.sheet.setSpellSlotsUsed(lvl, count), (lvl, val) => state.sheet.setSpellSlotsMax(lvl, val));
+  SheetUI.renderAttacks(state.sheetData.attacks, state.sheetData, (id) => state.sheet.removeAttack(id));
+  SheetUI.renderCantrips(state.sheetData.cantrips, (id) => state.sheet.removeCantrip(id));
+  SheetUI.renderSpellsByLevel(state.sheetData.spells, (lvl, id) => state.sheet.removeSpell(lvl, id), (lvl, id) => state.sheet.toggleSpellPrepared(lvl, id), (lvl, name) => state.sheet.addSpell(lvl, name));
+  SheetUI.renderInventory(state.sheetData.inventory, editingInventoryId, inventoryCallbacks);
+  SheetUI.renderClassFeatures(
+    state.sheetData.classFeatures,
+    state.sheetData.classStats,
+    (id) => state.sheet.removeClassFeature(id),
+    (id) => state.sheet.removeClassStat(id),
+    (id, name, desc) => state.sheet.updateClassFeature(id, name, desc),
+    (id) => editBar('classFeatures', id),
+  );
 }
 
 function _populateClassSelect(classesData, currentValue) {
@@ -506,9 +511,9 @@ export function openCharacterSheet() {
   SheetUI.renderSpellsByLevel(state.sheetData?.spells, (lvl, id) => state.sheet.removeSpell(lvl, id), (lvl, id) => state.sheet.toggleSpellPrepared(lvl, id), (lvl, name) => state.sheet.addSpell(lvl, name));
   SheetUI.renderInventory(state.sheetData?.inventory, editingInventoryId, inventoryCallbacks);
   bindSheetEvents();
-  applySheetTab(readSheetTab());
   refreshSessionDerived();
   document.body.classList.add('sheet-only');
+  applySheetTab(readSheetTab());   // con la scheda già in vista: su telefono la linguetta attiva può stare fuori dalla fila
   preloadSpellData();   // la scheda ora si vede: i nomi degli incantesimi diventano link appena arriva il JSON
   UI.showView('view-combat');
 }
@@ -688,10 +693,10 @@ export function bindSheetEvents() {
       if (!name) return;
       // se è nel catalogo, costo e icona vengono da lì
       const bar = reaction && !findFeature(name) ? { cost: 'reaction', icon: 'generic-feature' } : null;
+      input.value = '';   // subito: un secondo tocco mentre si salva l'aggiungerebbe due volte
       try {
         await state.sheet.addClassFeature(name, '', null, bar);
-        input.value = '';
-      } catch (err) { UI.showError('Errore salvataggio: ' + err.message); }
+      } catch (err) { input.value ||= name; UI.showError('Errore salvataggio: ' + err.message); }
     });
   }
 
@@ -702,7 +707,7 @@ export function bindSheetEvents() {
       e.preventDefault();
       const name = document.getElementById('attack-name')?.value.trim();
       if (!name) return;
-      await state.sheet.addAttack({
+      const attack = {
         name,
         damageFormula:       document.getElementById('attack-formula')?.value.trim(),
         damageType:          document.getElementById('attack-type')?.value.trim(),
@@ -710,8 +715,10 @@ export function bindSheetEvents() {
         proficient:          document.getElementById('attack-proficient')?.checked,
         attackBonusOverride: document.getElementById('attack-bonus-override')?.value.trim() || null,
         damageBonusOverride: document.getElementById('attack-dmg-override')?.value.trim() || null,
-      });
+      };
       attackForm.reset();
+      try { await state.sheet.addAttack(attack); }
+      catch (err) { UI.showError('Errore salvataggio: ' + err.message); }
     });
   }
 
@@ -721,7 +728,10 @@ export function bindSheetEvents() {
     cantripForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('cantrip-name')?.value.trim();
-      if (name) { await state.sheet.addCantrip(name); document.getElementById('cantrip-name').value = ''; }
+      if (!name) return;
+      document.getElementById('cantrip-name').value = '';
+      try { await state.sheet.addCantrip(name); }
+      catch (err) { UI.showError('Errore salvataggio: ' + err.message); }
     });
   }
 
@@ -740,11 +750,11 @@ export function bindSheetEvents() {
       try {
         const qty = qtyEl?.value;
         const notes = noteEl?.value.trim() || '';
-        await state.sheet.addInventoryItem(name, qty, notes);
         if (nameEl) nameEl.value = '';
         if (qtyEl)  qtyEl.value  = '1';
         if (noteEl) noteEl.value = '';
         nameEl?.focus();
+        await state.sheet.addInventoryItem(name, qty, notes);
       } catch (err) {
         UI.showError('Errore aggiunta oggetto: ' + err.message);
       }

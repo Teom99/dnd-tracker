@@ -1,6 +1,6 @@
 /* ── ship.css — pannello nave Damselfly: scafo, ponti a stanze, segnalini equipaggio, armi. Solo --c-*. ── */
 
-#ship-panel { position: absolute; inset: 56px 0 0 0; z-index: 15; background: var(--c-paper) var(--paper-grain); overflow-y: auto; }
+#ship-panel { position: absolute; inset: var(--topbar-h) 0 0 0; z-index: 15; background: var(--c-paper) var(--paper-grain); overflow-y: auto; }
 .ship-main { width: min(1100px, 100%); margin: 0 auto; padding: 24px 16px 90px; display: flex; flex-direction: column; gap: 18px; }
 .ship-panel-section { border: 1px solid var(--c-rule); border-radius: var(--r); padding: 16px; background: transparent; min-width: 0; }
 

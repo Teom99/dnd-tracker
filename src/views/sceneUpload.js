@@ -3,6 +3,7 @@
 import { DISCORD_WEBHOOK_URL } from '../../config.js';
 import { state } from '../utils/state.js';
 import { askConfirm } from '../ui/dialogs.js';
+import { showError } from '../ui/UI.js';
 
 // ─── SCENA: Upload immagine via Discord Webhook ───────────────────────────────
 
@@ -44,10 +45,7 @@ export async function handleSceneFile(file, name) {
     _closeSceneModal();
   } catch (err) {
     console.error(err);
-    const banner = document.getElementById('error-message-combat');
-    banner.textContent = `Errore upload: ${err.message}`;
-    banner.classList.remove('hidden');
-    setTimeout(() => banner.classList.add('hidden'), 5000);
+    showError('Scena non caricata: ' + err.message, 'error-message-combat', 6000);
   } finally {
     _sceneDropZone.classList.remove('uploading');
     _sceneDropText.textContent = 'Trascina un\'immagine qui';
