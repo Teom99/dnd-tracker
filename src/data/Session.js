@@ -1,4 +1,4 @@
-import { applyNextTurn, applyPrevTurn, applyJumpTurn } from '../logic/combatantRules.js';
+import { applyNextTurn, applyPrevTurn, applyJumpTurn, applyFields } from '../logic/combatantRules.js';
 import { applyDiceColorClaim } from '../logic/dice.js';
 import * as fx from '../logic/effects.js';
 import { LEGACY_AREA_KEY } from '../logic/areas.js';
@@ -443,11 +443,11 @@ export class Session {
     return noteRef.key;
   }
 
+  // Solo su una nota che esiste ancora: una `set` sul singolo campo la ricreava a pezzi (senza data) quando il
+  // salvataggio in attesa partiva dopo l'eliminazione, e quel pezzo fermava gli aggiornamenti a tutti.
   async updateSessionNote(noteId, fields) {
-    if (!this.code) return;
-    for (const [key, value] of Object.entries(fields)) {
-      await set(ref(this._db, `sessions/${this.code}/sessionNotes/${noteId}/${key}`), value);
-    }
+    if (!this.code || !noteId) return;
+    await runTransaction(ref(this._db, `sessions/${this.code}/sessionNotes/${noteId}`), (cur) => applyFields(cur, fields));
   }
 
   async deleteSessionNote(noteId) {

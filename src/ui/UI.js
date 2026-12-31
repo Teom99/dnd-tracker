@@ -11,6 +11,7 @@ import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 import { XP_THRESHOLDS, sheetMatchesCombatant } from '../logic/sheetView.js';
 import { actionOptions, matchAction, slotChoices, spellDetail, attackDetail, ROMAN } from '../logic/actionLink.js';
 import { safeSceneUrl, sceneAction } from '../logic/sceneView.js';
+import { listSessionNotes, noteDateValue } from '../logic/sessionNotes.js';
 import { splitOnCondition } from '../logic/conditionLog.js';
 import { legacyMonsterKey } from '../logic/bestiary.js';
 import { effectsOn, concentrationOf, durationLabel, effectColor } from '../logic/effects.js';
@@ -199,9 +200,7 @@ export function renderSessionNotes(notesObj, canEdit, expandedIds, noteLocks = {
   const container = document.getElementById('session-notes-list');
   if (!container) return;
 
-  const notes = Object.entries(notesObj ?? {})
-    .map(([id, n]) => ({ id, ...n }))
-    .sort((a, b) => b.date - a.date);
+  const notes = listSessionNotes(notesObj);
 
   if (notes.length === 0) {
     const active = document.activeElement;
@@ -211,9 +210,10 @@ export function renderSessionNotes(notesObj, canEdit, expandedIds, noteLocks = {
     return;
   }
 
+  let before = null;   // la nota disegnata prima: una nota nuova entra al suo posto, le altre non si spostano (perderebbero il fuoco)
   notes.forEach(note => {
     const isExpanded      = expandedIds.has(note.id);
-    const dateVal         = new Date(note.date).toISOString().slice(0, 10);
+    const dateVal         = noteDateValue(note.date);
     const lock            = noteLocks[note.id] ?? null;
     const isLockedByOther = lock && lock.uid !== myUid;
     const isEditingByMe   = lock && lock.uid === myUid;
@@ -224,8 +224,9 @@ export function renderSessionNotes(notesObj, canEdit, expandedIds, noteLocks = {
       el = document.createElement('div');
       el.className = 'note-entry';
       el.dataset.noteId = note.id;
-      container.appendChild(el);
+      if (before) before.after(el); else container.prepend(el);
     }
+    before = el;
 
     // Classe e colore del lock (non tocca mai gli input/textarea sottostanti)
     el.className = 'note-entry' + (isLockedByOther ? ' note-locked' : isEditingByMe ? ' note-editing-self' : '');
@@ -275,11 +276,10 @@ export function renderSessionNotes(notesObj, canEdit, expandedIds, noteLocks = {
       titleEl.className = 'note-title-input';
       titleEl.dataset.noteId = note.id;
       titleEl.title = 'Modifica titolo';
+      titleEl.placeholder = 'Senza titolo';
       headerEl.appendChild(titleEl);
     }
-    if (document.activeElement !== titleEl && titleEl.value !== (note.title ?? '')) {
-      titleEl.value = note.title ?? '';
-    }
+    if (document.activeElement !== titleEl && titleEl.value !== note.title) titleEl.value = note.title;
     titleEl.disabled = disabled;
 
     let dateEl = headerEl.querySelector('.note-date-input');
@@ -324,9 +324,7 @@ export function renderSessionNotes(notesObj, canEdit, expandedIds, noteLocks = {
       }
       const textarea = bodyEl.querySelector('.note-textarea');
       if (textarea) {
-        if (document.activeElement !== textarea && textarea.value !== (note.content ?? '')) {
-          textarea.value = note.content ?? '';
-        }
+        if (document.activeElement !== textarea && textarea.value !== note.content) textarea.value = note.content;
         textarea.disabled = disabled;
       }
     } else if (bodyEl) {

@@ -6,6 +6,7 @@ import { openLibrarySheet }      from './sheet.js';
 import { icon }                  from '../ui/icons.js';
 import { safeImageUrl }          from '../utils/sanitize.js';
 import { splitSessions, filterLibrary, libraryMeta, lastSeenLabel } from '../logic/homeView.js';
+import { listSessionNotes, noteDateLabel } from '../logic/sessionNotes.js';
 import { captureFocusState, restoreFocusState } from '../utils/domPreserve.js';
 import { loadPlotLibrary }       from './plots.js';
 
@@ -395,15 +396,15 @@ function _openNotesArchiveModal(code, notesObj) {
   const listEl = document.getElementById('notes-archive-list');
   document.getElementById('notes-archive-title').textContent = `Cronache — ${code}`;
 
-  const notes = Object.values(notesObj ?? {}).sort((a, b) => b.date - a.date);
+  const notes = listSessionNotes(notesObj);
 
   listEl.innerHTML = notes.length === 0
     ? '<p class="empty-msg">Nessuna nota per questa campagna.</p>'
     : notes.map(n => `
         <div class="archive-note-entry">
           <div class="archive-note-header">
-            <strong class="archive-note-title">${esc(n.title ?? '')}</strong>
-            <span class="archive-note-date">${new Date(n.date).toLocaleDateString('it-IT', { day:'numeric', month:'short', year:'numeric' })}</span>
+            <strong class="archive-note-title">${esc(n.title || 'Senza titolo')}</strong>
+            <span class="archive-note-date">${esc(noteDateLabel(n.date))}</span>
           </div>
           ${n.content
             ? `<p class="archive-note-content">${esc(n.content)}</p>`

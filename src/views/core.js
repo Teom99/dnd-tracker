@@ -40,6 +40,7 @@ export function detachSessionListeners() {
 }
 
 export function exitToHome(errorMessage) {
+  document.dispatchEvent(new CustomEvent('dnd:session-leaving'));   // app.js: salva ciò che è in attesa finché il codice è ancora questo
   sessionGate.reset();   // il DOM della partita si svuota: al rientro tutto si ridisegna
   NotesPop.flush();   // prima di staccare la scheda: l'ultimo pezzo scritto non va perso
   closeAllSheets();

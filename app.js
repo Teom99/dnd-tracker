@@ -44,6 +44,7 @@ import { readTurn, toggleTurn } from './src/logic/turnUse.js';
 import { actionOptions } from './src/logic/actionLink.js';
 import { spellKeyLookup, allSpells } from './src/utils/spellData.js';
 import { listEffects } from './src/logic/effects.js';
+import { noteDateFrom } from './src/logic/sessionNotes.js';
 import { actionIconExists, preloadActionIcons } from './src/utils/actionIcons.js';
 import { trajectoryClearButtons, trajectoryKeysOf } from './src/logic/trajectory.js';
 import { listAreas, removableAreas, areaLabel, areaAuthor } from './src/logic/areas.js';
@@ -620,9 +621,32 @@ document.getElementById('btn-fog-reset').addEventListener('click', async () => {
   state.session.hideAll().then(revealFog).catch(_fogFailed);
 });
 
-const _expandedNoteIds    = new Set();
-const _noteDebounceTimers = {};
-let   _noteLocks          = {};
+const _expandedNoteIds = new Set();
+let   _noteLocks       = {};
+
+// Salvataggi in attesa delle cronache: 'idNota/campo' → { timer, run }. Partono da soli dopo una pausa, oppure subito
+// uscendo dalla sessione o mettendo via l'app (iPhone la può chiudere senza avvisare); eliminando la nota si scartano.
+const _noteWrites = new Map();
+function _saveNoteLater(noteId, field, value, ms) {
+  const key = `${noteId}/${field}`, session = state.session;
+  clearTimeout(_noteWrites.get(key)?.timer);
+  const run = () => {
+    clearTimeout(_noteWrites.get(key)?.timer);
+    _noteWrites.delete(key);
+    session.updateSessionNote(noteId, { [field]: value }).catch(err => UI.showError('Nota non salvata: ' + err.message, 'error-message-combat'));
+  };
+  _noteWrites.set(key, { timer: setTimeout(run, ms), run });
+}
+const _flushNotes = () => { for (const w of [..._noteWrites.values()]) w.run(); };
+const _dropNoteWrites = (noteId) => { for (const [k, w] of _noteWrites) if (k.startsWith(noteId + '/')) { clearTimeout(w.timer); _noteWrites.delete(k); } };
+document.addEventListener('dnd:session-leaving', () => {
+  _flushNotes();
+  for (const [id, l] of Object.entries(_noteLocks)) if (l?.uid === state.myUid) state.session.releaseNoteLock(id).catch(() => {});   // se no resta bloccata per gli altri
+  _expandedNoteIds.clear();
+  _noteLocks = {};
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) _flushNotes(); });
+window.addEventListener('pagehide', _flushNotes);
 
 function _renderSessionNotes() {
   UI.renderSessionNotes(
@@ -719,8 +743,11 @@ document.getElementById('session-notes-list').addEventListener('click', async (e
   const deleteEl = e.target.closest('[data-action="delete"]');
   if (deleteEl) {
     if (await askConfirm({ title: 'Eliminare la nota?', text: 'La nota sparirà per tutta la compagnia.', confirmLabel: 'Elimina', danger: true })) {
-      _expandedNoteIds.delete(deleteEl.dataset.noteId);
-      await state.session.deleteSessionNote(deleteEl.dataset.noteId);
+      const id = deleteEl.dataset.noteId;
+      _expandedNoteIds.delete(id);
+      _dropNoteWrites(id);
+      state.session.releaseNoteLock(id).catch(() => {});
+      await state.session.deleteSessionNote(id).catch(err => UI.showError('Nota non eliminata: ' + err.message, 'error-message-combat'));
     }
     return;
   }
@@ -737,22 +764,11 @@ document.getElementById('session-notes-list').addEventListener('input', (e) => {
   const noteId = e.target.dataset.noteId;
   if (!noteId || !state.session) return;
 
-  if (e.target.classList.contains('note-textarea')) {
-    clearTimeout(_noteDebounceTimers[noteId]);
-    _noteDebounceTimers[noteId] = setTimeout(
-      () => state.session.updateSessionNote(noteId, { content: e.target.value }),
-      1200
-    );
-  }
-  if (e.target.classList.contains('note-title-input')) {
-    clearTimeout(_noteDebounceTimers[noteId + '_title']);
-    _noteDebounceTimers[noteId + '_title'] = setTimeout(
-      () => state.session.updateSessionNote(noteId, { title: e.target.value }),
-      800
-    );
-  }
-  if (e.target.classList.contains('note-date-input') && e.target.value) {
-    state.session.updateSessionNote(noteId, { date: new Date(e.target.value).getTime() });
+  if (e.target.classList.contains('note-textarea'))    _saveNoteLater(noteId, 'content', e.target.value, 1200);
+  if (e.target.classList.contains('note-title-input')) _saveNoteLater(noteId, 'title', e.target.value, 800);
+  if (e.target.classList.contains('note-date-input')) {
+    const date = noteDateFrom(e.target.value);   // data svuotata o a metà: si tiene quella di prima
+    if (date !== null) _saveNoteLater(noteId, 'date', date, 600);
   }
 });
 
@@ -1466,6 +1482,12 @@ function _renderTurnTitle(data, sorted) {
   UI.renderRound(data.round ?? 1, name(sorted.find(c => c.id === data.currentTurnId)), name(nextInTurnOrder(sorted, data.currentTurnId)));
 }
 
+// Un pezzo del ridisegno che va in errore (un nodo rovinato nel database) non deve fermare gli altri: senza,
+// una sola voce storta bloccava turni, scena e scheda a tutta la compagnia finché qualcuno non la toglieva.
+function _part(name, fn) {
+  try { return fn(); } catch (err) { console.error(`[sessione] ${name}:`, err); return undefined; }
+}
+
 // Corpo del listener di sessione (estratto per poterlo misurare senza Firebase: vedi ?perf)
 function _onSessionData(data) {
   state.snapshot = data;
@@ -1491,10 +1513,12 @@ function _onSessionData(data) {
   _lastTurnId = data.currentTurnId ?? null;
 
   // Cancelli (src/logic/renderGate.js): dopo il passo del turno, che può spostare selectedDockId
-  sessionGate.run('logs', gateKey('logs', data, state), () => UI.renderLogs(data.logs || {}));
-  DiceUI.setColors(data.diceColors, state.myUid);
-  GridUI.setCursorColors(diceColorMap(data.diceColors));   // cursori degli altri nel colore dei loro dadi
-  refreshWhispers();   // nomi e colori dei riquadri seguono la sessione
+  _part('diario', () => sessionGate.run('logs', gateKey('logs', data, state), () => UI.renderLogs(data.logs || {})));
+  _part('colori', () => {
+    DiceUI.setColors(data.diceColors, state.myUid);
+    GridUI.setCursorColors(diceColorMap(data.diceColors));   // cursori degli altri nel colore dei loro dadi
+    refreshWhispers();   // nomi e colori dei riquadri seguono la sessione
+  });
 
   // Popup di riepilogo attacco/cura, visibile a tutti: diff delle voci di
   // log non ancora viste da questo client (nessuna scrittura Firebase qui).
@@ -1546,13 +1570,13 @@ function _onSessionData(data) {
   }
 
   const sorted   = state.tracker.sortedCombatants(data.combatants);
-  _renderTurnTitle(data, sorted);
-  sessionGate.run('lists', gateKey('lists', data, state), _renderCombatLists);
+  _part('turno', () => _renderTurnTitle(data, sorted));
+  _part('schede', () => sessionGate.run('lists', gateKey('lists', data, state), _renderCombatLists));
 
-  sessionGate.run('dock', gateKey('dock', data, state, [readActionBarPref()]), _renderMyDock);   // misurato: ~3 ms a snapshot per il giocatore
+  _part('dock', () => sessionGate.run('dock', gateKey('dock', data, state, [readActionBarPref()]), _renderMyDock));   // misurato: ~3 ms a snapshot per il giocatore
 
-  sessionGate.run('grid', gateKey('grid', data, state, [readDensity()]),
-    () => renderGrid(data.grid || {}, data.combatants || {}, data.currentTurnId ?? null, sorted, data.gridConfig || null, data.walls || {}));
+  _part('mappa', () => sessionGate.run('grid', gateKey('grid', data, state, [readDensity()]),
+    () => renderGrid(data.grid || {}, data.combatants || {}, data.currentTurnId ?? null, sorted, data.gridConfig || null, data.walls || {})));
   _syncGridModeUI();
 
   if (state.session.isMaster) {
@@ -1564,7 +1588,7 @@ function _onSessionData(data) {
   }
 
   const isMaster = data.masterUid === state.myUid;
-  UI.renderScene(data.sceneImageUrl ?? null, data.sceneImageName ?? null);
+  _part('scena', () => UI.renderScene(data.sceneImageUrl ?? null, data.sceneImageName ?? null));
 
   // Progressione: aggiorna controlli master
   const selLive = document.getElementById('select-progression-mode-live');
@@ -1580,9 +1604,9 @@ function _onSessionData(data) {
   _applyFogUI();
   state.shipData = data.ship ?? null;
   if (!shipOn && state.shipPanelOpen) _setShipPanelOpen(false);
-  else if (state.shipPanelOpen) shipView.loaded()?.renderShipPanel();
+  else if (state.shipPanelOpen) _part('nave', () => shipView.loaded()?.renderShipPanel());
 
-  _renderSessionNotes();
+  _part('cronache', _renderSessionNotes);
   CombatChrome.apply();
   // La scheda (se aperta) rilegge XP, vita attuale e ispirazione: nessuna scrittura qui
   document.dispatchEvent(new CustomEvent('dnd:session-update'));
