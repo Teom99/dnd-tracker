@@ -1,4 +1,4 @@
-import { ref, get, update, push, remove, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { ref, get, update, push, remove, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
 import { sanitizeEncounterList, ENCOUNTER_LIMITS } from '../logic/encounters.js';
 
 // Incontri preparati del master: plotGraphs/{uid}/encounters (stessa regola delle Trame), fuori da sessions/.

@@ -1,4 +1,4 @@
-import { ref, set, get, remove, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { ref, set, get, remove, update } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
 import { CharacterLibrary }      from '../data/CharacterLibrary.js';
 import { state }                 from '../utils/state.js';
 import { esc }                   from './core.js';

@@ -1,6 +1,6 @@
 import {
   ref, get, update, push, onValue, runTransaction, serverTimestamp
-} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
 import { sanitizeGraph, sanitizeIndex, advancePath, retreatPath, removeNodeUpdates, removeFromPath, canAddEdge, LIMITS } from '../logic/plotGraph.js';
 
 // Regola Firebase mancante: la Console risponde PERMISSION_DENIED

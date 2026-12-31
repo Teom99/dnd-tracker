@@ -4,10 +4,10 @@ import * as fx from '../logic/effects.js';
 import { LEGACY_AREA_KEY } from '../logic/areas.js';
 import { outsideKeys, droppedTokens } from '../logic/mapBuild.js';
 import { sceneRef } from '../logic/sceneView.js';
-import { ref, set, get, update, remove, onValue, onDisconnect, runTransaction, push, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { ref, set, get, update, remove, onValue, onDisconnect, runTransaction, push, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
 import {
   signInAnonymously, signInWithPopup, linkWithPopup, signInWithCredential, GoogleAuthProvider
-} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 
 export class Session {
   constructor(db, auth) {

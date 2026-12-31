@@ -1,4 +1,4 @@
-import { ref, update, push, set, onValue, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { ref, update, push, set, onValue, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
 import { listWhispers } from '../logic/whispers.js';
 export { isPermissionError } from './PlotGraphStore.js';
 

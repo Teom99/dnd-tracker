@@ -1,6 +1,6 @@
 import {
   ref, set, push, remove, runTransaction, serverTimestamp
-} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
 
 import { applyCustomEdit } from '../logic/spellBook.js';
 

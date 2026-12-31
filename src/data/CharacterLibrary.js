@@ -1,6 +1,6 @@
 import {
   ref, set, get, push, remove, onValue
-} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
 import { CharacterSheet } from './CharacterSheet.js';
 import { buildImportUpdate } from '../logic/sheetImport.js';
 

@@ -2,7 +2,7 @@
 // NON sono le note della scheda: stanno in userSessions/{uid}/{code}/notes, privato per le security
 // rules di userSessions/ (solo il proprietario legge e scrive). Il markup è statico in index.html e
 // non viene mai ricreato; il testo si legge da Firebase a ogni apertura (nessun listener).
-import { ref, get, set } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { ref, get, set } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
 import { state } from '../utils/state.js';
 import * as CombatChrome from './CombatChrome.js';
 

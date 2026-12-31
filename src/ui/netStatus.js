@@ -1,7 +1,7 @@
 // Connessione al database: quando manca da qualche secondo lo si dice con una striscia in cima (#net-pill), in home e in
 // partita. Senza, l'app sembra ferma o, peggio, sembra aver salvato: le scritture restano in coda nella pagina e partono
 // quando la rete torna. Le interruzioni brevi, normali su un telefono che si riaccende, non si segnalano.
-import { ref, onValue } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { ref, onValue } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
 
 const WAIT_MS = 3000;
 let _up = false, _timer = 0;

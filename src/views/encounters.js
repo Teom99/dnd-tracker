@@ -8,7 +8,7 @@ import { isPermissionError, RULE_MSG } from '../data/PlotGraphStore.js';
 import { EncounterStore } from '../data/EncounterStore.js';
 import { captureEncounter, encounterSummary, loadUpdates, ENCOUNTER_LIMITS } from '../logic/encounters.js';
 import { lastSeenLabel } from '../logic/homeView.js';
-import { ref, update, push } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { ref, update, push } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
 
 const fail = (err, what) => showError(isPermissionError(err) ? RULE_MSG : err?.message || what);
 // la sessione può finire durante un'attesa (uscita, altra sessione): ogni await è seguito da questo controllo

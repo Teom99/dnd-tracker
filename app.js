@@ -1,6 +1,6 @@
-import { initializeApp }      from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { getDatabase, forceWebSockets, ref, get, remove } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
-import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { initializeApp }      from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import { getDatabase, forceWebSockets, ref, get, remove } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
+import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 
 import { FIREBASE_CONFIG } from './config.js';
 import { getConditionDescriptions } from './src/utils/DndApi.js';

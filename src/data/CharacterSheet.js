@@ -1,6 +1,6 @@
 import {
   ref, set, push, remove, onValue, runTransaction, update
-} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
 import { resizeToBase64 } from '../utils/imageUtils.js';
 import { buildImportUpdate } from '../logic/sheetImport.js';
 import { applySlotUse } from '../logic/actionLink.js';

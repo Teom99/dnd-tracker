@@ -1,6 +1,6 @@
 import {
   ref, set, get, push, remove, update, runTransaction, query, orderByChild, equalTo
-} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
 import { applyMaxHp, applyFields, applyHpDelta, hpChange, applyHpRevert, applyTurnUse } from '../logic/combatantRules.js';
 
 // Queste transazioni partono dalla sincronizzazione della scheda, spesso PRIMA che il
