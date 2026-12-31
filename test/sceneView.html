@@ -26,7 +26,8 @@
 <div id="summary">✗ modulo non caricato</div>
 
 <script type="module">
-import { safeSceneUrl, sceneAction } from '../src/logic/sceneView.js';
+import { safeSceneUrl, sceneAction, sceneRef, sceneRefId } from '../src/logic/sceneView.js';
+import { fitToBase64, resizeToBase64, dataUrlToBlob } from '../src/utils/imageUtils.js';
 const out = document.getElementById('out');
 let pass = 0, fail = 0;
 const group = (name) => { const h = document.createElement('h2'); h.textContent = name; out.append(h); };
@@ -54,7 +55,11 @@ check('data:image ok', safeSceneUrl('data:image/png;base64,iVBORw0KGgo='), 'data
 check('spazi/virgolette no', safeSceneUrl('https://x.it/a" onerror="x'), null);
 check('non stringa / vuoto', [safeSceneUrl(null), safeSceneUrl(undefined), safeSceneUrl(5), safeSceneUrl('')], [null, null, null, null]);
 
+check('scene:{id}: ok, e se ne ricava l\'id', [safeSceneUrl(sceneRef('-Oabc_123')), sceneRefId(sceneRef('-Oabc_123'))], ['scene:-Oabc_123', '-Oabc_123']);
+check('scene: con caratteri strani o vuota: no', [safeSceneUrl('scene:a/../b12'), safeSceneUrl('scene:'), sceneRefId('https://x.it/a.png'), sceneRefId(null)], [null, null, null, null]);
+
 group('sceneAction');
+check('scena nuova salvata a parte: open', sceneAction({ prevUrl: sceneRef('-Oaaaaa'), nextUrl: sceneRef('-Obbbbb'), firstSnapshot: false }), 'open');
 const A = 'https://x.it/a.png', B = 'https://x.it/b.png';
 check('primo snapshot con scena: non si apre', sceneAction({ prevUrl: null, nextUrl: A, firstSnapshot: true }), 'none');
 check('scena nuova dopo il primo snapshot: open', sceneAction({ prevUrl: null, nextUrl: A, firstSnapshot: false }), 'open');
@@ -63,6 +68,25 @@ check('stesso URL: none', sceneAction({ prevUrl: A, nextUrl: A, firstSnapshot: f
 check('scena eliminata: close', sceneAction({ prevUrl: A, nextUrl: null, firstSnapshot: false }), 'close');
 check('nessuna scena al primo snapshot: close (stato iniziale chiuso)', sceneAction({ prevUrl: null, nextUrl: undefined, firstSnapshot: true }), 'close');
 check('URL non valido nuovo: close, mai open', sceneAction({ prevUrl: A, nextUrl: 'javascript:1', firstSnapshot: false }), 'close');
+
+group('immagini ridotte');
+const png = (w, h, paint) => new Promise((r) => { const c = document.createElement('canvas'); c.width = w; c.height = h; paint?.(c.getContext('2d')); c.toBlob(r, 'image/png'); });
+const load = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+const pixel = (i, x, y) => { const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return [...g.getImageData(x, y, 1, 1).data].slice(0, 3).map((v) => (v > 245 ? 255 : v < 10 ? 0 : v)); };
+const wide = await load(await fitToBase64(await png(2400, 1200, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 1200, 1200); })));
+check('scena larga: lato lungo a 1600, proporzioni uguali', [wide.naturalWidth, wide.naturalHeight], [1600, 800]);
+check('la trasparenza diventa bianca, non nera', [pixel(wide, 200, 400), pixel(wide, 1400, 400)], [[0, 0, 0], [255, 255, 255]]);
+const small = await load(await fitToBase64(await png(300, 200)));
+check('scena piccola: non si ingrandisce', [small.naturalWidth, small.naturalHeight], [300, 200]);
+const tight = await fitToBase64(await png(1600, 900), 1);
+check('troppo pesante: scende fino a 960', (await load(tight)).naturalWidth, 960);
+const face = await load(await resizeToBase64(await png(300, 200), 96));
+check('ritratto: quadrato, fondo bianco', [face.naturalWidth, face.naturalHeight, pixel(face, 40, 40)], [96, 96, [255, 255, 255]]);
+let bad = ''; try { await fitToBase64(new Blob(['non è una foto'], { type: 'image/png' })); } catch (e) { bad = e.message; }
+check('file che non è un\'immagine: errore leggibile', bad, 'Immagine non leggibile');
+const blob = dataUrlToBlob(tight);
+check('data: → Blob', [blob.type, blob.size > 100], ['image/jpeg', true]);
+check('data: non valido → null', [dataUrlToBlob(null), dataUrlToBlob('data:text/html;base64,AAAA'), dataUrlToBlob('https://x.it/a.png')], [null, null, null]);
 
 document.getElementById('summary').textContent =
   fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;

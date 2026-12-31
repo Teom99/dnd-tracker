@@ -470,6 +470,7 @@ button.chip[aria-pressed="true"] {
   position: fixed; inset: 0; z-index: 60;
   background: var(--c-veil);
   display: grid; place-items: center;
+  grid-template-columns: minmax(0, 1fr);   /* Safari allargava la colonna al contenuto: finestra oltre il bordo dello schermo */
   /* con la tastiera del telefono aperta (--kb, --vv-top: viewport.js) la finestra si centra nello spazio che resta */
   padding: calc(18px + var(--vv-top, 0px)) 18px calc(18px + var(--kb, 0px));
 }

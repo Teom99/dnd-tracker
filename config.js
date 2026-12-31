@@ -9,6 +9,3 @@ export const FIREBASE_CONFIG = {
   messagingSenderId: "364383994230",
   appId:             "1:364383994230:web:5650f9c9eb8322446afa57"
 };
-
-// Discord → Server → Integrazioni → Webhook → Copia URL webhook
-export const DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/1501689446377193643/oPv9gGivhTDnO5eDRC1oinnI5ZIhbY7eqLfRhH5Ko0fXqAfihT6FMBcXYN9rKwux01p2';

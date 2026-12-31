@@ -690,7 +690,7 @@ function _renderSessionNotes() {
   );
 }
 
-// ─── SCENA: Upload immagine via Discord Webhook ───────────────────────────────
+// ─── SCENA ────────────────────────────────────────────────────────────────────
 
 // Finestra di caricamento della scena: al primo uso (src/views/sceneUpload.js). Qui restano i gestori che leggono
 // il file durante l'evento (scelta, trascina, incolla): il browser lo concede solo lì.
@@ -703,8 +703,8 @@ const _handleSceneFile = (file, name) => sceneUploadView().then((m) => m.handleS
 document.getElementById('btn-upload-scene').addEventListener('click', _openSceneUpload);
 document.getElementById('btn-change-scene').addEventListener('click', _openSceneUpload);
 
-// File picker
-document.getElementById('btn-scene-pick-file').addEventListener('click', () => _inputSceneImage.click());
+// File picker: vale tutto il riquadro (il clic sul bottone arriva fin qui)
+_sceneDropZone.addEventListener('click', () => _inputSceneImage.click());
 _inputSceneImage.addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -727,7 +727,7 @@ document.addEventListener('paste', async (e) => {
   if (_sceneUploadModal.classList.contains('hidden')) return;
   const imageItem = Array.from(e.clipboardData?.items ?? []).find(i => i.type.startsWith('image/'));
   if (!imageItem) return;
-  await _handleSceneFile(imageItem.getAsFile(), 'scena-incollata.png');
+  await _handleSceneFile(imageItem.getAsFile(), 'Immagine incollata');
 });
 
 // Scena in finestra: chiunque può caricarla, cambiarla ed eliminarla; chiudere vale solo per chi chiude.

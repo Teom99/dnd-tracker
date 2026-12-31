@@ -3,6 +3,7 @@ import { applyDiceColorClaim } from '../logic/dice.js';
 import * as fx from '../logic/effects.js';
 import { LEGACY_AREA_KEY } from '../logic/areas.js';
 import { outsideKeys, droppedTokens } from '../logic/mapBuild.js';
+import { sceneRef } from '../logic/sceneView.js';
 import { ref, set, get, update, remove, onValue, onDisconnect, runTransaction, push, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import {
   signInAnonymously, signInWithPopup, linkWithPopup, signInWithCredential, GoogleAuthProvider
@@ -423,16 +424,32 @@ export class Session {
     await set(ref(this._db, `sessions/${this.code}/logs`), null);
   }
 
-  async setSceneImage(url, name) {
+  // L'immagine NON sta in sessions/{code}: il passaggio del turno (nextTurnAtomic) riscrive tutta la sessione e se la
+  // porterebbe dietro ogni volta. Prima l'immagine, poi l'avviso: chi lo riceve la trova già.
+  async setSceneImage(image, name) {
     if (!this.code) return;
+    const code = this.code, node = this._presenceRef('scene'), id = push(node).key;
+    await set(node, { id, image });
+    this._scene = { id, image };
     // un solo update: gli altri client non vedono mai la scena nuova col titolo della vecchia
-    await update(ref(this._db, `sessions/${this.code}`), { sceneImageUrl: url, sceneImageName: name || '' });
+    await update(ref(this._db, `sessions/${code}`), { sceneImageUrl: sceneRef(id), sceneImageName: String(name ?? '').slice(0, 120) });
+  }
+
+  // L'immagine (data:image) di quella scena, null se nel frattempo è stata sostituita o tolta
+  async getSceneImage(id) {
+    if (this._scene?.id !== id) {
+      const v = (await get(this._presenceRef('scene'))).val();
+      if (v?.id !== id) return null;
+      this._scene = { id, image: v.image };
+    }
+    return this._scene.image;
   }
 
   async clearSceneImage() {
     if (!this.code) return;
-    await set(ref(this._db, `sessions/${this.code}/sceneImageUrl`), null);
-    await set(ref(this._db, `sessions/${this.code}/sceneImageName`), null);
+    const node = this._presenceRef('scene');
+    await update(ref(this._db, `sessions/${this.code}`), { sceneImageUrl: null, sceneImageName: null });
+    await set(node, null);
   }
 
   async addSessionNote() {

@@ -65,7 +65,7 @@
   .dice-pop { top: 6px; max-height: calc(100dvh - 12px); z-index: 58; }
   .notes-pop-text { min-height: 100px; }
 
-  .modal-frame { padding: 14px 18px; max-height: calc(100dvh - var(--vv-top, 0px) - var(--kb, 0px) - 16px); }
+  .modal-frame:not(.scene-frame) { padding: 14px 18px; max-height: calc(100dvh - var(--vv-top, 0px) - var(--kb, 0px) - 16px); }
   .veil { padding-block: calc(8px + var(--vv-top, 0px)) calc(8px + var(--kb, 0px)); }
   #dock-action-modal.is-docked > .modal-frame { max-height: calc(100dvh - var(--dock-bottom, 0px) - 8px); }
 }
@@ -83,7 +83,7 @@
 @media (max-width: 350px) {
   .combat-topbar { gap: 4px; padding-inline: 6px; }
   .session-tag .code { font-size: 14px; letter-spacing: .04em; }
-  .modal-frame { padding: 18px 14px; }
+  .modal-frame:not(.scene-frame) { padding: 18px 14px; }
   .modal-frame .row > .btn { padding-inline: 10px; white-space: normal; }
 }
 
@@ -133,7 +133,7 @@
   .btn-remove-sm { min-width: 44px; min-height: 44px; }
 
   /* finestre con la tastiera aperta: ogni riga conta */
-  html[data-kb] .modal-frame { padding: 14px 18px; }
+  html[data-kb] .modal-frame:not(.scene-frame) { padding: 14px 18px; }
   html[data-kb] .modal-frame .ds-sep { margin-block: 6px; }
 
   /* dadi */
@@ -170,6 +170,9 @@
   #view-character .btn-chip-remove { min-width: 44px; min-height: 44px; margin: -6px -10px -6px -4px; }
   .ap-wrap:has(.ap-toggle:not([hidden])) .input { padding-right: 50px; }
   .ap-toggle { width: 44px; }
+
+  /* scena: col dito non si trascina né si incolla, si sceglie e basta */
+  .scene-drop-or, .scene-paste-hint, .scene-drop-zone:not(.uploading) .scene-drop-text { display: none; }
 
   /* libro e bestiario */
   .sb-star, .sb-row { min-height: 48px; }

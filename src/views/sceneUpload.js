@@ -1,22 +1,10 @@
-// Caricamento della scena (finestra #scene-upload-modal, upload su Discord) ed eliminazione: caricato al primo uso (lazy.js).
+// Caricamento della scena (finestra #scene-upload-modal) ed eliminazione: caricato al primo uso (lazy.js).
 // Scelta del file, trascina e incolla restano in app.js: leggono il File durante l'evento e poi chiamano handleSceneFile.
-import { DISCORD_WEBHOOK_URL } from '../../config.js';
+// L'immagine si riduce qui e si salva nel database (Session.setSceneImage): nessun servizio esterno, nessun link che scade.
 import { state } from '../utils/state.js';
 import { askConfirm } from '../ui/dialogs.js';
 import { showError } from '../ui/UI.js';
-
-// ─── SCENA: Upload immagine via Discord Webhook ───────────────────────────────
-
-async function _uploadToDiscord(file) {
-  if (!DISCORD_WEBHOOK_URL) throw new Error('DISCORD_WEBHOOK_URL non configurato in config.js');
-  const formData = new FormData();
-  formData.append('file', file, file.name);
-  const res = await fetch(DISCORD_WEBHOOK_URL + '?wait=true', { method: 'POST', body: formData });
-  if (!res.ok) throw new Error(`Discord upload error: ${res.status}`);
-  const data = await res.json();
-  if (!data.attachments?.length) throw new Error('Nessun allegato nella risposta Discord');
-  return data.attachments[0].url;
-}
+import { fitToBase64 } from '../utils/imageUtils.js';
 
 const _sceneUploadModal  = () => document.getElementById('scene-upload-modal');
 
@@ -33,22 +21,26 @@ export function openSceneUpload() {
   _openSceneModal();
 }
 
+let _busy = false;
 export async function handleSceneFile(file, name) {
-  if (!state.session) return;
-  const _sceneDropZone = document.getElementById('scene-drop-zone');
-  const _sceneDropText = document.getElementById('scene-drop-text');
-  _sceneDropZone.classList.add('uploading');
-  _sceneDropText.textContent = 'Caricamento…';
+  const code = state.session?.code;
+  if (!code || !file || _busy) return;
+  _busy = true;
+  const zone = document.getElementById('scene-drop-zone'), text = document.getElementById('scene-drop-text'), idle = text.textContent;
+  zone.classList.add('uploading');
+  text.textContent = 'Caricamento…';
   try {
-    const url = await _uploadToDiscord(file);
-    await state.session.setSceneImage(url, name ?? file.name);
+    const image = await fitToBase64(file);
+    if (state.session.code !== code) return;   // uscito, o entrato in un'altra sessione, mentre si riduceva
+    await state.session.setSceneImage(image, name ?? file.name);
     _closeSceneModal();
   } catch (err) {
     console.error(err);
     showError('Scena non caricata: ' + err.message, 'error-message-combat', 6000);
   } finally {
-    _sceneDropZone.classList.remove('uploading');
-    _sceneDropText.textContent = 'Trascina un\'immagine qui';
+    _busy = false;
+    zone.classList.remove('uploading');
+    text.textContent = idle;
   }
 }
 
@@ -56,5 +48,6 @@ export async function handleSceneFile(file, name) {
 export async function deleteScene() {
   if (!state.session) return;
   if (!await askConfirm({ title: 'Eliminare la scena?', text: 'La scena sparirà per tutta la compagnia.', confirmLabel: 'Elimina', danger: true })) return;
-  await state.session.clearSceneImage();
+  try { await state.session.clearSceneImage(); }
+  catch (err) { showError('Scena non eliminata: ' + err.message, 'error-message-combat', 6000); }
 }

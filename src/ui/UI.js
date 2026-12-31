@@ -10,7 +10,8 @@ import { num, attr, safeImageUrl } from '../utils/sanitize.js';
 
 import { XP_THRESHOLDS, sheetMatchesCombatant } from '../logic/sheetView.js';
 import { actionOptions, matchAction, slotChoices, spellDetail, attackDetail, ROMAN } from '../logic/actionLink.js';
-import { safeSceneUrl, sceneAction } from '../logic/sceneView.js';
+import { safeSceneUrl, sceneAction, sceneRefId } from '../logic/sceneView.js';
+import { dataUrlToBlob } from '../utils/imageUtils.js';
 import { listSessionNotes, noteDateValue } from '../logic/sessionNotes.js';
 import { splitOnCondition } from '../logic/conditionLog.js';
 import { legacyMonsterKey } from '../logic/bestiary.js';
@@ -168,17 +169,48 @@ export function showNotification(message, type = 'info', iconName = null, { acti
 // così entrando in una sessione non compare una finestra a sorpresa); "Rivedi scena" la riapre.
 let _sceneFirst = true;
 
+let _sceneBlob = null;   // { id, url }: ultima immagine scaricata, come indirizzo blob: (apribile in un'altra scheda)
+
 export function resetScene() {
   _sceneFirst = true;
   _prevSceneUrl = null;
+  if (_sceneBlob) { _setSceneImage(null); URL.revokeObjectURL(_sceneBlob.url); _sceneBlob = null; }
   document.getElementById('scene-modal')?.classList.add('hidden');
   document.getElementById('btn-view-scene')?.classList.add('hidden');
+}
+
+const SCENE_GONE = 'Immagine non disponibile: caricala di nuovo con «Cambia».';
+
+function _setSceneImage(src, text = '') {
+  const img = document.getElementById('scene-image'), link = document.getElementById('scene-image-link');
+  document.getElementById('scene-msg').textContent = text;
+  link.classList.toggle('hidden', !src);
+  if (!src) { img.removeAttribute('src'); link.removeAttribute('href'); return; }
+  img.onerror = () => _setSceneImage(null, SCENE_GONE);   // es. un vecchio link di Discord, che scade dopo un giorno
+  if (img.getAttribute('src') !== src) img.src = src;
+  if (src.startsWith('data:')) link.removeAttribute('href');   // Chrome blocca la navigazione verso data:
+  else link.href = src;
+}
+
+// L'immagine si scarica solo aprendo la finestra: chi entra a partita iniziata non la scarica finché non la chiede
+async function _loadScene() {
+  const url = _prevSceneUrl, id = sceneRefId(url);
+  if (!id) { _setSceneImage(url); return; }
+  if (_sceneBlob?.id !== id) {
+    _setSceneImage(null, 'Carico l\'immagine…');
+    let blob = null;
+    try { blob = dataUrlToBlob(safeSceneUrl(await state.session.getSceneImage(id))); } catch { /* messaggio qui sotto */ }
+    if (_prevSceneUrl !== url) return;   // sostituita o tolta mentre arrivava
+    if (!blob) { _setSceneImage(null, SCENE_GONE); return; }
+    if (_sceneBlob) URL.revokeObjectURL(_sceneBlob.url);
+    _sceneBlob = { id, url: URL.createObjectURL(blob) };
+  }
+  _setSceneImage(_sceneBlob.url);
 }
 
 export function renderScene(sceneImageUrl, sceneImageName) {
   const modal = document.getElementById('scene-modal');
   const img   = document.getElementById('scene-image');
-  const link  = document.getElementById('scene-image-link');
   const title = document.getElementById('scene-modal-title');
   const view  = document.getElementById('btn-view-scene');
   if (!modal || !img) return;
@@ -191,13 +223,11 @@ export function renderScene(sceneImageUrl, sceneImageName) {
   view?.classList.toggle('hidden', !url);
   if (!url) { modal.classList.add('hidden'); return; }
 
-  if (img.getAttribute('src') !== url) img.src = url;
   img.alt = sceneImageName || 'Scena';
-  if (url.startsWith('data:')) link.removeAttribute('href');   // Chrome blocca la navigazione verso data:
-  else link.href = url;
   if (title) title.textContent = sceneImageName ? `Scena · ${sceneImageName}` : 'Scena';
   if (action === 'open') {
     modal.classList.remove('hidden');
+    _loadScene();
     // Non rubare il fuoco a chi sta scrivendo nel libro o in un foglio: solo se il fuoco è libero o nella mappa
     const ae = document.activeElement;
     const free = !ae || ae === document.body || !!ae.closest?.('#view-combat');
@@ -210,6 +240,7 @@ export function renderScene(sceneImageUrl, sceneImageName) {
 export function openSceneLocally()  {
   if (!_prevSceneUrl) return;
   document.getElementById('scene-modal')?.classList.remove('hidden');
+  _loadScene();
   document.getElementById('btn-close-scene')?.focus();
 }
 export function closeSceneLocally() { document.getElementById('scene-modal')?.classList.add('hidden'); }
