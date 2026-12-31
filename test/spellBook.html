@@ -238,6 +238,15 @@ try {
   check('Entangle: cubo 20', areaOf('entangle'), { shape: 'cube', feet: 20 });
   check('Call Lightning: cilindro 60', areaOf('call-lightning'), { shape: 'cylinder', feet: 60 });
   check('Cure Wounds: nessuna area', areaOf('cure-wounds'), null);
+  group('suggerimenti');
+  const names = (...a) => SB.suggestSpells(sp, ...a).map((s) => s.name);
+  check('in italiano, con il nome inglese accanto', SB.suggestSpells(sp, 'palla di f')[0], { name: 'Palla di fuoco', other: 'Fireball' });
+  check('in inglese, con quello italiano', SB.suggestSpells(sp, 'fireb')[0], { name: 'Fireball', other: 'Palla di fuoco' });
+  check('accenti e maiuscole non contano', names('PALLA DI F'), names('palla di f'));
+  check('prima quelli che cominciano così', names('fuoco').every((n, i, a) => i === 0 || !(SB.normalize(n).startsWith('fuoco') && !SB.normalize(a[i - 1]).startsWith('fuoco'))), true);
+  check('a parità, prima quelli del livello del modulo', sp.find((s) => [s.it.name, s.en.name].includes(names('c', 0)[0])).level, 0);
+  check('al massimo otto', names('a').length, 8);
+  check('campo vuoto, spazi, Libro non arrivato: niente', [SB.suggestSpells(sp, ''), SB.suggestSpells(sp, '  '), SB.suggestSpells(null, 'a')], [[], [], []]);
   check('sanitize accetta tutti i reali', sp.every(s => sanitizeCustomSpell('k', s) !== null), true);
 } catch (e) { check('fetch dati reali: ' + e.message, false, true); }
 

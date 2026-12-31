@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Test — Content-Security-Policy e versioni</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; background:#0a0c0b; color:#e8e2d2; margin:0; padding:24px 20px 60px; }
+  .t { padding:2px 0 2px 22px; position:relative; }
+  .t::before { position:absolute; left:0; width:16px; }
+  .ok::before  { content:"PASS"; color:#7cc78a; font-size:9px; top:4px; }
+  .ko::before  { content:"FAIL"; color:#e0685c; font-size:9px; top:4px; }
+  .ko { color:#e0685c; }
+  #summary { position:fixed; left:0; right:0; bottom:0; padding:12px 20px; background:#161b19; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>index.html — la CSP lascia passare tutto ciò che l'app usa, e niente in linea</h1>
+<div id="out"></div>
+<div id="summary">✗ modulo non caricato</div>
+<script type="module">
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+function check(label, ok) {
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = 't ' + (ok ? 'ok' : 'ko');
+  d.textContent = label;
+  out.append(d);
+}
+const text = async (p) => (await fetch('../' + p)).text();
+const html = await text('index.html'), page = new DOMParser().parseFromString(html, 'text/html');
+const csp = Object.fromEntries(page.querySelector('meta[http-equiv="Content-Security-Policy"]').content.split(';').map((d) => { const [k, ...v] = d.trim().split(/\s+/); return [k, v]; }));
+
+check('la CSP viene prima di ogni script e stile', html.indexOf('Content-Security-Policy') < html.search(/<(script|link|style)\b/));
+check('niente script in linea consentiti in blocco', !csp['script-src'].some((v) => /unsafe|^\*$|^https:$|data:|blob:/.test(v)));
+
+// Script in linea: solo l'importmap, con la sua impronta
+const inline = [...page.querySelectorAll('script:not([src])')];
+check('un solo script in linea: l\'importmap', inline.length === 1 && inline[0].type === 'importmap');
+const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(inline[0].textContent)));
+const hash = `'sha256-${btoa(String.fromCharCode(...digest))}'`;
+check(`impronta dell'importmap nella CSP: ${hash}`, csp['script-src'].includes(hash));
+check('nessun gestore in linea (onclick, onload…)', ![...page.querySelectorAll('*')].some((el) => el.getAttributeNames().some((n) => /^on/.test(n))));
+
+// Gli script del progetto: da app.js, seguendo gli import (anche quelli al primo uso)
+const files = new Map(), queue = ['app.js', 'boot.js'];
+while (queue.length) {
+  const batch = queue.splice(0).filter((f) => !files.has(f));
+  batch.forEach((f) => files.set(f, ''));
+  await Promise.all(batch.map(async (f) => {
+    const src = await text(f);
+    files.set(f, src);
+    for (const m of src.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+\.js)['"]/g)) queue.push(new URL(m[1], new URL(f, 'http://x/')).pathname.slice(1));
+  }));
+}
+check(`letti ${files.size} moduli`, files.size > 90);
+const all = [...files].filter(([f]) => !f.startsWith('vendor/'));
+const sdk = new Set(all.flatMap(([, s]) => [...s.matchAll(/https:\/\/www\.gstatic\.com\/firebasejs\/([\d.]+)\//g)].map((m) => m[1])));
+check(`una sola versione dell'SDK di Firebase: ${[...sdk].join(', ')}`, sdk.size === 1);
+check('nessun import da altri siti', !all.some(([, s]) => /(?:from|import)\s*\(?\s*['"]https?:\/\/(?!www\.gstatic\.com\/firebasejs\/)/.test(s)));
+check('niente eval né new Function', !all.some(([, s]) => /\beval\(|new Function\(/.test(s)));
+
+// La configurazione di Firebase e la CSP parlano dello stesso progetto
+const { FIREBASE_CONFIG: cfg } = await import('../config.js');
+const dbHost = new URL(cfg.databaseURL).hostname;
+check('database: raggiungibile via WebSocket', csp['connect-src'].some((v) => v === `wss://${dbHost}` || (v.startsWith('wss://*.') && dbHost.endsWith(v.slice(7)))));
+check('accesso Google: la finestra nascosta di Firebase è consentita', csp['frame-src'].includes(`https://${cfg.authDomain}`));
+check('nessun webhook né token in config.js', !/webhook|discord|token|secret/i.test(await text('config.js')));
+check('servizi chiamati con fetch: tutti in connect-src', all.filter(([, s]) => /\bfetch\(/.test(s)).flatMap(([, s]) => [...s.matchAll(/['"`](https:\/\/[\w.-]+)[^'"`]*['"`]/g)].map((m) => m[1]))
+  .every((o) => csp['connect-src'].includes(o)));
+
+document.getElementById('summary').textContent = fail === 0 ? `✓ ${pass} test passati` : `✗ ${fail} falliti · ${pass} passati`;
+document.getElementById('summary').style.color = fail === 0 ? '#7cc78a' : '#e0685c';
+</script>
+</body>
+</html>

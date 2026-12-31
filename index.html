@@ -2,6 +2,10 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
+  <!-- Da dove possono arrivare script, stili, immagini e dati: un servizio esterno nuovo va aggiunto qui, o il browser lo blocca.
+       Niente script né onclick in linea (vanno in boot.js o collegati da JS); sha256-… è l'impronta dell'importmap qui sotto,
+       da rifare se cambia. Lo controlla test/csp.html, che scrive anche l'impronta giusta. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-seCLxFfQToKeWoPJAMxxTkPU81nIj/JsvrOdN9OtJwI=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.discordapp.com https://media.discordapp.net; connect-src 'self' blob: https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.europe-west1.firebasedatabase.app https://www.dnd5eapi.co; frame-src https://dnd-tracker-775a4.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>D&D Combat Tracker</title>
   <!-- App installabile (PWA): manifest, colore della barra, icona e nome su iPhone/iPad -->

@@ -1,0 +1,42 @@
+{
+  "rules": {
+    "sessions": {
+      "$code": {
+        ".read": true,
+        ".write": "auth != null && (newData.exists() || data.child('masterUid').val() === auth.uid)",
+        ".validate": "newData.hasChild('masterUid')",
+        "masterUid": { ".validate": "newData.isString() && (data.exists() ? newData.val() === data.val() : newData.val() === auth.uid)" },
+        "combatants": { ".indexOn": ["ownerUid"] }
+      }
+    },
+    "presence": {
+      "$code": {
+        ".read": true,
+        ".write": "auth != null",
+        "scene": { ".validate": "newData.child('id').isString() && newData.child('image').isString() && newData.child('image').val().length <= 3000000" },
+        "cursors": { "$uid": { ".validate": "$uid === auth.uid" } },
+        "noteLocks": { "$note": { ".validate": "newData.child('uid').val() === auth.uid" } }
+      }
+    },
+    "characters": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
+    },
+    "plotGraphs": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
+    },
+    "userSessions": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
+    },
+    "whispers": {
+      "$code": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$msg": {
+            ".write": "auth != null && ((auth.uid === $uid && !newData.exists()) || (!data.exists() && newData.child('fromUid').val() === auth.uid))",
+            ".validate": "newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 500"
+          }
+        }
+      }
+    }
+  }
+}

@@ -61,6 +61,20 @@ export function otherName(spell, lang) {
   return other && normalize(other) !== normalize(main) ? other : null;
 }
 
+// Suggerimenti per un nome scritto a metà, nella lingua in cui si sta scrivendo: prima quelli che cominciano così, poi quelli del livello chiesto
+export function suggestSpells(spells, text, level = null, max = 8) {
+  const q = normalize(text), out = [];
+  if (!q || !spells) return out;
+  for (const s of spells) {
+    const names = ['it', 'en'].map((l) => [l, normalize(s[l]?.name)]);
+    const [lang] = names.find(([, n]) => n.startsWith(q)) ?? names.find(([, n]) => n.includes(q)) ?? [];
+    if (!lang) continue;
+    const name = spellName(s, lang);
+    out.push({ name, other: otherName(s, lang) ?? '', rank: (normalize(name).startsWith(q) ? 0 : 2) + (level === null || s.level === level ? 0 : 1) });
+  }
+  return out.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'it')).slice(0, max).map(({ name, other }) => ({ name, other }));
+}
+
 // ── filtri ──────────────────────────────────────────────────────────────
 
 const has = (set, v) => !set || set.size === 0 || set.has(v);

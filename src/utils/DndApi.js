@@ -10,11 +10,6 @@ async function _get(path) {
   return data;
 }
 
-export async function getSpellList() {
-  const d = await _get('/spells?limit=500');
-  return d.results ?? [];
-}
-
 // Ritorna Map<nome_italiano, descrizione_stringa>
 export async function getConditionDescriptions() {
   const MAP = {

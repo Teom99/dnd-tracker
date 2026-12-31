@@ -1,9 +1,10 @@
 import { initializeApp }      from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { getDatabase, ref, get, remove } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { getDatabase, forceWebSockets, ref, get, remove } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
 import { FIREBASE_CONFIG } from './config.js';
-import { getSpellList, getConditionDescriptions } from './src/utils/DndApi.js';
+import { getConditionDescriptions } from './src/utils/DndApi.js';
+import { initSpellSuggest } from './src/ui/spellSuggest.js';
 import { Session }           from './src/data/Session.js';
 import * as UI               from './src/ui/UI.js';
 import * as GridUI           from './src/ui/GridUI.js';
@@ -86,6 +87,9 @@ _syncThemeButtons();
 
 // --- Firebase init ---
 const firebaseApp = initializeApp(FIREBASE_CONFIG);
+// Solo WebSocket: il ripiego di Firebase carica i dati come script da altri indirizzi, che la CSP di index.html vieta
+// (e una volta scelto lo ricorderebbe, lasciando il browser senza connessione)
+forceWebSockets();
 const db          = getDatabase(firebaseApp);
 const auth        = getAuth(firebaseApp);
 
@@ -428,95 +432,22 @@ document.addEventListener('dnd:monsters-loaded', () => {
   CombatChrome.apply();
 });
 
-// ─── D&D API: Spell Autocomplete (custom floating dropdown) ──────────────────
+initSpellSuggest();
 
-{
-  let _spellList        = null;
-  let _activeSpellInput = null;
-
-  // Preload in background: ready when the user opens the sheet
-  getSpellList().then(list => { _spellList = list; }).catch(() => {});
-
-  // Box flotante — stile completamente inline per evitare conflitti con .api-suggestions
-  const _spellBox = document.createElement('ul');
-  _spellBox.id = 'spell-suggestions';
-  _spellBox.style.cssText = [
-    'position:fixed', 'z-index:200', 'list-style:none', 'display:none',
-    `background:var(--c-paper)`, `border:1px solid var(--c-rule)`,
-    `border-radius:0 0 var(--r) var(--r)`,
-    'max-height:220px', 'overflow-y:auto',
-    `box-shadow:0 4px 14px var(--c-shadow)`, 'margin:0', 'padding:0',
-  ].join(';');
-  document.body.appendChild(_spellBox);
-
-  function _hideSpellBox() { _spellBox.style.display = 'none'; }
-  function _showSpellBox()  { _spellBox.style.display = 'block'; }
-
-  async function _showSpellSuggestions(input, q) {
-    _activeSpellInput = input;
-    _spellBox.replaceChildren();
-    if (q.length < 1) { _hideSpellBox(); return; }
-
-    if (!_spellList) _spellList = await getSpellList().catch(() => []);
-    const matches = _spellList.filter(s => s.name.toLowerCase().includes(q.toLowerCase())).slice(0, 8);
-    if (!matches.length) { _hideSpellBox(); return; }
-
-    const rect = input.getBoundingClientRect();
-    _spellBox.style.top   = `${rect.bottom + window.scrollY}px`;
-    _spellBox.style.left  = `${rect.left}px`;
-    _spellBox.style.width = `${rect.width}px`;
-    _spellBox.style.right = 'auto';
-
-    matches.forEach(s => {
-      const li = document.createElement('li');
-      li.className   = 'api-suggestion-item';
-      li.textContent = s.name;
-      li.addEventListener('mousedown', (e) => {
-        e.preventDefault();
-        if (_activeSpellInput) _activeSpellInput.value = s.name;
-        _hideSpellBox();
-      });
-      _spellBox.appendChild(li);
-    });
-    _showSpellBox();
-  }
-
-  // Event delegation su tutto il documento — funziona anche dopo re-render di SheetUI
-  document.addEventListener('input', (e) => {
-    const el = e.target;
-    if (el.id === 'cantrip-name' || el.closest('form[data-spell-level]')) {
-      _showSpellSuggestions(el, el.value);
-    }
-  });
-
-  document.addEventListener('focusout', (e) => {
-    if (e.target === _activeSpellInput)
-      setTimeout(() => _hideSpellBox(), 150);
-  });
-
-  document.addEventListener('click', (e) => {
-    if (e.target !== _activeSpellInput && !_spellBox.contains(e.target))
-      _hideSpellBox();
-  });
-}
-
-// ─── D&D API: Condition Descriptions (background) ────────────────────────────
-
-let _conditionDescriptions = null;
-
-setTimeout(async () => {
-  try { _conditionDescriptions = await getConditionDescriptions(); }
-  catch { /* graceful degradation */ }
-}, 3000);
+// ─── Descrizioni delle condizioni (dnd5eapi.co) ──────────────────────────────
 
 {
   const condList = document.getElementById('condition-list');
   const descEl   = document.getElementById('condition-api-desc');
+  let descriptions = null, hovered = null;   // scaricate la prima volta che servono, non a ogni avvio
 
-  condList.addEventListener('mouseover', (e) => {
-    const btn = e.target.closest('[data-condition]');
+  condList.addEventListener('mouseover', async (e) => {
+    const btn = hovered = e.target.closest('[data-condition]');
     if (!btn || !descEl) return;
-    const desc = _conditionDescriptions?.get(btn.dataset.condition) ?? '';
+    const map = await (descriptions ??= getConditionDescriptions());
+    if (!map.size) descriptions = null;   // rete assente: si riprova
+    if (hovered !== btn) return;
+    const desc = map.get(btn.dataset.condition) ?? '';
     descEl.textContent  = desc;
     descEl.style.opacity = desc ? '1' : '0';
   });

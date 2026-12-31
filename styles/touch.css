@@ -101,7 +101,7 @@
   .seg button, .seg-btn, .grid-token-chip, .sb-chip, .sb-lang button, .sb-seg button, .sb-ribbon, .sb-check, .pg-check,
   .slot-pick, .wh-more, .dock-more .btn, .xp-target, .checkbox-label, .bar-opts label, .sheet-fold > summary,
   #view-character .class-feature-summary, .opt .opt-check, .ap-row { min-height: 44px; }
-  .api-suggestions li, .api-suggestion-item { min-height: 44px; display: flex; align-items: center; }
+  .api-suggestions li, .api-suggestion-item, .spell-suggest li { min-height: 44px; display: flex; align-items: center; gap: 6px; }
   .slot-pick, .grid-token-chip, .sb-lang button, .fc-hp > .btn, .hp-max-btn, .spell-link { min-width: 44px; }
   .ac-edit-btn { min-width: 44px; min-height: 44px; margin-block: -3px; }
   .init-whisper { min-width: 40px; min-height: 44px; }

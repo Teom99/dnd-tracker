@@ -43,13 +43,14 @@ async function boot(pref) {
   errors = [];
   win.addEventListener('unhandledrejection', (e) => errors.push(e.reason));
   win.__perf.renderSnapshot(win.__perf.makeSnapshot());
+  await new Promise((r) => { const s = doc.createElement('script'); s.src = '/test/frame-import.js'; s.onload = r; doc.head.append(s); });
 }
 const $ = (s) => doc.querySelector(s);
 const box = () => $('#grid-container');
 const btn = () => $('#btn-map-view');
 const svg = () => $('#grid-container > svg.sq-svg');
 const view = () => box().dataset.view;
-const mod = (p) => win.eval(`import('/src/${p}')`);
+const mod = (p) => win.__import(`/src/${p}`);
 
 try {
   await boot(null);

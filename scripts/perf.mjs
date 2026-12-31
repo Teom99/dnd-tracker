@@ -72,10 +72,9 @@ async function renderPerf(c) {
     await evalJs(c, `new Promise((r, j) => { const t0 = Date.now(); const go = () => window.__perf ? r() : Date.now() - t0 > 20000 ? j(new Error('__perf non compare')) : setTimeout(go, 50); go(); })`);
     await sleep(500);
     out[role] = await evalJs(c, `(async () => {
-      const scenarios = ${JSON.stringify(Object.fromEntries(Object.entries(SCENARIOS).map(([k, f]) => [k, f.toString()])))};
+      const scenarios = { ${Object.entries(SCENARIOS).map(([k, f]) => `${JSON.stringify(k)}: ${f}`).join(', ')} };   // funzioni scritte qui, non eval: la CSP lo vieta
       const res = {};
-      for (const [name, src] of Object.entries(scenarios)) {
-        const fn = eval('(' + src + ')');
+      for (const [name, fn] of Object.entries(scenarios)) {
         let snap = window.__perf.makeSnapshot();
         window.__perf.renderSnapshot(snap);
         const t = [];
