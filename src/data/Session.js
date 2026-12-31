@@ -84,7 +84,8 @@ export class Session {
   async create(options = {}) {
     if (!this._auth.currentUser) await signInAnonymously(this._auth);
     const uid  = this._auth.currentUser.uid;
-    const code = this._generateCode();
+    let code = this._generateCode();
+    while (await this.masterOf(code)) code = this._generateCode();   // già in uso: il set qui sotto cancellerebbe quella partita
 
     await set(ref(this._db, `sessions/${code}`), {
       masterUid:       uid,
@@ -111,33 +112,40 @@ export class Session {
     return code;
   }
 
+  // uid del master, null se la sessione non c'è. Per sapere se una sessione esiste si legge questo e non sessions/{code}:
+  // quello scarica tutto (diario, mappa, ritratti), e la home lo faceva per ogni sessione dell'elenco.
+  async masterOf(code) {
+    return (await get(ref(this._db, `sessions/${code}/masterUid`))).val() ?? null;
+  }
+
   async join(code) {
     if (!this._auth.currentUser) await signInAnonymously(this._auth);
-    const snap = await get(ref(this._db, `sessions/${code}`));
-    if (!snap.exists()) throw new Error('Sessione non trovata. Controlla il codice.');
+    const masterUid = await this.masterOf(code);
+    if (!masterUid) throw new Error('Sessione non trovata. Controlla il codice.');
 
     this.code      = code;
     this._cursorDisconnectArmed = false; // nuovo codice → onDisconnect va riarmato sul nuovo path
-    this.masterUid = snap.val().masterUid;
+    this.masterUid = masterUid;
     localStorage.setItem('dnd_session_code', code);
     return this._auth.currentUser.uid;
   }
 
-  async restore(code) {
+  // wanted: chi ha lasciato perdere mentre si aspettava la rete non deve ritrovarsi la sessione cambiata sotto
+  async restore(code, wanted = () => true) {
     await this._auth.authStateReady();
     if (!this._auth.currentUser) return false;
 
-    const snap = await get(ref(this._db, `sessions/${code}`));
-    if (!snap.exists()) return false;
+    const masterUid = await this.masterOf(code);
+    if (!masterUid || !wanted()) return false;
 
     this.code      = code;
     this._cursorDisconnectArmed = false; // nuovo codice → onDisconnect va riarmato sul nuovo path
-    this.masterUid = snap.val().masterUid;
+    this.masterUid = masterUid;
     return this._auth.currentUser.uid;
   }
 
-  listen(callback) {
-    return onValue(ref(this._db, `sessions/${this.code}`), callback);
+  listen(callback, onError) {
+    return onValue(ref(this._db, `sessions/${this.code}`), callback, onError);
   }
 
   async setRound(round) {
@@ -535,8 +543,9 @@ export class Session {
     });
   }
 
+  // Il codice è la chiave della sessione: caso crittografico, non Math.random (prevedibile). 32 simboli: ogni byte ne vale uno, senza preferenze.
   _generateCode() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    return Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => chars[b % chars.length]).join('');
   }
 }

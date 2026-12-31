@@ -82,6 +82,22 @@ applyTheme('light');
 check('chiaro: color-scheme light', document.querySelector('meta[name="color-scheme"]').content, 'light');
 check('chiaro: barra chiara attiva, scura spenta', [tc('light'), tc('dark')], ['all', 'not all']);
 
+group('boot.js: stesso tema di theme.js, prima del primo paint');
+// boot.js vero, in un documento finto: decide il tema con le stesse regole, anche con lo storage bloccato
+const bootSrc = (await (await fetch('../boot.js')).text()).split('\n// Rientro all\'avvio')[0];
+function bootTheme(saved, dark) {
+  const doc = document.implementation.createHTMLDocument('');
+  doc.head.innerHTML = '<meta name="color-scheme" content="light dark"><meta name="theme-color" data-scheme="light"><meta name="theme-color" data-scheme="dark">';
+  const store = saved === 'bloccato' ? { getItem() { throw new Error('blocked'); } } : { getItem: () => saved };
+  new Function('document', 'window', 'localStorage', bootSrc)(doc, { matchMedia: () => ({ matches: dark }) }, store);
+  const meta = (d) => [d.querySelector('meta[name="color-scheme"]').content, ...['light', 'dark'].map((s) => d.querySelector(`meta[name="theme-color"][data-scheme="${s}"]`).media)];
+  const got = [doc.documentElement.dataset.theme, ...meta(doc)];
+  applyTheme(resolveTheme(saved === 'bloccato' ? null : saved, dark));
+  return [got, [document.documentElement.dataset.theme, ...meta(document)]];
+}
+for (const saved of ['light', 'night', null, 'old', 'bloccato']) for (const dark of [true, false])
+  check(`salvato ${saved}, sistema ${dark ? 'scuro' : 'chiaro'}`, ...bootTheme(saved, dark));
+
 group('storage bloccato (navigazione privata)');
 const real = Object.getOwnPropertyDescriptor(window, 'localStorage');
 Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); }, configurable: true });

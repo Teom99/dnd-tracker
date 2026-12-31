@@ -14,12 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Combat Tracker">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <script>
-    // Service worker (sw.js): solo su https o localhost; un errore qui non deve mai toccare l'app
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
-    }
-  </script>
+  <script src="boot.js"></script>
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -43,24 +38,6 @@
   <link rel="stylesheet" href="styles/touch.css">
   <!-- three.js copiato nel repo, caricato solo aprendo la vista 3D -->
   <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
-  <script>
-    // Tema prima del primo paint (niente lampo chiaro in tema notte).
-    // Duplicato minimo di resolveTheme in src/utils/theme.js: tenere allineati.
-    (function() {
-      var saved = null;
-      try { saved = localStorage.getItem('dnd-theme'); } catch (e) {}
-      var theme = (saved === 'light' || saved === 'night') ? saved
-        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'light');
-      document.documentElement.dataset.theme = theme;
-      // Come applyTheme: schema dei controlli nativi prima del CSS e colore della barra secondo il tema scelto
-      var scheme = theme === 'night' ? 'dark' : 'light';
-      document.querySelector('meta[name="color-scheme"]').content = scheme;
-      document.querySelectorAll('meta[name="theme-color"][data-scheme]').forEach(function (m) { m.media = m.dataset.scheme === scheme ? 'all' : 'not all'; });
-    })();
-    // Rientro all'avvio: se c'è una sessione salvata la home resta nascosta finché app.js non ha deciso
-    // (entra nella sessione o, se non è più valida, toglie data-restoring e la home compare). Niente lampo.
-    try { if (localStorage.getItem('dnd_session_code')) document.documentElement.dataset.restoring = '1'; } catch (e) {}
-  </script>
   <style>
     /* ── Reset conflitti style.css ── */
     body { display: block; align-items: unset; font-family: var(--f-body); background: var(--c-paper) var(--paper-grain); color: var(--c-text); min-height: 100vh; min-height: 100dvh; }
@@ -92,10 +69,25 @@
        VISTA HOME — Santuario
   ═══════════════════════════════════════════════ -->
   <!-- Visibile solo durante il rientro automatico in sessione al reload (html[data-restoring]) -->
-  <div id="restore-veil" class="restore-veil" role="status" aria-live="polite">
+  <div id="restore-veil" class="restore-veil">
     <span class="restore-veil-mark" data-icon="dragon" data-icon-size="40"></span>
-    <span class="t-label">Rientro nella sessione…</span>
+    <span class="t-label" role="status">Rientro nella sessione…</span>
+    <!-- dopo qualche secondo senza risposta (app.js): si può aspettare o lasciar perdere -->
+    <div id="restore-slow" class="restore-slow hidden" role="status">
+      <p>La connessione è lenta o manca: continuo a provare.</p>
+      <button type="button" id="btn-restore-home" class="btn">Vai alla home</button>
+    </div>
   </div>
+
+  <!-- L'app non è partita (boot.js) -->
+  <div id="boot-help" class="boot-help" role="alert" hidden>
+    <p id="boot-help-text"></p>
+    <button type="button" id="btn-boot-retry" class="btn btn--primary">Riprova</button>
+  </div>
+  <noscript><div class="boot-help"><p>Per usare Combat Tracker serve JavaScript: attivalo nelle impostazioni del browser.</p></div></noscript>
+
+  <!-- Connessione al database assente da qualche secondo (src/ui/netStatus.js) -->
+  <div id="net-pill" class="net-pill" role="status"></div>
 
   <div id="view-home" class="view fog-stage">
     <header class="topbar">
@@ -128,6 +120,7 @@
         <section class="ds-panel login-panel">
           <i class="orn-c tl"></i><i class="orn-c tr"></i><i class="orn-c bl"></i><i class="orn-c br"></i>
           <p class="auth-hint">Accedi con Google per ritrovare le tue schede su qualsiasi dispositivo.</p>
+          <p id="auth-inapp" class="auth-inapp hidden" role="note"></p>
           <button id="btn-google-signin" class="btn btn--primary btn--block">
             <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="currentColor" opacity=".75" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="currentColor" opacity=".55" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="currentColor" opacity=".35" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
             Accedi con Google

@@ -9,6 +9,7 @@
 .login-box .emblem { margin-bottom: 28px; }
 .login-panel { width: 100%; margin-top: 32px; display: flex; flex-direction: column; gap: 12px; padding: 26px 24px 22px; }
 .auth-hint { margin: 0 0 6px; font-size: 14px; color: var(--c-mute); line-height: 1.5; }
+.auth-inapp { margin: 0 0 6px; padding: 10px 12px; border: 1px solid var(--c-foe); border-radius: var(--r-ctl); font-size: 14px; line-height: 1.45; text-align: left; }
 .google-icon { width: 17px; height: 17px; flex: none; }
 
 /* ═══════════════════════════════════════════

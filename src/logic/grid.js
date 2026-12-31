@@ -32,8 +32,8 @@ function history(undoId, redoId, write) {
     const entry = from().pop();
     if (!entry) return;
     to().push(entry);
+    buttons();   // subito: senza rete la scrittura resta in attesa
     await write(entry, side);
-    buttons();
   };
   return {
     refresh: buttons,

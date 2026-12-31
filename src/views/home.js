@@ -4,6 +4,8 @@ import { state }                 from '../utils/state.js';
 import { esc }                   from './core.js';
 import { openLibrarySheet }      from './sheet.js';
 import { icon }                  from '../ui/icons.js';
+import { showError }             from '../ui/UI.js';
+import { isPermissionError }     from '../data/PlotGraphStore.js';
 import { safeImageUrl }          from '../utils/sanitize.js';
 import { splitSessions, filterLibrary, libraryMeta, lastSeenLabel } from '../logic/homeView.js';
 import { listSessionNotes, noteDateLabel } from '../logic/sessionNotes.js';
@@ -119,8 +121,9 @@ export async function loadCharacterLibrary() {
   let chars = {};
   try {
     chars = await state.library.getAll();
-  } catch {
-    list.innerHTML = '<p class="lib-empty" style="grid-column:1/-1">Errore di permessi — aggiungi le regole Firebase per "characters".</p>';
+  } catch (err) {
+    list.innerHTML = `<p class="lib-empty" style="grid-column:1/-1">${isPermissionError(err)
+      ? 'Errore di permessi — aggiungi le regole Firebase per "characters".' : 'Personaggi non letti: controlla la connessione e ricarica la pagina.'}</p>`;
     section.classList.remove('hidden');
     return;
   }
@@ -192,8 +195,10 @@ function _bindLibrary(list) {
 
 // La conferma sta nella carta (niente confirm() del browser): arriva qui solo dopo "Elimina".
 export async function deleteLibraryChar(charId) {
-  await state.library.delete(charId);
-  if (state.selectedJoinCharId === charId) state.selectedJoinCharId = null;
+  try {
+    await state.library.delete(charId);
+    if (state.selectedJoinCharId === charId) state.selectedJoinCharId = null;
+  } catch (err) { showError('Personaggio non eliminato: ' + err.message); }
   loadCharacterLibrary();
   populateJoinPicker();
 }
@@ -319,12 +324,10 @@ export async function loadUserSessions(uid) {
   const active  = [];
 
   await Promise.all(entries.map(async ([code, data]) => {
-    const sessionSnap = await get(ref(state.db, `sessions/${code}`));
-    if (sessionSnap.exists()) {
-      active.push({ code, ...data });
-    } else {
-      await remove(ref(state.db, `userSessions/${uid}/${code}`));
-    }
+    try {
+      if (await state.session.masterOf(code)) active.push({ code, ...data });
+      else await remove(ref(state.db, `userSessions/${uid}/${code}`));
+    } catch { active.push({ code, ...data }); }   // non si è potuto leggere: la voce resta, non è detto che la sessione sia sparita
   }));
 
   if (active.length === 0) { hideAll(); return; }
@@ -357,8 +360,10 @@ export async function loadUserSessions(uid) {
     const notesBtn = e.target.closest('.btn-notes-session');
     if (notesBtn) {
       const code = notesBtn.dataset.code;
-      const snap = await get(ref(state.db, `sessions/${code}/sessionNotes`));
-      _openNotesArchiveModal(code, snap.val());
+      notesBtn.disabled = true;
+      try { _openNotesArchiveModal(code, (await get(ref(state.db, `sessions/${code}/sessionNotes`))).val()); }
+      catch (err) { showError('Cronache non lette: ' + err.message); }
+      finally { notesBtn.disabled = false; }
       return;
     }
     const rejoinBtn = e.target.closest('.btn-rejoin');
@@ -415,6 +420,7 @@ function _openNotesArchiveModal(code, notesObj) {
 }
 
 async function deleteUserSession(uid, code) {
-  await remove(ref(state.db, `userSessions/${uid}/${code}`));
+  try { await remove(ref(state.db, `userSessions/${uid}/${code}`)); }
+  catch (err) { showError('Sessione non tolta dall\'elenco: ' + err.message); }
   loadUserSessions(uid);
 }

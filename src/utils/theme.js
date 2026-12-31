@@ -1,7 +1,7 @@
 // Tema chiaro/notte: <html data-theme="light|night">, scelta salvata in
 // localStorage['dnd-theme']. Senza scelta salvata si segue il sistema.
-// ATTENZIONE: lo script inline in <head> di index.html replica resolveTheme
-// per impostare il tema prima del primo paint — tenerli allineati.
+// ATTENZIONE: boot.js (nel <head>) replica resolveTheme e applyTheme per impostare
+// il tema prima del primo paint — tenerli allineati (lo prova test/theme.html).
 
 const KEY = 'dnd-theme';
 
@@ -23,7 +23,7 @@ export function saveTheme(theme) {
 export function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   // <meta name="color-scheme"> vale prima che arrivi il CSS; il theme-color (barra del browser,
-  // finestra dell'app installata) segue il tema scelto, non quello di sistema. Lo script inline fa lo stesso.
+  // finestra dell'app installata) segue il tema scelto, non quello di sistema. boot.js fa lo stesso.
   const scheme = theme === 'night' ? 'dark' : 'light';
   const cs = document.querySelector('meta[name="color-scheme"]');
   if (cs) cs.content = scheme;

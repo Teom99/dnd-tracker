@@ -106,7 +106,7 @@ const NOTIFICATION_RESUME_MS = 2500;
 // lasciano il posto (ogni evento resta comunque nel Diario). Quelle con un bottone o sotto il dito restano.
 const notificationMax = () => window.innerHeight < 480 ? 2 : 3;   // telefono in orizzontale: due, o coprono tutto
 
-// action = { label, onClick }: un bottone nella notifica (es. "Annulla"); duration in ms.
+// action = { label, onClick, icon }: un bottone nella notifica (es. "Annulla"); duration in ms.
 export function showNotification(message, type = 'info', iconName = null, { action = null, duration = 3000, resume = NOTIFICATION_RESUME_MS } = {}) {
   const stack = _getNotificationStack();
   const notification = document.createElement('div');
@@ -144,7 +144,7 @@ export function showNotification(message, type = 'info', iconName = null, { acti
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn btn--ghost btn--sm notification-action';
-    btn.innerHTML = icon('undo', { size: 14 });
+    btn.innerHTML = icon(action.icon ?? 'undo', { size: 14 });
     const lbl = document.createElement('span');
     lbl.className = 'lbl';
     lbl.textContent = action.label;

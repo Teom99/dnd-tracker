@@ -23,6 +23,10 @@ import { outsideKeys, droppedTokens, TERRAINS, WALL_MATS, PROP_KINDS } from './s
 import { initKbdModality } from './src/ui/kbdModality.js';
 import { initVeilFocus } from './src/ui/veilFocus.js';
 import { watchKeyboard } from './src/utils/viewport.js';
+import { watchConnection } from './src/ui/netStatus.js';
+import { watchVersion } from './src/ui/update.js';
+import { inAppNote } from './src/utils/browser.js';
+import { isPermissionError } from './src/data/PlotGraphStore.js';
 import { keepInView } from './src/utils/domPreserve.js';
 import * as InitSheet from './src/ui/InitSheet.js';
 import * as NotesPop from './src/ui/NotesPop.js';
@@ -107,9 +111,16 @@ function _renderAuthUI(user) {
 }
 onAuthStateChanged(auth, user => _renderAuthUI(user));
 
+// Molte scritture partono da un tocco senza che nessuno ne aspetti l'esito: se il database ne rifiuta una,
+// la modifica sparirebbe in silenzio (la pagina torna da sola ai dati di prima)
+window.addEventListener('unhandledrejection', (e) => {
+  if (isPermissionError(e.reason)) UI.showError('Modifica non salvata: il database l\'ha rifiutata.');
+});
+
 // Errore dell'accesso Google -> messaggio leggibile. null = niente da dire
 // (l'utente ha annullato o ha aperto un secondo popup).
 function _googleAuthMessage(err) {
+  if (inAppNote() && err?.code !== 'auth/network-request-failed') return inAppNote();
   switch (err?.code) {
     case 'auth/cancelled-popup-request':
       return null;
@@ -150,6 +161,12 @@ async function _googleSignIn(run) {
     if (msg) UI.showError(msg, 'error-message', 10000);
     return false;
   }
+}
+
+if (inAppNote()) {
+  const note = document.getElementById('auth-inapp');
+  note.textContent = inAppNote();
+  note.classList.remove('hidden');
 }
 
 document.getElementById('btn-google-signin').addEventListener('click', async () => {
@@ -1491,7 +1508,7 @@ function _startListening() {
     const data = snap.val();
     if (!data) return;
     _onSessionData(data);
-  }));
+  }, (err) => UI.showError('La sessione non si aggiorna più: ' + err.message)));
 }
 
 // Titolo del turno: l'ordine è quello intero, di una creatura mai vista si tace solo il nome
@@ -1681,9 +1698,12 @@ async function _rejoinSession(code, savedCombatantId, role, savedCharId = null) 
 // ─── Avvio ────────────────────────────────────────────────────────────────────
 
 // Fine del rientro all'avvio: toglie il velo "Rientro nella sessione…" (riesca o no il rientro)
-function _endRestoring() { delete document.documentElement.dataset.restoring; }
-// Rete bloccata: dopo 12 s si torna comunque alla home invece di restare sul velo
-setTimeout(_endRestoring, 12000);
+function _endRestoring() { clearTimeout(_restoreSlow); delete document.documentElement.dataset.restoring; }
+// Rete lenta o assente: dopo qualche secondo il velo lo dice e lascia andare alla home. Chi ci va non viene più portato
+// via da un rientro che si completa in ritardo (la sessione resta comunque nell'elenco e al prossimo avvio si riprende).
+let _restoreLeft = false;
+const _restoreSlow = setTimeout(() => document.getElementById('restore-slow')?.classList.remove('hidden'), 4000);
+document.getElementById('btn-restore-home')?.addEventListener('click', () => { _restoreLeft = true; _endRestoring(); });
 
 // ?perf: misura del ridisegno (scripts/perf.mjs). Mostra il combattimento con una sessione finta,
 // senza Firebase; senza il parametro non esiste nulla di tutto questo.
@@ -1709,14 +1729,13 @@ async function _perfMode() {
   _endRestoring();
 }
 
-if (_PERF) _perfMode();
-else (async () => {
-  try {
-    await _restoreOnStartup();
-  } finally {
-    _endRestoring();
-  }
-})();
+if (_PERF) _perfMode();   // senza Firebase
+else {
+  watchConnection(db);
+  watchVersion();
+  _restoreOnStartup().finally(_endRestoring);
+}
+window.__dndReady?.();   // boot.js: l'app è partita
 
 async function _restoreOnStartup() {
   try {
@@ -1729,7 +1748,8 @@ async function _restoreOnStartup() {
   if (!savedCode) return;
 
   try {
-    const uid = await state.session.restore(savedCode);
+    const uid = await state.session.restore(savedCode, () => !_restoreLeft);
+    if (_restoreLeft) return;
     if (!uid) {
       localStorage.removeItem('dnd_session_code');
       localStorage.removeItem('dnd_combatant_id');
@@ -1751,14 +1771,18 @@ async function _restoreOnStartup() {
     let savedCharId = null;
     const userSessionSnap = await get(ref(db, `userSessions/${uid}/${savedCode}`));
     if (userSessionSnap.exists()) savedCharId = userSessionSnap.val().charId ?? null;
+    if (_restoreLeft) return;
 
     state.myUid         = uid;
     state.myCombatantId = savedCombatantId;
     initCombatManagers(savedCode);
     if (!state.session.isMaster) initSheet(uid, await _resolveCharId(savedCode, savedCombatantId, savedCharId));
     _enterCombatView(savedCode, state.session.isMaster);
-  } catch {
-    localStorage.removeItem('dnd_session_code');
-    localStorage.removeItem('dnd_combatant_id');
+  } catch (err) {
+    // Un errore di rete non deve far dimenticare la sessione: solo se le regole la negano non c'è più niente da riprendere
+    if (isPermissionError(err)) {
+      localStorage.removeItem('dnd_session_code');
+      localStorage.removeItem('dnd_combatant_id');
+    } else UI.showError('Non riesco a rientrare nella sessione: ' + (err?.message ?? err), 'error-message', 8000);
   }
 }
